@@ -29,7 +29,7 @@ product does is not finished until its DHF is.
   describe a check as passing before it has.
 - Work locally. Do not push, open an issue or a pull request, set a milestone, or start a workflow unless
   you are asked to use CI: the commands change local files by default, and `--pr` is what reaches a pull request.
-- A CR's states are the project's (`medharness item transition CR-NNN` lists where it can go). Move it when
+- A CR's states are the project's (`medharness item transitions CR-NNN` lists where it can go). Move it when
   you start designing; a move that means "approved" (the design, the code) is made only when the user says so.
 
 ## In this repository

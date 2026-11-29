@@ -20,7 +20,7 @@ If it fails, stop and report the errors. Do not render from an invalid DHF.
 ## Step 2: Render
 
 ```
-medharness --dhf DHF build release --version 0.0.0-preview --out-dir /tmp/dhf-preview
+medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview
 ```
 
 Use `--doc-format pdf` for PDF output (needs `medharness[docs]` plus cairo/pango). Add

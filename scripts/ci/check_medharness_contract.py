@@ -314,6 +314,9 @@ def main(argv: list[str] | None = None) -> int:
         r"--(?:fail-on-uncovered|fail-on-drift|fail-on-missing-method|traceability-type|run-id|run-url)\b",
         r"sbom[^\n]*--stdout\b",
         r"\[skip ci\]",
+        # Renamed in 0.80 and 0.82.
+        r"--(?:manifest|offline-mode)\b",
+        r"build release(?:[^\n]*\\\n)*[^\n]*--version\b",
     ]
     for filename, text in texts.items():
         for pattern in retired:
@@ -332,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
     # package.json records the range floor, not the installed version; the SOUP register
     # and its OSV scan must read the lockfile.
     for filename, text in texts.items():
-        match = re.search(r"--manifest\s+\S*package\.json\b", text)
+        match = re.search(r"--(?:manifest|dependency-file)\s+\S*package\.json\b", text)
         require(match is None, f"{filename} gives `{match.group(0) if match else ''}` to a SOUP command; use pnpm-lock.yaml", errors)
 
     # The deployed stack has no authentication (API, repository), so none of it

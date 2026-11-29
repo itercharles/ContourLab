@@ -8,7 +8,7 @@ actions, and `scripts/ci/check_medharness_contract.py`.
 
 ## Current Pin
 
-- `medharness[docs]==0.76.0`
+- `medharness[docs]==0.84.0`
 - One CLI, `medharness`; `dhfkit` is a library inside it with no command of its own
 
 ## Sources Of Truth
@@ -65,18 +65,18 @@ Every gate prints `{gate, passed, summary, errors, warnings}` to stdout and
 exits 0 (pass), 1 (fail) or 2 (usage error).
 
 - `medharness --dhf DHF verify dhf --strict`
-- `medharness --dhf DHF verify soup --strict --manifest ...` (`--strict` also fails an undocumented or misversioned component; known vulnerabilities always fail)
+- `medharness --dhf DHF verify soup --strict --dependency-file ...` (`--strict` also fails an undocumented or misversioned component; known vulnerabilities always fail)
 - `medharness --dhf DHF verify tests --strict --junit DIR ...` (`--strict` also fails a requirement with no verification method and a test `@links:` to an ID that is not in the DHF)
 - `medharness --dhf DHF verify impact --cr CR-NNN --since-ref origin/main --code-path ...` (the CR's whole impact record, whether the branch changed exactly the CR's `affected_items`, whether what depends on a changed item was changed or reviewed, and with `--code-path` a code change; compares the working tree, so it also runs locally before a commit. It replaced `verify changes` in 0.74)
 - `medharness --dhf DHF verify tests --cr CR-NNN --junit DIR ...` (the CR's closure gate: judges the CR's `affected_items` only. It replaced `verify completion` in 0.75)
 
 ### Artifacts And Releases
 
-- `medharness --dhf DHF build release --version ... --out-dir ...` — dry run on
+- `medharness --dhf DHF build release --release ... --out-dir ...` — dry run on
   every main push (evidence bundle); with `--write` in `release-baseline.yml` to
   record a REL item
   `build release` requires `--junit` and judges every requirement against it, as `verify tests --strict` does, whether or not a CR in the release touched it. `ci-pipeline.yml` passes the JUnit of the run it is in; `release-baseline.yml` downloads the JUnit artifacts of the successful CI run for the commit being released and fails if there is none.
-- `medharness --dhf DHF build soup --manifest ...` — SOUP register sync (always writes the working tree).
+- `medharness --dhf DHF build soup --dependency-file ...` — SOUP register sync (always writes the working tree).
   Run by hand after a dependency change; CI only checks the register (`verify soup --strict`) and reports,
   it does not change it.
   Pass `pnpm-lock.yaml`, not `package.json`: a `package.json` records the version-range floor

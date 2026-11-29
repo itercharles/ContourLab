@@ -101,7 +101,7 @@ class Scratch(unittest.TestCase):
         }))
         cr_id = created["id"]
         medharness(root, "item", "update", cr_id, "--data", json.dumps({
-            "implementation_notes": "notes",
+            "implementation_notes": "Scratch design plan for the workflow tests.",
             "affected_items": affected or [],
             "affected_risk_items": [],
             "triage_result": {"verdict": "approved", "complexity": "small",

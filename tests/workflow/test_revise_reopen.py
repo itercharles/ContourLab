@@ -86,7 +86,7 @@ class ReopenStep(s.Scratch):
         result = self.run_step(work, "CR-003")
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("not_released", result.stdout + result.stderr)
+        self.assertIn("Not part of a release (included_items)", result.stdout + result.stderr)
         self.assertEqual(self.remote_head(work, "CR-003"), before)
         self.assertEqual(s.medharness(work, "item", "get", "CR-003")["status"], "completed")
 
