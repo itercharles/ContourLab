@@ -49,7 +49,7 @@ class Lifecycle(s.Scratch):
         # Everything the move to develop asks for (0.63+: a triage result and implementation notes), but no
         # affected_items: that is the one thing this test leaves out.
         s.medharness(root, "item", "update", cr, "--data", json.dumps({
-            "implementation_notes": "notes",
+            "implementation_notes": "Scratch design plan for the workflow tests.",
             "triage_result": {"verdict": "approved", "complexity": "small", "affected_subsystems": [],
                               "related_crs": [], "notes": "test"},
         }))

@@ -238,8 +238,8 @@ jobs:
       - name: Scan SOUP items for known vulnerabilities (OSV)
         run: |
           medharness --dhf DHF verify soup --strict \
-            --manifest requirements.txt \
-            --manifest pnpm-lock.yaml
+            --dependency-file requirements.txt \
+            --dependency-file pnpm-lock.yaml
 
   # ── CR BRANCH VALIDATION ─────────────────────────────────────────────────
   # Phase 2b: For feat/CR-* implementation branches, verifies the branch
@@ -679,11 +679,11 @@ jobs:
         run: |
           mkdir -p test-results/srs test-results/srs-api test-results/sys test-results/crs test-results/contract
           medharness --dhf DHF build release \
-            --version "0.0.0+${GITHUB_SHA::7}" \
+            --release "0.0.0+${GITHUB_SHA::7}" \
             --out-dir dhf-artifacts \
             --doc-format pdf \
-            --manifest requirements.txt \
-            --manifest pnpm-lock.yaml \
+            --dependency-file requirements.txt \
+            --dependency-file pnpm-lock.yaml \
             --junit test-results/srs \
             --junit test-results/srs-api \
             --junit test-results/sys \

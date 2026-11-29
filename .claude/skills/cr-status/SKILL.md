@@ -21,5 +21,5 @@ Summarize the results as a table with columns: **CR ID**, **Title**, **State**, 
 
 Also show the allowed next transitions for any in-progress CRs:
 ```
-medharness --dhf DHF item transition <CR_ID>      # no target state: lists the moves available
+medharness --dhf DHF item transitions <CR_ID>     # lists the moves available
 ```

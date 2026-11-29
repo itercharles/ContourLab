@@ -48,7 +48,7 @@ medharness --dhf DHF item list --type CR              # list all CRs
 medharness --dhf DHF item get CR-NNN                  # get CR details
 medharness --dhf DHF item transition CR-NNN <state>
 medharness --dhf DHF verify dhf                       # schema, links, cycles, coverage
-medharness --dhf DHF build release --version 0.0.0-preview --out-dir /tmp/dhf-preview  # render specs, traceability, SBOM (preview; changes nothing)
+medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview  # render specs, traceability, SBOM (preview; changes nothing)
 ```
 
 ## Key Conventions
@@ -88,7 +88,7 @@ medharness --dhf DHF build release --version 0.0.0-preview --out-dir /tmp/dhf-pr
 medharness --dhf DHF item get SRS-001
 medharness --dhf DHF item list --type SRS
 medharness --dhf DHF item update CR-034 --data '{"affected_items": ["SRS-001"]}'
-medharness --dhf DHF item transition CR-034            # list where it can go
+medharness --dhf DHF item transitions CR-034           # list where it can go
 medharness --dhf DHF item transition CR-034 develop
 
 # Check the DHF: schema, links, cycles, coverage (--strict fails on coverage gaps)
@@ -104,7 +104,7 @@ medharness --dhf DHF verify tests --cr CR-034 --junit apps/client/test-results
 medharness --dhf DHF verify impact --cr CR-034 --since-ref origin/main
 
 # Render specifications, traceability and SBOM into --out-dir (no --write: a preview)
-medharness --dhf DHF build release --version 0.0.0-preview --out-dir /tmp/dhf-preview
+medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview
 ```
 
 ## Sources of Truth

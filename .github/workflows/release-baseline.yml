@@ -68,9 +68,9 @@ jobs:
           fi
           WRITE_FLAG=${{ inputs.write == true && '--write' || '' }}
           medharness --dhf DHF build release \
-            --version "$RELEASE_VERSION" \
-            --manifest requirements.txt \
-            --manifest pnpm-lock.yaml \
+            --release "$RELEASE_VERSION" \
+            --dependency-file requirements.txt \
+            --dependency-file pnpm-lock.yaml \
             "${JUNIT[@]}" \
             --out-dir artifacts \
             $WRITE_FLAG \
