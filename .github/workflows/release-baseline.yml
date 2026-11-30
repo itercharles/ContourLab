@@ -1,4 +1,4 @@
-name: Release Baseline
+name: Release · Baseline
 
 on:
   workflow_dispatch:
@@ -39,10 +39,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RUN_ID=$(gh run list --workflow "ContourLab Product CI/CD" --commit "$GITHUB_SHA" \
+          RUN_ID=$(gh run list --workflow ci-pipeline.yml --commit "$GITHUB_SHA" \
             --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [ -z "$RUN_ID" ]; then
-            echo "::error::No successful 'ContourLab Product CI/CD' run for $GITHUB_SHA. Run the release from a commit whose CI has passed (a push to main)."
+            echo "::error::No successful CI run for $GITHUB_SHA. Run the release from a commit whose CI has passed (a push to main)."
             exit 1
           fi
           echo "Using the test evidence of CI run $RUN_ID"
