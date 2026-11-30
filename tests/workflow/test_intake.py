@@ -157,9 +157,10 @@ class DesignFailureComment(s.Scratch):
 
     def test_other_validation_errors_keep_the_old_message(self):
         body = self.comment({"outcome": "completed_with_errors",
-                             "errors": [{"field": "SRS-001", "issue": "no test", "fix": "add one"}]})
+                             "errors": ["SRS-001: has no test point that a test claims."]})
         self.assertIn("residual errors", body)
-        self.assertIn("re-trigger", body)
+        self.assertIn("SRS-001: has no test point", body)
+        self.assertIn("Correct the DHF items on this branch", body)
         self.assertNotIn("rejected at triage", body)
 
     def test_a_failure_with_no_output_keeps_the_generic_message(self):

@@ -223,9 +223,9 @@ jobs:
           if [ -n "$REJECTED" ]; then
             BODY=$(printf '🚫 **%s was rejected at triage.**\n\n%s\n\nNothing is recorded in the DHF. To go on, close this PR, or reword the issue and set its milestone again (the new CR takes the next free number).' "$CR_ID" "$REJECTED")
           elif [ -n "$ERRORS" ]; then
-            BODY=$(printf '⚠️ **Design validation has residual errors** for %s:\n\n%s\n\nCorrect the DHF items and re-trigger via Actions → cr-lifecycle.yml → workflow_dispatch (stage: design).' "$CR_ID" "$ERRORS")
+            BODY=$(printf '⚠️ **Design validation has residual errors** for %s:\n\n%s\n\nCorrect the DHF items on this branch, then review the design as usual.' "$CR_ID" "$ERRORS")
           else
-            BODY="⚠️ **Design generation failed** for $CR_ID — re-trigger via Actions → cr-lifecycle.yml → workflow_dispatch (stage: design) once the cause is resolved."
+            BODY="⚠️ **Design generation failed** for $CR_ID. Once the cause is resolved, close this PR and set the issue's milestone again (the new CR takes the next free number), or write the design on this branch by hand."
           fi
           gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body "$BODY" || true
           exit 1
