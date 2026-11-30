@@ -1,0 +1,214 @@
+id: CR-029
+title: Upgrade MedHarness to 0.93.1 and require a CR for every DHF change
+description: 'Upgrade the pinned MedHarness from 0.93.0 to 0.93.1 (verify impact grammar
+  fix). Adopt the MedHarness 0.88 CI rule: a pull request that changes the DHF or
+  SOUP, or code a MODULE owns, names its change request; a PR from a CR branch has
+  the CR ID in its title; verify impact runs with --cr on CR branches and without
+  --cr on every other pull request, so a branch with no CR cannot change the DHF.
+  Toolchain bumps that change a SOUP item now go through a CR instead of a chore PR.'
+requested_by: charles
+priority: Medium
+status: develop
+type: CR
+affected_items:
+- SOUP-002
+reviewed_items:
+- MODULE-009
+- SWDD-007
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - The 0.88 rule is enforced in ci-pipeline.yml on pull requests only; pushes to
+    main and manual runs are unchanged.
+  - 'A branch names its CR by ending in CR-NNN (feat/CR-NNN, as issue-to-cr and local
+    CRs already do); the title keeps the repository format feat(CR-NNN): and must
+    contain that ID rather than start with it.'
+  - PRs without a CR branch keep the existing title rule (chore, ci, docs, fix and
+    similar prefixes exempt) and in addition must not change any DHF item other than
+    a CR or REL, checked by verify impact without --cr.
+  - No MODULE declares paths today, so the no-CR check covers DHF and SOUP items only;
+    declaring MODULE paths is a separate change.
+  - The configuration management plan is a controlled document under DHF/documents,
+    not a DHF item; its change-control section is edited in the code stage.
+  anchors:
+  - id: SOUP-002
+    evidence: SOUP-002 records medharness 0.93.0, pinned in requirements.txt and .github/actions/medharness-setup/action.yml;
+      the CR asks for 0.93.1.
+  - id: MODULE-009
+    evidence: MODULE-009 CIPipeline owns the GitHub Actions workflows where the CR
+      Validation and CR Branch Validation jobs live.
+  unchanged:
+  - id: MODULE-009
+    reason: Its description (multi-phase pipeline, compliance gate, deployment) stays
+      accurate; the CR adds checks inside existing jobs, not a new responsibility
+      or interface.
+  - id: SWDD-007
+    reason: It describes the build phases and integration smoke job for SRS-017; the
+      DHF and CR gates are not part of that design, and the CR leaves the build phases
+      alone.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or user need changes; this is development tooling and
+      change control only.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No product requirement's meaning moves; the CI rule governs how changes
+      are merged, not what the software does.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment of the product changes; only CI job
+      steps change.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, risk control or patient data path is affected; stricter change
+      control only adds a merge check.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: The medharness development tool is upgraded from 0.93.0 to 0.93.1 and
+      SOUP-002 must record the new version.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: required
+    reason: The new CR Validation logic (title names the branch CR, no-CR branch changes
+      no DHF item) gets workflow tests in tests/workflow; no requirement test point
+      changes.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged; the configuration
+      management plan text is updated to match the enforced rule.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface, secret or data handling of the product
+      changes; the CI jobs keep read permissions.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see or do in the application changes.
+    items: []
+implementation_notes: '## Overview
+
+  Upgrade MedHarness 0.93.0 -> 0.93.1 (verify impact grammar fix only) and adopt the
+  MedHarness 0.88 CI rule (recipe dhfkit/templates/github/workflows/dhf.yml, docs/ci.md):
+  a PR from a CR branch has the CR ID in its title and runs verify impact --cr; a
+  PR from any other branch runs verify impact without --cr, which fails when it changes
+  a DHF item other than a CR or REL (SOUP included). Toolchain bumps that change a
+  SOUP item therefore go through a CR from now on.
+
+
+  ## Current State
+
+  - requirements.txt and .github/actions/medharness-setup/action.yml pin medharness
+  0.93.0; docs/medharness_integration.md states it; SOUP-002.version is 0.93.0.
+
+  - ci-pipeline.yml job `cr-validation` (required check "CR Validation") only reads
+  the PR title: any CR-NNN passes; chore/ci/docs/fix/refactor/test/perf prefixes and
+  feat(ci|infra|...) pass without one. It has no checkout and runs no medharness.
+
+  - Job `cr-branch-validation` runs verify impact --cr ... --code-path apps/ --code-path
+  packages/ only on feat/CR-* branches that carry the pipeline label cr:stage/code,
+  so a CR PR opened locally (no label) never runs it.
+
+  - The CR closure gate (verify tests --cr) is a step of `compliance`, under the same
+  label condition; compliance runs only when any_code is true.
+
+
+  ## Changes Required
+
+  - **requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md**
+  (modify): 0.93.0 -> 0.93.1.
+
+  - **DHF SOUP-002** (CLI update): version 0.93.1. Done in design.
+
+  - **.github/workflows/ci-pipeline.yml `cr-validation`** (modify): checkout with
+  fetch-depth 0 and ./.github/actions/medharness-setup. CR = trailing CR-NNN of the
+  head branch. If CR: fail unless the PR title contains that CR ID (error names the
+  expected form feat(CR-NNN): ...). If no CR: keep the existing title rule, then run
+  `medharness --dhf DHF verify impact --since-ref origin/$BASE`; on failure print
+  an ::error:: saying the branch changes DHF items without a CR and to open one (feat/CR-NNN
+  branch, CR ID in title).
+
+  - **`cr-branch-validation`** (modify): run on every feat/CR-* PR (drop the cr:stage/code
+  requirement). Pass --code-path apps/ --code-path packages/ only when the PR carries
+  cr:stage/code (pipeline code stage). Add a step: when needs.changes.outputs.any_code
+  != ''true'' and the PR does not carry cr:stage/design, run `verify tests --cr "$CR_ID"`
+  without --junit (compliance is skipped then; 0.82+ allows no --junit when no item
+  of the CR needs a test).
+
+  - **`compliance` CR closure gate** (modify): run on every feat/CR-* PR except those
+  carrying cr:stage/design (design-stage pipeline PRs have no code or tests yet).
+
+  - **scripts/ci/check_medharness_contract.py** (modify): require that ci-pipeline.yml
+  runs `verify impact --since-ref` without --cr (the no-CR check), in the existing
+  rule style.
+
+  - **DHF/documents/plans/configuration_management_plan.md section 4** (modify): state
+  that every PR changing a DHF item other than a CR or REL, including a SOUP version,
+  must come from a CR branch with the CR ID in the title, enforced by CR Validation;
+  chore PRs may not change the DHF.
+
+  - **CLAUDE.md PR Conventions** (modify): the chore/fix title form is only for PRs
+  that change no DHF item; a toolchain bump that changes SOUP needs a CR.
+
+  - **tests/workflow** (new tests, e.g. test_cr_validation.py): run the cr-validation
+  step script (step_script) against a scratch git repo with origin/main: (1) CR branch
+  + title with the ID passes; (2) CR branch + title without it fails; (3) chore branch
+  changing only docs passes; (4) chore branch changing SOUP-002 fails, naming SOUP-002;
+  (5) chore branch adding a CR item only passes.
+
+
+  ## Implementation Steps
+
+  1. Bump pins (3 files); SOUP-002 is already 0.93.1.
+
+  2. Rewrite cr-validation as above; adjust cr-branch-validation and the compliance
+  closure-gate conditions.
+
+  3. Contract-check rule; run it.
+
+  4. Workflow tests for cr-validation; run tests/workflow.
+
+  5. CM plan and CLAUDE.md text.
+
+  6. actionlint; verify dhf --strict; verify impact --cr CR-029 --since-ref origin/main;
+  verify tests --cr CR-029.
+
+
+  ## Edge Cases & Constraints
+
+  - Fork PRs and dependabot-like branches: no CR in the branch -> the no-CR check;
+  they pass unless they change the DHF.
+
+  - verify impact without --cr needs the base ref: checkout fetch-depth 0 and use
+  origin/${{ github.base_ref }}.
+
+  - Pipeline design PRs (cr:stage/design) still skip the closure gates; their verify
+  impact --cr runs without --code-path.
+
+  - This CR''s own PR exercises the new rule: branch feat/CR-029, title feat(CR-029):
+  ...
+
+  - Required status check names (CR Validation, CR Branch Validation ..., Test Coverage
+  Gate ...) must not change.
+
+  - PR #251 (CI parallel) edits nearby needs lines in ci-pipeline.yml; rebase whichever
+  merges second.
+
+
+  ## Tests
+
+  - Workflow tests (unit level, no network): the five cr-validation cases above, in
+  tests/workflow.
+
+  - Existing tests/workflow suite and the contract check must stay green.
+
+  - No product requirement or test point changes (SOUP-002 only); verify tests --cr
+  CR-029 needs no JUnit.'
