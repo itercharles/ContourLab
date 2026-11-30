@@ -215,10 +215,11 @@ jobs:
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
           PR_NUMBER: ${{ needs.create-cr.outputs.pr_number }}
         run: |
-          ERRORS=$(jq -r '.errors[]? | "- **\(.field)**: \(.issue)\n  _Fix:_ \(.fix)"' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
+          # 0.93.0: errors are strings, `<subject>: <sentence>`; each Fix is in build plan's own PR comment and stderr.
+          ERRORS=$(jq -r '.errors[]? | "- \(.)"' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
           # 0.67.0: a CR the model rejects at triage makes build plan exit non-zero with outcome "rejected".
           # Re-running the design cannot help, so say so instead of offering to re-trigger it.
-          REJECTED=$(jq -r 'select(.outcome == "rejected") | (.errors[0].issue // "The model rejected the change request at triage.")' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
+          REJECTED=$(jq -r 'select(.outcome == "rejected") | (.errors[0] // "The model rejected the change request at triage.")' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
           if [ -n "$REJECTED" ]; then
             BODY=$(printf '🚫 **%s was rejected at triage.**\n\n%s\n\nNothing is recorded in the DHF. To go on, close this PR, or reword the issue and set its milestone again (the new CR takes the next free number).' "$CR_ID" "$REJECTED")
           elif [ -n "$ERRORS" ]; then

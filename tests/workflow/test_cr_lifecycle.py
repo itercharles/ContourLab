@@ -107,8 +107,8 @@ class Lifecycle(s.Scratch):
 
 class Changes(s.Scratch):
     """`verify impact` (0.74 folded `verify changes` into it): the branch must change the items the CR lists, and
-    only those (`dhf_branch`), and the code paths asked for (`code_branch`); whatever depends on a changed item
-    must be changed or listed in `reviewed_items`."""
+    only those, and the code paths asked for; whatever depends on a changed item must be changed or listed in
+    `reviewed_items`. Since 0.92 each finding reads `<subject>: <sentence>`, so the helpers match the sentence."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -124,13 +124,13 @@ class Changes(s.Scratch):
 
     def coupling(self, *extra: str) -> list[str]:
         """The branch-coupling errors of `verify impact`: the changed items against the CR's `affected_items`
-        (`dhf_branch`) and the required code paths (`code_branch`). The scratch CR has no impact_analysis and
-        its dependents are not reviewed, so `passed` is false for those reasons: these tests look at the coupling."""
-        return [e for e in self.impact(*extra)["errors"] if e.startswith(("dhf_branch:", "code_branch:"))]
+        and the required code paths (subject `code`). The scratch CR has no impact_analysis and its dependents
+        are not reviewed, so `passed` is false for those reasons: these tests look at the coupling."""
+        return [e for e in self.impact(*extra)["errors"] if "in affected_items" in e or e.startswith("code:")]
 
     def dependents(self, result: dict) -> list[str]:
         """The items `verify impact` asks to be changed or reviewed."""
-        return sorted({m.group(1) for e in result["errors"] if (m := re.match(r"impact\.(\S+?):", e))})
+        return sorted({m.group(1) for e in result["errors"] if (m := re.match(r"(\S+): depends on .*reviewed_items", e))})
 
     def change_sys(self, title: str = "changed") -> None:
         s.medharness(self.root, "item", "update", "SYS-001", "--data", json.dumps({"title": title}))
@@ -141,14 +141,14 @@ class Changes(s.Scratch):
 
     def test_fails_when_a_listed_item_is_untouched(self):
         errors = self.coupling()
-        self.assertTrue(any(e.startswith("dhf_branch:") for e in errors), errors)
+        self.assertTrue(any("in affected_items" in e for e in errors), errors)
         self.assertIn("SYS-001", json.dumps(errors))
 
     def test_fails_when_the_branch_changes_an_item_the_cr_does_not_list(self):
         self.change_sys()
         s.medharness(self.root, "item", "update", "SRS-001", "--data", json.dumps({"title": "also changed"}))
         errors = self.coupling()
-        self.assertTrue(any(e.startswith("dhf_branch:") for e in errors), errors)
+        self.assertTrue(any("in affected_items" in e for e in errors), errors)
         self.assertIn("SRS-001", json.dumps(errors))
 
     def test_uncommitted_changes_count(self):
@@ -158,7 +158,7 @@ class Changes(s.Scratch):
 
     def test_code_path_requires_a_changed_file_under_it(self):
         self.change_sys()
-        self.assertTrue(any(e.startswith("code_branch:") for e in self.coupling("--code-path", "apps/")))
+        self.assertTrue(any(e.startswith("code:") for e in self.coupling("--code-path", "apps/")))
         (self.root / "apps" / "client").mkdir(parents=True)
         (self.root / "apps" / "client" / "new.ts").write_text("export {};\n")
         self.assertEqual(self.coupling("--code-path", "apps/"), [])
