@@ -185,6 +185,7 @@ pushing, ask the user whether to open a PR or merge locally — do not decide un
 
 - Branch: `feature/`, `fix/`, `refactor/`, or `feat/CR-NNN`
 - Title: `feat(CR-042): description` — always include CR ID for CR-backed changes; use `chore(<scope>):` or `fix(<scope>):` for infra/housekeeping PRs with no CR
+- A PR that changes a DHF item other than a CR or REL — a SOUP version bump included — needs a CR: branch `feat/CR-NNN`, CR ID in the title. `CR Validation` fails a CR-less branch that changes the DHF
 - Body: change summary · DHF files updated (or reason not to) · validation run · manual testing remaining
 - After opening: monitor CI and review comments; every comment gets an explicit decision (fix / reply / defer / ask)
 

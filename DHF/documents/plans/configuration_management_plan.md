@@ -49,6 +49,12 @@ ContourLab DHF. The change control procedure is:
 Approval is recorded by the GitHub pull request merge event (author, timestamp, reviewer
 identity in the GitHub audit log).
 
+Every pull request that changes a DHF item other than a CR or REL, a SOUP version
+included, comes from a branch named for its CR (`feat/CR-NNN`) and carries the CR ID
+in its title. The `CR Validation` check enforces this on every pull request
+(`medharness verify impact` without `--cr` on a branch that names no CR); a
+maintenance (`chore:`, `fix:`, ...) pull request may not change the DHF.
+
 ## 5. Configuration Identification
 
 - **DHF items**: identified by prefixed unique ID (e.g. `SYS-001`, `SRS-012`, `CR-031`)

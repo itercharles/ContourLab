@@ -271,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
             "rhysd/actionlint",
             "medharness --dhf DHF verify impact",
             "--code-path apps/",
+            # The 0.88 rule: a branch with no CR may not change the DHF (verify impact without --cr).
+            'medharness --dhf DHF verify impact --since-ref "origin/$BASE_REF"',
+            'verify tests --cr "$CR_ID"',
             "check_medharness_contract.py --junit-out",
             "check_loopback_listeners.py --junit-out",
             "--junit test-results/contract",
