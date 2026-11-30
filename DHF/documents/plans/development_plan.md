@@ -5,10 +5,25 @@
 
 ## 1. Introduction
 
-This document defines the development approach for ContourLab — a web-based radiation therapy
-Treatment Planning System. ContourLab is classified as **IEC 62304 Safety Class C** software
-due to its direct role in radiation dose calculation and treatment plan delivery, where a
-software failure could cause serious injury or death.
+This document defines the development approach for ContourLab — a web-based contouring
+workspace for radiation therapy. Clinicians view DICOM images, draw and edit contours, review
+structure sets and exchange them (RTSTRUCT) with the clinic's DICOM repository. The structure
+sets are the geometric input to treatment planning, which is done in other systems. ContourLab
+does not calculate dose and does not send plans to treatment equipment; the dose and planning
+phases below (B, C) are future scope.
+
+### 1.1 Software Safety Classification
+
+ContourLab is **IEC 62304 Safety Class C** software (§4.3).
+
+A wrong or misplaced contour (RISK-001 to RISK-003, RISK-005 to RISK-009), or a structure set
+stored under the wrong patient or series (RISK-004), carries into the treatment plan made from
+it and can put dose on the wrong tissue or leave a target under-dosed. Serious injury or death
+is possible. The plan review a physicist performs outside ContourLab is a control external to
+the software and is not credited in this classification.
+
+This record was moved here from `DHF/config/global.yaml` (CR-030), where the DHF tool did not
+read it.
 
 ## 2. Development Phases
 
@@ -20,14 +35,14 @@ software failure could cause serious injury or death.
   - Implement DICOM loading, Cornerstone3D viewport, contour editing
   - Verification tests linked to SRS items via `@links` annotations
 
-### Phase B: Review
+### Phase B: Review (future scope)
 - **Goal**: Dose visualization, DVH, plan comparison, protocol compliance
 - **Activities**:
   - Extend SYS/SRS for dose and review workflows
   - Implement dose overlay, DVH rendering, plan comparison
   - System-level Playwright verification tests (Test-SYS)
 
-### Phase C: Planning
+### Phase C: Planning (future scope)
 - **Goal**: Beam geometry, dose calculation, optimization, DICOM-RT export
 - **Activities**:
   - Full SRS for planning engine

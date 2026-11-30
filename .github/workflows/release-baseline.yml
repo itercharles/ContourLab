@@ -25,6 +25,19 @@ jobs:
       actions: read
 
     steps:
+      # A recorded release (write) is cut from its tag, as in the MedHarness 0.95 recipe: the evidence and
+      # the REL pull request are then of the commit the tag names, not of a branch that may have moved on.
+      # A dry run may come from any ref.
+      - name: Require the release tag for a recorded release
+        if: ${{ inputs.write == true }}
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ] || [ "$GITHUB_REF_NAME" != "v$RELEASE_VERSION" ]; then
+            echo "::error::A recorded release must be run from its tag: dispatch this workflow on tag v$RELEASE_VERSION (this run is on $GITHUB_REF_TYPE '$GITHUB_REF_NAME')."
+            exit 1
+          fi
+
       - uses: actions/checkout@v5
         with:
           token: ${{ secrets.ACTIONS_PAT }}
