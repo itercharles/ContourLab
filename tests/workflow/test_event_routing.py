@@ -29,13 +29,13 @@ CASES = [
     ("requesting changes before the design exists starts nothing", "pull_request_review", "changes_requested", DESIGN_PENDING, "a1", "a1", "", "", "", "noop"),
     ("a plain comment starts nothing",                   "pull_request_review", "commented", DESIGN, "a1", "a1", "", "", "", "noop"),
     ("an approval with no stage label starts nothing",   "pull_request_review", "approved", [],     "a1", "a1", "", "", "", "noop"),
-    ("dispatching design runs code generation",          "workflow_dispatch", "", [], "", "", "", "CR-014", "design", "gen-code"),
-    ("dispatching code marks it ready to merge",         "workflow_dispatch", "", [], "", "", "", "CR-014", "code",   "code-approved"),
+    ("dispatching generate-code runs code generation",   "workflow_dispatch", "", [], "", "", "", "CR-014", "generate-code", "gen-code"),
+    ("dispatching complete marks it ready to merge",     "workflow_dispatch", "", [], "", "", "", "CR-014", "complete", "code-approved"),
 ]
 
 
 class EventRouting(s.Scratch):
-    def route(self, event, state, labels, review_commit, head_sha, merged, dispatch_cr, dispatch_stage, branch="feat/CR-014", association="OWNER"):
+    def route(self, event, state, labels, review_commit, head_sha, merged, dispatch_cr, dispatch_action, branch="feat/CR-014", association="OWNER"):
         payload = self.tmp / "event.json"
         payload.write_text(json.dumps({"pull_request": {"labels": [{"name": n} for n in labels]}}))
         out = self.tmp / "out"
@@ -46,7 +46,7 @@ class EventRouting(s.Scratch):
                 "EVENT_NAME": event, "REVIEW_STATE": state, "REVIEW_ASSOCIATION": association, "MERGED": merged,
                 "HEAD_REF": branch if event != "workflow_dispatch" else "",
                 "REVIEW_COMMIT": review_commit, "HEAD_SHA": head_sha,
-                "INPUT_CR": dispatch_cr, "INPUT_STAGE": dispatch_stage,
+                "INPUT_CR": dispatch_cr, "INPUT_ACTION": dispatch_action,
                 "GHA_EXPR": "119", "GITHUB_EVENT_PATH": str(payload), "GITHUB_OUTPUT": str(out),
             },
         )
@@ -100,11 +100,11 @@ class EventRouting(s.Scratch):
 
     def test_the_owner_can_still_start_a_stage_by_dispatch(self):
         # A dispatch carries no review association; it is limited to people who can run workflows.
-        self.assertEqual(self.route("workflow_dispatch", "", [], "", "", "", "CR-014", "design", association="")["action"], "gen-code")
+        self.assertEqual(self.route("workflow_dispatch", "", [], "", "", "", "CR-014", "generate-code", association="")["action"], "gen-code")
 
     def test_cr_id_comes_from_the_branch_or_the_dispatch_input(self):
         self.assertEqual(self.route("pull_request_review", "approved", DESIGN, "a1", "a1", "", "", "")["cr_id"], "CR-014")
-        self.assertEqual(self.route("workflow_dispatch", "", [], "", "", "", "CR-099", "design")["cr_id"], "CR-099")
+        self.assertEqual(self.route("workflow_dispatch", "", [], "", "", "", "CR-099", "generate-code")["cr_id"], "CR-099")
 
     def test_a_dispatch_cr_id_that_is_not_a_cr_id_is_refused(self):
         payload = self.tmp / "event.json"
@@ -116,7 +116,7 @@ class EventRouting(s.Scratch):
                 result = s.run(
                     ["bash", "-e", "-c", SCRIPT], cwd=self.tmp, check=False,
                     env={"EVENT_NAME": "workflow_dispatch", "REVIEW_STATE": "", "MERGED": "", "HEAD_REF": "",
-                         "REVIEW_COMMIT": "", "HEAD_SHA": "", "INPUT_CR": bad, "INPUT_STAGE": "design",
+                         "REVIEW_COMMIT": "", "HEAD_SHA": "", "INPUT_CR": bad, "INPUT_ACTION": "generate-code",
                          "GHA_EXPR": "1", "GITHUB_EVENT_PATH": str(payload), "GITHUB_OUTPUT": str(out)},
                 )
                 self.assertNotEqual(result.returncode, 0)

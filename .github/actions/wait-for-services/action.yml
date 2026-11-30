@@ -1,10 +1,7 @@
 name: wait-for-services
 description: |
   Poll one or more HTTP endpoints until each returns a successful response, or
-  fail with a single named cause when the deadline elapses. Replaces hand-
-  rolled curl loops that drifted in three places (40×3s, 30×3s, 20×2s, 30×2s)
-  with one parameterised primitive. Used by dev-integration, verify-sys,
-  validate-crs, and the deployed health check.
+  fail with a single named cause when the deadline elapses.
 
 inputs:
   urls:
@@ -20,10 +17,6 @@ inputs:
     description: Seconds between probes
     required: false
     default: '3'
-  curl-max-time:
-    description: Per-request curl --max-time in seconds
-    required: false
-    default: '10'
 
 runs:
   using: composite
@@ -34,9 +27,9 @@ runs:
         WFS_URLS: ${{ inputs.urls }}
         WFS_TIMEOUT: ${{ inputs.timeout-seconds }}
         WFS_INTERVAL: ${{ inputs.interval-seconds }}
-        WFS_CURL_MAX_TIME: ${{ inputs.curl-max-time }}
       run: |
         set -u
+        WFS_CURL_MAX_TIME=10
         # Accept either comma- or newline-separated lists; ignore blanks.
         URLS=$(printf '%s' "$WFS_URLS" | tr ',' '\n' | awk 'NF')
         if [ -z "$URLS" ]; then

@@ -482,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
     # (actions/checkout leaves its token in .git/config, where the agent could read it). What it adds to the
     # branch leaves in a bundle that a push job, with no agent, verifies and pushes.
     expected_agent_jobs = {
-        "cr-lifecycle.yml": {"gen-design", "revise-design", "gen-code", "revise-code"},
+        "cr-lifecycle.yml": {"revise-design", "gen-code", "revise-code"},
         "issue-to-cr.yml": {"create-cr-design"},
     }
     handoff_dir = REPO_ROOT / ".github" / "actions"

@@ -25,6 +25,10 @@ TITLES = [
 ]
 
 
+def cr_id_from(github_output: Path) -> str:
+    return dict(line.split("=", 1) for line in github_output.read_text().splitlines())["cr_id"]
+
+
 class IntakeTitle(s.Scratch):
     def create_cr(self, title: str) -> tuple[str, Path]:
         root = self.scratch_dhf()
@@ -41,8 +45,7 @@ class IntakeTitle(s.Scratch):
                 "REQUESTED_BY": "someone", "MILESTONE": "2026-W23",
             },
         )
-        cr_id = json.loads(Path("/tmp/issue-to-cr.json").read_text())["cr_id"]
-        return cr_id, root
+        return cr_id_from(out), root
 
     def test_the_title_is_recorded_exactly_and_never_run(self):
         for title in TITLES:
@@ -88,7 +91,7 @@ class IntakeSkipsTakenBranches(s.Scratch):
                  "REQUESTED_BY": "someone", "MILESTONE": "2026-W23"},
         )
         after = {p.name for p in (root / "DHF" / "items").rglob("CR-*.yaml")}
-        return result, json.loads(Path("/tmp/issue-to-cr.json").read_text())["cr_id"] if result.returncode == 0 else None, sorted(after - before)
+        return result, cr_id_from(out) if result.returncode == 0 else None, sorted(after - before)
 
     def test_with_no_stale_branch_the_next_number_is_used(self):
         result, cr_id, added = self.run_intake([])
@@ -128,7 +131,7 @@ class DesignFailureComment(s.Scratch):
     """What the PR is told when `build plan` fails: a triage rejection (0.67.0) is not something to re-trigger."""
 
     def comment(self, plan_output: dict) -> str:
-        Path("/tmp/generate-dhf-out.json").write_text(json.dumps(plan_output))
+        Path("/tmp/build-plan-out.json").write_text(json.dumps(plan_output))
         log = self.tmp / "gh.log"
         s.stub_bin(self.tmp / "bin", "gh", f'printf "%s\\n" "$*" >> "{log}"\n')
         result = s.run(
@@ -157,9 +160,10 @@ class DesignFailureComment(s.Scratch):
 
     def test_other_validation_errors_keep_the_old_message(self):
         body = self.comment({"outcome": "completed_with_errors",
-                             "errors": [{"field": "SRS-001", "issue": "no test", "fix": "add one"}]})
+                             "errors": ["SRS-001: has no test point that a test claims."]})
         self.assertIn("residual errors", body)
-        self.assertIn("re-trigger", body)
+        self.assertIn("SRS-001: has no test point", body)
+        self.assertIn("Correct the DHF items on this branch", body)
         self.assertNotIn("rejected at triage", body)
 
     def test_a_failure_with_no_output_keeps_the_generic_message(self):
@@ -177,7 +181,6 @@ class OpenDraftPr(s.Scratch):
     """
 
     def run_step(self) -> list[str]:
-        Path("/tmp/issue-to-cr.json").write_text(json.dumps({"cr_id": "CR-099"}))
         log = self.tmp / "gh.log"
         bin_dir = self.tmp / "bin"
         s.stub_bin(bin_dir, "gh", f'''echo "$GH_TOKEN|$1 $2" >> "{log}"
@@ -189,7 +192,7 @@ case "$1 $2" in "pr create") echo https://example.test/pull/1 ;; esac
             ["bash", "-e", "-c", OPEN_PR], cwd=self.tmp,
             env={
                 "PATH": f"{bin_dir}:{s.os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GHA_EXPR": "129",
-                "GH_TOKEN": "workflow-token", "PR_TOKEN": "pat-token", "ISSUE_TITLE": "a title",
+                "GH_TOKEN": "workflow-token", "PR_TOKEN": "pat-token", "ISSUE_TITLE": "a title", "CR_ID": "CR-099",
             },
         )
         return log.read_text().splitlines()

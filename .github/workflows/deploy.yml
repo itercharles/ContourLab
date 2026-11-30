@@ -1,5 +1,7 @@
 name: Deploy
 
+run-name: Deploy · ${{ github.event.workflow_run.head_sha || inputs.ref }}
+
 on:
   workflow_run:
     workflows: ['CI']
@@ -67,3 +69,11 @@ jobs:
           curl -sf http://127.0.0.1:4001/api/health > /tmp/contourlab-api-health.json
           curl -sf http://127.0.0.1:8042/system > /tmp/contourlab-orthanc-system.json
           docker compose -f docker-compose.deploy.yml ps
+
+      - name: Upload post-deploy snapshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: deploy-snapshots
+          path: /tmp/contourlab-*
+          if-no-files-found: ignore

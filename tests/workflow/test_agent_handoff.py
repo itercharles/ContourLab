@@ -1,6 +1,6 @@
 """The agent jobs hold no credential that can push; a push job verifies and pushes what they hand over.
 
-gen-design, revise-design, gen-code and revise-code run a model with a shell. Each checks out without the PAT
+revise-design, gen-code and revise-code run a model with a shell. Each checks out without the PAT
 or any persisted token, sends its pushes to a local repository, and hands its commits over as a git bundle.
 The `-push` job after it (PAT, no agent) pushes the bundle only if it fast-forwards the branch and changes
 nothing under .github/. The action scripts run for real here against local git remotes; nothing reaches GitHub.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import _support as s
 
-AGENT_JOBS = ["gen-design", "revise-design", "gen-code", "revise-code"]
+AGENT_JOBS = ["revise-design", "gen-code", "revise-code"]
 
 PREPARE = s.action_script("cr-handoff-prepare", step_name="Redirect pushes to a local repository")
 BUNDLE = s.action_script("cr-handoff-bundle", step_id="bundle")

@@ -1,22 +1,7 @@
 name: setup-contourlab-api
 description: |
   Install the .NET SDK and restore the API project's NuGet packages. Single
-  source of truth for the .NET version across dev-api, dev-integration, and
-  validate-crs.
-
-inputs:
-  dotnet-version:
-    description: .NET SDK version (matches global.json convention)
-    required: false
-    default: '10.0.x'
-  restore:
-    description: Whether to run `dotnet restore` after install
-    required: false
-    default: 'true'
-  project:
-    description: Project file to restore (only used when restore=true)
-    required: false
-    default: 'apps/api/api.csproj'
+  source of truth for the .NET version.
 
 runs:
   using: composite
@@ -25,11 +10,10 @@ runs:
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-${{ github.run_id }}-${{ github.job }}
       with:
-        dotnet-version: ${{ inputs.dotnet-version }}
+        dotnet-version: '10.0.x'
 
     - name: Restore API project
-      if: inputs.restore == 'true'
       shell: bash
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-${{ github.run_id }}-${{ github.job }}
-      run: dotnet restore "${{ inputs.project }}"
+      run: dotnet restore apps/api/api.csproj

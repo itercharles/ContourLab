@@ -21,8 +21,7 @@ jobs:
     name: Build IEC 62304 §9 release baseline
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read   # the push and the PR are made with the PAT
       actions: read
 
     steps:
@@ -56,6 +55,7 @@ jobs:
       - name: Build release baseline
         env:
           RELEASE_VERSION: ${{ inputs.version }}
+          WRITE: ${{ inputs.write }}
         run: |
           mkdir -p artifacts
           JUNIT=()
@@ -66,18 +66,18 @@ jobs:
             echo "::error::No test results were downloaded, and build release requires --junit."
             exit 1
           fi
-          WRITE_FLAG=${{ inputs.write == true && '--write' || '' }}
+          WRITE_FLAG=""
+          if [ "$WRITE" = "true" ]; then WRITE_FLAG="--write"; fi
           medharness --dhf DHF build release \
             --release "$RELEASE_VERSION" \
             --dependency-file requirements.txt \
             --dependency-file pnpm-lock.yaml \
             "${JUNIT[@]}" \
             --out-dir artifacts \
-            $WRITE_FLAG \
-            | tee /tmp/release-baseline-out.json
+            $WRITE_FLAG
 
       - name: Upload baseline artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-baseline-${{ inputs.version }}
           path: artifacts/
