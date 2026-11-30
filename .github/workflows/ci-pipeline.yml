@@ -26,8 +26,10 @@ permissions:
 jobs:
 
   # ── MEDHARNESS CONTRACT ────────────────────────────────────────────────────
-  # Fast smoke check for the pinned medharness version and the exact CLI forms
-  # this repository relies on.
+  # The pinned medharness version and the exact CLI forms this repository relies on,
+  # the CR workflow tests and actionlint. It runs alongside the build and test jobs
+  # rather than ahead of them (the workflow tests take minutes); it is a required
+  # check, and the coverage gate still waits for it.
 
   medharness-contract:
     name: MedHarness Contract
@@ -223,7 +225,7 @@ jobs:
   dhf-validation:
     name: DHF Validation (schema + traceability)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, cr-validation, changes]
+    needs: [cr-validation, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.dhf == 'true'
     steps:
       - name: Check out repo
@@ -250,7 +252,7 @@ jobs:
   cr-branch-validation:
     name: CR Branch Validation (coupled changes + test annotations)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, cr-validation, changes]
+    needs: [cr-validation, changes]
     permissions:
       contents: read
       pull-requests: write
@@ -289,7 +291,7 @@ jobs:
   dev-frontend:
     name: Dev | Frontend (lint · typecheck · build)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, cr-validation, stage-gate, changes]
+    needs: [cr-validation, stage-gate, changes]
     if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.client == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -301,7 +303,7 @@ jobs:
   dev-api:
     name: Dev | API (restore · build · test)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, cr-validation, stage-gate, changes]
+    needs: [cr-validation, stage-gate, changes]
     if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.api == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -320,7 +322,7 @@ jobs:
   dev-shared-types:
     name: Dev | Shared Types (typecheck · build)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, cr-validation, stage-gate, changes]
+    needs: [cr-validation, stage-gate, changes]
     if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.shared_types == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -331,7 +333,7 @@ jobs:
   dev-integration:
     name: Dev | Integration Smoke (full stack · health check)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, dev-frontend, dev-api, dev-shared-types, changes]
+    needs: [dev-frontend, dev-api, dev-shared-types, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -383,7 +385,7 @@ jobs:
   verify-srs:
     name: Verify | Test-SRS (Vitest · software requirements)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [medharness-contract, dev-frontend, dev-shared-types, changes]
+    needs: [dev-frontend, dev-shared-types, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -405,7 +407,7 @@ jobs:
     runs-on: ubuntu-24.04
     # SYS tests use page.route() mocks and window.__contourlab_stores injection —
     # they do not call the API or Orthanc, so only the frontend needs to run.
-    needs: [medharness-contract, dev-frontend, dev-shared-types, changes]
+    needs: [dev-frontend, dev-shared-types, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
     steps:
       - uses: actions/checkout@v5
@@ -460,7 +462,7 @@ jobs:
     # Playwright does not support ubuntu-latest (26.04) yet. Fixed here, not through CONTOURLAB_DEFAULT_RUNS_ON_JSON,
     # which is set to ["ubuntu-latest"] and would win; the other jobs keep using the variable.
     runs-on: ubuntu-24.04
-    needs: [medharness-contract, dev-frontend, dev-api, dev-shared-types, changes]
+    needs: [dev-frontend, dev-api, dev-shared-types, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
     steps:
       - uses: actions/checkout@v5
