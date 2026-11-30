@@ -670,10 +670,9 @@ jobs:
           path: test-results/contract/
 
       # Dry run (no --write): the full release bundle for this commit, no REL item.
-      # Non-blocking, as the old evidence bundle step was; release readiness
-      # (open CRs, unassessed defects) is enforced in release-baseline.yml.
+      # Blocking: a bundle build release refuses fails the job (RELEASE-REFUSED.txt
+      # in the bundle says why), so main always carries a release-ready DHF.
       - name: Generate evidence bundle
-        continue-on-error: true
         run: |
           mkdir -p test-results/srs test-results/srs-api test-results/sys test-results/crs test-results/contract
           medharness --dhf DHF build release \
