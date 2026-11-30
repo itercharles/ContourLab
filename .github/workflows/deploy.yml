@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy | Linux VM (Docker)
+    name: Deploy | Workstation (Docker, self-hosted runner)
     runs-on: ${{ vars.CONTOURLAB_DEPLOY_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEPLOY_RUNS_ON_JSON) || fromJSON('["self-hosted","linux","contourlab-deploy"]') }}
     environment: production
     # Auto-deploy only after a successful CI run from a push to main; manual
