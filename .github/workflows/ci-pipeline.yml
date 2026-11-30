@@ -54,8 +54,12 @@ jobs:
 
       # No model and no GitHub: event routing, CR lifecycle, verify impact and the
       # commit step, against a scratch copy of the DHF and a local git remote.
+      # One process per test module, four at a time: each test has its own scratch
+      # directory, and the time is in medharness calls, not shared state. xargs
+      # exits non-zero when any module fails.
       - name: Run CR workflow tests
-        run: python -m unittest discover -s tests/workflow -v
+        run: |
+          (cd tests/workflow && printf '%s\0' test_*.py) | xargs -0 -P 4 -I {} python -m unittest discover -s tests/workflow -p {}
 
       # Syntax and expression errors in the workflow files themselves (a misspelled context, a bad
       # run-name, a step that references a missing id), and shellcheck on their scripts. SC2129 is a
