@@ -21,7 +21,6 @@ env:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
 
@@ -102,13 +101,9 @@ jobs:
             exit 0
           fi
 
-          # For PRs compare against the base branch; for other pushes use previous commit
-          if [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
-            CHANGED=$(git diff --name-only "origin/${BASE}...HEAD" 2>/dev/null || \
-                      git diff --name-only HEAD^1 HEAD 2>/dev/null || echo "UNKNOWN")
-          else
-            CHANGED=$(git diff --name-only HEAD^1 HEAD 2>/dev/null || echo "UNKNOWN")
-          fi
+          # Past this point the run is a pull request (pushes are main only): compare against the base branch
+          CHANGED=$(git diff --name-only "origin/${BASE}...HEAD" 2>/dev/null || \
+                    git diff --name-only HEAD^1 HEAD 2>/dev/null || echo "UNKNOWN")
 
           # If change list cannot be determined, run everything safely
           if [ "$CHANGED" = "UNKNOWN" ] || [ -z "$CHANGED" ]; then
@@ -129,6 +124,7 @@ jobs:
               apps/api/* | apps/api.tests/*) api=true ;;
               packages/shared-types/*)       shared_types=true ;;
               DHF/*)                         dhf=true ;;
+              requirements.txt | pnpm-lock.yaml) dhf=true; client=true; api=true ;;  # dependency bump: SOUP scan + full build
               .github/* | *.md | LICENSE)    ;;  # CI/docs only — no code impact
               *)                             client=true; api=true ;;  # unknown: full run
             esac
@@ -149,7 +145,7 @@ jobs:
 
   # ── CR VALIDATION ─────────────────────────────────────────────────────────
   # Phase 1: every pull request that changes the DHF names its change request
-  # (MedHarness 0.88 rule). A branch names its CR by ending in CR-NNN; its PR title
+  # (MedHarness 0.88 rule). A branch names its CR as feat/CR-NNN; its PR title
   # must carry that ID, since the squash commit on main takes the title. A branch
   # with no CR keeps the title rule below and may not change a DHF item other than
   # a CR or REL: a SOUP version bump is a change request too.
@@ -171,7 +167,10 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          CR=$(echo "$HEAD_REF" | grep -oE 'CR-[0-9]+$' || true)
+          CR=""
+          if echo "$HEAD_REF" | grep -qE '^feat/CR-[0-9]+$'; then
+            CR=$(echo "$HEAD_REF" | grep -oE 'CR-[0-9]+$')
+          fi
           if [ -n "$CR" ]; then
             if ! echo "$PR_TITLE" | grep -qE "(^|[^0-9A-Za-z])$CR([^0-9]|$)"; then
               echo "::error::Branch $HEAD_REF is $CR; put $CR in the PR title, e.g. 'feat($CR): description' (the squash commit on main carries the title)."
@@ -201,45 +200,6 @@ jobs:
             echo "::error::This branch changes the DHF without a change request. Create a CR (medharness item create --type CR), work on a branch named feat/CR-NNN, and put CR-NNN in the PR title."
             exit 1
           fi
-
-  # ── STAGE GATE ────────────────────────────────────────────────────────────
-  # Skip heavy CI jobs when the PR is in an early CR stage (cr/design).
-  # Code-stage PRs and pushes to main always run full CI.
-
-  stage-gate:
-    name: Check | Stage Gate (skip heavy jobs on pipeline design PRs)
-    runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    if: github.event_name == 'pull_request'
-    outputs:
-      run_ci: ${{ steps.check.outputs.run_ci }}
-    steps:
-      # Skip heavy CI only when the PR is in an early CR stage. Defensive
-      # default: a PR carrying `cr:stage/...` labels that don't match any
-      # known stage (typo, future stage, manual mis-label) emits a CI
-      # warning AND still runs full CI — safer to waste minutes than to
-      # silently skip a stage that ought to gate. PRs without any
-      # `cr:stage/` label are normal fix/feat/chore PRs and always run CI.
-      - id: check
-        env:
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-        run: |
-          if ! echo "$LABELS" | grep -qE 'cr:stage/'; then
-            echo "Non-CR PR (no cr:stage/* label) — running full CI"
-            echo "run_ci=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if echo "$LABELS" | grep -qE 'cr:stage/(cr|design)\b'; then
-            echo "Early CR stage detected (cr/design) — skipping heavy CI"
-            echo "run_ci=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if echo "$LABELS" | grep -qE 'cr:stage/code\b'; then
-            echo "CR code stage — running full CI"
-            echo "run_ci=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::warning::PR carries cr:stage/* label(s) that match neither (cr|design) nor code. Labels: $LABELS — running full CI by default."
-          echo "run_ci=true" >> "$GITHUB_OUTPUT"
 
   # ── DHF VALIDATION ────────────────────────────────────────────────────────
   # Phase 2a: DHF schema + design traceability check.
@@ -327,8 +287,8 @@ jobs:
   dev-frontend:
     name: Dev | Frontend (lint · typecheck · build)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [cr-validation, stage-gate, changes]
-    if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.client == 'true'
+    needs: [cr-validation, changes]
+    if: always() && !failure() && !cancelled() && needs.changes.outputs.client == 'true'
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-contourlab-frontend
@@ -339,8 +299,8 @@ jobs:
   dev-api:
     name: Dev | API (restore · build · test)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [cr-validation, stage-gate, changes]
-    if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.api == 'true'
+    needs: [cr-validation, changes]
+    if: always() && !failure() && !cancelled() && needs.changes.outputs.api == 'true'
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-contourlab-api
@@ -358,8 +318,8 @@ jobs:
   dev-shared-types:
     name: Dev | Shared Types (typecheck · build)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
-    needs: [cr-validation, stage-gate, changes]
-    if: always() && !failure() && !cancelled() && needs.stage-gate.outputs.run_ci != 'false' && needs.changes.outputs.shared_types == 'true'
+    needs: [cr-validation, changes]
+    if: always() && !failure() && !cancelled() && needs.changes.outputs.shared_types == 'true'
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-contourlab-frontend
@@ -649,7 +609,7 @@ jobs:
     name: Release | DHF Artifacts (evidence bundle, main only)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [compliance]
-    if: github.ref == 'refs/heads/main' && !failure() && !cancelled()
+    if: github.ref == 'refs/heads/main' && needs.compliance.result == 'success'
     steps:
       - name: Check out repo
         uses: actions/checkout@v5

@@ -20,7 +20,7 @@ jobs:
     if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'feat/CR-')
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     permissions:
-      contents: write
+      contents: read   # the push is made with the PAT the checkout holds
       pull-requests: write
       actions: read
       issues: write
@@ -33,9 +33,9 @@ jobs:
 
       - uses: ./.github/actions/medharness-setup
 
-      # When the code was approved, the CR was already recorded as completed on the branch (cr-lifecycle,
-      # code-approved) and arrived on main with the merge. A PR merged without that approval did not, and
-      # gets the fallback below: a separate PR that records it.
+      # When the code was approved in CI, the CR was already recorded as completed on the branch
+      # (cr-lifecycle, code-approved) and arrived on main with the merge. A CR done locally has no CI
+      # design or code stages, so it takes the fallback below every time: a separate PR records it.
       - name: Is the CR already completed?
         id: state
         env:
@@ -76,14 +76,8 @@ jobs:
         if: steps.state.outputs.completed != 'true'
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CR_ID: ${{ steps.state.outputs.cr_id }}
         run: |
-          BRANCH="$HEAD_REF"
-          CR_ID=$(echo "$BRANCH" | grep -oE 'CR-[0-9]+')
-          if [ -z "$CR_ID" ]; then
-            echo "::error::Could not extract CR ID from branch $BRANCH" >&2
-            exit 1
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           medharness --dhf DHF item transition "$CR_ID" completed

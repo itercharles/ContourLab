@@ -97,7 +97,9 @@ Stage position is tracked by a `cr:stage/*` label on the PR:
 - If the model rejects the CR at triage (a duplicate, out of scope or against the architecture), `build plan` exits
   non-zero with `outcome: rejected` (MedHarness 0.67.0 or later): no design is generated, the PR gets a comment with
   the reason, and nothing is recorded in the DHF. Close the PR, or reword the issue and set its milestone again.
-- If design generation fails: re-trigger via workflow_dispatch (stage: `design`)
+- If design generation fails: close the PR and set the issue's milestone again (a new CR is created), or write the
+  design on the branch by hand. `cr-lifecycle.yml`'s Run workflow (`generate-code`, `complete`) only starts what a
+  review would; it does not regenerate a design.
 
 ### Stage 1 — Design Review → Implementation
 

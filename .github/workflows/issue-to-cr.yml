@@ -92,21 +92,11 @@ jobs:
           for skipped in $SKIPPED_FILES; do rm -f "$skipped"; done
           if [ -z "$CR_ID" ] || [ "$CR_ID" = "null" ]; then
             echo "::error::Failed to create CR item" >&2
-            echo "should_create=false" >> "$GITHUB_OUTPUT"
-            echo "reason=CR item creation failed" >> "$GITHUB_OUTPUT"
             exit 1
           fi
-          echo "{\"cr_id\": \"$CR_ID\"}" > /tmp/issue-to-cr.json
           echo "cr_id=$CR_ID" >> "$GITHUB_OUTPUT"
-          echo "should_create=true" >> "$GITHUB_OUTPUT"
-          cat /tmp/issue-to-cr.json
-
-      - name: Stop when issue is not ready for CR intake
-        if: steps.prepare.outputs.should_create != 'true'
-        run: echo "${{ steps.prepare.outputs.reason }}"
 
       - name: Create stage labels
-        if: steps.prepare.outputs.should_create == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -115,12 +105,12 @@ jobs:
           gh label create "cr-design-approved" --color "0075ca" --description "CR design generation complete"    2>/dev/null || true
 
       # Push the CR commit before design generation so a branch + PR always
-      # exists even if generate-dhf later fails — enabling manual rerun.
+      # exists even if build plan later fails — enabling manual rerun.
       - name: Create feat branch, commit CR, push
         id: create_branch
-        if: steps.prepare.outputs.should_create == 'true'
+        env:
+          CR_ID: ${{ steps.prepare.outputs.cr_id }}
         run: |
-          CR_ID=$(jq -r '.cr_id' /tmp/issue-to-cr.json)
           git checkout -b "feat/$CR_ID"
           git add DHF/items/
           git commit -m "cr: intake $CR_ID"
@@ -136,8 +126,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
+          CR_ID: ${{ steps.prepare.outputs.cr_id }}
         run: |
-          CR_ID=$(jq -r '.cr_id' /tmp/issue-to-cr.json)
           BRANCH="feat/$CR_ID"
           {
             echo "Closes #${{ github.event.issue.number }}"
@@ -195,7 +185,7 @@ jobs:
       - uses: ./.github/actions/cr-handoff-prepare
 
       - name: Generate design
-        id: generate_design
+        id: build_plan
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.CR_DESIGN_MODEL }}
@@ -203,35 +193,35 @@ jobs:
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
         run: |
           set -o pipefail
-          # No --pr here: passing --pr switches generate-dhf into revision mode
+          # No --pr here: passing --pr switches build plan into revision mode
           # (reads PR review feedback), which is wrong on a brand-new draft PR.
           # Revision mode is only used by cr-lifecycle.yml revise-design.
-          python -m medharness --dhf DHF build plan --cr "$CR_ID" | tee /tmp/generate-dhf-out.json
+          python -m medharness --dhf DHF build plan --cr "$CR_ID" | tee /tmp/build-plan-out.json
 
       - name: Post design failure comment
-        if: always() && steps.generate_design.outcome != 'success'
+        if: always() && steps.build_plan.outcome != 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
           PR_NUMBER: ${{ needs.create-cr.outputs.pr_number }}
         run: |
           # 0.93.0: errors are strings, `<subject>: <sentence>`; each Fix is in build plan's own PR comment and stderr.
-          ERRORS=$(jq -r '.errors[]? | "- \(.)"' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
+          ERRORS=$(jq -r '.errors[]? | "- \(.)"' /tmp/build-plan-out.json 2>/dev/null || echo "")
           # 0.67.0: a CR the model rejects at triage makes build plan exit non-zero with outcome "rejected".
           # Re-running the design cannot help, so say so instead of offering to re-trigger it.
-          REJECTED=$(jq -r 'select(.outcome == "rejected") | (.errors[0] // "The model rejected the change request at triage.")' /tmp/generate-dhf-out.json 2>/dev/null || echo "")
+          REJECTED=$(jq -r 'select(.outcome == "rejected") | (.errors[0] // "The model rejected the change request at triage.")' /tmp/build-plan-out.json 2>/dev/null || echo "")
           if [ -n "$REJECTED" ]; then
             BODY=$(printf '🚫 **%s was rejected at triage.**\n\n%s\n\nNothing is recorded in the DHF. To go on, close this PR, or reword the issue and set its milestone again (the new CR takes the next free number).' "$CR_ID" "$REJECTED")
           elif [ -n "$ERRORS" ]; then
-            BODY=$(printf '⚠️ **Design validation has residual errors** for %s:\n\n%s\n\nCorrect the DHF items and re-trigger via Actions → cr-lifecycle.yml → workflow_dispatch (stage: design).' "$CR_ID" "$ERRORS")
+            BODY=$(printf '⚠️ **Design validation has residual errors** for %s:\n\n%s\n\nCorrect the DHF items on this branch, then review the design as usual.' "$CR_ID" "$ERRORS")
           else
-            BODY="⚠️ **Design generation failed** for $CR_ID — re-trigger via Actions → cr-lifecycle.yml → workflow_dispatch (stage: design) once the cause is resolved."
+            BODY="⚠️ **Design generation failed** for $CR_ID. Once the cause is resolved, close this PR and set the issue's milestone again (the new CR takes the next free number), or write the design on this branch by hand."
           fi
           gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body "$BODY" || true
           exit 1
 
       - name: "Show progress: design generation failed"
-        if: always() && steps.generate_design.outcome != 'success'
+        if: always() && steps.build_plan.outcome != 'success'
         continue-on-error: true
         uses: ./.github/actions/cr-progress
         with:
@@ -242,7 +232,7 @@ jobs:
           detail: 'Design generation failed. The reason is in the comment above and in the run log behind the link below.'
 
       - name: Commit design
-        if: steps.generate_design.outcome == 'success'
+        if: steps.build_plan.outcome == 'success'
         env:
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
         run: |
@@ -254,22 +244,15 @@ jobs:
           git add DHF/
           if ! git diff --staged --quiet; then
             # What this run staged; files_changed/items_changed span the whole branch.
-            COMMIT_BODY="$(git diff --cached --stat | tail -1)"
-            if [ -f /tmp/generate-dhf-out.json ]; then
-              COMMIT_BODY="${COMMIT_BODY}"$'\n'"Outcome: $(jq -r '.outcome // "unknown"' /tmp/generate-dhf-out.json)"
-            fi
-            if [ -n "$COMMIT_BODY" ]; then
-              git commit -m "feat: design $CR_ID" -m "$COMMIT_BODY"
-            else
-              git commit -m "feat: design $CR_ID"
-            fi
+            COMMIT_BODY="$(git diff --cached --stat | tail -1)"$'\n'"Outcome: $(jq -r '.outcome // "unknown"' /tmp/build-plan-out.json)"
+            git commit -m "feat: design $CR_ID" -m "$COMMIT_BODY"
             git push   # to the local handoff repository
           fi
 
       # The plan is read here, from the committed tree, because the push job has no medharness and a tree
       # from before the push.
       - name: Collect the implementation plan
-        if: steps.generate_design.outcome == 'success'
+        if: steps.build_plan.outcome == 'success'
         env:
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
         run: |
@@ -280,16 +263,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: medharness-generate-dhf-intake-${{ github.run_id }}
+          name: medharness-build-plan-intake-${{ github.run_id }}
           path: |
-            /tmp/generate-dhf-out.json
+            /tmp/build-plan-out.json
             /tmp/cr-plan.md
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Hand over the new commits
         id: handoff
-        if: steps.generate_design.outcome == 'success'
+        if: steps.build_plan.outcome == 'success'
         uses: ./.github/actions/cr-handoff-bundle
         with:
           name: cr-handoff-create-cr-design-${{ github.run_id }}-${{ github.run_attempt }}
@@ -320,7 +303,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: medharness-generate-dhf-intake-${{ github.run_id }}
+          name: medharness-build-plan-intake-${{ github.run_id }}
           path: ${{ runner.temp }}/payload
 
       - name: Mark design generated
@@ -335,7 +318,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
           PR_NUMBER: ${{ needs.create-cr.outputs.pr_number }}
-          PAYLOAD: ${{ runner.temp }}/payload/generate-dhf-out.json
+          PAYLOAD: ${{ runner.temp }}/payload/build-plan-out.json
         run: |
           [ ! -f "$PAYLOAD" ] && exit 0
           CREATED=$(jq -r '[.artifacts.items_changed.created[]?] | join(", ")' "$PAYLOAD")

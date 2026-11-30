@@ -1,6 +1,6 @@
 """ci-pipeline's "CR Validation" step: every pull request that changes the DHF names its change request.
 
-The MedHarness 0.88 rule, adopted in CR-029. A branch ending in CR-NNN must carry that ID in its PR title;
+The MedHarness 0.88 rule, adopted in CR-029. A branch named feat/CR-NNN must carry that ID in its PR title;
 a branch with no CR keeps the title rule and may not change a DHF item other than a CR or REL (a SOUP version
 bump included). Run against a scratch copy of the DHF with `origin/main` as the base.
 """
@@ -45,6 +45,15 @@ class CrValidation(s.Scratch):
         result = self.run_step("feat/CR-077", "feat(CR-0771): another change")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("put CR-077 in the PR title", result.stdout)
+
+    def test_a_branch_that_only_ends_in_a_cr_id_is_not_a_cr_branch(self):
+        self.branch("fix/CR-12")
+        s.medharness(self.root, "item", "update", "SOUP-002", "--data", json.dumps({"version": "99.0.0"}))
+        self.commit()
+        result = self.run_step("fix/CR-12", "fix(toolchain): bump a version")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("named by the branch", result.stdout)
+        self.assertIn("without a change request", result.stdout)
 
     def test_a_maintenance_branch_that_changes_no_dhf_item_passes(self):
         self.branch("chore/docs")
