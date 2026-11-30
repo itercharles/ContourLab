@@ -151,33 +151,59 @@ jobs:
           echo "skip_all=$skip_all"         >> "$GITHUB_OUTPUT"
 
   # ── CR VALIDATION ─────────────────────────────────────────────────────────
-  # Phase 1: PR title must contain a CR ID (or be a chore/ci/docs prefix).
-  # All design/spec/feat branches from the CR automation satisfy this rule.
+  # Phase 1: every pull request that changes the DHF names its change request
+  # (MedHarness 0.88 rule). A branch names its CR by ending in CR-NNN; its PR title
+  # must carry that ID, since the squash commit on main takes the title. A branch
+  # with no CR keeps the title rule below and may not change a DHF item other than
+  # a CR or REL: a SOUP version bump is a change request too.
 
   cr-validation:
     name: CR Validation
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     if: github.event_name == 'pull_request'
     steps:
-      - name: Extract CR IDs from PR title
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/medharness-setup
+
+      - name: Check the PR names its change request
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
+          CR=$(echo "$HEAD_REF" | grep -oE 'CR-[0-9]+$' || true)
+          if [ -n "$CR" ]; then
+            if ! echo "$PR_TITLE" | grep -qE "(^|[^0-9A-Za-z])$CR([^0-9]|$)"; then
+              echo "::error::Branch $HEAD_REF is $CR; put $CR in the PR title, e.g. 'feat($CR): description' (the squash commit on main carries the title)."
+              exit 1
+            fi
+            echo "$CR: named by the branch and the title."
+            exit 0
+          fi
+
           CR_IDS=$(echo "$PR_TITLE" | grep -oE 'CR-[0-9]+' | sort -u | tr '\n' ' ' || true)
           if [ -z "$CR_IDS" ]; then
             if echo "$PR_TITLE" | grep -Eq '^(ci|chore|docs|fix|refactor|test|perf)(\(|:)'; then
-              echo "No CR ID — maintenance PR exempt."
-              exit 0
-            fi
+              echo "No CR ID — maintenance PR; it may not change the DHF."
             # feat(ci|infra|chore|...): scoped to infrastructure, not a product feature
-            if echo "$PR_TITLE" | grep -Eq '^feat\((ci|infra|chore|deps|runner|workflow|build|release|actions|docker)\)'; then
-              echo "No CR ID — infrastructure feat exempt."
-              exit 0
+            elif echo "$PR_TITLE" | grep -Eq '^feat\((ci|infra|chore|deps|runner|workflow|build|release|actions|docker)\)'; then
+              echo "No CR ID — infrastructure feat; it may not change the DHF."
+            else
+              echo "::error::No CR ID in PR title. Add e.g. 'feat(CR-042): description'"
+              exit 1
             fi
-            echo "::error::No CR ID in PR title. Add e.g. 'feat(CR-042): description'"
+          else
+            echo "Found CR IDs in the title: $CR_IDS"
+          fi
+
+          # No CR branch: the branch may change no DHF item other than a CR or REL.
+          if ! medharness --dhf DHF verify impact --since-ref "origin/$BASE_REF"; then
+            echo "::error::This branch changes the DHF without a change request. Create a CR (medharness item create --type CR), work on a branch named feat/CR-NNN, and put CR-NNN in the PR title."
             exit 1
           fi
-          echo "Found CR IDs: $CR_IDS"
 
   # ── STAGE GATE ────────────────────────────────────────────────────────────
   # Skip heavy CI jobs when the PR is in an early CR stage (cr/design).
@@ -244,10 +270,9 @@ jobs:
             --dependency-file pnpm-lock.yaml
 
   # ── CR BRANCH VALIDATION ─────────────────────────────────────────────────
-  # Phase 2b: For feat/CR-* implementation branches, verifies the branch
-  # carries the expected coupled change set (DHF + code) and that all
-  # required test annotations (@links:<ID>) are present in the diff.
-  # Only runs on feat/CR-* PR branches at implementation review.
+  # Phase 2b: on every feat/CR-* branch, verifies the branch carries the CR's
+  # coupled change set (its affected items, the items they reach reviewed, and
+  # product code at the pipeline's code stage).
 
   cr-branch-validation:
     name: CR Branch Validation (coupled changes + test annotations)
@@ -259,29 +284,43 @@ jobs:
     if: |
       always() && !failure() && !cancelled() &&
       github.event_name == 'pull_request' &&
-      startsWith(github.event.pull_request.head.ref, 'feat/CR-') &&
-      contains(github.event.pull_request.labels.*.name, 'cr:stage/code')
+      startsWith(github.event.pull_request.head.ref, 'feat/CR-')
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: ./.github/actions/medharness-setup
+      # Every CR branch, whether the pipeline or a person opened it. Product code is
+      # required only at the pipeline's code stage (cr:stage/code).
       - name: Validate branch coupling
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CODE_STAGE: ${{ contains(github.event.pull_request.labels.*.name, 'cr:stage/code') }}
         run: |
           CR_ID=$(echo "$HEAD_REF" | grep -oE 'CR-[0-9]+')
+          CODE_PATHS=()
+          if [ "$CODE_STAGE" = "true" ]; then
+            CODE_PATHS=(--code-path apps/ --code-path packages/)
+          fi
           if ! medharness --dhf DHF verify impact \
             --cr "$CR_ID" \
             --since-ref origin/main \
-            --code-path apps/ \
-            --code-path packages/; then
+            "${CODE_PATHS[@]}"; then
             gh pr comment "$PR_NUMBER" --body \
-              "⚠️ **Branch validation failed** for $CR_ID — the CR's impact record is incomplete, the branch's DHF changes are not the CR's affected items, an item the change reaches has not been changed or reviewed, or there is no code change. See CI logs for details."
+              "⚠️ **Branch validation failed** for $CR_ID — the CR's impact record is incomplete, the branch's DHF changes are not the CR's affected items, an item the change reaches has not been changed or reviewed, or (at the code stage) there is no code change. See CI logs for details."
             exit 1
           fi
+      # The coverage gate, which runs the CR closure gate with the JUnit evidence, is
+      # skipped when no product code changed; check the CR's own fields here then.
+      - name: CR closure gate (no product code changed)
+        if: needs.changes.outputs.any_code != 'true' && !contains(github.event.pull_request.labels.*.name, 'cr:stage/design')
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          CR_ID=$(echo "$HEAD_REF" | grep -oE 'CR-[0-9]+')
+          medharness --dhf DHF verify tests --cr "$CR_ID"
 
 
   # ── DEVELOPMENT TESTING ────────────────────────────────────────────────────
@@ -590,7 +629,7 @@ jobs:
         if: |
           github.event_name == 'pull_request' &&
           startsWith(github.event.pull_request.head.ref, 'feat/CR-') &&
-          contains(github.event.pull_request.labels.*.name, 'cr:stage/code')
+          !contains(github.event.pull_request.labels.*.name, 'cr:stage/design')
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
