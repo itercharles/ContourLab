@@ -8,7 +8,7 @@ description: 'Upgrade the pinned MedHarness from 0.93.0 to 0.93.1 (verify impact
   Toolchain bumps that change a SOUP item now go through a CR instead of a chore PR.'
 requested_by: charles
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
