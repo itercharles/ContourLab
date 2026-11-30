@@ -1,4 +1,4 @@
-name: ContourLab Product CI/CD
+name: CI
 
 # A push shows its branch, not its commit message: the message is several lines and fills the list.
 run-name: >-
@@ -32,7 +32,7 @@ jobs:
   # check, and the coverage gate still waits for it.
 
   medharness-contract:
-    name: MedHarness Contract
+    name: Check | MedHarness Contract (CLI · workflow tests · actionlint)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v5
@@ -72,7 +72,7 @@ jobs:
   # On main and workflow_dispatch all flags are forced true — full suite always runs.
 
   changes:
-    name: Detect Changed Scope
+    name: Setup | Detect Changed Scope
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     outputs:
       client:       ${{ steps.scope.outputs.client }}
@@ -80,7 +80,6 @@ jobs:
       shared_types: ${{ steps.scope.outputs.shared_types }}
       dhf:          ${{ steps.scope.outputs.dhf }}
       any_code:     ${{ steps.scope.outputs.any_code }}
-      skip_all:     ${{ steps.scope.outputs.skip_all }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -100,7 +99,6 @@ jobs:
             echo "shared_types=true" >> "$GITHUB_OUTPUT"
             echo "dhf=true"          >> "$GITHUB_OUTPUT"
             echo "any_code=true"     >> "$GITHUB_OUTPUT"
-            echo "skip_all=false"    >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -119,7 +117,6 @@ jobs:
             echo "shared_types=true" >> "$GITHUB_OUTPUT"
             echo "dhf=true"          >> "$GITHUB_OUTPUT"
             echo "any_code=true"     >> "$GITHUB_OUTPUT"
-            echo "skip_all=false"    >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -143,16 +140,12 @@ jobs:
           any_code=false
           [[ "$client" == "true" || "$api" == "true" ]] && any_code=true
 
-          # skip_all: nothing code or DHF-related changed (pure CI / docs PR)
-          skip_all=false
-          [[ "$any_code" == "false" && "$dhf" == "false" ]] && skip_all=true
 
           echo "client=$client"             >> "$GITHUB_OUTPUT"
           echo "api=$api"                   >> "$GITHUB_OUTPUT"
           echo "shared_types=$shared_types" >> "$GITHUB_OUTPUT"
           echo "dhf=$dhf"                   >> "$GITHUB_OUTPUT"
           echo "any_code=$any_code"         >> "$GITHUB_OUTPUT"
-          echo "skip_all=$skip_all"         >> "$GITHUB_OUTPUT"
 
   # ── CR VALIDATION ─────────────────────────────────────────────────────────
   # Phase 1: every pull request that changes the DHF names its change request
@@ -162,7 +155,7 @@ jobs:
   # a CR or REL: a SOUP version bump is a change request too.
 
   cr-validation:
-    name: CR Validation
+    name: Check | CR Validation (PR names its change request)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     if: github.event_name == 'pull_request'
     steps:
@@ -214,7 +207,7 @@ jobs:
   # Code-stage PRs and pushes to main always run full CI.
 
   stage-gate:
-    name: Stage Gate
+    name: Check | Stage Gate (skip heavy jobs on pipeline design PRs)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     if: github.event_name == 'pull_request'
     outputs:
@@ -253,7 +246,7 @@ jobs:
   # Runs on every PR so coupled DHF changes are validated continuously.
 
   dhf-validation:
-    name: DHF Validation (schema + traceability)
+    name: Check | DHF Validation (schema · traceability · SOUP scan)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [cr-validation, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.dhf == 'true'
@@ -279,7 +272,7 @@ jobs:
   # product code at the pipeline's code stage).
 
   cr-branch-validation:
-    name: CR Branch Validation (coupled changes + test annotations)
+    name: Check | CR Branch Validation (branch matches the CR's impact record)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [cr-validation, changes]
     permissions:
@@ -569,7 +562,7 @@ jobs:
   # and deployment.
 
   compliance:
-    name: Test Coverage Gate (requirement → test)
+    name: Gate | Test Coverage (requirement → test · CR closure)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [medharness-contract, dhf-validation, dev-integration, verify-srs, verify-sys, validate-crs, changes]
     if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
@@ -653,7 +646,7 @@ jobs:
   # and can also be run by hand from the Actions tab.
 
   generate-artifacts:
-    name: DHF Artifacts (evidence bundle)
+    name: Release | DHF Artifacts (evidence bundle, main only)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [compliance]
     if: github.ref == 'refs/heads/main' && !failure() && !cancelled()

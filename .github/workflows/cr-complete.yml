@@ -1,4 +1,4 @@
-name: Complete CR In DHF
+name: CR · Complete
 
 run-name: >-
   ${{ startsWith(github.event.pull_request.head.ref, 'feat/CR-') && github.event.pull_request.merged == true

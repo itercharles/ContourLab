@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # deploy.sh — deploy the ContourLab stack to the Linux workstation.
 #
-# Owns the steps that the `deploy` job in .github/workflows/ci-pipeline.yml
+# Owns the steps that the `deploy` job in .github/workflows/deploy.yml
 # used to inline. Extracted so the same script can be run manually for
 # ad-hoc redeploys without copy-pasting from the workflow.
 #

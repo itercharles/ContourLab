@@ -1,4 +1,4 @@
-name: ContourLab CR Lifecycle
+name: CR · Lifecycle
 
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
