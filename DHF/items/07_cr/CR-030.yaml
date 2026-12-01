@@ -31,7 +31,7 @@ impact_analysis:
   anchors:
   - id: SOUP-002
     evidence: SOUP-002 records medharness 0.93.1, pinned in requirements.txt and .github/actions/medharness-setup/action.yml;
-      the CR asks for 0.95.4.
+      the CR asks for 0.97.0.
   - id: MODULE-009
     evidence: MODULE-009 CIPipeline owns release-baseline.yml and the generate-artifacts
       job changed here.
@@ -64,7 +64,7 @@ impact_analysis:
     items: []
   - dimension: soup
     verdict: required
-    reason: The medharness development tool goes from 0.93.1 to 0.95.4 and SOUP-002
+    reason: The medharness development tool goes from 0.93.1 to 0.97.0 and SOUP-002
       records the new version.
     items:
     - SOUP-002
@@ -89,7 +89,7 @@ impact_analysis:
     items: []
 implementation_notes: '## Overview
 
-  Upgrade MedHarness 0.93.1 -> 0.95.4 and take up what 0.94-0.95 change for this repository:
+  Upgrade MedHarness 0.93.1 -> 0.97.0 and take up what 0.94-0.95 change for this repository:
   the unread safety-class keys in global.yaml (0.94 warns on them; audit finding C3),
   the 0.95 release recipe (release from the tag; `build release --write` refuses a
   tree that is not the commit), and the evidence bundle step made blocking (audit
@@ -111,17 +111,18 @@ implementation_notes: '## Overview
   - ci-pipeline.yml `generate-artifacts` step "Generate evidence bundle" has continue-on-error:
   true.
 
-  - With 0.95.1 (0.95.4 has only fixes since), verify dhf --strict: 0 errors, warnings
-  MODULE paths (known) + the two global.yaml keys. A dry-run build release on main
-  cdfa1c8 with that CI run''s JUnit passes (only SOUP purl and no-test CR warnings).
+  - With 0.95.1 (0.95.4-0.97.0 add only fixes and approver-gated release checks, inactive
+  without approvers.yaml), verify dhf --strict: 0 errors, warnings MODULE paths (known)
+  + the two global.yaml keys. A dry-run build release on main cdfa1c8 with that CI
+  run''s JUnit passes (only SOUP purl and no-test CR warnings).
 
 
   ## Changes Required
 
   - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
-  (modify): 0.93.1 -> 0.95.4.
+  (modify): 0.93.1 -> 0.97.0.
 
-  - **DHF SOUP-002** (CLI update): version 0.95.4. Done in design.
+  - **DHF SOUP-002** (CLI update): version 0.97.0. Done in design.
 
   - **DHF/config/global.yaml** (modify): delete software_safety_class and classification_rationale
   and the comment above them.
@@ -183,7 +184,7 @@ implementation_notes: '## Overview
   - No product requirement or test point changes (SOUP-002 only); verify tests --cr
   CR-030 needs no JUnit.
 
-  - Existing tests/workflow suite and the contract check stay green under 0.95.4.'
+  - Existing tests/workflow suite and the contract check stay green under 0.97.0.'
 triage_result:
   verdict: approved
   complexity: small
