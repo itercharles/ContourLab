@@ -370,6 +370,8 @@ class SignedRelease(s.Scratch):
         manifest = s.yaml.safe_load((self.root / "DHF" / "releases" / self.VERSION / "manifest.yaml").read_text())
         self.assertIn("PLAN", manifest["documents"], "the plans are a document of the release (0.98)")
         self.assertTrue(manifest["documents"]["PLAN"]["items"])
+        for plan in manifest["documents"]["PLAN"]["items"]:
+            self.assertTrue(plan.get("file") and plan.get("file_hash"), f"the rendered plan is pinned too (0.98.1): {plan}")
         self.assertTrue(any("without proven presence" in w for w in signed["warnings"]), signed["warnings"])
         s.medharness(self.root, "item", "transition", self.rel, "released")
         s.git(self.root, "add", "-A")

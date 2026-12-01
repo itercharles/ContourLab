@@ -1,5 +1,5 @@
 id: CR-032
-title: Upgrade MedHarness to 0.98.0 so the release signs the plans and shows how risk
+title: Upgrade MedHarness to 0.98.1 so the release signs the plans and shows how risk
   controls are verified
 description: 'Upgrade medharness 0.97.1 -> 0.98.0 (SOUP-002) before cutting v0.5.0.
   0.98.0 adds the plans to the release manifest as a PLAN document signed by the quality
@@ -23,7 +23,7 @@ impact_analysis:
     reports; nothing ContourLab's CI parses changes shape.
   anchors:
   - id: SOUP-002
-    evidence: SOUP-002 records medharness 0.97.1; the CR pins 0.98.0.
+    evidence: SOUP-002 records medharness 0.97.1; the CR pins 0.98.1.
   - id: MODULE-009
     evidence: MODULE-009 CIPipeline owns release-baseline.yml, whose PR body changes.
   unchanged:
@@ -54,7 +54,7 @@ impact_analysis:
     items: []
   - dimension: soup
     verdict: required
-    reason: medharness goes from 0.97.1 to 0.98.0; SOUP-002 records it.
+    reason: medharness goes from 0.97.1 to 0.98.1; SOUP-002 records it.
     items:
     - SOUP-002
   - dimension: test
@@ -76,7 +76,7 @@ impact_analysis:
     items: []
 implementation_notes: '## Overview
 
-  Upgrade MedHarness 0.97.1 -> 0.98.0 before cutting v0.5.0, which closes three findings
+  Upgrade MedHarness 0.97.1 -> 0.98.1 before cutting v0.5.0, which closes three findings
   from the review of the first v0.5.0 bundle (withdrawn unsigned): plans are now signed
   (PLAN document, quality-lead), the RISK->RCM traceability report shows the SYS items
   each control is verified through, and document headers and footers carry ContourLab
@@ -93,16 +93,17 @@ implementation_notes: '## Overview
   picks up untracked files in a signer''s checkout (seen: a local DHF/sbom.cdx.json).
 
   - Rehearsal of build release 0.5.0 --write on 0.98.0 at main 0e08709 with that commit''s
-  CI JUnit: passed; manifest has PLAN (7 plans from DHF/documents/plans, source-hashed);
-  changes.md has a PLAN section; the RCM report rows carry verified_through (e.g.
-  RCM-001 -> SYS-003, verified) and coverage lists 8 SYS items. verify dhf --strict
+  CI JUnit: passed; manifest has PLAN (7 plans from DHF/documents/plans, source-hashed;
+  0.98.1 adds each rendered plan file and its hash and renders plans with the stylesheet,
+  header and footer); changes.md has a PLAN section; the RCM report rows carry verified_through
+  (e.g. RCM-001 -> SYS-003, verified) and coverage lists 8 SYS items. verify dhf --strict
   and the contract check pass on 0.98.0.
 
 
   ## Changes Required
 
   - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
-  (modify): 0.97.1 -> 0.98.0. SOUP-002 version 0.98.0 (CLI, in design).
+  (modify): 0.97.1 -> 0.98.1. SOUP-002 version 0.98.1 (CLI, in design).
 
   - **release-baseline.yml** PR body (modify): `git add DHF/approvals DHF/items` instead
   of `git add DHF`.
