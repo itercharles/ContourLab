@@ -10,7 +10,7 @@ description: 'Upgrade the medharness development tool from 0.93.1 to 0.95.1 (SOU
   a tag). Make the evidence bundle step blocking (audit finding C2).'
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
