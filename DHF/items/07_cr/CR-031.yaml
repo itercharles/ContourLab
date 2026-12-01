@@ -1,0 +1,221 @@
+id: CR-031
+title: Sign releases (MedHarness ADR-004) and make the first signed release
+description: Adopt MedHarness release signing (ADR-004), audit finding C6. Add DHF/config/approvers.yaml
+  (names, roles, public keys only) and approval_roles / release_role in global.yaml;
+  run verify approval on every pull request and with --release on the release pull
+  request; keep the rendered documents durably as a draft GitHub Release on the release
+  tag, published with the approval sheet when the signed release pull request merges;
+  the REL item reaches released only once signed. Upgrade MedHarness to 0.97.1. Then
+  cut one real release from a tag so the audit has a complete signed bundle.
+requested_by: Charles Chen
+priority: High
+status: develop
+type: CR
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+- SOUP-002
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - Charles holds every role; the approver key is his existing passphrase-protected
+    ed25519 approval key, so signatures are reported as made without proven presence.
+  - Signing applies to releases only; day-to-day approval stays the pull request review.
+  - The first real release is operational work after merge and is not part of this
+    CR's diff.
+  anchors:
+  - id: SOUP-002
+    evidence: SOUP-002 records medharness 0.97.0, the pin this branch builds and tests
+      on; 0.97.1 follows when PyPI serves it.
+  - id: MODULE-009
+    evidence: MODULE-009 CIPipeline owns ci-pipeline.yml, release-baseline.yml and
+      the new release-finalize.yml.
+  unchanged:
+  - id: MODULE-009
+    reason: Its description (multi-phase pipeline, compliance gate, artifacts, deployment)
+      covers release workflows; signing adds a gate step and a release workflow, not
+      a product interface.
+  - id: SWDD-007
+    reason: It describes the build phases and integration smoke job for SRS-017; release
+      signing is not part of that design.
+  - id: SOUP-002
+    reason: Still 0.97.0, the pin this branch builds and tests on; it moves to 0.97.1
+      in this PR once PyPI serves that version.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No product boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes; signing strengthens release control only.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: For now the branch stays on medharness 0.97.0 (already SOUP-002); the
+      pin moves to 0.97.1, with SOUP-002, once PyPI serves it.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New workflow tests for the signing steps in tests/workflow; no requirement
+      test point changes.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: Released documents are signed by their owning roles before issue (configuration
+      management plan updated); answers audit finding C6.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: A public signing key enters the repository and approvers.yaml becomes
+      a root of trust guarded by MedHarness; private keys stay with the signer and
+      never reach CI.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see changes.
+    items: []
+implementation_notes: '## Overview
+
+  Adopt MedHarness release signing (ADR-004; docs/ci.md "Signing a release"), audit
+  finding C6, and upgrade MedHarness 0.97.0 -> 0.97.1. Port the earlier signing work
+  (local branch chore/adopt-release-signing, 2f5b7f4, written for 0.70) to 0.97 and
+  to the tag-based release flow of CR-030. After merge, cut the first signed release
+  from a tag (operational, not code).
+
+
+  ## Current State
+
+  - No DHF/config/approvers.yaml, so approvals are off. The effective config (MedHarness''s
+  shipped global.yaml merged under ContourLab''s) already maps UC, CRS: product-manager;
+  SYS, SYSARCH: system-architect; SRS, SWDD, MODULE, SOUP: software-lead; RISK, RCM:
+  risk-manager; release_role quality-lead.
+
+  - release-baseline.yml: write requires a dispatch on tag v<version> (CR-030); renders
+  the bundle, uploads a 90-day artifact, opens chore/release-<version> with the REL
+  item. The rendered documents are kept nowhere durable.
+
+  - REL-001 (baseline) is draft; no REL has been released.
+
+
+  ## Changes Required
+
+  - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
+  (modify): 0.97.0 -> 0.97.1 once the PyPI index serves it, with SOUP-002 and affected_items
+  [SOUP-002]; until then the PR runs on 0.97.0 (owner decision, 2026-12-01).
+
+  - **DHF/config/approvers.yaml** (new): one entry, Charles Chen, principal charles,
+  roles product-manager, system-architect, software-lead, risk-manager, quality-lead;
+  the existing approval public key (~/.ssh/approval_ed25519.pub, SHA256:DTWVQUmp...);
+  no_touch_required: true (passphrase-protected software key, no hardware key; verify
+  approval warns on every run that presence was not proven, which is the honest record).
+  Public key only; the private key never enters the repository or CI. This first version
+  is the root of trust (verify approval warns once).
+
+  - **DHF/config/global.yaml**: no change; the shipped role mapping is used, not copied
+  (a copy would drift).
+
+  - **ci-pipeline.yml dhf-validation** (modify): checkout fetch-depth 0; on pull requests
+  run `verify approval --since-ref origin/$BASE`, adding `--release <V>` when the
+  head branch is chore/release-<V> (version validated). Job and check names unchanged.
+
+  - **release-baseline.yml** (modify), write only: refuse when a GitHub Release v<V>
+  already exists (the tag itself must exist, CR-030); after build release --write,
+  fail unless DHF/releases/<V>/manifest.yaml was written; create a draft GitHub Release
+  on the existing tag with the rendered files the manifest hashes (specifications
+  individually, other bundle folders zipped, the rest copied); the REL pull request
+  (branch at the tag) carries the REL item, DHF/releases/<V>/ and a body with the
+  signing commands: `item approve --release V --key ~/.ssh/approval_ed25519`, then
+  `item transition <REL> approved` and `released`, commit DHF/ and push.
+
+  - **.github/workflows/release-finalize.yml** (new, from the old branch): on merge
+  of chore/release-<V>: find the draft release, `verify approval --since-ref <merge>^1
+  --release V`, `build approvals` -> approval-sheet.html, attach it, publish the draft
+  (target stays the tag). Any failure leaves the draft and says what to fix. Never
+  pushes to main.
+
+  - **scripts/ci/check_medharness_contract.py** (modify): require verify approval
+  in ci-pipeline.yml and release-finalize.yml, build approvals in release-finalize.yml.
+
+  - **tests/workflow/test_release_signing.py** (new, port): the dhf-validation step
+  script picks --release only on chore/release-<semver> and rejects a bad version;
+  release-finalize skips non-release PRs; a scratch DHF with approvers.yaml and a
+  throwaway key made in the test''s temp dir (test only, never committed) shows build
+  release --write -> item approve -> verify approval --release passes, an item edited
+  after the manifest fails it, and item transition REL released is refused before
+  signing.
+
+  - **docs/medharness_integration.md** (modify): a "Signing a release" section with
+  the flow above.
+
+  - **DHF/documents/plans/configuration_management_plan.md** (modify): release section
+  states documents are signed by their roles before issue and the REL is released
+  only once signed.
+
+
+  ## Implementation Steps
+
+  1. Pin 0.97.1 when available; approvers.yaml; global.yaml roles.
+
+  2. CI step; release-baseline changes; release-finalize.yml.
+
+  3. Contract rule; workflow tests; docs and CM plan.
+
+  4. actionlint; contract; tests/workflow; verify dhf --strict; verify approval --since-ref
+  origin/main; verify impact --cr CR-031; verify tests --cr CR-031.
+
+
+  ## Edge Cases & Constraints
+
+  - The release PR changes only a REL item and files under DHF/releases and DHF/approvals,
+  so the no-CR CR Validation passes it (REL is exempt).
+
+  - An item changed after the manifest (a late fix): rerun release-baseline on a new
+  tag or the same draft REL (0.96 rewrites a draft REL), sign again.
+
+  - The published release targets the tag''s commit, the commit whose tests are the
+  evidence; the REL and signatures land on main with the merge.
+
+  - Signing needs Charles''s passphrase and runs only in his terminal; no agent or
+  CI job holds a private key.
+
+  - The REL is released on the release branch as its last commit, after verify approval
+  --release passes; the REL is outside the manifest, so this does not touch the signatures,
+  and merging the PR is the act of issue.
+
+  - Re-verifying a release later: check out its merge commit on main (where the approvals
+  live), not the tag. Written in docs/medharness_integration.md and the CM plan.
+
+  - Required status check names do not change.
+
+
+  ## Tests
+
+  - Workflow tests above (unit level, no network, no real key).
+
+  - No product requirement or test point changes; verify tests --cr CR-031 needs no
+  JUnit.
+
+
+  ## After merge (operational)
+
+  Tag v<V> on main''s green commit, dispatch release-baseline with write, Charles
+  signs on the release branch, CI green, Charles merges, finalize publishes.'
+triage_result:
+  verdict: approved
+  complexity: medium
+  affected_subsystems:
+  - CIPipeline
+  related_crs:
+  - CR-030
+  notes: Release signing per ADR-004.

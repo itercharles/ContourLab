@@ -60,7 +60,12 @@ maintenance (`chore:`, `fix:`, ...) pull request may not change the DHF.
 - **DHF items**: identified by prefixed unique ID (e.g. `SYS-001`, `SRS-012`, `CR-031`)
 - **Software versions**: identified by Git commit SHA and semantic version tag (`vX.Y.Z`)
 - **Documents**: identified by filename within the versioned repository
-- **Releases**: identified by Git tag on `main`, recorded in release notes
+- **Releases**: identified by Git tag `vX.Y.Z` on `main`, recorded as a REL item. A release's documents are
+  signed before issue by the roles that own them, with the release itself signed by the quality lead
+  (`DHF/config/approvers.yaml`, MedHarness ADR-004); the REL reaches `released` only once every signature is in,
+  and merging the signed release pull request issues it. The rendered documents and the approval sheet are kept
+  as the GitHub Release on the tag; the signatures are kept in `DHF/approvals/` at the release PR's merge commit,
+  where a release is re-verified (see `docs/medharness_integration.md`, "Signing a release").
 
 ## 6. Configuration Status Accounting
 
