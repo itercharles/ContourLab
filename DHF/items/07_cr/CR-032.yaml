@@ -1,0 +1,150 @@
+id: CR-032
+title: Upgrade MedHarness to 0.98.0 so the release signs the plans and shows how risk
+  controls are verified
+description: 'Upgrade medharness 0.97.1 -> 0.98.0 (SOUP-002) before cutting v0.5.0.
+  0.98.0 adds the plans to the release manifest as a PLAN document signed by the quality
+  lead, shows in the RISK->RCM traceability report the SYS items through which each
+  control is verified, and prints the project name and release version in document
+  headers and footers. Also: the release pull request body tells the signer to add
+  only the approvals and the REL item, not all of DHF/.'
+requested_by: Charles Chen
+priority: High
+status: develop
+type: CR
+affected_items:
+- SOUP-002
+reviewed_items:
+- MODULE-009
+- SWDD-007
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - 0.98.0 adds a PLAN document to the release manifest and verified_through to chain
+    reports; nothing ContourLab's CI parses changes shape.
+  anchors:
+  - id: SOUP-002
+    evidence: SOUP-002 records medharness 0.97.1; the CR pins 0.98.0.
+  - id: MODULE-009
+    evidence: MODULE-009 CIPipeline owns release-baseline.yml, whose PR body changes.
+  unchanged:
+  - id: MODULE-009
+    reason: Its description stays accurate; a narrower git add in the release PR body
+      adds no responsibility.
+  - id: SWDD-007
+    reason: It describes the build phases and smoke job for SRS-017; release signing
+      is not part of it.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No product boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes; the risk report now shows how existing controls
+      are verified.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: medharness goes from 0.97.1 to 0.98.0; SOUP-002 records it.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: required
+    reason: Workflow tests cover the PLAN signature and the narrowed git add.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: The development, CM, verification, validation, integration, maintenance
+      and risk management plans are signed at release by the quality lead.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No secret, key or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see changes.
+    items: []
+implementation_notes: '## Overview
+
+  Upgrade MedHarness 0.97.1 -> 0.98.0 before cutting v0.5.0, which closes three findings
+  from the review of the first v0.5.0 bundle (withdrawn unsigned): plans are now signed
+  (PLAN document, quality-lead), the RISK->RCM traceability report shows the SYS items
+  each control is verified through, and document headers and footers carry ContourLab
+  and the release version. Also fix the release PR body so the signer adds only the
+  approvals and the REL item.
+
+
+  ## Current State
+
+  - requirements.txt, medharness-setup/action.yml and docs/medharness_integration.md
+  pin 0.97.1; SOUP-002 is 0.97.1.
+
+  - The release PR body (release-baseline.yml) ends with `git add DHF`, which also
+  picks up untracked files in a signer''s checkout (seen: a local DHF/sbom.cdx.json).
+
+  - Rehearsal of build release 0.5.0 --write on 0.98.0 at main 0e08709 with that commit''s
+  CI JUnit: passed; manifest has PLAN (7 plans from DHF/documents/plans, source-hashed);
+  changes.md has a PLAN section; the RCM report rows carry verified_through (e.g.
+  RCM-001 -> SYS-003, verified) and coverage lists 8 SYS items. verify dhf --strict
+  and the contract check pass on 0.98.0.
+
+
+  ## Changes Required
+
+  - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
+  (modify): 0.97.1 -> 0.98.0. SOUP-002 version 0.98.0 (CLI, in design).
+
+  - **release-baseline.yml** PR body (modify): `git add DHF/approvals DHF/items` instead
+  of `git add DHF`.
+
+  - **tests/workflow/test_release_signing.py** (modify): the PR-body test asserts
+  the narrowed add; the SignedRelease case asserts the manifest has a PLAN document
+  and that it is signed (quality-lead) after item approve.
+
+  - **docs/medharness_integration.md** "Signing a release": plans are signed by the
+  quality lead (PLAN); an edited plan after the manifest fails the signatures.
+
+
+  ## Implementation Steps
+
+  1. Pins; PR body; tests; doc.
+
+  2. actionlint; contract; tests/workflow; verify dhf --strict; verify impact --cr
+  CR-032; verify tests --cr CR-032.
+
+
+  ## Edge Cases & Constraints
+
+  - No config change: approval_roles'' PLAN default is [quality-lead], held by Charles.
+
+  - Required status check names do not change.
+
+
+  ## Tests
+
+  - Workflow tests above; no product requirement changes; verify tests --cr CR-032
+  needs no JUnit.
+
+
+  ## After merge (operational)
+
+  Close-out merged, main green: tag v0.5.0, dispatch release-baseline with write,
+  review the bundle (send anything off to the MedHarness session), then Charles signs.'
+triage_result:
+  verdict: approved
+  complexity: small
+  affected_subsystems:
+  - CIPipeline
+  related_crs:
+  - CR-031
+  notes: Toolchain upgrade before the first signed release.
