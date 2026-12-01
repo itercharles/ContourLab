@@ -9,7 +9,7 @@ description: 'Upgrade medharness 0.97.1 -> 0.98.0 (SOUP-002) before cutting v0.5
   only the approvals and the REL item, not all of DHF/.'
 requested_by: Charles Chen
 priority: High
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
