@@ -11,11 +11,11 @@ requested_by: Charles Chen
 priority: High
 status: develop
 type: CR
-affected_items: []
+affected_items:
+- SOUP-002
 reviewed_items:
 - MODULE-009
 - SWDD-007
-- SOUP-002
 affected_risk_items: []
 impact_analysis:
   assumptions:
@@ -26,8 +26,8 @@ impact_analysis:
     CR's diff.
   anchors:
   - id: SOUP-002
-    evidence: SOUP-002 records medharness 0.97.0, the pin this branch builds and tests
-      on; 0.97.1 follows when PyPI serves it.
+    evidence: SOUP-002 recorded medharness 0.97.0; the CR pins 0.97.1, which checks
+      the REL lifecycle reaches released.
   - id: MODULE-009
     evidence: MODULE-009 CIPipeline owns ci-pipeline.yml, release-baseline.yml and
       the new release-finalize.yml.
@@ -39,9 +39,6 @@ impact_analysis:
   - id: SWDD-007
     reason: It describes the build phases and integration smoke job for SRS-017; release
       signing is not part of that design.
-  - id: SOUP-002
-    reason: Still 0.97.0, the pin this branch builds and tests on; it moves to 0.97.1
-      in this PR once PyPI serves that version.
   created: []
   dimensions:
   - dimension: product
@@ -61,10 +58,10 @@ impact_analysis:
     reason: No hazard or control changes; signing strengthens release control only.
     items: []
   - dimension: soup
-    verdict: not_required
-    reason: For now the branch stays on medharness 0.97.0 (already SOUP-002); the
-      pin moves to 0.97.1, with SOUP-002, once PyPI serves it.
-    items: []
+    verdict: required
+    reason: medharness goes from 0.97.0 to 0.97.1; SOUP-002 records it.
+    items:
+    - SOUP-002
   - dimension: test
     verdict: required
     reason: New workflow tests for the signing steps in tests/workflow; no requirement
@@ -111,8 +108,8 @@ implementation_notes: '## Overview
   ## Changes Required
 
   - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
-  (modify): 0.97.0 -> 0.97.1 once the PyPI index serves it, with SOUP-002 and affected_items
-  [SOUP-002]; until then the PR runs on 0.97.0 (owner decision, 2026-12-01).
+  (modify): 0.97.0 -> 0.97.1, with SOUP-002 (the PR opened on 0.97.0 and moved to
+  0.97.1 once PyPI served it, owner decision 2026-12-01).
 
   - **DHF/config/approvers.yaml** (new): one entry, Charles Chen, principal charles,
   roles product-manager, system-architect, software-lead, risk-manager, quality-lead;
