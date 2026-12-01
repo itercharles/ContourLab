@@ -151,6 +151,7 @@ class ReleaseBaselineDraft(Env):
         self.assertIn("item transition REL-002 approved", body)
         self.assertIn("item transition REL-002 released", body)
         self.assertIn("merge commit", body, "says where to re-verify the release")
+        self.assertIn("git add DHF/approvals DHF/items &&", body, "adds only the signatures and the REL, not stray files under DHF/")
         self.assertNotIn("@VERSION@", body)
         self.assertIn("pr create --base main --head chore/release-1.0.0", "\n".join(self.calls()))
 
@@ -366,6 +367,9 @@ class SignedRelease(s.Scratch):
         s.medharness(self.root, "item", "approve", "--release", self.VERSION, "--key", str(self.root / "key"), "--yes")
         signed = self.approval()
         self.assertTrue(signed["passed"], signed)
+        manifest = s.yaml.safe_load((self.root / "DHF" / "releases" / self.VERSION / "manifest.yaml").read_text())
+        self.assertIn("PLAN", manifest["documents"], "the plans are a document of the release (0.98)")
+        self.assertTrue(manifest["documents"]["PLAN"]["items"])
         self.assertTrue(any("without proven presence" in w for w in signed["warnings"]), signed["warnings"])
         s.medharness(self.root, "item", "transition", self.rel, "released")
         s.git(self.root, "add", "-A")
@@ -373,6 +377,12 @@ class SignedRelease(s.Scratch):
         self.assertTrue(self.approval()["passed"])
         s.medharness(self.root, "build", "approvals", "--since-ref", "main", "--release", self.VERSION, "--out-dir", "sheet")
         self.assertTrue((self.root / "sheet" / "approval-sheet.html").is_file())
+
+    def test_a_plan_edited_after_the_manifest_fails_the_signatures(self):
+        s.medharness(self.root, "item", "approve", "--release", self.VERSION, "--key", str(self.root / "key"), "--yes")
+        plan = self.root / "DHF" / "documents" / "plans" / "development_plan.md"
+        plan.write_text(plan.read_text() + "\nEdited after signing.\n")
+        self.assertFalse(self.approval()["passed"])
 
     def test_an_item_edited_after_the_manifest_fails_the_signatures(self):
         s.medharness(self.root, "item", "approve", "--release", self.VERSION, "--key", str(self.root / "key"), "--yes")

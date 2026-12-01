@@ -186,7 +186,7 @@ jobs:
           .venv/bin/medharness --dhf DHF verify approval --release @VERSION@
           .venv/bin/medharness --dhf DHF item transition @REL@ approved
           .venv/bin/medharness --dhf DHF item transition @REL@ released
-          git add DHF && git commit -m "chore: sign and release @VERSION@" && git push
+          git add DHF/approvals DHF/items && git commit -m "chore: sign and release @VERSION@" && git push
           ```
 
           `DHF/releases/@VERSION@/changes.md` lists what changed in each document; `item approve` shows the changes of the documents your roles own before it signs. `item transition ... released` is refused until every signature is in. The `DHF Validation` check runs `verify approval --release @VERSION@` and turns green once every role, and the release role, have signed.
