@@ -139,10 +139,8 @@ class ReleaseBaselineDraft(Env):
         rel.mkdir(parents=True)
         (rel / "manifest.yaml").write_text("version: 1.0.0\n")
         (rel / "changes.md").write_text("changes")
-        (work / "DHF" / "items" / "08_rel").mkdir(parents=True)
-        (work / "DHF" / "items" / "08_rel" / "REL-002.yaml").write_text("id: REL-002\n")
         self.stub("gh", f'for a in "$@"; do [ -f "$a" ] && cp "$a" "{self.tmp}/body.md"; done\n:\n')
-        s.run(["bash", "-e", "-c", self.script(self.PR)], cwd=work, env=self.env(VERSION="1.0.0"))
+        s.run(["bash", "-e", "-c", self.script(self.PR)], cwd=work, env=self.env(VERSION="1.0.0", REL_ID="REL-002"))
         committed = s.git(work, "show", "--name-only", "--format=", "HEAD").stdout
         self.assertIn("DHF/releases/1.0.0/manifest.yaml", committed)
         self.assertIn("DHF/releases/1.0.0/changes.md", committed)
@@ -155,6 +153,12 @@ class ReleaseBaselineDraft(Env):
         self.assertIn("merge commit", body, "says where to re-verify the release")
         self.assertNotIn("@VERSION@", body)
         self.assertIn("pr create --base main --head chore/release-1.0.0", "\n".join(self.calls()))
+
+    def test_the_rel_id_comes_from_the_build_report(self):
+        build = step(BASELINE, "release-baseline", "Build release baseline")
+        self.assertEqual(build["id"], "build")
+        self.assertIn(".rel_id", build["run"])
+        self.assertEqual(step(BASELINE, "release-baseline", self.PR)["env"]["REL_ID"], "${{ steps.build.outputs.rel_id }}")
 
     def test_the_workflow_artifact_is_still_kept(self):
         upload = step(BASELINE, "release-baseline", "Upload baseline artifacts")

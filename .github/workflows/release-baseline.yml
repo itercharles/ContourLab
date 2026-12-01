@@ -80,6 +80,7 @@ jobs:
           done
 
       - name: Build release baseline
+        id: build
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           WRITE: ${{ inputs.write }}
@@ -101,7 +102,10 @@ jobs:
             --dependency-file pnpm-lock.yaml \
             "${JUNIT[@]}" \
             --out-dir artifacts \
-            $WRITE_FLAG
+            $WRITE_FLAG > build-release.json || { cat build-release.json; exit 1; }
+          cat build-release.json
+          # The REL the run recorded (null without --write): the release PR's signing commands name it.
+          echo "rel_id=$(head -1 build-release.json | jq -r '.rel_id // empty')" >> "$GITHUB_OUTPUT"
 
       - name: Upload baseline artifacts
         uses: actions/upload-artifact@v7
@@ -161,6 +165,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
           VERSION: ${{ inputs.version }}
+          REL_ID: ${{ steps.build.outputs.rel_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -170,7 +175,6 @@ jobs:
             git checkout -b "$BRANCH"
             git commit -m "chore: release $VERSION"
             git push origin "$BRANCH"
-            REL_ID=$(git show --name-only --format= HEAD -- DHF/items | sed -n 's|.*/\(REL-[0-9]*\)\.yaml$|\1|p' | head -1)
             sed "s/@VERSION@/$VERSION/g; s/@REL@/${REL_ID:-REL-NNN}/g" > pr-body.md <<'EOF'
           REL item, software BOM, release manifest and changes for @VERSION@, written by `medharness build release --write` on tag `v@VERSION@`.
 
