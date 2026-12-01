@@ -9,7 +9,7 @@ description: Adopt MedHarness release signing (ADR-004), audit finding C6. Add D
   cut one real release from a tag so the audit has a complete signed bundle.
 requested_by: Charles Chen
 priority: High
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
