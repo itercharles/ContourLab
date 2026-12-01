@@ -69,6 +69,7 @@ exits 0 (pass), 1 (fail) or 2 (usage error).
 - `medharness --dhf DHF verify tests --strict --junit DIR ...` (`--strict` also fails a requirement with no verification method and a test `@links:` to an ID that is not in the DHF)
 - `medharness --dhf DHF verify impact --cr CR-NNN --since-ref origin/main --code-path ...` (the CR's whole impact record, whether the branch changed exactly the CR's `affected_items`, whether what depends on a changed item was changed or reviewed, and with `--code-path` a code change; compares the working tree, so it also runs locally before a commit. It replaced `verify changes` in 0.74)
 - `medharness --dhf DHF verify tests --cr CR-NNN --junit DIR ...` (the CR's closure gate: judges the CR's `affected_items` only. It replaced `verify completion` in 0.75)
+- `medharness --dhf DHF verify approval --since-ref origin/<base>` (the `dhf-validation` job on every pull request: the approval log is sound and the approvers list unchanged or approved; on a `chore/release-<version>` branch also `--release <version>`, which needs every signature)
 
 ### Artifacts And Releases
 
@@ -81,6 +82,18 @@ exits 0 (pass), 1 (fail) or 2 (usage error).
   it does not change it.
   Pass `pnpm-lock.yaml`, not `package.json`: a `package.json` records the version-range floor
   (`^1.2.0` becomes `1.2.0`), not the installed version, so the vulnerability scan checks the wrong release.
+
+### Signing a release
+
+During development nothing changes: a pull request's review is the approval. At release the documents are signed by the roles that own them (MedHarness ADR-004, CR-031). `DHF/config/approvers.yaml` lists who may sign, with roles and **public** keys only; which role signs which specification is MedHarness's shipped mapping (`approval_roles`, `release_role: quality-lead`), not repeated in `global.yaml`.
+
+1. **Tag and dispatch.** Tag a commit of `main` whose CI passed as `v<version>`, push the tag, and dispatch `release-baseline.yml` on that tag with `write`. It refuses another ref, and a version that already has a GitHub Release. It renders the release, creates a **draft** GitHub Release on the tag holding the exact files the manifest's `file_hash` covers (specifications individually, the other bundle folders zipped), and opens the `chore/release-<version>` PR (branch at the tag) with the REL item, `DHF/releases/<version>/manifest.yaml` and `changes.md`.
+2. **Sign, in your own terminal, with your own key.** On the release branch: `.venv/bin/medharness --dhf DHF item approve --release <version> --key ~/.ssh/approval_ed25519`, enter the passphrase, then `verify approval --release <version>`, `item transition REL-NNN approved` and `item transition REL-NNN released` (refused until every signature is in), commit `DHF/` and push. No agent or CI job holds a private key. The key is a passphrase-protected software key (`no_touch_required`), so every run warns that presence was not proven; that warning is the honest record.
+3. **CI checks it.** `dhf-validation` runs `verify approval --release <version>` on the release PR and stays red until every role and the release role have signed.
+4. **Merging issues the release.** The maintainer merges the release PR. `release-finalize.yml` re-verifies the signatures at the merge commit, renders `approval-sheet.html` (`build approvals`), attaches it to the draft and publishes it. The release stays on its tag, the commit whose tests are the evidence. If a step fails the release stays a draft and the message says what to fix.
+5. **Re-verifying later**: check out the release PR's merge commit on `main`, where the signatures live, not the tag, and run `verify approval --since-ref <merge>^1 --release <version>`.
+
+A late fix found while signing goes through an ordinary PR; tag again, rerun the release (0.96+ rewrites a draft REL of the same version), and sign the affected documents again.
 
 ## Usage Notes
 
