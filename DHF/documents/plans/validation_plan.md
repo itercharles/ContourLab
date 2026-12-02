@@ -55,21 +55,21 @@ Validation scenarios map to the clinical workflow phases of ContourLab:
 | CT series loading and viewport display | UC-002, CRS-002, CRS-003 | Select study → load CT → confirm all slices render |
 | Structure set creation and editing | UC-003, CRS-005 | Create RTSTRUCT → draw contour → edit contour → confirm persistence |
 | Structure export | UC-004, CRS-006 | Edit structure → export RTSTRUCT → confirm DICOMweb push |
-| Multi-series display | UC-005, CRS-004 | Load CT + dose → display overlay → confirm DVH |
+| Multi-series display | UC-005, CRS-004 | Load more than one series → confirm each displays in its viewport |
 
 ## 5. Test Environment
 
 | Item | Value |
 |---|---|
-| OS | Ubuntu (GitHub Actions `ubuntu-latest`) |
-| Browser | Chromium (Playwright) |
+| OS | Ubuntu 24.04 (GitHub Actions `ubuntu-24.04`; Playwright does not support `ubuntu-latest` yet) |
+| Browser | Chromium (Playwright 1.59) |
 | Node.js | 22 |
 | .NET SDK | 10.0.x |
-| DICOM repository | Orthanc (Docker), seeded with test DICOM datasets |
+| DICOM repository | Orthanc 26.1.0 (Docker, pinned by digest), seeded with the synthetic phantom series (`pnpm repo:seed`) |
 | Screen resolution | 1920×1080 (Playwright default) |
 
-The validated configuration (browser version, OS, key dependency versions) is recorded
-in the `test_environment` field of each `SWTEST` DHF item and in the CI run artifact.
+The configuration of a run is fixed by the workflow files, `pnpm-lock.yaml` and the API's `.csproj` files at the
+tested commit; the JUnit results of that run (`validate-crs-junit`) are kept with the release baseline.
 
 ## 6. Acceptance Criteria
 
@@ -88,7 +88,5 @@ Validation anomalies are documented as CR items. Each anomaly is assessed for:
 
 ## 8. Adding a New Validation Test
 
-1. Create a `SWTEST-xxx` item in ContourLab DHF (`status: draft`, `linked_requirements: [CRS-xxx]`)
-2. Implement the Playwright test in `apps/client/e2e/crs/` with `@links:CRS-xxx` annotation
-3. On CI pass, transition `SWTEST-xxx` to `verified`
-4. Traceability check will show the CRS/UC requirement as covered
+1. Implement the Playwright test in `apps/client/e2e/crs/` with the `@links:CRS-xxx` annotation
+2. On CI pass, `verify tests` shows the CRS/UC requirement as covered

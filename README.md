@@ -88,7 +88,7 @@ ContourLab/
 pnpm --filter @contourlab/client lint
 pnpm -r test
 pnpm -r typecheck
-dotnet test apps/api.tests/ContourLab.Api.Tests.csproj
+dotnet test apps/api.tests/ContourLab.Api.Tests.csproj --configuration Release
 ```
 
 ## CI

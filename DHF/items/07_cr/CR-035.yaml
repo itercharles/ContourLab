@@ -1,0 +1,234 @@
+id: CR-035
+title: Test the API in its Release build, reconcile NuGet and container SOUP with
+  their sources, and correct the test environment records
+description: 'Mock-audit follow-ups A-22, A-17/C4 and C7. (1) CI runs the API tests
+  in the Debug configuration while the API is built and shipped as Release: run them
+  in Release. (2) The SOUP gate only reads requirements.txt and pnpm-lock.yaml, so
+  the 7 NuGet items and 5 container-image items show as ''not shipped'' and nothing
+  would flag a NuGet package added without a SOUP item. Add DHF/config/soup-sources.yaml
+  with the NuGet package references (read from the csproj files) and the pinned images,
+  and make the gate use it. (3) The Verification and Validation plans'' environment
+  tables are out of date (runner OS, Vitest version, SWTEST items that do not exist,
+  dose/DVH workflows); correct them to what CI runs.'
+requested_by: Charles Chen
+priority: Medium
+status: develop
+type: CR
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SOUP-038
+- SOUP-039
+- SOUP-040
+- SOUP-041
+- SOUP-042
+- SOUP-043
+- SOUP-044
+- SOUP-045
+- SOUP-046
+- SOUP-047
+- SOUP-048
+- SOUP-049
+affected_risk_items: []
+implementation_notes: '## Overview
+
+  Three audit follow-ups in one CR: A-22 (API tests in Release), A-17/C4 (NuGet and
+  container SOUP reconciled with their sources), C7 (test environment records match
+  what CI runs). No product change.
+
+
+  ## Current State
+
+  - ci-pipeline.yml dev-api builds Release, then `dotnet test` without --configuration,
+  so the tests run on a Debug build of what ships as Release. README.md and CONTRIBUTING.md
+  show the same command.
+
+  - The SOUP gate runs `verify soup --strict --dependency-file requirements.txt --dependency-file
+  pnpm-lock.yaml`. With explicit files MedHarness ignores soup-sources.yaml, and csproj
+  is not a manifest it reads. Result today: SOUP-039 and 044-049 (NuGet) and SOUP-038,
+  040-043 (images) all warn "not shipped", and a NuGet package added without a SOUP
+  item would not be caught.
+
+  - Verification and Validation plan environment tables say Vitest 2 (it is 4.1.11),
+  `ubuntu-latest` for the Playwright jobs (they run on ubuntu-24.04), refer to SWTEST
+  items (none exist; evidence is the JUnit artifacts) and to dose/DVH workflows (outside
+  the product''s scope since CR-030).
+
+  - Prototype in a scratch copy: with a soup-sources.yaml the gate drops all 12 "not
+  shipped" warnings and stays green; only the 5 image items keep "not checked" (OSV
+  has no ecosystem for them).
+
+
+  ## Changes Required
+
+  - **ci-pipeline.yml** (modify): `dotnet test` gains `--configuration Release` (the
+  preceding step builds only the API, so this also builds the test project and its
+  API reference in Release). README.md and CONTRIBUTING.md: same flag.
+
+  - **scripts/ci/nuget_soup_sources.py** (new): prints one JSON line {name, version,
+  ecosystem: NuGet} per `<PackageReference>` of the csproj files it is given; fails
+  on a reference without a literal Version.
+
+  - **DHF/config/soup-sources.yaml** (new): manifest entries for requirements.txt
+  and pnpm-lock.yaml; a command entry running the script on apps/api/api.csproj and
+  apps/api.tests/ContourLab.Api.Tests.csproj; manual entries for the 5 pinned images
+  (name and tag@digest as in the Dockerfiles and compose files; no ecosystem).
+
+  - **ci-pipeline.yml** (modify): the SOUP scan step drops the two --dependency-file
+  flags so the gate reads soup-sources.yaml. Strict stays: a NuGet package or image
+  missing from the register now fails CI.
+
+  - **DHF/documents/plans/verification_plan.md, validation_plan.md** (modify): environment
+  tables match CI (ubuntu-latest for build and unit jobs, ubuntu-24.04 for Playwright,
+  Vitest 4, Playwright 1.59, xunit 2.9.3, Orthanc 26.1.0 pinned by digest); the SWTEST/test_environment
+  claims become "JUnit artifacts of the CI run, kept with the release baseline"; dose/DVH
+  rows removed from the validation workflow list.
+
+  - **DHF/documents/plans/maintenance_plan.md** (modify, section 7): container images
+  are pinned by digest and recorded as SOUP but are not vulnerability-scanned (OSV
+  has no ecosystem for them); they are reviewed by hand at each release. This states
+  the gap instead of leaving it implicit.
+
+  - **tests/workflow** (new test file): the script (reads both csproj files, one line
+  per package, fails on a missing Version), soup-sources.yaml parses with the three
+  entry kinds, the SOUP scan step has no --dependency-file, the dev-api test step
+  names Release. **check_medharness_contract.py**: the SOUP step must not pass --dependency-file
+  (it would silently ignore soup-sources.yaml).
+
+
+  ## Implementation Steps
+
+  1. Release flag; script; soup-sources.yaml; workflow change; plans; tests; contract
+  rule.
+
+  2. Run `verify soup --strict` locally (needs osv.dev), actionlint, contract, tests/workflow,
+  verify dhf, verify impact --cr CR-035.
+
+
+  ## Edge Cases & Constraints
+
+  - Release BOM is unchanged: it already lists every SOUP item (48), and `build release
+  --dependency-file` is only a cross-check of two manifests.
+
+  - Container images stay unscanned; a scanner (Trivy or similar) is a separate decision,
+  not made here.
+
+  - A transitive NuGet dependency is not in a csproj; as with npm (direct dependencies
+  only), the register covers direct dependencies.
+
+  - The plans are signed at release (PLAN, quality-lead): the next release will list
+  them modified.
+
+
+  ## Tests
+
+  Workflow tests above; no requirement changes, so verify tests --cr CR-035 needs
+  no JUnit.
+
+  '
+impact_analysis:
+  assumptions:
+  - The 5 container images are recorded by name and tag@digest as manual sources;
+    they stay outside OSV scanning.
+  - Direct NuGet package references are the unit of SOUP, as direct dependencies are
+    for npm.
+  anchors:
+  - id: MODULE-009
+    evidence: MODULE-009 CIPipeline owns ci-pipeline.yml, whose API test step and
+      SOUP scan step change.
+  - id: SOUP-038
+    evidence: SOUP-038 is warned 'not shipped' by the SOUP gate until soup-sources.yaml
+      resolves it.
+  unchanged:
+  - id: MODULE-009
+    reason: Its description already covers the build, test and compliance phases;
+      two flags change, no responsibility is added.
+  - id: SOUP-038
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-039
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-040
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-041
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-042
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-043
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-044
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-045
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-046
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-047
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-048
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  - id: SOUP-049
+    reason: The record is correct (name, version, source); only the gate that cross-checks
+      it changes.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No product boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: The gate now reconciles the 7 NuGet and 5 container-image items with their
+      sources; none of the items changes.
+    items:
+    - SOUP-038
+    - SOUP-039
+    - SOUP-040
+    - SOUP-041
+    - SOUP-042
+    - SOUP-043
+    - SOUP-044
+    - SOUP-045
+    - SOUP-046
+    - SOUP-047
+    - SOUP-048
+    - SOUP-049
+  - dimension: test
+    verdict: required
+    reason: API tests run in the Release configuration that ships; workflow tests
+      cover the script, the sources file and the CI steps.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: Verification and validation plans state the real test environment; the
+      SOUP register is checked against all its sources (IEC 62304 8.1.2).
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No secret, key or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see changes.
+    items: []

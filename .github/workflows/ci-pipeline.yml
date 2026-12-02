@@ -246,9 +246,9 @@ jobs:
 
       - name: Scan SOUP items for known vulnerabilities (OSV)
         run: |
-          medharness --dhf DHF verify soup --strict \
-            --dependency-file requirements.txt \
-            --dependency-file pnpm-lock.yaml
+          # No --dependency-file: given one, medharness ignores DHF/config/soup-sources.yaml, which lists every
+          # source (requirements.txt, pnpm-lock.yaml, the NuGet references and the pinned images).
+          medharness --dhf DHF verify soup --strict
 
   # ── CR BRANCH VALIDATION ─────────────────────────────────────────────────
   # Phase 2b: on every feat/CR-* branch, verifies the branch carries the CR's
@@ -330,7 +330,7 @@ jobs:
       - uses: ./.github/actions/setup-contourlab-api
       - run: dotnet build apps/api/api.csproj --configuration Release --no-restore
       - name: Run API tests
-        run: dotnet test apps/api.tests/ContourLab.Api.Tests.csproj --logger "junit;LogFilePath=../../test-results/api-junit.xml"
+        run: dotnet test apps/api.tests/ContourLab.Api.Tests.csproj --configuration Release --logger "junit;LogFilePath=../../test-results/api-junit.xml"
       - name: Upload API test evidence
         if: always()
         uses: actions/upload-artifact@v7
