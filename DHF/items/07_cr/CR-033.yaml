@@ -12,7 +12,7 @@ description: 'Findings A-01, A-03, A-10, A-12, A-13, A-14 and A-05 of the v0.5.0
   draft: update them at publish.'
 requested_by: Charles Chen
 priority: High
-status: develop
+status: completed
 type: CR
 affected_items:
 - SRS-010
