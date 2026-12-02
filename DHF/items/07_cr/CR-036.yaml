@@ -1,0 +1,113 @@
+id: CR-036
+title: Upgrade MedHarness to 0.99.1 so releases stop warning about CRs as unlisted
+  changes
+description: 'Upgrade medharness 0.99.0 -> 0.99.1 (SOUP-002). 0.99.1 fixes a false
+  positive found in the v0.5.1 release: the evidence summary warned that CR-033 and
+  CR-034 changed since the last release but no CR listed them, although both were
+  in the release. CRs and defect reports no longer count as unlisted changes. This
+  is the first ContourLab CR on 0.99.1, where MedHarness''s count towards 1.0 starts.'
+requested_by: Charles Chen
+priority: Medium
+status: develop
+type: CR
+affected_items:
+- SOUP-002
+reviewed_items:
+- MODULE-009
+affected_risk_items: []
+implementation_notes: '## Overview
+
+  Upgrade MedHarness 0.99.0 -> 0.99.1. The only change is the fix of the SRS-083 check:
+  CRs and defect reports are records of the process and no longer count as changes
+  that "no CR lists".
+
+
+  ## Current State
+
+  - requirements.txt, medharness-setup/action.yml and docs/medharness_integration.md
+  pin 0.99.0; SOUP-002 is 0.99.0.
+
+  - The v0.5.1 evidence summary carries two warnings of the false positive (CR-033,
+  CR-034); v0.5.1 is signed and published and stays as it is.
+
+  - Local rehearsal on 0.99.1: `build validation` PASSED.
+
+
+  ## Changes Required
+
+  - **requirements.txt, medharness-setup/action.yml, docs/medharness_integration.md**
+  (modify): 0.99.0 -> 0.99.1. SOUP-002 version 0.99.1.
+
+
+  ## Implementation Steps
+
+  1. Pins and SOUP-002.
+
+  2. actionlint, contract, tests/workflow, verify dhf, verify impact --cr CR-036.
+
+
+  ## Edge Cases & Constraints
+
+  - No workflow, config or test change; required check names do not change.
+
+  - The next release (v0.5.2) is the first to run build release on 0.99.1: its evidence
+  summary should have no CR-listing warnings.
+
+
+  ## Tests
+
+  None added: the contract check and workflow tests already run against the pinned
+  version.
+
+  '
+impact_analysis:
+  assumptions:
+  - 0.99.1 changes only the unlisted-change warning of build release and verify impact.
+  anchors:
+  - id: SOUP-002
+    evidence: SOUP-002 records medharness 0.99.0; the CR pins 0.99.1.
+  unchanged:
+  - id: MODULE-009
+    reason: CIPipeline's responsibilities do not change; only the pinned tool version
+      does.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No product boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: medharness goes from 0.99.0 to 0.99.1; SOUP-002 records it.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No new test; existing workflow tests and the contract check run against
+      0.99.1.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: No procedure changes; the tool's validation set (217 points) passes on
+      0.99.1.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No secret, key or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see changes.
+    items: []
