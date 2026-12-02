@@ -40,15 +40,16 @@ functional traceability requirement but must still be reviewed.
 
 **Annotation syntax:**
 ```typescript
-describe('dose normalization @links:SRS-012', () => {
-  it('normalizes to prescription point', () => { ... })
+describe('contour overlay registration @links:SRS-012', () => {
+  it('keeps the overlay registered after a zoom', () => { ... })
 })
 ```
 
 **Artifact:** `verify-srs-junit` (JUnit XML, uploaded on every CI run)
 
-**DHF item:** Each test suite maps to one or more `SWTEST` items in ContourLab DHF with
-`linked_requirements` pointing to `SRS-xxx` items.
+**Traceability:** the `@links:SRS-xxx` annotation in the test name is the link to the requirement; the
+JUnit file of the CI run is the evidence, and `verify tests` reads it. The API's xunit tests run in the
+Release configuration that ships (`verify-srs-api-junit`).
 
 **Acceptance:** All annotated tests PASS; no SRS functional item is uncovered in the
 traceability report.
@@ -89,16 +90,17 @@ artifact) records the state of all coverage at each main-branch build.
 
 | Item | Value |
 |---|---|
-| OS | Ubuntu (GitHub Actions `ubuntu-latest`) |
+| OS | Ubuntu: `ubuntu-latest` for build and unit jobs, `ubuntu-24.04` for the Playwright jobs (GitHub Actions) |
 | Browser | Chromium (Playwright default) |
 | Node.js | 22 |
 | .NET SDK | 10.0.x |
-| DICOM repository | Orthanc (Docker, no authentication) |
-| Test runner | Vitest 2 (Test-SRS), Playwright (Test-SYS) |
+| DICOM repository | Orthanc 26.1.0 (Docker, pinned by digest, no authentication) |
+| Test runner | Vitest 4 (Test-SRS), xunit 2.9 (API, Release configuration), Playwright 1.59 (Test-SYS) |
+
+The versions in effect for a run are those pinned in `pnpm-lock.yaml`, the API's `.csproj` files and the
+workflow files at the tested commit; the release baseline keeps the JUnit results of that run.
 
 ## 9. Adding a New Verification Test
 
-1. Create a `SWTEST-xxx` item in ContourLab DHF (`status: draft`, `linked_requirements: [SRS-xxx]`)
-2. Implement the test with `@links:SRS-xxx` annotation
-3. On CI pass, transition `SWTEST-xxx` to `verified`
-4. Traceability check will show the requirement as covered
+1. Implement the test with the `@links:SRS-xxx` annotation (`@testing:Tn` for a numbered test point)
+2. On CI pass, `verify tests` shows the requirement as covered

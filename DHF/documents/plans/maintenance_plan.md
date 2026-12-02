@@ -68,7 +68,8 @@ Third-party components (SOUP) are reviewed at each release:
 - Check for security vulnerabilities in `pnpm-lock.yaml` dependencies (`pnpm audit`)
 - Check for security vulnerabilities in .NET dependencies (`dotnet list package --vulnerable`)
 - Update pinned versions when vulnerabilities are identified, following the CR process
-- Verify that SOUP item records in ContourLab DHF reflect current versions in use
+- Verify that SOUP item records in ContourLab DHF reflect current versions in use. The CI gate `verify soup --strict` does this for npm, PyPI and NuGet packages from `DHF/config/soup-sources.yaml` and checks them against osv.dev
+- Container images (Orthanc, the .NET and Node base images, nginx) are pinned by digest and recorded as SOUP, but osv.dev has no ecosystem for them, so they are not vulnerability-scanned in CI: review each image's published advisories by hand at every release and update the pin through a CR
 
 ## 8. End of Life
 

@@ -670,6 +670,18 @@ def main(argv: list[str] | None = None) -> int:
         errors,
     )
 
+    # The SOUP gate reads DHF/config/soup-sources.yaml (NuGet packages, container images) only when it is given
+    # no --dependency-file; with one it silently checks npm and PyPI alone.
+    soup_runs = [
+        "\n".join(line for line in str(st.get("run", "")).splitlines() if not line.lstrip().startswith("#"))
+        for st in ci_steps if "verify soup" in str(st.get("run", ""))
+    ]
+    require(
+        bool(soup_runs) and not any("--dependency-file" in r for r in soup_runs),
+        "ci-pipeline.yml: `verify soup` must run without --dependency-file so it reads DHF/config/soup-sources.yaml",
+        errors,
+    )
+
     for v in check_workflow_step_refs(texts):
         require(False, v, errors)
 
