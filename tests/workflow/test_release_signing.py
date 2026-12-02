@@ -324,6 +324,8 @@ class SignedRelease(s.Scratch):
         super().setUp()
         self.root = self.scratch_dhf()
         (self.root / "DHF" / "sbom.cdx.json").unlink(missing_ok=True)
+        # The real approval log is signed with the real approver's key, which the test's approvers list replaces.
+        s.shutil.rmtree(self.root / "DHF" / "approvals", ignore_errors=True)
         (self.root / ".gitignore").write_text("key\nkey.pub\njunit/\nout/\n")
         self.junit()
         s.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(self.root / "key")], cwd=self.root)
