@@ -10,7 +10,7 @@ description: Upgrade medharness 0.98.1 -> 0.99.0 (SOUP-002). 0.99.0 records the 
   ContourLab's half of mock-audit finding A-09).
 requested_by: Charles Chen
 priority: High
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
