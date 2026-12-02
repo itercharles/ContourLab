@@ -12,7 +12,7 @@ description: 'Mock-audit follow-ups A-22, A-17/C4 and C7. (1) CI runs the API te
   dose/DVH workflows); correct them to what CI runs.'
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items: []
 reviewed_items:
