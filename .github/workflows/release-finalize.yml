@@ -91,12 +91,26 @@ jobs:
             exit 1
           fi
 
+      # The draft's notes say "Draft release ..." and name no commit. Published, they say what the release is
+      # and where its record is: the tag the documents were rendered at, the merge commit that holds the
+      # signatures. The changes of the draft (after its marker line) are kept.
       - name: Publish the release on its tag
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          if ! gh release edit "v$VERSION" --repo "$REPO" --draft=false; then
+          TAG_SHA=$(git rev-parse "v$VERSION^{commit}")
+          gh release view "v$VERSION" --repo "$REPO" --json body --jq .body > draft-notes.md
+          {
+            echo "Release $VERSION, signed."
+            echo
+            echo "- Documents rendered at tag v$VERSION (commit $TAG_SHA)."
+            echo "- Signatures in DHF/approvals/release-$VERSION/ at commit $MERGE_SHA; to re-verify the release, check out that commit and run \`medharness verify approval --release $VERSION\`."
+            echo "- approval-sheet.html lists each document, its hashes and every signature over it."
+            echo
+            sed -n '/^<!-- release-changes -->$/,$p' draft-notes.md | sed 1d
+          } > release-notes.md
+          if ! gh release edit "v$VERSION" --repo "$REPO" --draft=false --notes-file release-notes.md; then
             echo "::error::Could not publish the release v$VERSION. It stays a draft; publish it by hand (its signatures are at $MERGE_SHA)."
             exit 1
           fi

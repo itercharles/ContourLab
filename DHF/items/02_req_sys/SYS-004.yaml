@@ -15,8 +15,7 @@ content: 'The system shall provide contouring tools operating on the active view
   interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts
   shall do nothing; the user switches to another stage to modify contours.'
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: 'T1: Given a new contour on a slice, ContourEngine.addContour adds the contour
   via the undo stack.
 

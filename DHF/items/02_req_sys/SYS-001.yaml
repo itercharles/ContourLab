@@ -18,8 +18,7 @@ content: 'The system shall query a DICOMweb-compatible repository for available
   The series shall decode and display whether the repository stores its pixels uncompressed
   or compressed with JPEG baseline, JPEG 2000 or JPEG-LS.'
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: 'T1: Given a mocked DICOMweb repository, the patient browser lists all patients
   with name and MRN from the response.
 

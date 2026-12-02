@@ -1,0 +1,461 @@
+id: CR-033
+title: Make the release record and the configuration management plan match what v0.5.0
+  contains and how it was approved
+description: 'Findings A-01, A-03, A-10, A-12, A-13, A-14 and A-05 of the v0.5.0 mock
+  audit. CR-026 (Select tool) shipped in v0.5.0 but is still status new and absent
+  from REL-002: complete it. Seventeen SRS items claim Demonstration verification
+  with no demonstration records: align the claimed method with the evidence. The configuration
+  management plan names paths that do not exist and describes an approval process
+  that is not the one practised (single developer self-reviews, CI gates, signed release
+  approval): rewrite it, add key custody, rotation and revocation for the release
+  signing key, and explain the missing CR-022. The published release notes still say
+  draft: update them at publish.'
+requested_by: Charles Chen
+priority: High
+status: develop
+type: CR
+affected_items:
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-019
+- SRS-028
+- SRS-029
+- SRS-031
+- SRS-038
+- SYS-001
+- SYS-002
+- SYS-004
+- SYS-005
+- SYS-006
+- SYS-007
+- SYS-008
+- SYS-009
+- SYS-010
+- SYS-011
+- SYS-012
+- SYS-014
+- SYS-015
+- SYS-016
+- CR-026
+reviewed_items:
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-010
+- RCM-011
+- RCM-012
+- RCM-013
+- RCM-016
+- SRS-001
+- SRS-002
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-018
+- SRS-030
+- SRS-033
+- SRS-034
+- SRS-037
+- SWDD-003
+- SWDD-004
+- SWDD-006
+- SWDD-010
+- SWDD-011
+- SWDD-013
+- SWDD-016
+- SWDD-019
+- SYSARCH-001
+- SYSARCH-002
+- SYSARCH-003
+- CRS-001
+- CRS-002
+- CRS-003
+- CRS-004
+- CRS-005
+- CRS-006
+- CRS-007
+- CRS-008
+- CRS-009
+- CRS-012
+- CRS-013
+affected_risk_items:
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-010
+- RCM-011
+- RCM-012
+- RCM-013
+- RCM-016
+- RISK-001
+- RISK-002
+- RISK-003
+- RISK-004
+- RISK-005
+- RISK-006
+- RISK-007
+- RISK-008
+- RISK-009
+- RISK-011
+impact_analysis:
+  assumptions:
+  - The 25 requirements' test points are all verified by passing tests, so the claimed
+    Demonstration adds nothing and no demonstration record is missing evidence of
+    anything that matters.
+  - The CM plan is a controlled document under DHF/documents/plans, not a DHF item;
+    it is edited in the implementation stage.
+  - CR-026 closure is evidenced by its merged code and passing SRS-038 tests.
+  anchors:
+  - id: SRS-031
+    evidence: SRS-031 claims Test and Demonstration; the audit cites its T5, which
+      a passing test verifies.
+  - id: SYS-001
+    evidence: SYS-001 claims Test and Demonstration while its points are verified
+      by Playwright tests.
+  unchanged:
+  - id: RCM-002
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-003
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-004
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-005
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-007
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-008
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-009
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-010
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-011
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-012
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-013
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: RCM-016
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged),
+      so this control's link and effectiveness statement stay accurate.
+  - id: SRS-001
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-002
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-007
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-008
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-009
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-018
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-030
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-033
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-034
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SRS-037
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      this requirement's own text and tests do not depend on it.
+  - id: SWDD-003
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-004
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-006
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-010
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-011
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-013
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-016
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SWDD-019
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the design it describes is unchanged.
+  - id: SYSARCH-001
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the architecture it describes is unchanged.
+  - id: SYSARCH-002
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the architecture it describes is unchanged.
+  - id: SYSARCH-003
+    reason: Only the requirement's claimed verification method changes (Demonstration
+      dropped; its numbered test points and the tests that verify them are unchanged);
+      the architecture it describes is unchanged.
+  - id: CRS-001
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-002
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-003
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-004
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-005
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-006
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-007
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-008
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-009
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-012
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  - id: CRS-013
+    reason: Only the claimed verification method of requirements below or beside it
+      changes (Demonstration dropped; test points and tests unchanged), so this item's
+      statement stays accurate.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: The claimed verification method of 25 requirements is corrected to the
+      evidence that exists.
+    items:
+    - SRS-010
+    - SRS-011
+    - SRS-012
+    - SRS-013
+    - SRS-014
+    - SRS-015
+    - SRS-019
+    - SRS-028
+    - SRS-029
+    - SRS-031
+    - SRS-038
+    - SYS-001
+    - SYS-002
+    - SYS-004
+    - SYS-005
+    - SYS-006
+    - SYS-007
+    - SYS-008
+    - SYS-009
+    - SYS-010
+    - SYS-011
+    - SYS-012
+    - SYS-014
+    - SYS-015
+    - SYS-016
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: 'The 25 requirements'' claimed method changes; every control that verifies
+      through a changed SYS requirement, and the risk it mitigates, is re-read against
+      the unchanged tests: effectiveness evidence is the same passing tests, so no
+      risk record changes.'
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No SOUP version changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: A workflow test covers the release notes written at publish; no product
+      test changes.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: The CM plan is rewritten to the practised approval process, gains release-signing-key
+      custody, rotation and revocation, and explains the CR-022 gap; CR-026 is brought
+      into the release record.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: Custody, rotation and compromise handling for the release signing key
+      are written down.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see changes.
+    items: []
+implementation_notes: "## Overview\nMake the release record and the configuration\
+  \ management plan (CM plan) say what v0.5.0 contains and how it was approved. Findings\
+  \ A-01, A-03, A-10, A-12, A-13, A-14 and A-05 of the v0.5.0 mock audit. The owner\
+  \ decided (via the MedHarness session) to fix the CM plan, not GitHub: branch protection\
+  \ stays as it is. Out of scope, separate CRs: MODULE paths (A-16), the SOUP source\
+  \ gaps (A-17), `build validation` in CI (A-09), the Debug-build .NET tests (A-22).\n\
+  \n## Current State\n- CR-026 (Select viewer tool) shipped in v0.5.0 (PR #230, SRS-038,\
+  \ SWDD-019, tests) but its record is `new`, so REL-002 and the release notes omit\
+  \ it.\n- 25 requirements (SRS-010, 011, 012, 013, 014, 015, 019, 028, 029, 031,\
+  \ 038 and SYS-001, 002, 004-012, 014-016) claim `[\"Test\",\"Demonstration\"]`.\
+  \ Every numbered test point of each is claimed by a passing test (verify tests 58/58\
+  \ covered); no demonstration record exists anywhere. The audit counted 17; this\
+  \ finds 25 with the same pattern.\n- CM plan: lists `DHF/documents/specs/` (does\
+  \ not exist: specifications are rendered into the release bundle) and test results\
+  \ as kept \"under product-test-results/\" (the release bundle's test-results/ and\
+  \ the GitHub Release are where they are kept); section 4 describes CR statuses (in_review,\
+  \ designing, implementing) and an agent-opened Plan Spec PR flow that no longer\
+  \ exists; says approval is \"the pull request merge event (author, timestamp, reviewer\
+  \ identity)\", but PRs are self-merged without a second reviewer; section 7 says\
+  \ problems become CR items while DHF/items/14_defects is empty; nothing covers the\
+  \ release signing key.\n- CR-022 has no DHF record: it was created by the CI pipeline\
+  \ for PR #203, which was closed unmerged; its cancel chore PR #206 was closed too\
+  \ (#207 then removed the cancel handling), so no CR-022 reached main.\n- release-baseline.yml\
+  \ creates the draft Release with notes \"Draft release X: the documents to sign...\"\
+  ; release-finalize.yml publishes it without changing the notes.\n\n## Changes Required\n\
+  - **DHF CR-026** (CLI transitions, implementation stage): new -> design -> develop\
+  \ -> completed, after `verify tests --cr CR-026` passes (its SRS-038 tests exist).\
+  \ It then enters the next release (0.5.1) as an included CR.\n- **25 requirements**\
+  \ (CLI update, done in design): verification_method [\"Test\"]. No test changes.\
+  \ The 44 items that depend on them or are their parents (CRS, SRS, SWDD, SYSARCH;\
+  \ reviewed_items) and the 12 controls and 11 risks that verify through the changed\
+  \ SYS requirements (affected_risk_items) are reviewed, unchanged.\n- **DHF/documents/plans/configuration_management_plan.md**\
+  \ (modify):\n  - section 2: drop the `DHF/documents/specs/` row (specifications\
+  \ are generated into the release bundle); say the test results are the JUnit artifacts\
+  \ of the CI run and the `test-results/` folder of the release bundle and GitHub\
+  \ Release.\n  - section 4: rewrite to the practised process. A change starts as\
+  \ a CR (locally or by a GitHub issue with a milestone), is designed and approved\
+  \ by the owner, implemented on `feat/CR-NNN`, and merged by a pull request. A single\
+  \ developer (the owner, with agents drafting) authors and self-reviews each pull\
+  \ request; no independent reviewer exists, and branch protection requires the 13\
+  \ CI checks but does not force a second human approval (the owner can merge their\
+  \ own PR). The compensating controls are the CI gates (`verify dhf --strict`, `verify\
+  \ impact` with and without `--cr`, `verify tests --cr`, the contract check, the\
+  \ test suites) that must pass before merge, the CR-ID rule, and the signed release\
+  \ approval, which is the formal approval of the released documents.\n  - section\
+  \ 7: problems in released software are recorded as CR items (the fix) and, when\
+  \ a release ships with a known problem, as a defect item (DEF) with the reason it\
+  \ ships open; at 0.5.0 there are none.\n  - new section 10, release signing key\
+  \ (draft for the owner's review): the key is a passphrase-protected ed25519 key\
+  \ `approval_ed25519` on the owner's workstation, only the public key is in `DHF/config/approvers.yaml`;\
+  \ the private key and passphrase never enter the repository, CI or an agent; there\
+  \ is no hardware key, so signatures are reported as made without proven presence\
+  \ (accepted). One natural person holds all five roles, so one signature step signs\
+  \ everything. Rotation: yearly, on a device change, or on suspected exposure: generate\
+  \ a new key, add it through a pull request and approve the list with `item approve\
+  \ --approvers`, sign the next release with it, keep the old key listed (MedHarness\
+  \ cannot yet list revoked keys: removing a key makes past signatures count for nothing\
+  \ when checked against that list). Compromise: stop signing, treat releases signed\
+  \ after the suspected date as unsigned, issue a new release signed with a new key,\
+  \ and record it as a defect. Re-verifying a past release: check out its merge commit,\
+  \ where its approvers list is also in effect.\n  - section 5: add the CR-022 note\
+  \ above.\n- **.github/workflows/release-finalize.yml** (modify) (A-05): at publish,\
+  \ set the release notes to \"Release X, signed. The signatures are in DHF/approvals/release-X/\
+  \ at commit <merge sha>; the documents were rendered at tag vX (<tag sha>).\" followed\
+  \ by the changes of the draft notes. Test in tests/workflow/test_release_signing.py.\n\
+  - **Operational, after merge**: cut v0.5.1 (CR-026 and CR-033 included), on MedHarness\
+  \ 0.99.0 once the pin is done, so the REL and manifest also record the commit.\n\
+  \n## Implementation Steps\n1. Transition CR-026 after verify tests --cr CR-026.\n\
+  2. CM plan edits.\n3. release-finalize notes step and test.\n4. actionlint; contract\
+  \ check; tests/workflow; verify dhf --strict; verify impact --cr CR-033; verify\
+  \ tests --cr CR-033; verify approval.\n\n## Edge Cases & Constraints\n- The 25 items\
+  \ change, so the v0.5.0 documents differ from the current DHF; v0.5.0 stays as published\
+  \ and signed, the corrections reach a release in 0.5.1.\n- Branch protection and\
+  \ GitHub settings are not changed.\n- The key custody text is a draft; the owner\
+  \ approves it in design review.\n\n## Tests\n- Workflow test for the release notes\
+  \ at publish; no requirement test point changes; verify tests --cr CR-033 needs\
+  \ no JUnit."
+triage_result:
+  verdict: approved
+  complexity: medium
+  affected_subsystems:
+  - CIPipeline
+  - DHF
+  related_crs:
+  - CR-026
+  - CR-031
+  notes: Findings of the v0.5.0 mock audit.

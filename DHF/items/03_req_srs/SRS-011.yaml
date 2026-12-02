@@ -19,7 +19,8 @@ content: |-
   control shall be enabled when the undo stack is non-empty and shall
   communicate the Cmd+Z shortcut through control help text.
 derives_from: [SYS-009]
-verification_method: [Test, Demonstration]
+verification_method:
+- Test
 testing: |
   T1: Given contours at multiple slice positions including duplicates, getReviewSlices returns deduplicated slices sorted by position.
   T2: Given a current slice position, findAdjacentReviewSlice returns the next contour-bearing slice and wraps from last to first.

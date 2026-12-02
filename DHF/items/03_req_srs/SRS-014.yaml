@@ -41,7 +41,8 @@ content: 'The client software shall provide contour review correction tools for 
   and it shall keep separate pieces and holes and cope with a piece that splits, merges,
   appears or vanishes.'
 derives_from: [SYS-004]
-verification_method: [Test, Demonstration]
+verification_method:
+- Test
 testing: 'T1: Given contours drawn on several slices, findInterpolationBounds identifies
   the drawn slice (all of its contours) on either side of a target slice.
 

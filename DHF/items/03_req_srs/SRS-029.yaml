@@ -9,7 +9,8 @@ content: |-
   produce a valid surface, the UI shall retain the viewport and allow a manual
   refresh operation without blocking the rest of the contour workspace.
 derives_from: [SYS-015]
-verification_method: [Test, Demonstration]
+verification_method:
+- Test
 testing: |
   T1: Given a volume downsampled by a stride factor, the resulting dimensions and spacing are scaled correctly and the scalar type is preserved.
   T2: Given repeated renderSnapshot calls with the same snapshot, vtk pipelines are reused rather than recreated.

@@ -258,9 +258,11 @@ class Finalize(Env):
         """Run the job's steps in order, as Actions does: stop at the first failing step."""
         self.stub("gh", f'''case "$1 $2" in
   "release list") echo "{draft}" ;;
+  "release view") printf 'Draft release 1.2.0: the documents to sign.\\n\\n<!-- release-changes -->\\n## CR\\n\\nAdded (1)\\n' ;;
   "release edit") exit {edit} ;;
 esac
 ''')
+        s.stub_bin(self.bin, "git", 'echo cafe1234\n')
         self.stub("medharness", f'''case "$*" in
   *"verify approval"*) exit {verify} ;;
   *"build approvals"*) mkdir -p approval-out; echo sheet > approval-out/approval-sheet.html; exit {approvals} ;;
@@ -287,8 +289,19 @@ esac
             "medharness --dhf DHF verify approval --since-ref deadbeef^1 --release 1.2.0",
             "medharness --dhf DHF build approvals --since-ref deadbeef^1 --release 1.2.0 --out-dir approval-out",
             "gh release upload v1.2.0 approval-out/approval-sheet.html --repo o/r --clobber",
-            "gh release edit v1.2.0 --repo o/r --draft=false",
+            "gh release view v1.2.0 --repo o/r --json body --jq .body",
+            "gh release edit v1.2.0 --repo o/r --draft=false --notes-file release-notes.md",
         ])
+
+    def test_the_published_notes_name_the_tag_commit_and_the_signature_commit_and_keep_the_changes(self):
+        self.play()
+        notes = (self.tmp / "release-notes.md").read_text()
+        self.assertTrue(notes.startswith("Release 1.2.0, signed."), notes)
+        self.assertNotIn("Draft release", notes)
+        self.assertIn("tag v1.2.0 (commit cafe1234)", notes)
+        self.assertIn("at commit deadbeef", notes)
+        self.assertIn("Added (1)", notes, "the changes of the draft are kept")
+        self.assertNotIn("release-changes", notes)
 
     def test_an_unsigned_release_is_not_published_and_no_sheet_is_made(self):
         calls, failed = self.play(verify=1)

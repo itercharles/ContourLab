@@ -11,7 +11,8 @@ content: |-
   plane. Editing interactions shall remain restricted to the axial contour
   overlay until non-axial editing tools are explicitly implemented.
 derives_from: [SYS-002]
-verification_method: [Test, Demonstration]
+verification_method:
+- Test
 testing: |
   T1: Given viewport camera, zoom, or canvas position changes, getViewportTransformSignature returns a different value for each distinct transform.
   T2: Given axial contour polygons and a sagittal plane value, intersectContourWithPlane returns the correct intersection points.
