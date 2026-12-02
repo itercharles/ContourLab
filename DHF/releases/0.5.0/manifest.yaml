@@ -1,0 +1,496 @@
+version: 0.5.0
+dhf_hash: sha256:cc2c574abbf9df7ff4dd12d459c2053cb78840758045b7b6d9b318c208b6736a
+approvers_hash: sha256:90d285fd00602afab9efc63041341586a3b01a6c06ce456e01602ea80cedc8ac
+documents:
+  CR:
+    file: specifications/CR_Specification_0.5.0.html
+    file_hash: sha256:1d18e3a74ed49f506402c313bb2a9309ed0c860b7edf1e5453cdb26d6c6f58aa
+    items:
+    - id: CR-001
+      hash: sha256:4e93dd865bd6a95b0374c141da21bfd5beaddec463d65711b46e117e494faaa8
+    - id: CR-002
+      hash: sha256:0ff1f3785024a04f8fe4525327339acc6702692c3ea12114e2a01ef615ce64a8
+    - id: CR-003
+      hash: sha256:f061a235b8d9903213a60755a22f10182db86da7b75c2b075a39794e4af4180c
+    - id: CR-004
+      hash: sha256:86143ada9c64a7b3663a0b351d93fe4b0b5466d3485baafebf480d12469045f8
+    - id: CR-005
+      hash: sha256:af514fa0075207d4c0cef04f628414c4c1d22b4db601e2ed0f85294a9a5e2808
+    - id: CR-006
+      hash: sha256:65a41d15e42e5448a7f0daf167110effdee306409cbec9a683a3f75fc94c259a
+    - id: CR-007
+      hash: sha256:2ee8b3df0fcea6e242dac9c61ca63df1eb7cfcb3aac0ac566bca2caa1ae5774e
+    - id: CR-008
+      hash: sha256:c64bd4be72387836255e558e2d235303b9b3610c1b252c638087e764f9e35716
+    - id: CR-009
+      hash: sha256:a6a75ee27c868b5de17d3fde48bff31cb4a75b4dd15f2d72ce47fae01ed118ff
+    - id: CR-010
+      hash: sha256:b3afb8eae3467781f7f51f60a674b95a4ff01607c8512efd90e2cfd94087ce3b
+    - id: CR-011
+      hash: sha256:0ac2020167679334014428e0a9460cce58a3e6386d884774e8d7f4370a38b797
+    - id: CR-012
+      hash: sha256:627044c490f73b3a115dc993290550a799857d815633496c755cd92a8afa239f
+    - id: CR-013
+      hash: sha256:2e8ef500ecb75a3d92bf72575f79957193d5a9471af72999acc9dab899e64edc
+    - id: CR-014
+      hash: sha256:b02346355663e13a252a78e17803b02b9b0852e0ef52e5899d8738e7162d851c
+    - id: CR-015
+      hash: sha256:4198919112148ca9041bab5f5d87c4bad2a037a4e85f9ca4f4dca47c9c909edf
+    - id: CR-016
+      hash: sha256:af2e8e76f515304355bd3b9a3988870fe14e37de1eea40f9bce5d3b6ca7cb3ca
+    - id: CR-017
+      hash: sha256:75c1d0614d324d2a089fa3426f35987a6cb23ef22898feca16cfd7b00b540e7c
+    - id: CR-018
+      hash: sha256:2d94293a10a51802dfdd8bf21794c77f0b40cc60a8f03921d9b9a377f7245ecf
+    - id: CR-019
+      hash: sha256:e0976ead3c1a63b6773874d24b58c02680b8035775e56dc9c5287a6d6074eea9
+    - id: CR-020
+      hash: sha256:b12ba193d4396a7f08eac2b93cf8a5f1e963593ef41501907b52214d859bf92a
+    - id: CR-021
+      hash: sha256:c2e0e168a51c31d06521568233cc313f96c7d5e8f8ac6eb3f9942716b3550c77
+    - id: CR-023
+      hash: sha256:8e9e8f4115a17be6a99988161830f55edb2a451202ee6543168dc38d1f6b3959
+    - id: CR-024
+      hash: sha256:40d15b6db45874b4829252217f99ff9841b2e395067139705642da9228ed59a2
+    - id: CR-025
+      hash: sha256:308b96f19334f6bccb88341cc3105a09fdc7a7d1b730fe258b6acb5301d862a2
+    - id: CR-026
+      hash: sha256:37b430c14525f9256d9979afe23e4cd48f38af08f7857e977344bd1c7032bfe4
+    - id: CR-027
+      hash: sha256:d5697813de4ae84bc142f26673b14036f76c5af33b30a0bfacba40cf074d8115
+    - id: CR-028
+      hash: sha256:e52bea24395e853b048e757ae1fde92fd3bcb676574ca8f65b99ff00b11979e6
+    - id: CR-029
+      hash: sha256:e3479b23bffa82abfd763bbe419ed096ea2c66502c305655293958b70dc57be6
+    - id: CR-030
+      hash: sha256:927821b27d495ccfdf25ab99dd20e3c0a3093557e361694563edbb94337f5306
+    - id: CR-031
+      hash: sha256:19748f76e6035cf327551a3114027fe027b174605b71ff149b47c1d1c3801a9f
+    - id: CR-032
+      hash: sha256:7896fef4c1ca9b72926235c8d55eb5aae61550d1a8306a5caaf51d014a4299c4
+    hash: sha256:485ea7838c94e053e84cec81ad29223b2fb5c196125d00fc836e728d1b49a15a
+  CRS:
+    file: specifications/CRS_Specification_0.5.0.html
+    file_hash: sha256:b446db1ee79e3a15850cf048252da110679aaf8bf85e666b2339ee8aee9ed715
+    items:
+    - id: CRS-001
+      hash: sha256:305a375a6ae3765d1565e03bb12930d9e63db1730e2d18521e13554177658602
+    - id: CRS-002
+      hash: sha256:0f178f450aa9a89c1cc53bd7e1ed8546bd38413b1108a496fcc91fd480208c28
+    - id: CRS-003
+      hash: sha256:d4751a7213f66deb2584f6ea07b465dc158ba139f3401c2db96c9f18e8a597c4
+    - id: CRS-004
+      hash: sha256:2be7e6a1e8a6c4fdf377530234291b547f348b6a6dde0f1c509d952f44061914
+    - id: CRS-005
+      hash: sha256:0ef2be4bc290e9a5f306b3860f0ac3afe7a0fd40de2f2be5b5d061d081e2a50f
+    - id: CRS-006
+      hash: sha256:32e13e3fca8d88ccef3fd98fd6b206a9cca550d712313638f8b5d10be2b9ca4f
+    - id: CRS-007
+      hash: sha256:d36ecf327610a8efbb42e990cfa92906a8ebd40c0943e2e033775ab881709295
+    - id: CRS-008
+      hash: sha256:dfb8220313e48f1109ec6a705e29ea4c33db642d5dbda3b2f1ce6e97d3cc92e6
+    - id: CRS-009
+      hash: sha256:549d025a2010d54f8c9777170d0f938ce7ddc24f9a2b2ab51ae7b681c4d21886
+    - id: CRS-010
+      hash: sha256:5d66760a2b40728e1f51fb03f9f1d57942cabb6f5dbbe0247b689075a6f36930
+    - id: CRS-012
+      hash: sha256:89f4a5104ef60cced58d6e05bb78811056f1ff247d1685d4d8f1f61c4dc8090a
+    - id: CRS-013
+      hash: sha256:762e4f255b8856e8bddbce3ed4805ee9ccab8aa9c52cc09ea335a85fa410247e
+    - id: CRS-014
+      hash: sha256:b4a21f8c432aea6a82a6febfcafb228b6f2e9e2b791580744b4f65bfd2ba73ea
+    - id: CRS-015
+      hash: sha256:b2b93a92f2802afdb88b179a7d8751d41d51d75bbff2d74413a356acdc1b3a4d
+    hash: sha256:a10abdc5b3b724c312afcb44e0ef55edafed6d464777b7364384d44fc50ca5ba
+  MODULE:
+    file: specifications/MODULE_Specification_0.5.0.html
+    file_hash: sha256:a707b93ffdd9918a3b5b43e15c7f91fb20c4eafd9d0f6ea916cc82a5bac54a77
+    items:
+    - id: MODULE-001
+      hash: sha256:c8bc3bb7a1dce94bc194c4d6d23c1e9dffd6f8bee7ece786f730763f341e7fd3
+    - id: MODULE-002
+      hash: sha256:d5f909c0a963e7334b3d15de3825634f565c0e1b5f0b0fd2bbc038f40aea57bd
+    - id: MODULE-003
+      hash: sha256:a13826d5a1b4cd03f0940b95ee22770c357a7a427868e6cc0f4025c1ab2b541f
+    - id: MODULE-004
+      hash: sha256:db9f47604fbf436e1b179be0bad6f2f31b731ab93286c54190b0766fb6fea1cb
+    - id: MODULE-005
+      hash: sha256:c13503890e3e94332845420d9a08324aedc3e67e24ab27fe3ade74e78b497a96
+    - id: MODULE-006
+      hash: sha256:025c60d50684e16e4a656270952e053870cfc5c0455f136edfeb17216db4b079
+    - id: MODULE-007
+      hash: sha256:1b25898006f2add7d70b2fdbb9646f71cdbf25b974b459635d0f5a27f319a7a1
+    - id: MODULE-008
+      hash: sha256:91cc93f94568170655594ea4b21be22443cd0b93b83cc30deee34abe19f5cfc1
+    - id: MODULE-009
+      hash: sha256:15e7c6ec4b23b9128fc390e465063270449122333b555e18caa2b1ccf4a2026e
+    - id: MODULE-010
+      hash: sha256:0b8e25788f4f7e6a1374d53c44951b9f64d2658b5ee40480ce4a829c2b2ae7b2
+    hash: sha256:b8074a74fe0a11d8f6e4d0f9d32338fb04a6b2f5014311234744c9b43011c6ac
+  RCM:
+    file: specifications/RCM_Specification_0.5.0.html
+    file_hash: sha256:45abbb097202976453b6793caedfbc9d0ec855bae8c2b4139c4c063e32deefd1
+    items:
+    - id: RCM-001
+      hash: sha256:fe96cf24d8fd9fe0fe57565dc43749cf2d95609e2e0e57f101fa953ad308f7e5
+    - id: RCM-002
+      hash: sha256:583bf6977a17058730f64d30c3cbe80fec9a61ff56d8075728d4f3caeabd9dc6
+    - id: RCM-003
+      hash: sha256:fc8816d687f952578de3cc27bd160956b42361d1f99e11777630d5f6a5d601d3
+    - id: RCM-004
+      hash: sha256:628e6e439b8f66a4ed1954d9f5d366f205fffa927ea02fe80f0373a3fe34166c
+    - id: RCM-005
+      hash: sha256:df9a77b069b8bdb535f02dd4af8cf70bb5e21387edc37ced78e1e67974cb2afe
+    - id: RCM-006
+      hash: sha256:f47550bfcfa8d8fd467a75ba4ef61bd70afbd0c0cbbfe4ef4bcd303f5c21c15b
+    - id: RCM-007
+      hash: sha256:2b5142ba2d2c69d4c286ef3c62d332d0cc3a9078f77c7c45b79cb1230f2bf74c
+    - id: RCM-008
+      hash: sha256:a3253d4bdb0d654afd9f7276f11cfa13b3096fc8fc7de77d25a7b89282fee1df
+    - id: RCM-009
+      hash: sha256:c9e871fe93478446967c57d9a0864c6d50b9f308a9382d026576222af5aeb780
+    - id: RCM-010
+      hash: sha256:702033d1bedaad498c33d508fda49a82b9c4e4d7d4779f1e15458cd1710c78a4
+    - id: RCM-011
+      hash: sha256:0c3df9408f4fcbdccdfa92c73cf34d5d877607697620110ecd805250c8162f93
+    - id: RCM-012
+      hash: sha256:af8760e92c233fcebfd6293014fe9783ba36a24200c252c45d515906442731bc
+    - id: RCM-013
+      hash: sha256:d20f629435a0fe82d3b0b3afa7f8f59fa947f1344ff7c6fe3bbdf569bcd28913
+    - id: RCM-014
+      hash: sha256:d9f13dc87ed2a7d1e137879c0320ad189410d0567896ef661ed2a4e33fb784e5
+    - id: RCM-015
+      hash: sha256:2ff9d5bf12d3e56cf90236bd58340be4a68392c711ed736c3f2c1e34e6b59d2b
+    - id: RCM-016
+      hash: sha256:2f807e9294268dbbcc0126ae533cc03fd34698eefd422aedbdcb7736ee335b51
+    hash: sha256:372b16d489153452b2b98bf2c654013e4c681f8976b25e73e63f38b83bb9e947
+  RISK:
+    file: specifications/RISK_Specification_0.5.0.html
+    file_hash: sha256:649e83c5a127c98460b18f2baedd039c6d479bb7c58220d6874010311bc4feb4
+    items:
+    - id: RISK-001
+      hash: sha256:33c59324a7701c87feba214d4f3c816236e576023bccb3617eaa935ade6972fc
+    - id: RISK-002
+      hash: sha256:d4828c812594dd9ca54432c0356fc83a22211df0951a7052dead00eec101b759
+    - id: RISK-003
+      hash: sha256:07976bf631b183d2abab3aceb4cabe415b2b1515844059f47f772478e350d08e
+    - id: RISK-004
+      hash: sha256:b444509e04ab3e7ae68a67fa5b86035b464c7af4a4c2adcbd6e3598226636081
+    - id: RISK-005
+      hash: sha256:bb89d4143baec406015d2e89297f3f1fa89ea5ecb5439a8f3c882ae88c7133c7
+    - id: RISK-006
+      hash: sha256:56f5fc3cd2a44ae1bfc00f1fa10e476d48203b76e8e3e4c861daa99334ac6eb2
+    - id: RISK-007
+      hash: sha256:7b41cead0d2794fd4e4b5ca2c919b97e413bb3ce15c8da70d45e7821056a3452
+    - id: RISK-008
+      hash: sha256:caaa8185c2d83260a0d3efc7560b617c82965f53c8fc6edb0ba0641b24833ce0
+    - id: RISK-009
+      hash: sha256:54e4756fc5fe8f3224e2ff1bfc49c6bda2f0e0d2a6ac1402a6a5acb3f1f1aa75
+    - id: RISK-010
+      hash: sha256:145e2eaa99608b740d3a4f7515deb69c6c7e495ee5a5fc2a37eb2e259d7d3e62
+    - id: RISK-011
+      hash: sha256:d6cf85ffacfe4f9539cc284779fa07b71daa36c39789db78653683a2a0044b7c
+    hash: sha256:a1e7a78b263edb077dcee62f3ec2976269a141e2b194bfb4db1c0a36e4bb4143
+  SOUP:
+    file: specifications/SOUP_Specification_0.5.0.html
+    file_hash: sha256:cc70d064eee6d42ee402a51f8ca7f2703e0cf668f2a54c9de52542667c81802e
+    items:
+    - id: SOUP-001
+      hash: sha256:5e85c3b86ea2d1481ec4753c89fe13a53e6ff41d1610a6c0cf96b243ccf5cf17
+    - id: SOUP-002
+      hash: sha256:8dc634b26d473a13145e25a794c8938983116c3fb9fd66f35197fb6b91cffaef
+    - id: SOUP-003
+      hash: sha256:f974222cebb0a5896a558291ab870cf0b14b93c6b72ca5054fedf5133e5e6b46
+    - id: SOUP-004
+      hash: sha256:6371f93b970f1f1b58272f732047fe8bb1bb0bb62743b980dcbb9c2fe25d06e1
+    - id: SOUP-005
+      hash: sha256:6abe04fb0c4ff64bac3887e14baef3a02d0573a78337440368927cde78334263
+    - id: SOUP-006
+      hash: sha256:a46cdf1df82c5d1d569d135c0ea57c5ec7512c51a40c157cc38bace3790febb0
+    - id: SOUP-007
+      hash: sha256:8e9f6edb239b2caebca81d81496c6b55e603a766211361d0ab5a13a98370cbba
+    - id: SOUP-008
+      hash: sha256:c86999df6335a6b590532ae3bff273ea0e3e15dcc15d3cf8cb8ce54326bb87a7
+    - id: SOUP-009
+      hash: sha256:6189cce6b059825497ffd9875e6001cf519e7a9647b9d92c8fc66a510d18e73b
+    - id: SOUP-010
+      hash: sha256:d93620cd9c43ea89b52f5dd0d6d75fff66430fcc0c47ef0dcdc39925c78af206
+    - id: SOUP-011
+      hash: sha256:62574108ff92ae78a867aa2ddf91226d47687ef0782168ae93cd2f4a939eb07d
+    - id: SOUP-012
+      hash: sha256:1d737b547e662a4966803d02f9900be2afd565b0d547547272c5deff0f297f6e
+    - id: SOUP-013
+      hash: sha256:5ace1884b296cc8a87b5300c65b5fcd5a991557535721041efb3607f7997c8a5
+    - id: SOUP-014
+      hash: sha256:8385c398adf989d8e46ade7d0db2d6baf1b5f763fc6faf4deea1584b1e1d62c7
+    - id: SOUP-015
+      hash: sha256:6bae308a9e4f4dac2187ee20ec8ec719c03d60c64b45592ffa7804c50e589379
+    - id: SOUP-016
+      hash: sha256:a10016c41f91b1c458f89a68bdfbacc4491e18a403a3fbab1857d861158683e8
+    - id: SOUP-017
+      hash: sha256:ac7615cd04a525b26ad8803dc87ce2d4ec78f9b59f30ba253bd3b4b564fcb991
+    - id: SOUP-018
+      hash: sha256:909dc31e9a976ecdbd5400f42fe78d438eb6a77c3632b2ed7f5d56f0788f0fd4
+    - id: SOUP-019
+      hash: sha256:8cb5afd6bac2972a6f3f3410df0310fe15a7683ce24ec9a5ac1342a81699323f
+    - id: SOUP-020
+      hash: sha256:dc9ca20ace99ed1f1fd9d4de68d467e66268fcd3fac5f59a6709e13e817f244b
+    - id: SOUP-021
+      hash: sha256:fed8973448b44db4c5f931d7a1c2a026908d09441a4d153235595bcd1745ada2
+    - id: SOUP-022
+      hash: sha256:38736eff5fce3d216db2cea9a26c10211234d29f2c56c08ccd344b31532b3e1f
+    - id: SOUP-023
+      hash: sha256:456303a7dd9c44fa2827deff480df798ce5f982b64339ce41b4abd33972b8a8d
+    - id: SOUP-024
+      hash: sha256:d36bfb2369d9203d07e55d96e8a1ec8c2fe56ceb737a545252497e1a10e6942b
+    - id: SOUP-026
+      hash: sha256:8cae55e513ac77a48370b12193b2d96085e61a73f48e4fd1ad9f2ca4c715932b
+    - id: SOUP-027
+      hash: sha256:8a3b6e377520d7f37bfea26d7ddcc1b2f204064288afe1f9b40ebcbb05d4c9c6
+    - id: SOUP-028
+      hash: sha256:94a5ba53ed467525ea4bc4972b013f59ad86668c5511a352d7f65a96c7b9625a
+    - id: SOUP-029
+      hash: sha256:950f6be372860fedc35067ba3bb04b70066318602a95efb635b3e327bdf68a86
+    - id: SOUP-030
+      hash: sha256:f68655a305e1437b008a76ef2f16e57f604338745b86d274fd38cabd7e2e42d4
+    - id: SOUP-031
+      hash: sha256:86a84dbb79e2e004c6f187bcac12e7c68cd7515e2c58a45e3bd1391672b83e83
+    - id: SOUP-032
+      hash: sha256:7f00135445d98b3c21ab1c25d876ee7c0635225376c7c61567812271f33ca168
+    - id: SOUP-033
+      hash: sha256:11b892b2fb845a5cf01af570d871494a1810df8223765c9fb46dfd7124034cf3
+    - id: SOUP-034
+      hash: sha256:8aa485504517c041e2401fe932df676d07214f9f2e5bfa7d2a517e94b11e1e75
+    - id: SOUP-035
+      hash: sha256:5b516bb6b89babdeca933b88c3aa4f8fe4d714cfbbe81d9413b8af078150127e
+    - id: SOUP-036
+      hash: sha256:40aa46f3a30dc40cf1cde7d61736ca8e83549ed341f4b2baa2aa09d979352d71
+    - id: SOUP-037
+      hash: sha256:cd1db2e0bb6c5e43c485c0424c6ee18ec8b5a4f1739db95ed796f57d8861b461
+    - id: SOUP-038
+      hash: sha256:833361300d0b7e4ef805f458ee61063efce65ca46c39cb19e9348d8b540b6154
+    - id: SOUP-039
+      hash: sha256:b3fba081d2eaf8ca0020088b66c8514336af8d81f127a84689bbb727ea44b6e7
+    - id: SOUP-040
+      hash: sha256:dfe9c23a6e001c9f9e2ad76dfbb38420bcd4bbc48448131b5f1912cc5d246944
+    - id: SOUP-041
+      hash: sha256:4de6f3f0b49fa773549ac8a1344ca3f4119bb2f9017f223ec0b1b0dc331a2af7
+    - id: SOUP-042
+      hash: sha256:2dfba3cdfe3be97f1bc9c4bc737def3fb278ee1263c0a0655cdb2f375be3ed23
+    - id: SOUP-043
+      hash: sha256:a7ea4f51063e2291ffeb3d2095c95ead1a5cfae5369a2a52ecace34f3cc26fc9
+    - id: SOUP-044
+      hash: sha256:c4f0d314e852c7aa05c03be04418651147ea72dc75c6e7a423fa7b8ea8a4ca54
+    - id: SOUP-045
+      hash: sha256:b1d3422f729eda1f4bfdd7c2d2347581caf499999ba43a898230f8bdffaf6cb1
+    - id: SOUP-046
+      hash: sha256:de4b1d73e6ac2cfd0d0c9a0f4a34cb61401cbb65a84c9819ebc9044b50cecb7e
+    - id: SOUP-047
+      hash: sha256:fa21aacb403203e01f5a81bde680335dcbb8bf6659bbce8704770eb295feee0e
+    - id: SOUP-048
+      hash: sha256:43cd5b2a289bdbeeb33d60cbc862656b2376e67959496ae69fd53e7b06c0dc77
+    - id: SOUP-049
+      hash: sha256:dc7d8dcd66145249cbf67992a94a0b472c5c264b660ec7875feb0c8c67b197ed
+    hash: sha256:9ae23c7208218917b9ec228f5166ae57c89b04f1c63febe492101f74445eb902
+  SRS:
+    file: specifications/SRS_Specification_0.5.0.html
+    file_hash: sha256:5fab8247ec6f97b11286a99d83700f10a7ee75cd612cc8dd18e2d96991a632b7
+    items:
+    - id: SRS-001
+      hash: sha256:429dca80d7d84c5f5e8fc441b260f02a1d5b16be7020ed6b9e9a36dd9e75d599
+    - id: SRS-002
+      hash: sha256:87f84ac9ba1d6e64ee0056751d06fcdfdc5c27b91e83c63523341e6bb2f7e57b
+    - id: SRS-005
+      hash: sha256:ea77cf545875c209f039d8318a7947d7e3dba0098f7fe4f574dd71eecfe051c0
+    - id: SRS-006
+      hash: sha256:1e407c6cc6c000f91da1abd45c9ff816d5339935de1da70d2f8c7ed82c7c3ea3
+    - id: SRS-007
+      hash: sha256:9d326f79bc56dc8da8efe6dc7bc39805a1333d257446701ef20708c2342239ea
+    - id: SRS-008
+      hash: sha256:ba6ea1000187b3cd5b5b3aec05a2ba5d7bf8720d583ea4820441078915bc148e
+    - id: SRS-009
+      hash: sha256:fa6f66dc7037f47f8305fe18dbee76a096e0e6d296bf9b95f8000ba0f655eaf4
+    - id: SRS-010
+      hash: sha256:97275f5d018f9e9be9ba2180772b0f4203d7446d36c3342d5f0f24a1f2e3c315
+    - id: SRS-011
+      hash: sha256:40b3f111fa285bfdd515f625218d5c487fb073b4ae627de9325496621d324f5f
+    - id: SRS-012
+      hash: sha256:760d8502d761a6c8ec6f67547da5ad34e0a6050420c1580fcac1211cd079f555
+    - id: SRS-013
+      hash: sha256:f3363502bffc07d58055c99fea8da50b6ab0219c3ed6820ccb35a7b490e482ac
+    - id: SRS-014
+      hash: sha256:5eed361c9f52443df9b5f965e499825675ec2fcd6044216d285aa698b177e117
+    - id: SRS-015
+      hash: sha256:9f8bc34921b8d5b4aa51a1512f746b2a08b8a5b2ff4f889434b83c12f49d7910
+    - id: SRS-017
+      hash: sha256:0d78852c48e6c5cd1c108c6f513bd1be141338bbc1e7d1c1718d00cb86a690d5
+    - id: SRS-018
+      hash: sha256:5a4c90c67a42f1d5a8d448bca51bdd8a027f84df600d1f85861e467dd99de36b
+    - id: SRS-019
+      hash: sha256:ab3f52ff7257bee6935d1cc89e89681c90906431236d4f3625c1c32c3dd1b039
+    - id: SRS-028
+      hash: sha256:4f2db1582eb9ccc33fa76fafefd5108ec002973b3b3520e0cf3d4d8e2962c6a8
+    - id: SRS-029
+      hash: sha256:75d15c1fa0ec5ce290b095edbd19d72888091620c44b6f0d1e052a6bfa017ecf
+    - id: SRS-030
+      hash: sha256:f55fc7ab2c81c761e0df7e5527e8667f334e0954e2283e9816cca16800779ee2
+    - id: SRS-031
+      hash: sha256:6894968c1ab9064ec40f4c4ec38652dfdcc7f033a76890b1a910d2f222998f7e
+    - id: SRS-032
+      hash: sha256:d0ec77ed3a5fe3c7d9914d4b7e9f2e3b4461d8e7b0282ac982f98aad4f18005c
+    - id: SRS-033
+      hash: sha256:13b3f44f3a9d3cc2eff2e1aed4627df694edc8be3de39be3482fdf337488dc9a
+    - id: SRS-034
+      hash: sha256:3d5c464afd7831406e1bd4571ed2c4c56097c7d83f7fb7eb67f6b3585b12dd06
+    - id: SRS-035
+      hash: sha256:593029011d13871ee77b274ea1b4046d5186fa7ccaa347db52bc5c045f27fe76
+    - id: SRS-037
+      hash: sha256:7fa332824c0885f02ee690e39bfaf118821e825ef2c7bac9e556521dd5398510
+    - id: SRS-038
+      hash: sha256:14f82e11cc20aeb7e811e19701d62f9dd14331b8d81ebcfe0d762fdf97cd91eb
+    hash: sha256:24c6d1baeb8f6aac1427dd98fad855991ebde9f8a8f8465ab3c3687e23c7427b
+  SWDD:
+    file: specifications/SWDD_Specification_0.5.0.html
+    file_hash: sha256:1dee6ef307096dd9e2cad88d41b6506c1cd1da01f4a9ee332441eb7bc57e1e76
+    items:
+    - id: SWDD-001
+      hash: sha256:0da5a39f7740a86cb95f0b2f31427be3314d25f30a4aaced7c26103bd2a2459e
+    - id: SWDD-002
+      hash: sha256:23ebaba0217ccf73a5c3f9a90aa45bf488df1ae13f1fe650c3333d1523f8eb9c
+    - id: SWDD-003
+      hash: sha256:eba8a416d1e4a50c501a8e5c7b300fcabd4d9d18a0b8a7d7aacf30a3d89e056c
+    - id: SWDD-004
+      hash: sha256:bf4d0b1b84e0d97b3cb15fb9340dbaac4e0865c6373972d6c18c48a2ff3b335d
+    - id: SWDD-005
+      hash: sha256:074adbe2c125c1618aa890fe33dfc0136a170839c7a201e5d30bf409e0edf2d6
+    - id: SWDD-006
+      hash: sha256:25f5e4e09a7e62039dc089698f7aa1e532da4c582c92e73cbebb2e1f131eadee
+    - id: SWDD-007
+      hash: sha256:ab85c7f7dea22cde9d65664e5f94835b9d5f4d323f95013ec32b5a8544a73bbe
+    - id: SWDD-008
+      hash: sha256:6057bd9aad5691326c5ea0a42b60d5ae033b43280655b2df992970542b7df993
+    - id: SWDD-009
+      hash: sha256:12701492420974d9801305ecf86ec3e54eed25c3a717b1ebd513004615ac8295
+    - id: SWDD-010
+      hash: sha256:43ec4b30bf02240ed56d85628c87edc530e5fd20c62e540dcf4bdab80b331583
+    - id: SWDD-011
+      hash: sha256:7f9189d9f0701fc983fe072d5a6f3abc45283f7c9c9f77844c05d6913a74a701
+    - id: SWDD-012
+      hash: sha256:16c4a1078ccb7d40eddd584fa35b91ca905d405639a99be4eeafedf5105d975f
+    - id: SWDD-013
+      hash: sha256:e527b2288d0c9727597fb42fcfffdaa570be7f64b31bcf44c723018a6f2735ce
+    - id: SWDD-014
+      hash: sha256:25809a7944d9b4ae8881fa8dd3f90aada83fa51c81d0451fe06ac6887d768f97
+    - id: SWDD-015
+      hash: sha256:a362310a57420936b8185f818e7466ffbb559176f76d95924e22c1967ea65101
+    - id: SWDD-016
+      hash: sha256:f869326484b848641db0aea6d906f7cd6196bd2d7a1a7ec492e6b400cb993cc7
+    - id: SWDD-017
+      hash: sha256:fc9d35401bfb0aefe70dd920bdd9420894864aea0a68ca5ce9e1e45c0807b695
+    - id: SWDD-018
+      hash: sha256:df9760846de7b3627560820abf9e91fc17e0c1c86dcffede8881bfa4555bc7a8
+    - id: SWDD-019
+      hash: sha256:a63b15854d945cc1c5488aeeb48bcac957034547b291ba77761528a5081b7386
+    hash: sha256:fc0b41d21536a5e68b1c5e4b08bdbb4f832da3dfccdd9f03d920c332c87dbbe6
+  SYS:
+    file: specifications/SYS_Specification_0.5.0.html
+    file_hash: sha256:21851e88300d02b11ec75c3f052282f733708b5592ea61eb33904ff33cab4546
+    items:
+    - id: SYS-001
+      hash: sha256:d8fc01821e47184b5c466f64a2035e1c9264ebe100077d9ed3306ab245ecfaf6
+    - id: SYS-002
+      hash: sha256:4a86d8e078dcbfa2090c73c7bf7213e901166bb82ead974fef72b7781657ed06
+    - id: SYS-003
+      hash: sha256:3abe892848a2ab92ba3592049318d89e30c9e024c15ced435190e7fff004bf55
+    - id: SYS-004
+      hash: sha256:335936305c852cdc43c7d7e2565ac46e72ea30db66ffa7d4c3cca6b48db8da63
+    - id: SYS-005
+      hash: sha256:f3a25efef5e473270709566f870fedb32da39d8f6d28fd03e364b17e2841cfe1
+    - id: SYS-006
+      hash: sha256:8cbc099fc8e5103e9e1d1ad8428169baa251bf87ac1607d70991b5b509066fbf
+    - id: SYS-007
+      hash: sha256:f0755b54c359696133e584ffc659e1cef6e6bb7013ca0f6a1f191e1feedcbe0e
+    - id: SYS-008
+      hash: sha256:7366991f148d6a80a725ef43d8c34a56f2253268c091ccdaac945a0c37f53b51
+    - id: SYS-009
+      hash: sha256:75370541c751bbf98a295a7aaaf907cc6ddf8a7cd01db8a8911a86f39a5b9b20
+    - id: SYS-010
+      hash: sha256:725119432b4a55cd37bb50a2e640b447aa920f45b34670135a43c0b628372854
+    - id: SYS-011
+      hash: sha256:c666ed4a1ddd66e00bb343092569fd1c09b2c5c6d748df168bdbdb66a270e8c8
+    - id: SYS-012
+      hash: sha256:dd5ded8d8e6df1453cd6dbe58137b1a09db3d22ae31dbebe3951dd04a392dd69
+    - id: SYS-013
+      hash: sha256:1bee37fcc651d9d4fcc4333af83bab19329e1d5c9aa777a558bc2cbf9a126a11
+    - id: SYS-014
+      hash: sha256:3b8c0c6056c9505979c53ba11042acdefbaa25a3c4cd8c2c8fee843b5bb7c50a
+    - id: SYS-015
+      hash: sha256:4f97db98a7f20010f13d810d85057c3e189bfc8fd09bec9e0f9c5c8d64caaa3e
+    - id: SYS-016
+      hash: sha256:1def0304b2aa5d08597f1870f480ba5192137e3c386bfe7083c4e1b833970b3d
+    - id: SYS-017
+      hash: sha256:b7d27374f2a5d4695f0fe8a5bc0a9dc9a465fcc7d6f6bc6cbe0a726770c9ed0e
+    - id: SYS-018
+      hash: sha256:0eb1547e26520182c8c24d528c8e7ce5ba1a5c41e5e660a789ccb6b86a007935
+    hash: sha256:4441fbd216e87fb8829da06df8c96e098184ffd754a37d91760397518cbe1c10
+  SYSARCH:
+    file: specifications/SYSARCH_Specification_0.5.0.html
+    file_hash: sha256:a72fcdabb82b41c7d1ba3fb2d9ab8f735e3a327bf3d7845ea231977ff7e547fe
+    items:
+    - id: SYSARCH-001
+      hash: sha256:fd8555d3c03b4b04cc595062389c0649857efa9976a161ba19faba9d420dece1
+    - id: SYSARCH-002
+      hash: sha256:f84b13724413740377b95ff84fd8ec1e35f12e7a0ccbbdfcf7e5d9158e135fe9
+    - id: SYSARCH-003
+      hash: sha256:a22265ae828b191a88c65aa0309268d9a9766b0ad182d2386350491ce9435c30
+    hash: sha256:a52615712fd35718a9415ff2b223eb9b1f508eded3f977553096da96b46d1e32
+  UC:
+    file: specifications/UC_Specification_0.5.0.html
+    file_hash: sha256:0716dd3d69431f308e2f489d9dacc7f2928def71a38a64d6efc1c0c7d0abffae
+    items:
+    - id: UC-001
+      hash: sha256:2b6c485a96077d671c4001951e98b15c63f00b48cd1662796f34306115eb44b0
+    - id: UC-002
+      hash: sha256:561e0fc1e69281f8100ff522e26ff7e0c1856b1f57caf68406f1a4cba31810a9
+    - id: UC-003
+      hash: sha256:ab92976a9e42a9bdf415d3d2188105bf06489b771ce5316a0512dff94d8b4a85
+    - id: UC-004
+      hash: sha256:7ce46509e0cd6fa3ba5e0234508f5f6c35638392a70d0ad7454397ee1b12467e
+    - id: UC-005
+      hash: sha256:5e139340ffd3988f154c75f3a659add8d7ba8101907ae2904acb76ba0a973311
+    - id: UC-006
+      hash: sha256:2d05e34aa37fada569493e7d193a700f9b93df11e86c1dafb300a9780dece0bc
+    hash: sha256:db8312bb2ca5587a88e179633b579c99f855d8b4076d3f673a7707a15323a349
+  PLAN:
+    file: plans/
+    file_hash: null
+    items:
+    - id: configuration_management_plan
+      hash: sha256:90ecb02612bccafe34f257269111e9b5b967fe5c1e35f6238ae3541464f07aa1
+      file: plans/configuration_management_plan.html
+      file_hash: sha256:01241a0cb276abca4b0b04ec829d828b3a44c25e9c43452532fa59ce0b0427bb
+    - id: development_plan
+      hash: sha256:5dd5c316e20bf36d3c69d64ef25b8b896c0a1d64dc8ae2398f1ea5efedf70e4f
+      file: plans/development_plan.html
+      file_hash: sha256:082ffd574a5bf2c8520c36b61a9fe0be0fb1141a8e8a9bab59f2d52c11fe8be0
+    - id: integration_plan
+      hash: sha256:f7b15dc66f5bedac448f9effb7d4e06623cca5e3d79ab2870cc4b2d432f2f9f6
+      file: plans/integration_plan.html
+      file_hash: sha256:aa272aff6c3a858aebc81167f19ae84ed5172a3066edd050d6ff5b2844baab91
+    - id: maintenance_plan
+      hash: sha256:8d5789a0757bdd0149b132fd39774341df26eaad3468639f3ff244d75b292abe
+      file: plans/maintenance_plan.html
+      file_hash: sha256:1ceaf6f8cdb794913671996d4c836af6b0a53fe5535d49547249912c48d6610e
+    - id: risk_management_plan
+      hash: sha256:2ba9228b729bdef086564dedcda346907dcefc0e07413584f4080248f3133bc9
+      file: plans/risk_management_plan.html
+      file_hash: sha256:a92ff72a70d6a7b4a90c0feb3192313d855a9d7663aa5b7a8498a0ee9e9603e8
+    - id: validation_plan
+      hash: sha256:a33f5777cb8bf88b7ce733395e567228a30e207bfed8483ea3f59c8143cd3074
+      file: plans/validation_plan.html
+      file_hash: sha256:1fbf8c8b32330746a5532712ed79e936fc01619f0951cbcffaa48e29bc06887c
+    - id: verification_plan
+      hash: sha256:13c3351bb37d109db48c150b1502764477c93e1e9dd85d907c5d62472559fcd2
+      file: plans/verification_plan.html
+      file_hash: sha256:47a86362d90e3aee3cded041ac250f6621a29a40bdb6e774c5affc7df82da9aa
+    hash: sha256:1d1e8b91e4f271856d36a0760549fe693e0eb03b6a3380743c7449d3b1c4f36b

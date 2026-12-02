@@ -1,0 +1,272 @@
+# Changes in release 0.5.0
+
+Compared with nothing: this is the first release, so every item is added.
+
+## CR
+
+Added (31)
+
+- CR-001
+- CR-002
+- CR-003
+- CR-004
+- CR-005
+- CR-006
+- CR-007
+- CR-008
+- CR-009
+- CR-010
+- CR-011
+- CR-012
+- CR-013
+- CR-014
+- CR-015
+- CR-016
+- CR-017
+- CR-018
+- CR-019
+- CR-020
+- CR-021
+- CR-023
+- CR-024
+- CR-025
+- CR-026
+- CR-027
+- CR-028
+- CR-029
+- CR-030
+- CR-031
+- CR-032
+
+## CRS
+
+Added (14)
+
+- CRS-001
+- CRS-002
+- CRS-003
+- CRS-004
+- CRS-005
+- CRS-006
+- CRS-007
+- CRS-008
+- CRS-009
+- CRS-010
+- CRS-012
+- CRS-013 (CR-014)
+- CRS-014
+- CRS-015 (CR-025, CR-027)
+
+## MODULE
+
+Added (10)
+
+- MODULE-001
+- MODULE-002
+- MODULE-003
+- MODULE-004
+- MODULE-005
+- MODULE-006
+- MODULE-007
+- MODULE-008
+- MODULE-009
+- MODULE-010 (CR-014, CR-020)
+
+## RCM
+
+Added (16)
+
+- RCM-001
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-010
+- RCM-011
+- RCM-012
+- RCM-013
+- RCM-014
+- RCM-015
+- RCM-016
+
+## RISK
+
+Added (11)
+
+- RISK-001
+- RISK-002
+- RISK-003
+- RISK-004
+- RISK-005
+- RISK-006
+- RISK-007
+- RISK-008
+- RISK-009
+- RISK-010 (CR-025)
+- RISK-011
+
+## SOUP
+
+Added (48)
+
+- SOUP-001
+- SOUP-002 (CR-029, CR-030, CR-031, CR-032)
+- SOUP-003
+- SOUP-004
+- SOUP-005
+- SOUP-006
+- SOUP-007
+- SOUP-008
+- SOUP-009
+- SOUP-010
+- SOUP-011 (CR-028)
+- SOUP-012
+- SOUP-013
+- SOUP-014
+- SOUP-015
+- SOUP-016
+- SOUP-017
+- SOUP-018
+- SOUP-019
+- SOUP-020
+- SOUP-021
+- SOUP-022
+- SOUP-023
+- SOUP-024
+- SOUP-026
+- SOUP-027
+- SOUP-028
+- SOUP-029
+- SOUP-030
+- SOUP-031
+- SOUP-032
+- SOUP-033
+- SOUP-034
+- SOUP-035
+- SOUP-036
+- SOUP-037
+- SOUP-038 (CR-027)
+- SOUP-039 (CR-027)
+- SOUP-040 (CR-027)
+- SOUP-041 (CR-027)
+- SOUP-042 (CR-027)
+- SOUP-043 (CR-027)
+- SOUP-044 (CR-027)
+- SOUP-045 (CR-027)
+- SOUP-046 (CR-027)
+- SOUP-047 (CR-027)
+- SOUP-048 (CR-027)
+- SOUP-049 (CR-027)
+
+## SRS
+
+Added (26)
+
+- SRS-001
+- SRS-002
+- SRS-005
+- SRS-006 (CR-025)
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-017
+- SRS-018
+- SRS-019 (CR-019)
+- SRS-028
+- SRS-029
+- SRS-030
+- SRS-031 (CR-014, CR-018)
+- SRS-032
+- SRS-033
+- SRS-034
+- SRS-035 (CR-027)
+- SRS-037 (CR-023, CR-024, CR-025)
+- SRS-038
+
+## SWDD
+
+Added (19)
+
+- SWDD-001
+- SWDD-002
+- SWDD-003
+- SWDD-004 (CR-023)
+- SWDD-005
+- SWDD-006
+- SWDD-007
+- SWDD-008
+- SWDD-009
+- SWDD-010 (CR-019)
+- SWDD-011
+- SWDD-012
+- SWDD-013 (CR-014, CR-018)
+- SWDD-014
+- SWDD-015
+- SWDD-016
+- SWDD-017
+- SWDD-018 (CR-027)
+- SWDD-019
+
+## SYS
+
+Added (18)
+
+- SYS-001
+- SYS-002 (CR-019)
+- SYS-003
+- SYS-004 (CR-023)
+- SYS-005
+- SYS-006
+- SYS-007
+- SYS-008
+- SYS-009 (CR-027)
+- SYS-010 (CR-027)
+- SYS-011
+- SYS-012
+- SYS-013
+- SYS-014
+- SYS-015
+- SYS-016 (CR-014)
+- SYS-017
+- SYS-018 (CR-025, CR-027)
+
+## SYSARCH
+
+Added (3)
+
+- SYSARCH-001 (CR-014)
+- SYSARCH-002
+- SYSARCH-003
+
+## UC
+
+Added (6)
+
+- UC-001
+- UC-002
+- UC-003
+- UC-004
+- UC-005
+- UC-006 (CR-014)
+
+## PLAN
+
+Added (7)
+
+- configuration_management_plan
+- development_plan
+- integration_plan
+- maintenance_plan
+- risk_management_plan
+- validation_plan
+- verification_plan
