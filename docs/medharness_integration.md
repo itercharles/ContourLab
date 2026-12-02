@@ -8,7 +8,7 @@ actions, and `scripts/ci/check_medharness_contract.py`.
 
 ## Current Pin
 
-- `medharness[docs]==0.98.1`
+- `medharness[docs]==0.99.0`
 - One CLI, `medharness`; `dhfkit` is a library inside it with no command of its own
 
 ## Sources Of Truth
@@ -92,6 +92,8 @@ During development nothing changes: a pull request's review is the approval. At 
 3. **CI checks it.** `dhf-validation` runs `verify approval --release <version>` on the release PR and stays red until every role and the release role have signed.
 4. **Merging issues the release.** The maintainer merges the release PR. `release-finalize.yml` re-verifies the signatures at the merge commit, renders `approval-sheet.html` (`build approvals`), attaches it to the draft and publishes it. The release stays on its tag, the commit whose tests are the evidence. If a step fails the release stays a draft and the message says what to fix.
 5. **Re-verifying later**: check out the release PR's merge commit on `main`, where the signatures live, not the tag, and run `verify approval --since-ref <merge>^1 --release <version>`.
+
+Since CR-034 the same run executes `medharness build validation` (the shipped validation set, run in a scratch project against the installed version) and attaches `validation-report.html` to the draft release as `contourlab-<version>-validation-report.html`. Any result but `passed` fails the run. The report is evidence beside the signed documents; the manifest does not hash it and nobody signs it.
 
 A late fix found while signing goes through an ordinary PR; tag again, rerun the release (0.96+ rewrites a draft REL of the same version), and sign the affected documents again.
 

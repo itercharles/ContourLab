@@ -235,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         "item approve": ("python", "-m", "medharness", "item", "approve", "--help"),
         "verify approval": ("python", "-m", "medharness", "verify", "approval", "--help"),
         "build approvals": ("python", "-m", "medharness", "build", "approvals", "--help"),
+        "build validation": ("python", "-m", "medharness", "build", "validation", "--help"),
     }
     for name, command in help_commands.items():
         code, _ = run(*command)
@@ -303,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
             "medharness --dhf DHF build release", "--junit", "gh pr create",
             "verify-contract-junit:contract", "verify-listeners-junit:contract",
             "gh release create",
+            "medharness --dhf DHF build validation",
         ],
         "release-finalize.yml": [
             "medharness --dhf DHF verify approval",

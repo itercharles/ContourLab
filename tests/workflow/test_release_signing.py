@@ -75,6 +75,31 @@ class ReleaseBaselineDraft(Env):
         self.assertLess(names.index(self.CHECK), names.index("Build release baseline"))
         self.assertLess(names.index(self.CREATE), names.index(self.PR))
 
+    VALIDATE = "Validate the MedHarness installation"
+
+    def test_the_tool_is_validated_before_the_draft_release_and_a_failure_stops_the_run(self):
+        names = [st.get("name") for st in steps(BASELINE, "release-baseline")]
+        self.assertLess(names.index("Build release baseline"), names.index(self.VALIDATE))
+        self.assertLess(names.index(self.VALIDATE), names.index("Upload baseline artifacts"))
+        st = step(BASELINE, "release-baseline", self.VALIDATE)
+        self.assertNotIn("if", st, "validation runs for every release build, written or not")
+        self.assertNotIn("continue-on-error", st)
+        self.assertIn("build validation", st["run"])
+        self.assertIn("artifacts/validation-report.html", st["run"])
+
+    def test_the_validation_report_is_a_release_asset(self):
+        art = self.tmp / "artifacts"
+        (art / "specifications").mkdir(parents=True)
+        (art / "validation-report.html").write_text("report")
+        rel = self.tmp / "DHF" / "releases" / "1.0.0"
+        rel.mkdir(parents=True)
+        (rel / "manifest.yaml").write_text("version: 1.0.0\n")
+        self.stub("gh")
+        s.run(["bash", "-e", "-c", self.script(self.CREATE)], cwd=self.tmp,
+              env=self.env(VERSION="1.0.0", GITHUB_SHA="abc123", GITHUB_RUN_ID="9"))
+        self.assertIn("contourlab-1.0.0-validation-report.html",
+                      {p.name for p in (self.tmp / "release-assets").iterdir()})
+
     def existing(self, listing: str) -> int:
         self.stub("gh", f'echo "{listing}"\n')
         return s.run(["bash", "-e", "-c", self.script(self.CHECK)], cwd=self.tmp, check=False,
@@ -339,6 +364,11 @@ class SignedRelease(s.Scratch):
         (self.root / "DHF" / "sbom.cdx.json").unlink(missing_ok=True)
         # The real approval log is signed with the real approver's key, which the test's approvers list replaces.
         s.shutil.rmtree(self.root / "DHF" / "approvals", ignore_errors=True)
+        # 0.99: build release refuses a release while a CR is unfinished and its items changed. The CR in flight
+        # on the branch under test would break this fixture, so the scratch copy has none.
+        for path in (self.root / "DHF" / "items").rglob("CR-*.yaml"):
+            text = path.read_text()
+            path.write_text(re.sub(r"(?m)^status: (new|design|develop)$", "status: completed", text))
         (self.root / ".gitignore").write_text("key\nkey.pub\njunit/\nout/\n")
         self.junit()
         s.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(self.root / "key")], cwd=self.root)

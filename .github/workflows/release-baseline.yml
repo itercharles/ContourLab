@@ -107,6 +107,15 @@ jobs:
           # The REL the run recorded (null without --write): the release PR's signing commands name it.
           echo "rel_id=$(head -1 build-release.json | jq -r '.rel_id // empty')" >> "$GITHUB_OUTPUT"
 
+      # Tool validation (IEC 62304 5.1.1): the shipped validation set runs against this installation, in a
+      # scratch project, never the DHF. Anything but `passed` fails the run. The report is evidence kept
+      # next to the signed documents; the manifest does not hash it.
+      - name: Validate the MedHarness installation
+        run: |
+          mkdir -p validation-out
+          medharness --dhf DHF build validation --out-dir validation-out
+          cp validation-out/validation-report.html artifacts/validation-report.html
+
       - name: Upload baseline artifacts
         uses: actions/upload-artifact@v7
         with:
