@@ -12,7 +12,6 @@ content: 'The system shall continuously display the active patient, active image
   display shall update immediately when any of these context values change.'
 verification_method:
 - Test
-- Demonstration
 testing: |
   T1: Given the workspace loads with no active series, the context bar shows the "Load Patient" and "No active image set" placeholders and the "Synced" sync indicator.
 verification_criteria: When a DICOM series is active, the top operation bar renders

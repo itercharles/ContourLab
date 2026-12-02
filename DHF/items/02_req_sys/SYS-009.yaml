@@ -8,8 +8,7 @@ content: |-
   shall show contour slice count, volume, hidden/locked state, and an indicator
   when the active slice has a contour for each structure.
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: 'T1: Given contours on multiple slices, the structure panel shows the contour
   slice count for the active structure.
 

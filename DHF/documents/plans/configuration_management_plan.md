@@ -17,7 +17,6 @@ The following classes of items are under configuration control:
 |---|---|---|
 | DHF items (requirements, risks, architecture, design, test records) | `DHF/items/` (YAML) | ContourLab DHF |
 | DHF plan documents | `DHF/documents/plans/` | ContourLab DHF |
-| DHF specification documents | `DHF/documents/specs/` | ContourLab DHF |
 | DHF configuration | `DHF/config/` | ContourLab DHF |
 | Application source code | `apps/`, `packages/` | ContourLab |
 | CI/CD pipeline | `.github/workflows/` | both |
@@ -25,7 +24,7 @@ The following classes of items are under configuration control:
 | .NET dependencies | `apps/api/api.csproj` | ContourLab |
 | Container images | `apps/api/Dockerfile`, `apps/client/Dockerfile`, `docker-compose.yml`, `docker-compose.deploy.yml` (the DICOM repository image is pinned by tag and digest) | ContourLab |
 | Python dependencies | `requirements.txt` | ContourLab DHF |
-| Test results | JUnit XML of each CI run (artifacts `verify-srs-junit`, `verify-srs-api-junit`, `verify-sys-junit`, `validate-crs-junit`, `verify-contract-junit`, `verify-listeners-junit`), kept in the release evidence bundle under `product-test-results/` with `evidence-summary.json` and `evidence-manifest.json` | CI artifacts, ContourLab |
+| Test results | JUnit XML of each CI run (artifacts `verify-srs-junit`, `verify-srs-api-junit`, `verify-sys-junit`, `validate-crs-junit`, `verify-contract-junit`, `verify-listeners-junit`), kept in the release evidence bundle under `test-results/` with `evidence-summary.json` and `evidence-manifest.json`, and attached to the GitHub Release. The specifications are not stored files: they are rendered from the DHF items into each release bundle, and their hashes are pinned in `DHF/releases/<version>/manifest.yaml` | CI artifacts, ContourLab |
 
 ## 3. Version Control
 
@@ -41,13 +40,26 @@ Git is used for all configuration management in the repository:
 All non-trivial changes to controlled items require a Change Request (CR) item in
 ContourLab DHF. The change control procedure is:
 
-1. Human opens a CR PR in ContourLab DHF (CR status: `in_review`)
-2. Human approves the CR PR → agent generates a Plan Spec PR (CR status: `designing`)
-3. Human approves the Plan Spec PR → agent implements and opens an Implementation PR (CR status: `implementing`)
-4. Human reviews and merges the Implementation PR (CR status: `completed`)
+1. A change starts as a CR item (`medharness item create --type CR`, or a GitHub issue with a milestone
+   that the pipeline turns into one). The CR moves `new` → `design` → `develop` → `completed`.
+2. In `design` the DHF items, the impact record and the implementation plan are drafted
+   (`build plan`) and checked (`verify dhf`, `verify impact`). The owner reads the design and approves it
+   before any code is written.
+3. The code and tests are written on branch `feat/CR-NNN` (`build code`), and checked locally with the
+   commands in `CLAUDE.md`.
+4. A pull request carries the CR ID in its title. The required CI checks must pass before merge: DHF
+   validation (`verify dhf --strict`, `verify approval`), the CR rules (`verify impact`, `verify tests --cr`),
+   the contract check and workflow tests, and the product test suites. Branch protection enforces the
+   required checks.
+5. The owner merges. A close-out pull request then moves the CR to `completed`.
 
-Approval is recorded by the GitHub pull request merge event (author, timestamp, reviewer
-identity in the GitHub audit log).
+Development is done by one person (the owner), with agents drafting under the owner's direction. The
+owner reviews and approves each design and merges each pull request: author and reviewer are the same
+person, no independent reviewer exists, and branch protection does not require a second human approval
+(the owner can merge their own pull request). The controls that stand in for independent review are the CI
+gates above, which are code and not a person, the CR-ID rule that ties every DHF change to a CR, and the
+signed release approval, which is the formal approval of the released documents (section 10). Approval
+of a development change is the merge event (author, timestamp, merge commit in the GitHub audit log).
 
 Every pull request that changes a DHF item other than a CR or REL, a SOUP version
 included, comes from a branch named for its CR (`feat/CR-NNN`) and carries the CR ID
@@ -60,6 +72,9 @@ maintenance (`chore:`, `fix:`, ...) pull request may not change the DHF.
 - **DHF items**: identified by prefixed unique ID (e.g. `SYS-001`, `SRS-012`, `CR-031`)
 - **Software versions**: identified by Git commit SHA and semantic version tag (`vX.Y.Z`)
 - **Documents**: identified by filename within the versioned repository
+- **CR numbers**: allocated when a CR is created and never reused. CR-022 has no record in the DHF: the
+  pipeline created it for pull request #203, which was closed unmerged, and the pull request it opened to
+  cancel it (#206) was closed too, so no CR-022 ever reached `main`.
 - **Releases**: identified by Git tag `vX.Y.Z` on `main`, recorded as a REL item. A release's documents are
   signed before issue by the roles that own them, with the release itself signed by the quality lead
   (`DHF/config/approvers.yaml`, MedHarness ADR-004); the REL reaches `released` only once every signature is in,
@@ -87,6 +102,11 @@ in ContourLab DHF. Each CR includes:
 - Severity and safety impact assessment
 - Disposition (fix, defer, or accept with justification)
 
+A problem that is not fixed before a release, and so ships open, is also recorded as a defect item (DEF,
+`DHF/items/14_defects/`) with the reason it ships open; the release baseline lists these as known
+anomalies and a release is refused when an open defect has no reason. Release 0.5.0 has no open defect and
+no known anomaly.
+
 ## 8. Timing
 
 Configuration items are placed under version control before verification activities begin.
@@ -101,3 +121,25 @@ in ContourLab DHF. Each SOUP item records:
 - Source (npm registry, NuGet, etc.)
 - Safety classification
 - Verification of version at integration time (via pinned lock files)
+
+## 10. Release Signing Key
+
+Releases are approved by signature (MedHarness ADR-004; `DHF/config/approvers.yaml`).
+
+- **Key**: `approval_ed25519`, an ed25519 key protected by a passphrase, on the owner's workstation. Only its
+  public key is in `approvers.yaml`. The private key and the passphrase are never in the repository, in CI
+  or available to an agent: signing is done by the owner in their own terminal.
+- **Roles**: one natural person, the owner, holds all five roles (product manager, system architect, software
+  lead, risk manager, quality lead), so one signing step signs every document and the release. The release
+  evidence shows that one person gave every signature.
+- **Presence**: there is no hardware key, so the approvers list marks the key `no_touch_required` and every
+  verification reports the signatures as made without proven presence. This is accepted and recorded.
+- **Rotation**: the key is replaced every year, when the workstation changes, or when exposure is
+  suspected. A new key is generated, added to `approvers.yaml` through a pull request, and that change is
+  approved with `item approve --approvers` using the old key; the next release is signed with the new key.
+  The old key stays on the list as long as releases signed with it must verify: MedHarness cannot yet list
+  a revoked key, and removing a key makes its past signatures count for nothing against that list.
+- **Compromise**: signing stops. Releases signed after the suspected date are treated as unsigned; a new
+  release is issued and signed with a new key, and the event is recorded as a defect item.
+- **Re-verifying a past release**: check out its merge commit on `main`, where its signatures and the
+  approvers list in force at the time are, and run `medharness verify approval --release <version>`.

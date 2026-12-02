@@ -10,7 +10,7 @@ description: '### Requested change
   is not an edit). Add the pointer tool to the ViewerTool type, wire the V shortcut
   and the rail button.'
 type: CR
-status: new
+status: completed
 triage_result:
   verdict: approved
   complexity: small

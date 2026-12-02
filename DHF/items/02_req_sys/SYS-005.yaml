@@ -8,8 +8,7 @@ content: |-
   structure data exists, the system shall attempt to restore the local draft.
   Routine draft saving shall not require ContourLab backend persistence.
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: |
   T1: Given a dirty series state, the workspace context bar shows the unsaved/dirty indicator.
   T2: Given a clean series state, the workspace context bar shows the "Synced" indicator.

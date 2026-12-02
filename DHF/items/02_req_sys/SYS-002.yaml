@@ -16,8 +16,7 @@ content: 'Using Cornerstone3D, the system shall render three synchronized orthog
   so that left and right and head and foot can be told apart on a head-first or feet-first,
   supine or prone scan, and shall show the patient position (HFS, HFP, FFS, FFP).'
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: 'T1: Given a loaded series, three viewport panels labelled axial, sagittal,
   and coronal are visible on the workspace canvas.
 

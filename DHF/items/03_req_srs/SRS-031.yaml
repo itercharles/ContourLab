@@ -18,7 +18,6 @@ content: 'The client application shall render a dedicated release notes page at 
   and release entries are unchanged.'
 verification_method:
 - Test
-- Demonstration
 testing: 'T1: Given the release notes page, it renders the release data with at least
   one entry showing a version string and change summary.
 

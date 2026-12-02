@@ -11,7 +11,6 @@ content: The system shall provide a dedicated release notes page accessible from
 category: Functional
 verification_method:
 - Test
-- Demonstration
 testing: 'T1: Given the application is running, the release notes page is reachable
   and renders at least one release entry containing a version number and change summary.
 

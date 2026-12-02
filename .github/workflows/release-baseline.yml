@@ -148,8 +148,9 @@ jobs:
             echo "Draft release $VERSION: the documents to sign, rendered by the release-baseline run $GITHUB_RUN_ID."
             echo
             echo "It is published, with the approval sheet attached, when the signed release PR (chore/release-$VERSION) merges."
+            echo
+            echo "<!-- release-changes -->"
             if [ -f "DHF/releases/$VERSION/changes.md" ]; then
-              echo
               cat "DHF/releases/$VERSION/changes.md"
             fi
           } > release-notes.md

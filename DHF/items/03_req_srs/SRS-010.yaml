@@ -118,7 +118,8 @@ content: 'Push Changes shall be disabled when the active image series has no loc
   The structure types avoidance and support shall be exported as such and read back
   as such.'
 derives_from: [SYS-006, SYS-007, SYS-011, SYS-012]
-verification_method: [Test, Demonstration]
+verification_method:
+- Test
 testing: 'T1: Given a manual structure set with no repository source, the exported
   RTSTRUCT omits a PredecessorStructureSetSequence.
 

@@ -9,8 +9,7 @@ content: |-
   active in-memory structure set. The loaded object shall be marked as the
   active repository source.
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: |
   T1: Given an RTSTRUCT dataset, importRtstructDataset maps ROI sequences into a ContourLab structure set with correct names, types, colors, and contour points.
   T2: Given no slice thickness, importRtstructDataset leaves volume_cc at zero.

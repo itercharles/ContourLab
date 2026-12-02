@@ -10,8 +10,7 @@ content: |-
   QA checklist. Selecting a checklist item shall activate the corresponding
   structure and navigate to the relevant image slice.
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: 'T1: Given a structure with no contours, the quality analysis reports it
   as an empty informational item.
 

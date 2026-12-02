@@ -8,8 +8,7 @@ content: |-
   shall remain aligned to the active image set and shall provide a manual
   refresh path when automatic rebuilding cannot complete.
 verification_method:
-  - Test
-  - Demonstration
+- Test
 testing: |
   T1: Given a manual Refresh 3D click, the 3D scene rerenders and displays updated structure count and CT status.
 satisfies:

@@ -13,7 +13,6 @@ content: The tool rail shall provide an enabled Select tool (shortcut V) that to
   on the sagittal and coronal views.
 verification_method:
 - Test
-- Demonstration
 testing: 'T1: Given contours of two structures on the current slice, a point within
   8 px of one outline returns that structure and a point beyond 8 px of every outline
   and outside every contour returns none.
