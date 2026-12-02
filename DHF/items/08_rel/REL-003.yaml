@@ -1,0 +1,27 @@
+id: REL-003
+version: 0.5.1
+included_items:
+- CR-026
+- CR-033
+- CR-034
+known_anomalies: []
+release_notes: '# Release 0.5.1
+
+
+  ## Included Change Requests
+
+  - CR-026: implement the Select viewer tool
+
+  - CR-033: Make the release record and the configuration management plan match what
+  v0.5.0 contains and how it was approved
+
+  - CR-034: Upgrade MedHarness to 0.99.0 and attach its installation validation report
+  to each release
+
+
+  ## Software BOM
+
+  48 SOUP component(s) in DHF — see software-bom.json for details.
+
+  '
+status: draft
