@@ -2,7 +2,7 @@ id: CR-039
 title: Keep measurement annotations with the image series across reloads
 description: |-
   Distance, angle, area and HU-probe annotations are held in ContourOverlay component state and are lost on a page reload, a series switch or a viewer remount. A reviewer who measured a lesion, reloads, and finds the measurement gone must redo it, and cannot tell whether it was deleted or lost. Keep the annotations per image series in browser-local storage (as structure drafts already are, SYS-005), restore them when that series is opened again, and keep removal (Delete, Backspace, Escape) working and persisted. Annotations stay local and are not pushed to the repository, not exported as DICOM, and not part of the structure set. Scope: the four existing kinds; no editing of placed points, no new tools, no labels or notes.
-status: develop
+status: completed
 type: CR
 affected_items:
 - UC-001
