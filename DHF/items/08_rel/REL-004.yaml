@@ -21,4 +21,5 @@ release_notes: '# Release 0.5.2
   48 SOUP component(s) in DHF — see software-bom.json for details.
 
   '
-status: draft
+status: released
+type: REL
