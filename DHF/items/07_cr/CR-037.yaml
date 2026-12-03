@@ -12,7 +12,7 @@ description: 'A clinician can create, delete, lock and rename structures, but ca
   the user set, which SYS-003 lets the user assign.'
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - UC-002
