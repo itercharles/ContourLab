@@ -4,7 +4,7 @@ description: |-
   Upgrade medharness 0.99.1 -> 0.99.2 (SOUP-002). 0.99.2 fixes a defect found in CR-037: item update re-quoted and folded multi-line text, so UC-002's content was rewritten as one double-quoted string with escapes and SWDD-008's text was reflowed. From 0.99.2 item create and item update write every value as a plain scalar or a literal block, with no escapes and no folding at column 80. A field stored quoted or folded becomes plain the first time medharness edits it. Existing items are not reformatted: item hashes are byte-based, so a mass reformat would show all 213 items as modified at the next release. MedHarness's count towards 1.0 restarts at 0.99.2 and this is its first ContourLab CR, if the owner confirms the reset.
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
