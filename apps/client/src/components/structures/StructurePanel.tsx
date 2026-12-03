@@ -131,6 +131,42 @@ function pushStructureDeleteCommand(setId: string, structure: Structure): void {
   });
 }
 
+// A duplicate is one undo step. The first run builds the copy; later runs (redo) put the same copy back.
+// Undo is refused when the copy has since been locked or deleted; redo is refused when its name has since
+// been taken, so a redo never makes two structures with one name.
+function pushStructureDuplicateCommand(setId: string, sourceId: string): Structure {
+  const store = useStructureStore.getState();
+  const made: { snapshot: Structure | null; present: boolean } = { snapshot: null, present: false };
+
+  UndoRedoManager.push({
+    description: 'Duplicate structure',
+    canApply: () => {
+      const { snapshot, present } = made;
+      if (!snapshot) return null;
+      if (present) return structureEditBlock(setId, snapshot.id);
+      return StructureSetManager.isStructureNameAvailable(setId, snapshot.name)
+        ? null
+        : `A structure named ${snapshot.name} already exists.`;
+    },
+    execute: () => {
+      if (!made.snapshot) {
+        made.snapshot = cloneStructure(StructureSetManager.duplicateStructure(setId, sourceId));
+      } else {
+        store.addStructure(setId, cloneStructure(made.snapshot));
+        store.setActiveStructure(made.snapshot.id);
+      }
+      made.present = true;
+    },
+    undo: () => {
+      if (made.snapshot) store.deleteStructure(setId, made.snapshot.id);
+      made.present = false;
+    },
+  });
+
+  if (!made.snapshot) throw new Error('Failed to duplicate structure.');
+  return made.snapshot;
+}
+
 function formatSourceLabel(structureSet: StructureSet): string {
   if (structureSet.source?.type === 'rtstruct') {
     return structureSet.source.label || structureSet.label || 'RTSTRUCT';
@@ -199,6 +235,7 @@ interface StructureRowProps {
   structure: Structure;
   setId: string;
   isActive: boolean;
+  canEdit: boolean;
   onSelect: () => void;
   onStatus: (message: string) => void;
 }
@@ -207,6 +244,7 @@ function StructureRow({
   structure,
   setId,
   isActive,
+  canEdit,
   onSelect,
   onStatus,
 }: StructureRowProps) {
@@ -234,6 +272,16 @@ function StructureRow({
       { isLocked: !(structure.isLocked ?? false) },
       `${structure.isLocked ?? false ? 'Unlock' : 'Lock'} structure ${structure.name}`
     );
+  };
+
+  const handleDuplicate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const copy = pushStructureDuplicateCommand(setId, structure.id);
+      onStatus(`Duplicated ${structure.name} as ${copy.name}.`);
+    } catch (error) {
+      onStatus(error instanceof Error ? error.message : 'Failed to duplicate structure.');
+    }
   };
 
   const handleDelete = (e: React.MouseEvent) => {
@@ -392,6 +440,21 @@ function StructureRow({
           </svg>
         )}
       </button>
+
+      {/* Duplicate — hover only; withheld in QA with the contour editing controls (SRS-037) */}
+      {canEdit && (
+        <button
+          onClick={handleDuplicate}
+          aria-label={`Duplicate ${structure.name}`}
+          title="Duplicate structure"
+          className="flex-none flex h-4 w-4 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-[var(--color-text-bright)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
+      )}
 
       {/* Delete — hover only */}
       <button
@@ -1349,6 +1412,7 @@ export default function StructurePanel() {
                       structure={structure}
                       setId={activeSeriesStructureSet.id}
                       isActive={structure.id === activeStructureId}
+                      canEdit={canEdit}
                       onSelect={() => {
                         setActiveStructureSet(activeSeriesStructureSet.id);
                         setActiveStructure(structure.id);

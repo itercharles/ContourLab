@@ -107,12 +107,45 @@ export const StructureSetManager = {
       throw new Error(`Structure "${normalizedName}" already exists in this structure set.`);
     }
 
-    const resolvedType = inferTypeFromName(normalizedName);
-    store.updateStructure(setId, structureId, {
-      name: normalizedName,
-      type: resolvedType,
-    });
+    // The type is the user's to set (SYS-003); it is inferred from a name only when a structure is created.
+    store.updateStructure(setId, structureId, { name: normalizedName });
     store.setActiveStructure(structureId);
+  },
+
+  duplicateStructure(setId: string, structureId: string): Structure {
+    const store = useStructureStore.getState();
+    const ss = store.structureSets.find((s) => s.id === setId);
+    if (!ss) {
+      throw new Error('Structure set not found.');
+    }
+    const source = ss.structures.find((s) => s.id === structureId);
+    if (!source) {
+      throw new Error('Structure not found.');
+    }
+
+    const structure: Structure = {
+      id: uuidv4(),
+      name: nextCopyName(ss, source.name),
+      type: source.type,
+      color: nextColorDifferentFrom(source.color, ss.structures.length),
+      contours: source.contours.map((contour) => ({
+        ...contour,
+        points: new Float32Array(contour.points),
+      })),
+      isVisible: true,
+      isLocked: false,
+      // Same contours on the same image set; installVolumeRefresh confirms it from the contours.
+      volume_cc: source.volume_cc ?? 0,
+    };
+
+    store.addStructure(setId, structure);
+    store.setActiveStructure(structure.id);
+    return structure;
+  },
+
+  isStructureNameAvailable(setId: string, name: string, exceptStructureId?: string): boolean {
+    const ss = useStructureStore.getState().structureSets.find((s) => s.id === setId);
+    return !!ss && isUniqueStructureName(ss, name, exceptStructureId);
   },
 
   refreshVolume(
@@ -146,6 +179,25 @@ function isUniqueStructureName(
       structure.id !== exceptStructureId &&
       normalizeStructureName(structure.name) === normalized
   );
+}
+
+function nextCopyName(structureSet: StructureSet, sourceName: string): string {
+  const base = `${sourceName.trim()}_copy`;
+  if (isUniqueStructureName(structureSet, base)) return base;
+  for (let n = 2; ; n += 1) {
+    const candidate = `${base}${n}`;
+    if (isUniqueStructureName(structureSet, candidate)) return candidate;
+  }
+}
+
+function nextColorDifferentFrom(
+  source: [number, number, number],
+  startIndex: number
+): [number, number, number] {
+  for (let offset = 0; ; offset += 1) {
+    const color = getSequentialColor(startIndex + offset);
+    if (color.some((channel, i) => channel !== source[i])) return color;
+  }
 }
 
 function normalizeStructureName(name: string): string {
