@@ -1,0 +1,13 @@
+id: SRS-042
+title: Software shall tell the user when measurement annotations could not be saved or read back
+content: |-
+  When writing the measurement annotations of a series to browser-local storage fails, software shall show the message "Measurements could not be saved: <reason>" in the overlay status line and keep the annotation displayed for the session. When the stored record of a series cannot be read, or contains an entry that is not a valid annotation (unknown kind, a point that is not three finite numbers, a point count that does not fit the kind, or a missing value text), software shall show "Saved measurements could not be read" in the overlay status line, show only the valid entries, and not throw. A failure to save or read shall never remove an annotation that is displayed.
+derives_from:
+- SYS-019
+verification_method:
+- Test
+testing: |-
+  T1: Given a storage write that fails, the status line shows "Measurements could not be saved" with the reason and the annotation stays displayed.
+  T2: Given a stored record that cannot be read, the status line shows "Saved measurements could not be read", no annotation is shown and nothing is thrown.
+  T3: Given a stored record with one valid entry and one invalid entry (a point with two numbers), only the valid entry is shown and the status line shows "Saved measurements could not be read".
+verification_criteria: A failed save or an unreadable or partly invalid record always produces the stated status message, never an exception, and never hides an annotation that is shown.

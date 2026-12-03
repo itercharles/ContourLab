@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MeasurementAnnotation, MeasurementKind } from '@contourlab/shared-types';
 import { ContourEngine } from '../../core/contouring/ContourEngine';
 import {
   findContourOnFrame,
@@ -10,6 +11,7 @@ import {
 import { pickStructureAtPoint, type PickCandidate } from '../../core/contouring/structurePicking';
 import { buildMprMaskBoundaryPath } from '../../core/contouring/contourMaskReslice';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
+import { NO_MEASUREMENTS, useMeasurementStore } from '../../core/store/measurementStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
@@ -68,15 +70,6 @@ interface CanvasMetrics {
   height: number;
 }
 
-type MeasurementKind = 'distance' | 'angle' | 'area' | 'hu';
-
-interface MeasurementAnnotation {
-  id: string;
-  kind: MeasurementKind;
-  points: MeasurementWorldPoint[];
-  label: string;
-}
-
 function formatMeasurementKindLabel(kind: MeasurementKind): string {
   switch (kind) {
     case 'hu':
@@ -107,7 +100,10 @@ export default function ContourOverlay({
   const [revision, setRevision] = useState(0);
   const [draftPoints, setDraftPoints] = useState<WorldPoint[]>([]);
   const [measurementDraftPoints, setMeasurementDraftPoints] = useState<MeasurementWorldPoint[]>([]);
-  const [measurements, setMeasurements] = useState<MeasurementAnnotation[]>([]);
+  const measurements: MeasurementAnnotation[] = useMeasurementStore(
+    (state) => (activeSeriesUID ? state.bySeries[activeSeriesUID]?.[viewportId] : undefined) ?? NO_MEASUREMENTS
+  );
+  const measurementNotice = useMeasurementStore((state) => state.notice);
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const drawingRef = useRef(false);
@@ -142,7 +138,9 @@ export default function ContourOverlay({
     const measurement = measurements.find((entry) => entry.id === measurementId);
     if (!measurement) return false;
 
-    setMeasurements((current) => current.filter((entry) => entry.id !== measurementId));
+    if (activeSeriesUID) {
+      useMeasurementStore.getState().remove(activeSeriesUID, viewportId, measurementId);
+    }
     setSelectedMeasurementId((current) => (current === measurementId ? null : current));
     setStatusMessage(`Removed ${formatMeasurementKindLabel(measurement.kind)}.`);
     logClientDebug(
@@ -176,10 +174,15 @@ export default function ContourOverlay({
   }, [revision, viewportId]);
 
   useEffect(() => {
-    setMeasurements([]);
     setSelectedMeasurementId(null);
     setMeasurementDraftPoints([]);
   }, [activeSeriesUID]);
+
+  useEffect(() => {
+    if (!measurementNotice) return;
+    setStatusMessage(measurementNotice);
+    useMeasurementStore.getState().setNotice(null);
+  }, [measurementNotice]);
 
   const canvasMetrics = useMemo<CanvasMetrics>(() => {
     if (!viewportElement) {
@@ -799,10 +802,9 @@ export default function ContourOverlay({
       points,
       label,
     } satisfies MeasurementAnnotation;
-    setMeasurements((current) => [
-      ...current,
-      nextMeasurement,
-    ]);
+    if (activeSeriesUID) {
+      useMeasurementStore.getState().add(activeSeriesUID, viewportId, nextMeasurement);
+    }
     setSelectedMeasurementId(nextMeasurement.id);
     setStatusMessage(label);
     logClientDebug('ContourOverlay', `measurement:${kind} viewport=${viewportId} ${label}`);

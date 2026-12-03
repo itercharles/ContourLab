@@ -191,3 +191,15 @@ export interface DoseStatistics {
   conformityIndex: number;
   homogeneityIndex: number;
 }
+
+export type MeasurementKind = 'distance' | 'angle' | 'area' | 'hu';
+
+export type MeasurementWorldPoint = [number, number, number];
+
+/** A measurement the user placed on an image series; `label` is the value text the user saw. */
+export interface MeasurementAnnotation {
+  id: string;
+  kind: MeasurementKind;
+  points: MeasurementWorldPoint[];
+  label: string;
+}
