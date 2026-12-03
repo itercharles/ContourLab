@@ -1,0 +1,51 @@
+id: SRS-039
+title: Software shall duplicate a structure with its contours as one undoable step
+content: 'The structure panel shall offer a Duplicate action on each structure row,
+  available while contour editing is available (not in the QA stage). Duplicating
+  a structure shall add a new structure to the same structure set with a deep copy
+  of the source''s contours (same slices, new point arrays), the source''s type, and
+  a colour of the sequential palette instead of the source''s: the next one in the
+  palette, or the first after it that differs from the source''s colour, so the two
+  are told apart on the overlay. The name shall be the source name plus "_copy", or
+  "_copy2", "_copy3" and so on until it is unique in the structure set under the comparison
+  that creation and rename use (case and repeated spaces ignored). The copy shall
+  be unlocked and visible, shall become the active structure, and shall have its volume
+  computed from the copied contours. The source shall not change, and a locked source
+  can be duplicated. Duplicating shall be one undo step: undo removes the copy, and
+  is refused with the reason shown when the copy has since been locked or deleted;
+  redo adds it back. Duplicating shall mark the series as having unsaved changes like
+  any other structure edit.'
+verification_method:
+- Test
+testing: 'T1: Given a structure with contours on several slices, duplicating it adds
+  one structure to the same set whose contours equal the source''s slice by slice
+  and share no point array with it, whose type equals the source''s, whose colour
+  differs from the source''s, and which is unlocked, visible and active; the source
+  is unchanged.
+
+  T2: Given a set that already holds "PTV" and "PTV_copy", duplicating "PTV" names
+  the copy "PTV_copy2"; given a name that differs only by case or spacing, it is still
+  treated as taken.
+
+  T3: Given a locked source, the duplicate is made and is unlocked, and the source
+  stays locked.
+
+  T4: Given a duplicate, undo removes the copy and redo adds it back with the same
+  contours; given a copy that has since been locked or deleted, undo is refused and
+  the reason is shown.
+
+  T5: Given a duplicate, the copy''s volume equals the source''s and the series is
+  marked as having unsaved changes.
+
+  T6: Given the QA stage, the Duplicate action is not offered; given the edit stage
+  it is.
+
+  T7: Given a structure with no contours, duplicating it adds an empty structure under
+  a unique name.'
+derives_from:
+- SYS-003
+verification_criteria: Duplicating a structure with contours on N slices adds exactly
+  one structure holding N deep-copied contour slices, the source's type, a colour
+  different from the source's, a name unique in the set, unlocked, visible and active,
+  with a volume equal to the source's; one undo removes it and one redo restores it;
+  the action is absent in the QA stage.

@@ -1,0 +1,35 @@
+id: SRS-040
+title: Software shall rename a structure without changing its type or contours
+content: 'Renaming a structure (double-click on its name in the structure panel) shall
+  change only its name. The new name shall be trimmed, shall not be empty, and shall
+  not equal another structure''s name in the same set under a comparison that ignores
+  case and repeated spaces; otherwise the rename is refused with the reason shown
+  and the structure is unchanged. The structure''s type, colour, contours, lock and
+  visibility shall not change: the type is set by the user (SYS-003) and is inferred
+  from the name only when a structure is created (SRS-005). A locked structure can
+  be renamed. A rename shall be one undo step, and undoing it shall restore the previous
+  name only. A rename shall mark the series as having unsaved changes.'
+verification_method:
+- Test
+testing: 'T1: Given a structure of type AVOIDANCE named "Zone", renaming it "Liver"
+  or "PTV_High" leaves its type AVOIDANCE and its contours, colour and lock unchanged
+  and changes the name to the trimmed new name.
+
+  T2: Given another structure named "CTV", renaming a different structure to "ctv"
+  or " CTV  " is refused with the reason shown and nothing changes; an empty or blank
+  name is refused.
+
+  T3: Given a locked structure, it can be renamed and stays locked with its type and
+  contours unchanged.
+
+  T4: Given a rename, undo restores the previous name and leaves the type exactly
+  as it was before and after the rename, and redo applies the new name again.
+
+  T5: Given a rename, the series is marked as having unsaved changes.'
+derives_from:
+- SYS-003
+verification_criteria: After a rename the structure's name equals the trimmed new
+  name and its type, colour, contours, lock and visibility are bit-for-bit unchanged;
+  a blank name or a name equal to another structure's (ignoring case and repeated
+  spaces) is refused with the structure unchanged; one undo restores the old name
+  only.

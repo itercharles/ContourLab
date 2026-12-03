@@ -10,7 +10,10 @@ content: 'The system shall allow users to create structures with TG-263-complian
   structure shall not be deleted, and its type and contours shall not be changed,
   until it is unlocked; colour, name and visibility stay editable. Deleting a structure
   that has contours asks for confirmation first, naming the structure and how many
-  contours would be lost; declining keeps it, and a confirmed delete can be undone.'
+  contours would be lost; declining keeps it, and a confirmed delete can be undone.
+  A structure can be duplicated, which adds a copy with the same contours and type,
+  a different colour and a unique name, as one undoable step; it can be renamed without
+  its type changing, and a locked structure can be renamed.'
 verification_method:
   - Test
 testing: 'T1: Given an injected structure set, the structure panel lists all structure
@@ -31,10 +34,18 @@ testing: 'T1: Given an injected structure set, the structure panel lists all str
   undo step, and confirming deletes it and the delete can be undone; a structure with
   no contours is deleted without asking.
 
+  T6: Given a structure with contours, duplicating it adds an independent copy under
+  a unique name, and one undo removes it.
+
+  T7: Given a structure, renaming it changes its name only (its type is unchanged),
+  a name already used in the set is refused, and one undo restores the old name.
+
   '
 satisfies:
   - CRS-002
 verification_criteria: 'With a structure set active, the structure panel lists every
   structure by name with its type and highlights the active one; structures can be
   created, edited and deleted. T4: a locked structure keeps its type and contours
-  and cannot be deleted until unlocked.'
+  and cannot be deleted until unlocked. T6, T7: a structure can be duplicated into
+  an independent copy with a unique name and renamed without its type changing; each
+  is one undo step.'

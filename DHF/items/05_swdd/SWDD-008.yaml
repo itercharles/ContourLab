@@ -1,17 +1,39 @@
 id: SWDD-008
 title: TG-263 structure type inference from name
-content: |-
-  inferStructureType(name: string): StructureType matches the uppercased
+content: 'inferStructureType(name: string): StructureType matches the uppercased
+
   structure name against TG-263 patterns in priority order:
 
+
   - contains "GTV"                    → GTV
+
   - contains "CTV"                    → CTV
+
   - contains "PTV" or "ITV"           → PTV
+
   - contains "EXTERNAL" or "BODY"     → EXTERNAL
+
   - contains "AVOID"                  → AVOIDANCE
+
   - otherwise                         → OAR
 
+
   The function is called during structure creation when no explicit type is
+
   provided. It has no side effects and is tested in isolation.
-implements: [SRS-005]
+
+
+  Structure duplicate and rename (CR-037) live beside creation in StructureSetManager,
+  in the same module. duplicateStructure(setId, structureId) builds the copy with
+  the source''s type passed explicitly, so inference is not used; it deep-copies each
+  contour''s point array, takes the next sequential palette colour that differs from
+  the source''s, derives a unique "_copy" name with the same normalized comparison
+  as creation, and adds it unlocked, visible and active. renameStructure changes the
+  name only and no longer calls the inference, so a type the user set survives. The
+  structure panel wraps each in an UndoRedoManager command whose canApply refuses
+  when the copy has been locked or deleted (the pattern of the delete command).'
+implements:
+- SRS-005
+- SRS-039
+- SRS-040
 module: [MODULE-007]
