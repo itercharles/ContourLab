@@ -335,7 +335,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     expect(screen.queryByText('Local draft auto-saved in this browser.')).toBeNull();
   });
 
-  it('renames a structure with inline editing on double-click', async () => {
+  it('renames a structure with inline editing on double-click @links:SRS-040', async () => {
     render(<StructurePanel />);
 
     fireEvent.doubleClick(screen.getByTitle('Double-click to rename'));
@@ -1318,5 +1318,151 @@ describe('StructurePanel QA stage gating', () => {
     useUIStore.setState({ workflowStage: 'edit', activeStructureOperationPanel: null });
     render(<StructurePanel />);
     expect(screen.getByRole('button', { name: 'Margin' })).toBeTruthy();
+  });
+});
+
+describe('duplicating and renaming structures in the structure panel', () => {
+  const structures = () => useStructureStore.getState().structureSets[0].structures;
+  const withContours = () => {
+    const set = makeStructureSet();
+    set.structures[0].contours = [
+      { referencedSOPInstanceUID: 'sop-1', slicePosition: 0, points: new Float32Array([0, 0, 0, 4, 0, 0, 4, 4, 0]), isClosed: true },
+      { referencedSOPInstanceUID: 'sop-2', slicePosition: 3, points: new Float32Array([0, 0, 3, 4, 0, 3, 4, 4, 3]), isClosed: true },
+    ];
+    useStructureStore.setState({ structureSets: [set] });
+  };
+  const rename = (from: string, to: string) => {
+    fireEvent.doubleClick(screen.getAllByTitle('Double-click to rename').find((el) => el.textContent === from)!);
+    const input = screen.getAllByDisplayValue(from).find((el) => el.tagName.toLowerCase() === 'input')!;
+    fireEvent.change(input, { target: { value: to } });
+    fireEvent.keyDown(screen.getByDisplayValue(to), { key: 'Enter' });
+  };
+
+  describe('Duplicate @links:SRS-039', () => {
+    it('adds the copy, makes it active, says so, and marks the series unsaved @testing:T1 @testing:T5', () => {
+      withContours();
+      render(<StructurePanel />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Duplicate PTV' }));
+
+      expect(structures().map((structure) => structure.name)).toEqual(['PTV', 'PTV_copy']);
+      expect(structures()[1].contours).toHaveLength(2);
+      expect(useStructureStore.getState().activeStructureId).toBe(structures()[1].id);
+      expect(screen.getByText('Duplicated PTV as PTV_copy.')).toBeTruthy();
+      expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
+    });
+
+    it('undo removes the copy and redo puts the same copy back @testing:T4', () => {
+      withContours();
+      render(<StructurePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Duplicate PTV' }));
+      const copyId = structures()[1].id;
+
+      expect(UndoRedoManager.undo()).toEqual({ applied: true });
+      expect(structures().map((structure) => structure.name)).toEqual(['PTV']);
+
+      expect(UndoRedoManager.redo()).toEqual({ applied: true });
+      expect(structures().map((structure) => structure.name)).toEqual(['PTV', 'PTV_copy']);
+      expect(structures()[1].id).toBe(copyId);
+      expect(structures()[1].contours).toHaveLength(2);
+    });
+
+    it('refuses to undo once the copy has been locked, and says why @testing:T4', () => {
+      render(<StructurePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Duplicate PTV' }));
+      const copyId = structures()[1].id;
+      useStructureStore.getState().updateStructure('ss-1', copyId, { isLocked: true });
+
+      const result = UndoRedoManager.undo();
+
+      expect(result.applied).toBe(false);
+      expect(result.reason).toContain('PTV_copy is locked');
+      expect(structures()).toHaveLength(2);
+    });
+
+    it('refuses to undo once the copy has been deleted, and says why @testing:T4', () => {
+      render(<StructurePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Duplicate PTV' }));
+      useStructureStore.getState().deleteStructure('ss-1', structures()[1].id);
+
+      const result = UndoRedoManager.undo();
+
+      expect(result.applied).toBe(false);
+      expect(result.reason).toBe('The structure no longer exists.');
+    });
+
+    it('refuses to redo when the copy name has been taken since @testing:T4', () => {
+      render(<StructurePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Duplicate PTV' }));
+      UndoRedoManager.undo();
+      useStructureStore.getState().addStructure('ss-1', {
+        id: 'taken',
+        name: 'ptv_copy',
+        type: 'OAR',
+        color: [1, 2, 3],
+        contours: [],
+        isVisible: true,
+        isLocked: false,
+        volume_cc: 0,
+      });
+
+      const result = UndoRedoManager.redo();
+
+      expect(result.applied).toBe(false);
+      expect(result.reason).toContain('already exists');
+      expect(structures()).toHaveLength(2);
+    });
+
+    it('is offered in the edit stage and withheld in the QA stage @testing:T6', () => {
+      const { unmount } = render(<StructurePanel />);
+      expect(screen.queryByRole('button', { name: 'Duplicate PTV' })).toBeTruthy();
+      unmount();
+
+      useUIStore.setState({ workflowStage: 'qa', sidePanelTab: 'structures' });
+      render(<StructurePanel />);
+      expect(screen.queryByRole('button', { name: 'Duplicate PTV' })).toBeNull();
+    });
+  });
+
+  describe('Rename @links:SRS-040', () => {
+    it('keeps the type the user set, and undo restores the name only @testing:T4', () => {
+      const set = makeStructureSet();
+      set.structures[0].type = 'AVOIDANCE';
+      useStructureStore.setState({ structureSets: [set] });
+      render(<StructurePanel />);
+
+      rename('PTV', 'Liver');
+      expect(structures()[0].name).toBe('Liver');
+      expect(structures()[0].type).toBe('AVOIDANCE');
+
+      expect(UndoRedoManager.undo()).toEqual({ applied: true });
+      expect(structures()[0].name).toBe('PTV');
+      expect(structures()[0].type).toBe('AVOIDANCE');
+
+      expect(UndoRedoManager.redo()).toEqual({ applied: true });
+      expect(structures()[0].name).toBe('Liver');
+      expect(structures()[0].type).toBe('AVOIDANCE');
+    });
+
+    it('marks the series unsaved @testing:T5', () => {
+      render(<StructurePanel />);
+
+      rename('PTV', 'PTV_Boost');
+
+      expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
+    });
+
+    it('refuses a name another structure already has and leaves the structure unchanged @testing:T2', () => {
+      const set = makeStructureSet();
+      set.structures.push({ ...set.structures[0], id: 'structure-2', name: 'CTV', type: 'CTV' });
+      useStructureStore.setState({ structureSets: [set] });
+      render(<StructurePanel />);
+
+      rename('PTV', 'ctv');
+
+      expect(structures()[0].name).toBe('PTV');
+      expect(screen.getByText(/already exists/)).toBeTruthy();
+      expect(UndoRedoManager.canUndo()).toBe(false);
+    });
   });
 });

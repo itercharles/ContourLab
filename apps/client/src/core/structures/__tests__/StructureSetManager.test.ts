@@ -154,25 +154,26 @@ describe('StructureSetManager structure naming', () => {
     );
   });
 
-  it('renames a structure when the new name is unique', () => {
+  it('renames a structure without changing its type @links:SRS-040 @testing:T1', () => {
     mockStore.structureSets = [
       makeStructureSet('ss-1', 'series-a', [
         {
-          ...makeStructure('ptv-1'),
-          name: 'PTV',
+          ...makeStructure('zone-1'),
+          name: 'Zone',
+          type: 'AVOIDANCE',
         },
       ]),
     ];
 
-    StructureSetManager.renameStructure('ss-1', 'ptv-1', 'CTV');
+    StructureSetManager.renameStructure('ss-1', 'zone-1', '  PTV_High ');
 
-    expect(mockStore.updateStructure).toHaveBeenCalledWith('ss-1', 'ptv-1', {
-      name: 'CTV',
-      type: 'CTV',
-    });
+    expect(mockStore.updateStructure).toHaveBeenCalledWith('ss-1', 'zone-1', { name: 'PTV_High' });
+    const patch = mockStore.updateStructure.mock.calls.at(-1)?.[2] as Partial<Structure>;
+    expect('type' in patch).toBe(false);
+    expect(mockStore.structureSets[0].structures[0].type).toBe('AVOIDANCE');
   });
 
-  it('rejects duplicate names during rename', () => {
+  it('rejects duplicate names during rename @links:SRS-040 @testing:T2', () => {
     mockStore.structureSets = [
       makeStructureSet('ss-1', 'series-a', [
         {
@@ -189,5 +190,155 @@ describe('StructureSetManager structure naming', () => {
     expect(() => StructureSetManager.renameStructure('ss-1', 'ctv-1', 'ptv')).toThrow(
       'already exists'
     );
+  });
+  it('rejects names that differ only by case or spacing, and blank names, during rename @links:SRS-040 @testing:T2', () => {
+    mockStore.structureSets = [
+      makeStructureSet('ss-1', 'series-a', [
+        { ...makeStructure('ctv-1'), name: 'CTV' },
+        { ...makeStructure('oar-1'), name: 'Liver' },
+      ]),
+    ];
+    mockStore.updateStructure.mockClear();
+
+    expect(() => StructureSetManager.renameStructure('ss-1', 'oar-1', 'ctv')).toThrow('already exists');
+    expect(() => StructureSetManager.renameStructure('ss-1', 'oar-1', ' CTV  ')).toThrow('already exists');
+    expect(() => StructureSetManager.renameStructure('ss-1', 'oar-1', '   ')).toThrow('required');
+    expect(mockStore.updateStructure).not.toHaveBeenCalled();
+  });
+
+  it('renames a locked structure and keeps it locked @links:SRS-040 @testing:T3', () => {
+    mockStore.structureSets = [
+      makeStructureSet('ss-1', 'series-a', [
+        { ...makeStructure('ptv-1'), name: 'PTV', type: 'PTV', isLocked: true },
+      ]),
+    ];
+
+    StructureSetManager.renameStructure('ss-1', 'ptv-1', 'PTV_Boost');
+
+    const structure = mockStore.structureSets[0].structures[0];
+    expect(structure.name).toBe('PTV_Boost');
+    expect(structure.isLocked).toBe(true);
+    expect(structure.type).toBe('PTV');
+  });
+});
+
+describe('StructureSetManager.duplicateStructure', () => {
+  function withContours(structure: Structure): Structure {
+    return {
+      ...structure,
+      contours: [
+        {
+          referencedSOPInstanceUID: 'sop-1',
+          slicePosition: 10,
+          points: new Float32Array([0, 0, 10, 10, 0, 10, 10, 10, 10]),
+          isClosed: true,
+        },
+        {
+          referencedSOPInstanceUID: 'sop-2',
+          slicePosition: 13,
+          points: new Float32Array([1, 1, 13, 9, 1, 13, 9, 9, 13]),
+          isClosed: true,
+        },
+      ],
+      volume_cc: 1.5,
+    };
+  }
+
+  function setUp(structures: Structure[]): void {
+    mockStore.structureSets = [makeStructureSet('ss-1', 'series-a', structures)];
+    mockStore.addStructure.mockImplementation((setId: string, structure: Structure) => {
+      mockStore.structureSets.find((set) => set.id === setId)?.structures.push(structure);
+    });
+  }
+
+  it('adds an independent copy with the same contours and type, a different colour, unlocked, visible and active @links:SRS-039 @testing:T1', () => {
+    const source = withContours({ ...makeStructure('ptv-1'), name: 'PTV', type: 'PTV', color: [0, 0, 255] });
+    setUp([source]);
+
+    const copy = StructureSetManager.duplicateStructure('ss-1', 'ptv-1');
+
+    expect(mockStore.structureSets[0].structures).toHaveLength(2);
+    expect(copy.id).not.toBe(source.id);
+    expect(copy.type).toBe('PTV');
+    expect(copy.color).not.toEqual(source.color);
+    expect(copy.isLocked).toBe(false);
+    expect(copy.isVisible).toBe(true);
+    expect(mockStore.activeStructureId).toBe(copy.id);
+    expect(copy.contours).toHaveLength(2);
+    copy.contours.forEach((contour, index) => {
+      expect(contour.referencedSOPInstanceUID).toBe(source.contours[index].referencedSOPInstanceUID);
+      expect(contour.slicePosition).toBe(source.contours[index].slicePosition);
+      expect(Array.from(contour.points)).toEqual(Array.from(source.contours[index].points));
+      expect(contour.points).not.toBe(source.contours[index].points);
+    });
+    copy.contours[0].points[0] = 99;
+    expect(source.contours[0].points[0]).toBe(0);
+    expect(source.name).toBe('PTV');
+    expect(source.color).toEqual([0, 0, 255]);
+  });
+
+  it('never gives the copy the source colour, whatever the palette position @links:SRS-039 @testing:T1', () => {
+    // Palette index 1 is blue [0, 0, 255]; a set of one structure would pick it for the copy.
+    const source = { ...makeStructure('a'), name: 'A', color: [0, 0, 255] as [number, number, number] };
+    setUp([source]);
+
+    const copy = StructureSetManager.duplicateStructure('ss-1', 'a');
+
+    expect(copy.color).not.toEqual([0, 0, 255]);
+  });
+
+  it('names the copy _copy, then _copy2, and treats case and spacing as taken @links:SRS-039 @testing:T2', () => {
+    setUp([
+      { ...makeStructure('p'), name: 'PTV' },
+      { ...makeStructure('c1'), name: 'PTV_copy' },
+    ]);
+    expect(StructureSetManager.duplicateStructure('ss-1', 'p').name).toBe('PTV_copy2');
+
+    setUp([
+      { ...makeStructure('p'), name: 'PTV' },
+      { ...makeStructure('c1'), name: 'ptv_COPY' },
+    ]);
+    expect(StructureSetManager.duplicateStructure('ss-1', 'p').name).toBe('PTV_copy2');
+  });
+
+  it('duplicates a locked structure into an unlocked copy and leaves the source locked @links:SRS-039 @testing:T3', () => {
+    const source = withContours({ ...makeStructure('ptv-1'), name: 'PTV', type: 'PTV', isLocked: true });
+    setUp([source]);
+
+    const copy = StructureSetManager.duplicateStructure('ss-1', 'ptv-1');
+
+    expect(copy.isLocked).toBe(false);
+    expect(source.isLocked).toBe(true);
+  });
+
+  it('gives the copy the volume of its source @links:SRS-039 @testing:T5', () => {
+    setUp([withContours({ ...makeStructure('ptv-1'), name: 'PTV' })]);
+
+    expect(StructureSetManager.duplicateStructure('ss-1', 'ptv-1').volume_cc).toBe(1.5);
+  });
+
+  it('duplicates a structure with no contours into an empty structure under a unique name @links:SRS-039 @testing:T7', () => {
+    setUp([{ ...makeStructure('empty'), name: 'Empty' }]);
+
+    const copy = StructureSetManager.duplicateStructure('ss-1', 'empty');
+
+    expect(copy.contours).toEqual([]);
+    expect(copy.name).toBe('Empty_copy');
+  });
+
+  it('refuses a missing structure set or structure', () => {
+    setUp([{ ...makeStructure('a'), name: 'A' }]);
+
+    expect(() => StructureSetManager.duplicateStructure('nope', 'a')).toThrow('Structure set not found');
+    expect(() => StructureSetManager.duplicateStructure('ss-1', 'nope')).toThrow('Structure not found');
+  });
+
+  it('reports whether a name is free in the set, ignoring case and spacing', () => {
+    setUp([{ ...makeStructure('a'), name: 'PTV' }]);
+
+    expect(StructureSetManager.isStructureNameAvailable('ss-1', 'ptv')).toBe(false);
+    expect(StructureSetManager.isStructureNameAvailable('ss-1', 'ptv', 'a')).toBe(true);
+    expect(StructureSetManager.isStructureNameAvailable('ss-1', 'Liver')).toBe(true);
+    expect(StructureSetManager.isStructureNameAvailable('nope', 'Liver')).toBe(false);
   });
 });

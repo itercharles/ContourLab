@@ -1,0 +1,310 @@
+id: CR-037
+title: Duplicate a structure, and record structure renaming in the requirements
+description: 'A clinician can create, delete, lock and rename structures, but cannot
+  copy one: to start a new target from an existing one (for example a PTV from a CTV)
+  every contour has to be drawn again. Add a Duplicate action to the structure panel
+  that creates a new structure in the same structure set carrying the source''s type,
+  colour and contours, under a unique name, as one undoable step. Renaming already
+  exists in the code (double-click in the structure panel, undoable, unique names)
+  but no requirement or test names it; the same CR records it in SYS-003 and the SRS
+  with test points. While reading the rename code the design also has to settle one
+  question: renaming re-infers the structure type from the name and overwrites a type
+  the user set, which SYS-003 lets the user assign.'
+requested_by: Charles Chen
+priority: Medium
+status: develop
+type: CR
+affected_items:
+- UC-002
+- SYS-003
+- SRS-039
+- SRS-040
+- SWDD-008
+reviewed_items:
+- CRS-002
+- SRS-005
+- SRS-006
+- SRS-007
+- SRS-037
+- SWDD-004
+- MODULE-007
+- SYSARCH-001
+- RCM-001
+- RCM-006
+- RCM-015
+affected_risk_items:
+- RISK-001
+- RISK-007
+- RCM-001
+- RCM-006
+- RCM-015
+impact_analysis:
+  assumptions:
+  - The copy gets the next colour of the sequential palette, not the source's colour,
+    because two structures with identical colour and contours on the overlay cannot
+    be told apart and the clinician could edit the wrong one; the CR text said the
+    copy carries the source's colour and this is a deliberate narrowing for the reviewer
+    to overrule.
+  - 'Renaming should keep the type: SRS-005 scopes inference to creation ("When creating
+    a structure") and SYS-003 lets the user assign the type, so the code that re-infers
+    on rename is the departure; the CR asked the design to settle this and this is
+    the reading used.'
+  - Duplicate is withheld in the QA stage because it creates contours, following SRS-037;
+    Delete and Rename are not withheld today and that is left alone.
+  - Rename is user-visible, clinically relevant and was uncovered, so it belongs in
+    the DHF; it is covered by the new SRS-040 and by SYS-003 T7.
+  anchors:
+  - id: SYS-003
+    evidence: SYS-003 covers creating, editing and deleting structures, locks and
+      delete confirmation; tests tagged @links:SYS-003 in structureStore.test.ts and
+      StructurePanel.test.tsx, and e2e/sys/structure-management.spec.ts.
+  - id: UC-002
+    evidence: UC-002 flow steps 1 to 7 cover drawing, undo and locked structures;
+      it has no step for duplicating or renaming a structure.
+  - id: SRS-005
+    evidence: SRS-005 says the type is inferred "When creating a structure"; StructureSetManager.renameStructure
+      also calls inferTypeFromName, found by reading the code and StructureSetManager.test.ts
+      'renames a structure' which expects {name:'CTV', type:'CTV'}.
+  - id: SWDD-008
+    evidence: SWDD-008 under MODULE-007 StructureUtilities describes type inference
+      at creation; StructureSetManager sits in core/structures with it, found by reading
+      src/core/structures.
+  unchanged:
+  - id: CRS-002
+    reason: Copying a structure's contours and renaming are part of drawing and editing
+      contours, which CRS-002 states; the user need is still true as worded.
+  - id: SRS-005
+    reason: It already limits inference to creation; the code is corrected to match
+      it, so the requirement text stays as it is.
+  - id: SRS-006
+    reason: Volume is recomputed whenever contours change by any route; a duplicate
+      is one such route and installVolumeRefresh already handles it.
+  - id: SRS-007
+    reason: The 50-level history and its refusal of stale commands are used as they
+      are; the duplicate command is one more command on the stack.
+  - id: SRS-037
+    reason: It withholds contour editing controls in QA; Duplicate follows it and
+      the requirement's own meaning does not move.
+  - id: SWDD-004
+    reason: ContourEngine and UndoRedoManager design is unchanged; the duplicate command
+      uses the existing command interface with canApply.
+  - id: MODULE-007
+    reason: StructureUtilities keeps its responsibility for structure data helpers;
+      the new function sits in the same module as the creation function.
+  - id: SYSARCH-001
+    reason: The browser client's boundaries and data flow do not change; the change
+      is local to the structure panel and manager.
+  - id: RCM-001
+    reason: Its unit tests of the UndoRedoManager stack invariants still hold; the
+      duplicate command is one more command on that stack and uses its interface unchanged.
+  - id: RCM-006
+    reason: Undo and redo refuse stale commands through canApply; the duplicate command
+      supplies a canApply that refuses when the copy is locked or deleted, which is
+      the control working as written.
+  - id: RCM-015
+    reason: Delete still asks before discarding contours; duplicating deletes nothing,
+      and undoing a duplicate removes a copy the clinician just made, not the source.
+  created:
+  - id: SRS-039
+    reason: Duplicate is a new behaviour with its own inputs and results; no existing
+      SRS covers copying a structure.
+  - id: SRS-040
+    reason: Rename is existing, untested-by-requirement behaviour, and the type-preserving
+      rule is a distinct testable behaviour; SRS-005 covers creation only.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: A clinician gains a Duplicate step and rename now keeps the type, so UC-002's
+      flow gains two steps.
+    items:
+    - UC-002
+  - dimension: requirements
+    verdict: required
+    reason: SYS-003 gains duplicate and rename and two test points; SRS-039 and SRS-040
+      are new with measurable criteria.
+    items:
+    - SYS-003
+    - SRS-039
+    - SRS-040
+  - dimension: architecture
+    verdict: not_required
+    reason: Local behaviour in the structure manager and panel; no boundary, data
+      flow or shared contract changes and the Structure type is untouched.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: 'No new hazard: the copy is active, has a different colour and a _copy
+      name, and the source stays protected by its lock; a duplicate adds one undoable
+      command under RCM-006 and overwrites nothing (RISK-007). RISK-001, RISK-007
+      and RCM-006 were assessed and are listed. A reviewer who sees the two-lookalike-structures
+      hazard as its own RISK may overrule.'
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No dependency is added or changed; uuid, zustand and immer are used as
+      before.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points SRS-039 T1 to T7, SRS-040 T1 to T5 and SYS-003 T6 and
+      T7, at unit, component and system level.
+    items:
+    - SYS-003
+    - SRS-039
+    - SRS-040
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not move.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No network, API, authentication or data-handling change; a copy stays
+      in the browser and in the structure set like any structure.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: A new row button with its hover and QA states, a status message, and the
+      changed rename outcome; the design goes through /ux-design before the button
+      is built.
+    items:
+    - UC-002
+implementation_notes: '## Overview
+
+  Add a Duplicate action for structures, and make renaming keep a structure''s type.
+  Duplicate is new behaviour (SRS-039). Rename already exists in the code but no requirement
+  named it; it is recorded as SRS-040, and one defect against SRS-005 is corrected
+  on the way: renameStructure re-infers the type from the new name, which overwrites
+  a type the user set, and the undo of a rename restores the name by running the same
+  inference, so a user-set type is not restored.
+
+
+  ## Current State
+
+  - apps/client/src/core/structures/StructureSetManager.ts: createStructure(setId,
+  name, type?, color?) (inference only when type is absent; unique-name check isUniqueStructureName
+  with normalizeStructureName = trim, collapse spaces, uppercase); renameStructure(setId,
+  structureId, name) calls inferTypeFromName(name) and passes {name, type} to updateStructure.
+
+  - apps/client/src/core/store/structureStore.ts: addStructure and updateStructure
+  mark the series dirty; updateStructure drops type and contours for a locked structure,
+  but name still applies.
+
+  - apps/client/src/components/structures/StructurePanel.tsx: cloneStructure(), pushStructureDeleteCommand()
+  (UndoRedoManager command with canApply using structureExists and structureEditBlock),
+  commitRename() (command whose execute and undo both call renameStructure), row buttons
+  for lock and delete, canEdit = canEditContours(workflowStage) (false in QA).
+
+  - apps/client/src/core/structures/volumeRefresh.ts installVolumeRefresh() subscribes
+  to the store and recomputes volume_cc whenever contours change (SRS-006), so a copy
+  needs no volume code.
+
+  - packages/shared-types Structure has everything needed; no model change.
+
+
+  ## Changes Required
+
+  1. StructureSetManager.ts (modify): add duplicateStructure(setId, structureId):
+  Structure. Throws if the set or structure is missing. Builds the copy: new uuid,
+  type = source.type (explicit, no inference), color = the first getSequentialColor(structures.length
+  + k), k = 0, 1, ..., that differs from the source''s colour, contours deep-copied
+  (new Float32Array per slice), isVisible true, isLocked false, volume_cc = the source''s
+  (same contours on the same image set; volumeRefresh confirms it from the contours).
+  Name = `${source.name}_copy`, then `_copy2`, `_copy3` ... first one for which isUniqueStructureName
+  holds. Adds with store.addStructure and makes it active. Returns it.
+
+  2. StructureSetManager.ts (modify): renameStructure no longer calls inferTypeFromName
+  and passes {name} only. Remove the now-unused setActiveStructure side effect only
+  if a test shows it is unused; otherwise keep it.
+
+  3. StructurePanel.tsx (modify): a Duplicate button in the structure row, shown when
+  canEdit (the QA stage withholds it as it withholds contour editing, SRS-037), placed
+  with the row actions; exact icon and placement follow /ux-design before this is
+  built, using the existing lock and delete buttons as the pattern (h-4 w-4, text-xs,
+  no inline style). Handler: duplicateStructure, then push an UndoRedoManager command:
+  execute re-adds a clone of the snapshot and activates it (the redo path), undo deletes
+  the copy; canApply for undo refuses with structureEditBlock when the copy is locked,
+  and says the structure no longer exists when it was deleted (the pattern of pushStructureDeleteCommand).
+  Status line `Duplicated <name> as <copy name>.`; a thrown error goes to the existing
+  onStatus.
+
+  4. StructurePanel.tsx commitRename (modify): its undo restores the name only (renameStructure
+  no longer touches the type, so nothing else to restore).
+
+  5. Also added StructureSetManager.isStructureNameAvailable(setId, name, exceptId?),
+  used by the duplicate command to refuse a redo when the copy''s name has been taken
+  since.
+
+  6. No change in packages/shared-types, apps/api, rtstructExport (a copy is an ordinary
+  structure: it exports and imports like any other).
+
+
+  ## Implementation Steps
+
+  1. Unit tests first for duplicateStructure and renameStructure in StructureSetManager.test.ts
+  (T-points below); see them fail.
+
+  2. Implement StructureSetManager changes; tests pass.
+
+  3. Run /ux-design, then add the row button and handler in StructurePanel.tsx with
+  the undo command.
+
+  4. Panel tests (StructurePanel.test.tsx) for the button, QA gating, locked source,
+  undo and redo, refused undo.
+
+  5. Playwright SYS test in apps/client/e2e/sys/structure-management.spec.ts for SYS-003
+  T6 and T7 against the real panel.
+
+  6. pnpm --filter @contourlab/client test, lint, typecheck; pnpm -r typecheck; medharness
+  verify dhf, verify impact --cr CR-037, verify tests --cr CR-037 --junit.
+
+
+  ## Edge Cases & Constraints
+
+  - Copy of a structure with no contours is allowed (empty structure, unique name).
+
+  - Name comparison must be the same as creation and rename (case and repeated spaces
+  ignored), so "ptv_copy" counts as taken.
+
+  - A locked source is duplicated normally; the copy is unlocked. The lock protects
+  the source''s contours, which the copy does not change.
+
+  - Undo of a duplicate when the copy was locked afterwards is refused (store would
+  ignore the delete anyway); the command stays on its stack (RCM-006).
+
+  - Contours are copied by value: later edits to one structure must not change the
+  other (test the point arrays are different objects).
+
+  - Duplicating marks the series dirty through addStructure; the draft autosave and
+  the unpublished-changes confirmation (SRS-009) need no change.
+
+  - The history is cleared when the image set changes (SRS-007); the duplicate command
+  is covered by that.
+
+  - Observed, not changed here: Delete and Rename are not withheld in the QA stage,
+  unlike contour editing (SRS-037). Duplicate is withheld because it creates contours.
+  Raise a separate CR if Delete and Rename should follow.
+
+  - Rename with the type preserved changes what a user sees: after renaming "PTV"
+  to "Liver" the structure stays a PTV. That is the intended correction (SRS-005 infers
+  on creation only); the user changes the type in the type control.
+
+
+  ## Tests
+
+  - Unit, StructureSetManager.test.ts: SRS-039 T1 (independent deep copy, type, colour
+  differs, unlocked, visible, active, source unchanged), T2 (unique names: _copy,
+  _copy2, case and spacing), T3 (locked source), T5 (volume and dirty), T7 (empty
+  structure); SRS-040 T1 (type kept on rename), T2 (duplicate and blank names refused),
+  T3 (locked rename), T5 (dirty). Each carries @links:SRS-039 or @links:SRS-040 and
+  @testing:Tn.
+
+  - Component, StructurePanel.test.tsx: SRS-039 T4 (undo removes, redo restores, refused
+  when locked or deleted), T6 (QA hides the button, edit shows it); SRS-040 T4 (undo
+  restores the name, type untouched).
+
+  - System, e2e/sys/structure-management.spec.ts: SYS-003 T6 and T7 (@links:SYS-003
+  @testing:T6, T7).
+
+  - Manual: duplicate a PTV, edit the copy, confirm the source is unchanged on all
+  three views and in 3D; rename it and confirm its type chip does not change; push
+  and reload the RTSTRUCT and confirm both structures are there.'

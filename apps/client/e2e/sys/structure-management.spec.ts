@@ -121,6 +121,63 @@ test.describe('Structure management @links:SYS-003', () => {
   });
 });
 
+test.describe('Structure duplicate and rename @links:SYS-003', () => {
+  // The app reads Cmd on a platform that reports Mac and Ctrl otherwise, so press the key it will read.
+  const pressUndo = async (page: Page) => {
+    const isMac = await page.evaluate(() => navigator.platform.toUpperCase().includes('MAC'));
+    await page.keyboard.press(isMac ? 'Meta+z' : 'Control+z');
+  };
+
+  const structuresOf = (page: Page) =>
+    page.evaluate(() => {
+      const stores = (window as Record<string, unknown>)['__contourlab_stores'] as {
+        structureStore: {
+          getState: () => { structureSets: { structures: { name: string; type: string; color: number[] }[] }[] };
+        };
+      };
+      return stores.structureStore.getState().structureSets[0].structures.map((structure) => ({
+        name: structure.name,
+        type: structure.type,
+        color: structure.color,
+      }));
+    });
+
+  test('duplicating a structure adds a copy under a unique name, and one undo removes it @links:SYS-003 @testing:T6', async ({ page }) => {
+    await injectStructureState(page);
+
+    await page.getByRole('button', { name: 'Duplicate PTV_High' }).click({ force: true });
+
+    await expect(page.getByText('Duplicated PTV_High as PTV_High_copy.')).toBeVisible();
+    const afterDuplicate = await structuresOf(page);
+    expect(afterDuplicate.map((structure) => structure.name)).toEqual(['GTV_Primary', 'PTV_High', 'PTV_High_copy']);
+    expect(afterDuplicate[2].type).toBe('PTV');
+    expect(afterDuplicate[2].color).not.toEqual(afterDuplicate[1].color);
+
+    await pressUndo(page);
+    expect((await structuresOf(page)).map((structure) => structure.name)).toEqual(['GTV_Primary', 'PTV_High']);
+  });
+
+  test('renaming a structure changes its name only, a taken name is refused, and one undo restores the name @links:SYS-003 @testing:T7', async ({ page }) => {
+    await injectStructureState(page);
+
+    await page.getByTitle('Double-click to rename').filter({ hasText: 'PTV_High' }).dblclick();
+    await page.getByRole('textbox').first().fill('Liver');
+    await page.keyboard.press('Enter');
+
+    const afterRename = await structuresOf(page);
+    expect(afterRename[1]).toMatchObject({ name: 'Liver', type: 'PTV' });
+
+    await page.getByTitle('Double-click to rename').filter({ hasText: 'Liver' }).dblclick();
+    await page.getByRole('textbox').first().fill('gtv_primary');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/already exists/)).toBeVisible();
+    expect((await structuresOf(page))[1].name).toBe('Liver');
+
+    await pressUndo(page);
+    expect(await structuresOf(page)).toMatchObject([{ name: 'GTV_Primary' }, { name: 'PTV_High', type: 'PTV' }]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // SYS-005 tests
 // ---------------------------------------------------------------------------
