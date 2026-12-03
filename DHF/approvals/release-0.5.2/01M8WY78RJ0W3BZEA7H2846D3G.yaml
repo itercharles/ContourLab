@@ -1,0 +1,37 @@
+id: 01M8WY78RJ0W3BZEA7H2846D3G
+release: 0.5.2
+signer: Charles Chen
+roles:
+- product-manager
+- quality-lead
+- risk-manager
+- software-lead
+- system-architect
+signed_at: '2026-12-03T03:12:29Z'
+statement: I have reviewed the changes to these documents and approve them for release.
+documents:
+- id: CRS
+  hash: sha256:a10abdc5b3b724c312afcb44e0ef55edafed6d464777b7364384d44fc50ca5ba
+- id: MODULE
+  hash: sha256:b8074a74fe0a11d8f6e4d0f9d32338fb04a6b2f5014311234744c9b43011c6ac
+- id: RCM
+  hash: sha256:372b16d489153452b2b98bf2c654013e4c681f8976b25e73e63f38b83bb9e947
+- id: RISK
+  hash: sha256:a1e7a78b263edb077dcee62f3ec2976269a141e2b194bfb4db1c0a36e4bb4143
+- id: SOUP
+  hash: sha256:0cea66ef50e329ba089781161dfb52c145210bed0c6339f0efbdea2ef227ef7e
+- id: SRS
+  hash: sha256:4d8093327a1fa9a8a7e8fb00bcabbb06b643b4ab0c349a74d850c649489f37bd
+- id: SWDD
+  hash: sha256:fc0b41d21536a5e68b1c5e4b08bdbb4f832da3dfccdd9f03d920c332c87dbbe6
+- id: SYS
+  hash: sha256:a4ef4a4d5e994e0a8e1a283a9bfa9ea43f9440ced1feac9fd227dc21768a45f6
+- id: SYSARCH
+  hash: sha256:a52615712fd35718a9415ff2b223eb9b1f508eded3f977553096da96b46d1e32
+- id: UC
+  hash: sha256:db8312bb2ca5587a88e179633b579c99f855d8b4076d3f673a7707a15323a349
+- id: PLAN
+  hash: sha256:1d654719d3c584fc33557f5957cbe4de363bac6ed0af648759bf819a3a57edb6
+- id: release
+  hash: sha256:534768a2e7b1fa1096f65197039fcada257bd96bc679d58a17301ca3d08d0d41
+key: SHA256:DTWVQUmpnDP4eaDvBfiH4AvZ7y2uaQakYWVoHN08Sqs

@@ -1,0 +1,25 @@
+id: REL-004
+version: 0.5.2
+included_items:
+- CR-035
+- CR-036
+known_anomalies: []
+release_notes: '# Release 0.5.2
+
+
+  ## Included Change Requests
+
+  - CR-035: Test the API in its Release build, reconcile NuGet and container SOUP
+  with their sources, and correct the test environment records
+
+  - CR-036: Upgrade MedHarness to 0.99.1 so releases stop warning about CRs as unlisted
+  changes
+
+
+  ## Software BOM
+
+  48 SOUP component(s) in DHF — see software-bom.json for details.
+
+  '
+status: released
+type: REL
