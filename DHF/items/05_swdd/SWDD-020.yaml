@@ -1,0 +1,13 @@
+id: SWDD-020
+title: Measurement annotation store and browser-local persistence
+content: |-
+  MeasurementAnnotation and MeasurementKind move from ContourOverlay into @contourlab/shared-types (kind, id, world-coordinate points, value text). A new Zustand/immer store, measurementStore, holds the annotations as seriesUID -> viewportId -> list, with actions add, remove and hydrate; ContourOverlay reads its list through a selector and calls add and remove instead of keeping its own state, and no longer clears annotations when the active series changes, because the store keeps each series apart.
+
+  measurementDraftStore (core/measurement) keeps one record per series in its own IndexedDB database, contourlab-measurements, store measurements, keyPath seriesUID, in the same way structureDraftStore does for structure drafts but separate from it so that database's version is not touched. A record is {seriesUID, updatedAt, entries}. installMeasurementPersistence() (installed once, like installVolumeRefresh) subscribes to measurementStore and writes the record of the series whose list changed, with no debounce, and subscribes to volumeStore.activeSeriesUID: when a series becomes active and has not been hydrated, it reads its record, validates every entry (kind, point count for the kind, three finite numbers per point, value text present), and calls hydrate, which merges by id so an annotation placed while the read was pending is kept. hydrate does not trigger a write. A save or read failure is recorded in measurementStore as a notice (a short message), which each ContourOverlay shows in its status line; nothing is removed because of a failure.
+
+  The value text is stored as the user saw it and is not recomputed on restore: the HU probe uses the viewport's interpolated intensity when available and the nearest voxel otherwise, so a recomputation could show a different number than the one the reviewer read. Records are never removed when a series is unloaded; they are small and stay until the browser's site data is cleared.
+implements:
+- SRS-041
+- SRS-042
+module:
+- MODULE-005

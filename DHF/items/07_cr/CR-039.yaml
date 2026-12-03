@@ -1,0 +1,174 @@
+id: CR-039
+title: Keep measurement annotations with the image series across reloads
+description: |-
+  Distance, angle, area and HU-probe annotations are held in ContourOverlay component state and are lost on a page reload, a series switch or a viewer remount. A reviewer who measured a lesion, reloads, and finds the measurement gone must redo it, and cannot tell whether it was deleted or lost. Keep the annotations per image series in browser-local storage (as structure drafts already are, SYS-005), restore them when that series is opened again, and keep removal (Delete, Backspace, Escape) working and persisted. Annotations stay local and are not pushed to the repository, not exported as DICOM, and not part of the structure set. Scope: the four existing kinds; no editing of placed points, no new tools, no labels or notes.
+status: develop
+type: CR
+affected_items:
+- UC-001
+- SYS-019
+- SRS-041
+- SRS-042
+- SWDD-020
+- SWDD-004
+- SYSARCH-001
+reviewed_items:
+- CRS-001
+- SYS-002
+- SYS-005
+- SRS-009
+- SRS-012
+- SRS-037
+- SWDD-001
+- SWDD-006
+- CRS-012
+- CRS-014
+affected_risk_items:
+- RISK-004
+- RISK-007
+- RISK-008
+impact_analysis:
+  assumptions:
+  - Persistence means browser-local storage per image series, the same class as structure drafts (SYS-005); nothing goes to the repository, the backend or DICOM, because the CR says annotations stay local.
+  - The four existing kinds are kept and annotations stay per viewport as today; editing placed points, new tools and notes are out of scope, as the CR states.
+  - The value text is stored and shown as the user saw it rather than recomputed, because the HU probe can give different numbers by interpolation and by nearest voxel.
+  - Measurements are a review aid and are not an input to any export or plan, so a lost annotation is a usability loss, not a patient-data loss; the requirement still makes a failed save visible (SRS-042).
+  - |-
+    No test of a real browser reload is added to Playwright: the SYS suite mocks DICOMweb and draws no image, so a manual test covers it. The reviewer may overrule this.
+  anchors:
+  - id: UC-001
+    evidence: Primary Flow step 6 says annotations are temporary and removed before continuing review.
+  - id: SWDD-004
+    evidence: Text states that ContourOverlay owns temporary browser-local measurement annotations; ContourOverlay.tsx keeps them in useState and clears them on activeSeriesUID.
+  - id: SYS-005
+    evidence: |-
+      Searched the DHF for browser-local storage: SYS-005 and SRS-009 cover structure drafts only, so measurement persistence has no requirement.
+  - id: SWDD-006
+    evidence: Persistence design text found by the same search; it describes structureDraftStore, which this CR copies as a pattern but does not change.
+  - id: SYSARCH-001
+    evidence: Its design list names the SYS items the Browser Client covers and its text lists Zustand stores for local state; SYS-019 must be allocated to it for verify dhf --strict.
+  unchanged:
+  - id: CRS-001
+    reason: The need to view images with crosshairs, window/level and slice navigation does not mention measurements and stays true; SYS-019 satisfies it as its nearest parent.
+  - id: SYS-002
+    reason: Rendering three simultaneous viewports is not altered; overlays are drawn the same way.
+  - id: SYS-005
+    reason: Its text is about structure draft data keyed by series UID; measurements are a separate record and store, so the statement still holds exactly.
+  - id: SRS-009
+    reason: Auto-save of structure drafts is unchanged; the new store is separate and the structure draft database is not touched.
+  - id: SRS-012
+    reason: Contour overlays stay registered through viewport transforms; measurement projection through worldToCanvas is unchanged.
+  - id: SRS-037
+    reason: The QA stage withholds contour editing only; measurement tools stay available and are not made stage dependent here.
+  - id: SWDD-001
+    reason: Describes the existing Zustand and Immer stores for contour edits; the new store is described in SWDD-020 and the old text stays true.
+  - id: SWDD-006
+    reason: Describes structure draft persistence and RTSTRUCT exchange; it is not edited because measurement persistence gets its own design item.
+  - id: CRS-012
+    reason: The need for a synchronized 3D viewport is unaffected; measurement annotations are drawn only on the 2D viewports and UC-001 step 6 is not part of this need.
+  - id: CRS-014
+    reason: The dark theme text contrast need is unaffected; the overlay status message uses the existing status styling and UC-001 step 6 is not part of this need.
+  created:
+  - id: SYS-019
+    reason: No system requirement covered keeping measurements; SYS-005 names structure drafts and would be stretched by adding a different data kind.
+  - id: SRS-041
+    reason: The store and restore behaviour is a new testable software behaviour with no existing SRS; SRS-009 is for structure drafts.
+  - id: SRS-042
+    reason: Reporting a failed save or read is a separate behaviour from storing, and one shall per item; it is the control for silent loss of annotations.
+  - id: SWDD-020
+    reason: SWDD-006 is a long structure-draft and repository design; a new store, a subscriber and a validated record are a distinct design under the same module.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: UC-001 step 6 told the user annotations are temporary; they now stay with the series until removed, which changes that workflow step.
+    items:
+    - UC-001
+  - dimension: requirements
+    verdict: required
+    reason: No requirement covered keeping measurements, so one system and two software requirements are added with measurable test points, and the text of SWDD-004 is corrected.
+    items:
+    - SYS-019
+    - SRS-041
+    - SRS-042
+    - SWDD-004
+  - dimension: architecture
+    verdict: required
+    reason: SYSARCH-001 (Browser Client) now also covers SYS-019, and local state gains one more Zustand store; no boundary, API contract or deployment changes.
+    items:
+    - SYSARCH-001
+  - dimension: risk
+    verdict: not_required
+    reason: |-
+      No new hazard: annotations are not exported or pushed. RISK-004 (wrong series) is covered by SRS-041 T4, RISK-007 (lost without notice) and RISK-008 (fails silently) by SRS-042; none needs a new control or a change to an existing one.
+    items:
+    - RISK-004
+    - RISK-007
+    - RISK-008
+  - dimension: soup
+    verdict: not_required
+    reason: Uses IndexedDB, Zustand and Immer as the app already does; no dependency is added or changed.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points on SYS-019, SRS-041 and SRS-042 at unit and component level, with a manual browser-reload test because the SYS Playwright suite renders no image.
+    items:
+    - SYS-019
+    - SRS-041
+    - SRS-042
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged; measurements are a viewing aid.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No network, authentication or API change. The stored data is a series UID, coordinates and value text, the same class that structure drafts already keep in the browser.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Annotations now reappear after a reload and a failed save or read shows a status message, which changes what the user sees and the error handling.
+    items:
+    - SRS-041
+    - SRS-042
+    - UC-001
+implementation_notes: |-
+  ## Overview
+  Measurement annotations (distance, angle, area, HU probe) live in ContourOverlay component state and vanish on reload, series switch or remount. This CR keeps them per image series in browser-local storage (IndexedDB, like structure drafts), restores them when the series is opened, persists removal, and reports a failed save or read in the overlay status line. They stay in the browser: not pushed, not exported, not part of a structure set.
+
+  ## Current State
+  - apps/client/src/components/viewer/ContourOverlay.tsx declares MeasurementKind and MeasurementAnnotation, keeps `measurements` in useState (one list per overlay instance; ImageViewer mounts one per viewport), and clears it in the effect on `activeSeriesUID`. commitMeasurement() builds {id: `${kind}-${Date.now()}-${n}`, kind, points, label}; deleteMeasurement() filters the list. `selectedMeasurementId`, the draft points and the status message are separate local state.
+  - The label is computed at commit time by formatMeasurementLabel(): distance/angle/area from core/measurement/measurementUtils.ts; HU from viewport.getIntensityFromWorld() with sampleNearestVoxelValue() as fallback.
+  - apps/client/src/core/structures/structureDraftStore.ts is the IndexedDB pattern to follow (db contourlab-structure-drafts, keyPath seriesUID). Do not touch it or bump its version.
+  - volumeStore holds activeSeriesUID. installVolumeRefresh() is the existing pattern for a store subscriber installed once.
+
+  ## Changes Required
+  - **packages/shared-types/src/index.ts** (modify): add `MeasurementKind = 'distance'|'angle'|'area'|'hu'`, `MeasurementWorldPoint = [number, number, number]`, `MeasurementAnnotation {id, kind, points, label}`. Shared types first.
+  - **apps/client/src/core/store/measurementStore.ts** (new): Zustand + immer. State `bySeries: Record<seriesUID, Record<viewportId, MeasurementAnnotation[]>>`, `notice: string | null`. Actions `add(seriesUID, viewportId, a)`, `remove(seriesUID, viewportId, id)`, `hydrate(seriesUID, byViewport)` (merge by id, existing in-memory entries kept, does NOT mark anything for saving), `setNotice(msg|null)`. Export a stable empty array for selectors. Re-export from core/store/index.ts if that file re-exports stores.
+  - **apps/client/src/core/measurement/measurementPersistence.ts** (new): IndexedDB db `contourlab-measurements`, store `measurements`, keyPath `seriesUID`, record `{seriesUID, updatedAt, entries: [{viewportId, ...annotation}]}`. `saveMeasurementsForSeries`, `loadMeasurementsForSeries` (returns {entries, invalidCount}), `validateEntry` (kind in set; point count distance 2, angle 3, area >= 3, hu 1; each point three finite numbers; label non-empty string; viewportId string). `installMeasurementPersistence()`: subscribe to measurementStore and, for each series whose lists changed since the last state AND that is not the result of a hydrate, write that series' record immediately (no debounce); subscribe to volumeStore.activeSeriesUID and on change, if the series was not hydrated in this page session, load and hydrate it. Failures call setNotice('Measurements could not be saved: <reason>') or setNotice('Saved measurements could not be read'); an invalid entry is dropped and counts as a read problem. Never throw out of a subscriber.
+  - **apps/client/src/main.tsx (or wherever installVolumeRefresh is called)** (modify): call installMeasurementPersistence() once.
+  - **apps/client/src/components/viewer/ContourOverlay.tsx** (modify): remove the local type and `measurements` state; read `measurements` with a selector on (activeSeriesUID, viewportId) falling back to the shared empty array; commitMeasurement -> store.add; deleteMeasurement -> store.remove; the effect on activeSeriesUID keeps clearing `selectedMeasurementId` and the draft points but no longer clears the list; an effect shows `notice` through setStatusMessage and clears it. Nothing else about drawing, selection or the Delete/Backspace/Escape rules changes.
+  - **DHF**: SYS-019, SRS-041, SRS-042, SWDD-020 created; UC-001 step 6 and SWDD-004 updated (done in the design).
+
+  ## Implementation Steps
+  1. Shared types, then measurementStore with its unit tests.
+  2. measurementPersistence (validate, save, load) with fake-IndexedDB tests.
+  3. installMeasurementPersistence and its install call; tests for save-on-change, no-save-on-hydrate, hydrate-on-activate, merge when a measurement is placed while loading.
+  4. Move ContourOverlay onto the store; keep the existing ContourOverlay measurement tests passing.
+  5. Overlay-level tests for the notice and for remount = reload.
+  6. Client test, lint, typecheck, `pnpm -r typecheck`, verify dhf, verify impact, verify tests --cr.
+
+  ## Edge Cases & Constraints
+  - Do not recompute the label on restore (HU may differ between interpolated and nearest-voxel sampling); store and show the text the user saw.
+  - hydrate must not trigger a save, or opening a series would rewrite its record (and an empty hydrate would overwrite a record that failed to read).
+  - A record that cannot be read is left in place; only the next real change overwrites it.
+  - Annotations are per viewport as today: restored only into the viewport they were placed in. No change to which slice or view draws them.
+  - Unloading a series does not delete its record; records are small and stay until site data is cleared. No clear-all control in this CR.
+  - IndexedDB unavailable (private mode): the user sees the save/read notice and the session behaves as today.
+  - No backend, no repository, no DICOM export, no structure-set coupling. No new dependency.
+  - Stored data is a SeriesInstanceUID plus coordinates and value text, no patient name: the same class of data structure drafts already keep.
+
+  ## Tests
+  - measurementStore.test.ts (unit): SRS-041 T3 (remove), T4 (series A vs B), T5 (viewport separation), T6 (merge on hydrate).
+  - measurementPersistence.test.ts (unit, fake IndexedDB as in structureDraftStore.test.ts): SRS-041 T1 (record content), T2 (stored text unchanged even when recomputation would differ); SRS-042 T1 (write failure), T2 (unreadable record), T3 (partly invalid record).
+  - ContourOverlay.test.tsx (component, real stores plus fake IndexedDB): SYS-019 T1 (place, unmount, reset stores, remount with the same series: same points and text) and T2 (removed stays removed); SRS-041 T3 via Delete, Backspace and Escape; SRS-042 T1 status text.
+  - SYS-019 is tested in vitest, not Playwright: the SYS Playwright suite mocks DICOMweb and renders no pixels, so it cannot place a measurement. The fake IndexedDB does not prove a real browser reload; that is covered by the manual test in the PR (place a distance, reload, reopen the series, see it; delete, reload, see it gone).
+  - Existing measurement tests in ContourOverlay.test.tsx must keep passing unchanged.

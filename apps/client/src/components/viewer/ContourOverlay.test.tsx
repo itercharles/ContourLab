@@ -1,9 +1,12 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import ContourOverlay from './ContourOverlay';
 import { useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useMeasurementStore } from '../../core/store/measurementStore';
+import { installMeasurementPersistence } from '../../core/measurement/measurementPersistence';
+import { installFakeMeasurementDb, settle as settleStorage } from '../../core/measurement/measurementTestDb';
 
 const mocks = vi.hoisted(() => ({
   getViewport: vi.fn(),
@@ -59,12 +62,18 @@ function makeLoadedSeries(): LoadedSeries {
   };
 }
 
+const settle = () => act(async () => { await settleStorage(); });
+
 describe('ContourOverlay measurements', () => {
   const originalRequestAnimationFrame = window.requestAnimationFrame;
   const originalCancelAnimationFrame = window.cancelAnimationFrame;
+  let fakeDb: ReturnType<typeof installFakeMeasurementDb>;
+  let uninstallPersistence: () => void;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    fakeDb = installFakeMeasurementDb();
+    useMeasurementStore.setState({ bySeries: {}, notice: null });
     window.requestAnimationFrame = vi.fn(() => 1);
     window.cancelAnimationFrame = vi.fn();
     mocks.getViewport.mockReturnValue({
@@ -103,9 +112,11 @@ describe('ContourOverlay measurements', () => {
       dirtySeriesUIDs: [],
       repositoryDirtySeriesUIDs: [],
     });
+    uninstallPersistence = installMeasurementPersistence();
   });
 
   afterEach(() => {
+    uninstallPersistence();
     window.requestAnimationFrame = originalRequestAnimationFrame;
     window.cancelAnimationFrame = originalCancelAnimationFrame;
   });
@@ -205,6 +216,72 @@ describe('ContourOverlay measurements', () => {
     expect(screen.queryAllByText('24 HU')).toHaveLength(0);
     expect(screen.getAllByText('80 HU').length).toBeGreaterThan(0);
   });
+
+  // A reload: the page's memory is gone, browser-local storage is not.
+  async function reload(view: { unmount: () => void }) {
+    view.unmount();
+    uninstallPersistence();
+    useMeasurementStore.setState({ bySeries: {}, notice: null });
+    uninstallPersistence = installMeasurementPersistence();
+    const next = renderOverlay();
+    await settle();
+    return next;
+  }
+
+  it('@links:SYS-019 @testing:T1 a placed measurement is shown again, with the same value, after a reload', async () => {
+    const first = renderOverlay();
+    await settle();
+    fireEvent.pointerDown(first.svg, { clientX: 24, clientY: 30, button: 0, buttons: 1 });
+    await settle();
+    expect(screen.getAllByText('24 HU').length).toBeGreaterThan(0);
+
+    mocks.getViewport.mockReturnValue({ ...mocks.getViewport(), getIntensityFromWorld: vi.fn(() => 99) });
+    await reload(first);
+
+    expect(screen.getAllByText('24 HU').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('99 HU')).toHaveLength(0);
+  });
+
+  it('@links:SYS-019 @testing:T2 a removed measurement does not come back after a reload', async () => {
+    const first = renderOverlay();
+    await settle();
+    fireEvent.pointerDown(first.svg, { clientX: 24, clientY: 30, button: 0, buttons: 1 });
+    await settle();
+    fireEvent.keyDown(window, { key: 'Delete' });
+    await settle();
+
+    await reload(first);
+
+    expect(screen.queryAllByText('24 HU')).toHaveLength(0);
+  });
+
+  for (const key of ['Delete', 'Backspace', 'Escape']) {
+    it(`@links:SRS-041 @testing:T3 ${key} removes the measurement from storage as well`, async () => {
+      const { svg } = renderOverlay();
+      await settle();
+      fireEvent.pointerDown(svg, { clientX: 24, clientY: 30, button: 0, buttons: 1 });
+      await settle();
+      expect((fakeDb.records.get('series-1') as { entries: unknown[] }).entries).toHaveLength(1);
+
+      fireEvent.keyDown(window, { key });
+      await settle();
+
+      expect((fakeDb.records.get('series-1') as { entries: unknown[] }).entries).toHaveLength(0);
+    });
+  }
+
+  it('@links:SRS-042 @testing:T1 a failed save shows the message and keeps the measurement on screen', async () => {
+    const { svg } = renderOverlay();
+    await settle();
+    fakeDb.failWrites = true;
+
+    fireEvent.pointerDown(svg, { clientX: 24, clientY: 30, button: 0, buttons: 1 });
+    await settle();
+
+    expect(screen.getByText('Measurements could not be saved: storage is full')).toBeTruthy();
+    expect(screen.getAllByText('24 HU').length).toBeGreaterThan(0);
+  });
+
   // jsdom has no PointerEvent, so clientX/clientY are not carried by fireEvent.pointerDown.
   function clickAt(svg: SVGSVGElement, clientX: number, clientY: number) {
     const event = createEvent.pointerDown(svg, { button: 0, buttons: 1 });

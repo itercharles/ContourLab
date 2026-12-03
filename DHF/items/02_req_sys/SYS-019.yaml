@@ -1,0 +1,13 @@
+id: SYS-019
+title: System shall keep measurement annotations with the image series in browser-local storage
+content: |-
+  The distance, angle, area and HU-probe measurement annotations a user places on an image series shall be kept in browser-local storage, keyed by the SeriesInstanceUID, and shall be shown again, at the same place in the same view and with the same value, when that series is opened in a later session. A measurement the user removes shall not come back. Measurement annotations shall stay in the browser: they are not sent to the DICOM repository or the ContourLab backend, are not exported as DICOM, and are not part of a structure set.
+verification_method:
+- Test
+testing: |-
+  T1: Given a distance measurement placed in the axial view of a series, after the page is reloaded and the same series is opened, the same measurement is shown in the axial view with the same value.
+  T2: Given a measurement that was removed before the reload, it is not shown after the reload.
+verification_criteria: After a reload and reopening the same series, every measurement that was placed and not removed is shown in the view it was placed in with the identical value text, and no removed measurement is shown.
+satisfies:
+- CRS-001
+category: Functional

@@ -16,7 +16,7 @@ content: |-
   3. System marks the active patient and image series in the repository browser
   4. System displays axial, sagittal, and coronal views
   5. User adjusts window/level, zooms, pans, and scrolls through slices
-  6. User may place temporary measurement annotations and remove them before continuing review
+  6. User may place measurement annotations, which stay with the image series in this browser until the user removes them
   7. Crosshairs stay synchronized across views
 
   Postconditions:

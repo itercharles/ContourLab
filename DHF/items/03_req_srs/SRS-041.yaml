@@ -1,0 +1,16 @@
+id: SRS-041
+title: Software shall store measurement annotations by series UID and restore them when the series is opened
+content: |-
+  Software shall write the measurement annotations of an image series (kind, world-coordinate points and the value text the user saw, per viewport) to browser-local storage under the SeriesInstanceUID each time one is placed or removed, with no debounce. When a series becomes active and a record exists for its SeriesInstanceUID, software shall show the recorded annotations exactly as recorded: the value text is the stored text and is not recomputed. Annotations of one series shall never be shown on another series, and an annotation shall be restored only into the viewport it was placed in. Removing an annotation (Delete, Backspace, or Escape with no draft in progress) shall remove it from storage as well. A measurement placed while the stored record is still loading shall not be lost: the stored and the new annotations are merged by id.
+derives_from:
+- SYS-019
+verification_method:
+- Test
+testing: |-
+  T1: Given a placed measurement, the stored record for the active SeriesInstanceUID holds its kind, points, value text and viewport.
+  T2: Given a stored record, opening that series shows the annotations with the stored points and the stored value text unchanged, even when recomputing the value would give different text.
+  T3: Given a stored annotation that is removed with Delete, Backspace or Escape, the stored record no longer holds it and opening the series again shows none.
+  T4: Given annotations on series A, activating series B shows none of them, and activating A again shows them again.
+  T5: Given an annotation placed in the axial viewport, it is restored in the axial viewport only.
+  T6: Given a measurement placed before the stored record has loaded, after the load both the new and the stored annotations are present.
+verification_criteria: For every placed annotation the stored record equals the annotation's kind, points, value text and viewport; a restored annotation has the stored value text character for character; a series never shows another series' annotations; a removed annotation is absent from storage and from the next session.
