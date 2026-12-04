@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { DicomWebRtstructInstance } from './dicomWebClient';
-import { buildRtstructHistoryGroups, findRtstructHistoryGroup } from './rtstructHistory';
+import {
+  buildRtstructHistoryGroups,
+  findRtstructHistoryGroup,
+  findRtstructPredecessor,
+} from './rtstructHistory';
 
 function rtstruct(
   sopInstanceUID: string,
@@ -52,5 +56,17 @@ describe('rtstructHistory @links:SRS-033 @testing:T2', () => {
 
     expect(group?.versions.map((version) => version.sopInstanceUID)).toEqual(['rtss-2']);
     expect(group?.hasMissingPredecessor).toBe(true);
+  });
+});
+
+describe('findRtstructPredecessor @links:SRS-043 @testing:T2 @testing:T3', () => {
+  it('returns the recorded predecessor, or why there is none', () => {
+    const [chain] = buildRtstructHistoryGroups([rtstruct('rtss-1'), rtstruct('rtss-2', 'rtss-1')]);
+    const [alone] = buildRtstructHistoryGroups([rtstruct('rtss-1')]);
+    const [missing] = buildRtstructHistoryGroups([rtstruct('rtss-2', 'rtss-gone')]);
+
+    expect(findRtstructPredecessor(chain.latest, chain)).toEqual({ predecessor: chain.versions[1] });
+    expect(findRtstructPredecessor(alone.latest, alone)).toEqual({ reason: 'none' });
+    expect(findRtstructPredecessor(missing.latest, missing)).toEqual({ reason: 'unavailable' });
   });
 });

@@ -19,7 +19,11 @@ import {
   type StructureComparisonRow,
   type StructureSetComparison,
 } from '../../core/structures/structureSetCompare';
-import { buildRtstructHistoryGroups } from '../../core/dicom/rtstructHistory';
+import {
+  buildRtstructHistoryGroups,
+  findRtstructPredecessor,
+  type RtstructHistoryGroup,
+} from '../../core/dicom/rtstructHistory';
 import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { resolveScrollDeltaToSlice } from '../../core/structures/contourReview';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
@@ -83,6 +87,7 @@ interface RepoRefreshState {
 interface RtstructComparisonState {
   label: string;
   summary: StructureSetComparison;
+  workspaceRows: boolean;
 }
 
 interface AxialViewportLike {
@@ -277,9 +282,15 @@ function RtstructCompareSummary({
               key={row.name}
               type="button"
               onClick={() => onSelectRow(row)}
-              disabled={!row.currentStructureId}
+              disabled={!comparison.workspaceRows || !row.currentStructureId}
               className="flex w-full items-center gap-2 truncate rounded px-1 py-0.5 text-left text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-              title={row.currentStructureId ? `Open ${row.name} in contour review` : `${row.name} is not present in the active workspace`}
+              title={
+                !comparison.workspaceRows
+                  ? `${row.name}: difference between two repository versions`
+                  : row.currentStructureId
+                    ? `Open ${row.name} in contour review`
+                    : `${row.name} is not present in the active workspace`
+              }
             >
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-semibold text-[var(--color-text)]">{row.name}</span>
@@ -957,6 +968,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         setRtstructComparison({
           label: `${instance.seriesDescription || 'RTSTRUCT'} vs active workspace`,
           summary,
+          workspaceRows: true,
         });
         setStatus({
           tone: 'muted',
@@ -975,6 +987,68 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       }
     },
     [activeSeriesStructureSet]
+  );
+
+  const onComparePreviousRtstruct = useCallback(
+    async (
+      instance: DicomWebRtstructInstance,
+      group: RtstructHistoryGroup,
+      targetSeriesUID: string
+    ) => {
+      const description = instance.seriesDescription || 'RTSTRUCT';
+      const lookup = findRtstructPredecessor(instance, group);
+      if ('reason' in lookup) {
+        setRtstructComparison(null);
+        setStatus({
+          tone: 'error',
+          message: lookup.reason === 'none'
+            ? `${description} has no previous version.`
+            : 'The previous version is unavailable in the repository.',
+        });
+        return;
+      }
+
+      try {
+        setComparingRtstructSop(instance.sopInstanceUID);
+        const sliceThickness = useVolumeStore
+          .getState()
+          .loadedSeries.find((entry) => entry.seriesUID === targetSeriesUID)
+          ?.volume.spacing[2];
+        const [previousBuffer, currentBuffer] = await Promise.all([
+          retrieveDicomWebInstance(lookup.predecessor),
+          retrieveDicomWebInstance(instance),
+        ]);
+        const previousStructureSet = await importRtstructArrayBuffer(
+          previousBuffer,
+          targetSeriesUID,
+          sliceThickness
+        );
+        const currentStructureSet = await importRtstructArrayBuffer(
+          currentBuffer,
+          targetSeriesUID,
+          sliceThickness
+        );
+        const summary = compareStructureSets(previousStructureSet, currentStructureSet);
+        setRtstructComparison({
+          label: `${description} vs previous version`,
+          summary,
+          workspaceRows: false,
+        });
+        setStatus({ tone: 'muted', message: `Compared ${description} with its previous version.` });
+        logClientDebug(
+          'DicomRepoPanel',
+          `compare:previous series=${targetSeriesUID} sop=${instance.sopInstanceUID} added=${summary.addedCount} removed=${summary.removedCount} changed=${summary.changedCount}`
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to compare with the previous version.';
+        setRtstructComparison(null);
+        setStatus({ tone: 'error', message });
+        logClientDebug('DicomRepoPanel', `compare:previous:error ${message}`);
+      } finally {
+        setComparingRtstructSop(null);
+      }
+    },
+    []
   );
 
   const onSelectComparisonRow = useCallback((row: StructureComparisonRow) => {
@@ -1451,6 +1525,18 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                                           title="Compare this repository RTSTRUCT with the active workspace RTSTRUCT"
                                         >
                                           {comparingRtstructSop === instance.sopInstanceUID ? 'Comparing' : 'Compare'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(event) => {
+                                            event.stopPropagation();
+                                            void onComparePreviousRtstruct(instance, group, entry.seriesInstanceUID);
+                                          }}
+                                          disabled={!!comparingRtstructSop}
+                                          className="h-5 rounded border border-[var(--color-border-input)] px-1.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                                          title="Compare this repository RTSTRUCT with its previous version"
+                                        >
+                                          Compare previous
                                         </button>
                                       </div>
                                       <div className="mt-1 border-t border-[var(--color-border)] pt-1">
