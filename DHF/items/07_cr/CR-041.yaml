@@ -1,0 +1,141 @@
+id: CR-041
+title: Compare a repository RTSTRUCT version with its predecessor
+description: Today the repository panel compares a repository RTSTRUCT only with the active workspace structure set, so it needs that structure set loaded and says nothing about how one saved version differs from the one before it. Add a way to compare a repository RTSTRUCT with its recorded predecessor (the PredecessorStructureSetSequence chain already shown under 'N VERSIONS'). Both versions are read from the repository; the active workspace is neither read nor changed. The result is the same summary as the existing compare (added, removed and changed ROI names, slice-count and volume deltas), shown inline in the repository review workflow. A version with no predecessor, or whose predecessor the repository did not return, cannot be compared and says why.
+requested_by: Charles Chen
+priority: Medium
+status: develop
+type: CR
+affected_items:
+- UC-004
+- CRS-007
+- SYS-020
+- SRS-043
+- SWDD-015
+- SYSARCH-001
+reviewed_items:
+- SYS-008
+- SRS-015
+- SYS-007
+- SRS-033
+- SWDD-006
+- MODULE-002
+- CRS-005
+- CRS-006
+- CRS-009
+affected_risk_items:
+- RISK-008
+- RISK-003
+impact_analysis:
+  assumptions:
+  - Structure-set version compare is read as comparing a repository RTSTRUCT with its recorded predecessor (PredecessorStructureSetSequence); comparing two arbitrary versions, or showing contour geometry differences, is not part of this CR.
+  - The existing comparison with the active workspace (SYS-008, SRS-015) is unchanged; the new capability is a separate SYS and SRS because it needs no active structure set and reads two repository versions.
+  - The result reuses the existing summary (added, removed, changed ROI names, slice-count and volume deltas); no new quantity is computed.
+  - Summary rows of a repository-to-repository comparison describe the difference only; opening a structure in the workspace is meaningless because neither version is the workspace.
+  anchors:
+  - id: UC-004
+    evidence: Alternate Flow Compare compares a repository version only with the current workspace.
+  - id: CRS-007
+    evidence: CRS-007 and its test T1 cover only the comparison with the active workspace (DicomRepoPanel.test.tsx, SRS-015).
+  - id: SWDD-015
+    evidence: SWDD-015 describes the predecessor chain and DicomRepoPanel's version rows, where the new action sits.
+  unchanged:
+  - id: SYS-008
+    reason: Comparison with the active workspace behaves exactly as before; the new capability is a sibling.
+  - id: SRS-015
+    reason: Its workspace comparison is untouched; it shares compareStructureSets but not behavior.
+  - id: SYS-007
+    reason: Retrieving and loading RTSTRUCT objects is unchanged; the new action loads nothing.
+  - id: SRS-033
+    reason: Grouping by predecessor chain is only read, not changed; SWDD-015 covers it.
+  - id: SWDD-006
+    reason: Its RTSTRUCT exchange and compare design for the workspace case still holds.
+  - id: MODULE-002
+    reason: Its responsibilities are unchanged; the panel adds one action using existing retrieval.
+  - id: CRS-005
+    reason: Pushing the active structure set is another UC-004 flow; the new compare flow pushes nothing.
+  - id: CRS-006
+    reason: Loading an RTSTRUCT into the workspace is another UC-004 flow; Compare previous loads nothing.
+  - id: CRS-009
+    reason: Active patient, series and sync state stay as shown; the comparison does not change the workspace.
+  created:
+  - id: SYS-020
+    reason: No existing SYS covers comparing two repository versions without the workspace; SYS-008 is defined against the active workspace.
+  - id: SRS-043
+    reason: No existing SRS describes the Compare previous action or its refusal messages.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: A new alternate flow lets the user see what a saved version changed against its predecessor.
+    items:
+    - UC-004
+    - CRS-007
+  - dimension: requirements
+    verdict: required
+    reason: SYS-020 and SRS-043 state the new capability; sibling comparison requirements are unchanged.
+    items:
+    - SYS-020
+    - SRS-043
+  - dimension: architecture
+    verdict: required
+    reason: SYSARCH-001's browser client design lists SYS-020; no boundary or data flow changes.
+    items:
+    - SYSARCH-001
+  - dimension: risk
+    verdict: not_required
+    reason: |-
+      Assessed RISK-008 (display fails silently) and RISK-003 (volume calculation error): a failed or impossible comparison shows a status message rather than a blank or stale summary, and volumes are the existing imported values; no hazard or control changes. RISK-004 and RISK-007 do not apply because nothing is pushed or changed.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points on SYS-020 and SRS-043; component tests for the panel action; unit tests for the pairing logic.
+    items:
+    - SYS-020
+    - SRS-043
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The same authenticated repository retrieval is used; no new endpoint or data handling.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: One added button per version row with explicit messages for the cases that cannot be compared.
+    items:
+    - SRS-043
+implementation_notes: |-
+  ## Overview
+  Add a Compare previous action to each RTSTRUCT version row in the repository panel. It retrieves the version and its recorded predecessor, imports both against the version's image series and shows the existing compare summary between them, without reading or changing the active workspace.
+
+  ## Current State
+  - apps/client/src/components/dicom/DicomRepoPanel.tsx: onCompareRtstruct(instance, targetSeriesUID) retrieves one RTSTRUCT (retrieveDicomWebInstance), imports it (importRtstructArrayBuffer with the series' slice thickness from useVolumeStore) and compares it with activeSeriesStructureSet via compareStructureSets(previous, current); it refuses when no structure set is active for that series. State: rtstructComparison {label, summary}, comparingRtstructSop. RtstructCompareSummary renders the rows; each row calls onSelectComparisonRow, which opens currentStructureId in the active workspace.
+  - apps/client/src/core/dicom/rtstructHistory.ts: buildRtstructHistoryGroups gives each group's versions newest first and hasMissingPredecessor; DicomWebRtstructInstance carries predecessorSopInstanceUID.
+  - apps/client/src/core/structures/structureSetCompare.ts: compareStructureSets(previous, current) is pure.
+
+  ## Changes Required
+  - **DicomRepoPanel.tsx** (modify): add onComparePrevious(instance, group, targetSeriesUID). Resolve the predecessor in group.versions by instance.predecessorSopInstanceUID. If the instance has none: status "<description> has no previous version". If it has one the query did not return (not in group.versions): status "Previous version is unavailable in the repository". Otherwise retrieve both, import both with the same series and slice thickness, run compareStructureSets(predecessor, version) and set rtstructComparison with label "<description> vs previous version" and a flag workspaceRows: false. On any failure clear rtstructComparison and show the error. Never touch activeSeriesStructureSet or setActive*. Add the button beside Compare, sharing comparingRtstructSop for its disabled and "Comparing" state.
+  - **RtstructComparisonState / RtstructCompareSummary** (modify): the flag disables row buttons and changes their title when the rows do not refer to workspace structures; the existing workspace comparison keeps its behavior.
+  - **Extract the pairing** (new, small, only if it keeps the panel readable): a pure function in core/dicom/rtstructHistory.ts returning {predecessor} or {reason: 'none' | 'unavailable'} so it can be unit tested.
+  - No shared-types change; no API change.
+
+  ## Implementation Steps
+  1. Pairing function and its unit tests (SRS-043 T2, T3).
+  2. onComparePrevious, button, flag on comparison state and rows.
+  3. Component tests in DicomRepoPanel.test.tsx (SRS-043 T1, T4, T5, T6; SYS-020 T1-T4 and CRS-007 T1 via @links).
+  4. client test, lint, typecheck, verify dhf, verify impact --cr CR-041, verify tests --cr CR-041.
+
+  ## Edge Cases & Constraints
+  - Compare previous works with no active structure set (unlike Compare).
+  - A predecessor that references a different image series is imported against the version's series, as the existing compare does for the workspace.
+  - A failed retrieval clears an earlier summary so a stale one is never shown under a new label.
+  - Disabled state while any comparison is running is shared with Compare.
+  - Tailwind only, text-xs in panels, no new dependency.
+
+  ## Tests
+  - Unit: pairing function: has predecessor, none, not returned (SRS-043 T2, T3).
+  - Component (DicomRepoPanel.test.tsx): SRS-043 T1 summary and label; T4 workspace unchanged and rows inert; T5 no active structure set; T6 failed retrieval clears the summary and shows the error. @links:SRS-043 and @links:SYS-020 with @testing:Tn.

@@ -31,6 +31,11 @@ content: |-
   2. System shows a diff summary: added, removed, and changed ROI names with
      contour-slice-count and volume deltas where available
 
+  Alternate Flow — Compare with previous version:
+  1. User selects Compare previous on a repository RTSTRUCT version
+  2. System shows the same diff summary between that version and its recorded
+     predecessor, or says why there is no previous version to compare
+
   Postconditions:
   - Repository contains the latest structure set version (Push path)
   - Active workspace reflects the selected RTSTRUCT (Load path)
