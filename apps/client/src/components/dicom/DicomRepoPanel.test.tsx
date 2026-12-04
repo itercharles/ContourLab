@@ -795,4 +795,133 @@ describe('DicomRepoPanel', () => {
     expect(screen.queryByRole('button', { name: 'Load' })).toBeNull();
   });
 
+  describe('Compare previous', () => {
+    function instance(sop: string, predecessor?: string, time = '120000') {
+      return {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: `rtss-series-${sop}`,
+        sopInstanceUID: sop,
+        seriesDescription: sop === 'rtss-2' ? 'RTSTRUCT Latest' : 'RTSTRUCT Earlier',
+        seriesDate: '20260411',
+        seriesTime: time,
+        structureSetDate: '20260411',
+        structureSetTime: time,
+        predecessorSopInstanceUID: predecessor,
+        roiCount: 1,
+        referencedSeriesInstanceUIDs: ['series-1'],
+      };
+    }
+
+    function setStructure(volume: number, name = 'PTV'): StructureSet {
+      const set = makeStructureSet();
+      set.structures[0].name = name;
+      set.structures[0].volume_cc = volume;
+      return set;
+    }
+
+    async function renderPanel(instances: ReturnType<typeof instance>[]) {
+      useVolumeStore.setState({
+        loadedSeries: [makeLoadedSeries()],
+        activeSeriesUID: 'series-1',
+        isLoading: false,
+        loadError: null,
+      });
+      mocks.queryRtstructInstancesForStudy.mockResolvedValue(instances);
+      mocks.retrieveDicomWebInstance.mockResolvedValue(new ArrayBuffer(12));
+      render(<DicomRepoPanel />);
+      await screen.findByText(instances.find((entry) => entry.sopInstanceUID === 'rtss-2')?.seriesDescription ?? 'RTSTRUCT Earlier');
+    }
+
+    it('shows what changed between a version and its predecessor, @links:CRS-007 @links:SYS-020 @links:SRS-043 @testing:T1', async () => {
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      mocks.importRtstructArrayBuffer
+        .mockResolvedValueOnce(setStructure(1))
+        .mockResolvedValueOnce(setStructure(3));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+
+      expect(await screen.findByText('RTSTRUCT Latest vs previous version')).toBeTruthy();
+      expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: 'rtss-1' }));
+      expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: 'rtss-2' }));
+      expect(screen.getByText('+0 / -0 / Δ1')).toBeTruthy();
+      expect(screen.getByText(/Δvol 2\.0 cc/)).toBeTruthy();
+    });
+
+    it('compares when no structure set is active @links:SRS-043 @testing:T5', async () => {
+      useStructureStore.setState({
+        structureSets: [],
+        activeStructureSetId: null,
+        activeStructureId: null,
+        dirtySeriesUIDs: [],
+        repositoryDirtySeriesUIDs: [],
+      });
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      mocks.importRtstructArrayBuffer
+        .mockResolvedValueOnce(setStructure(1))
+        .mockResolvedValueOnce(setStructure(3));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+
+      expect(await screen.findByText('RTSTRUCT Latest vs previous version')).toBeTruthy();
+      expect(useStructureStore.getState().structureSets).toHaveLength(0);
+    });
+
+    it('leaves the active structure set alone and keeps summary rows inert @links:SYS-020 @links:SRS-043 @testing:T4', async () => {
+      useStructureStore.setState({
+        structureSets: [makeStructureSet()],
+        activeStructureSetId: 'ss-1',
+        activeStructureId: null,
+        dirtySeriesUIDs: [],
+        repositoryDirtySeriesUIDs: [],
+      });
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      mocks.importRtstructArrayBuffer
+        .mockResolvedValueOnce(setStructure(1))
+        .mockResolvedValueOnce(setStructure(3));
+      const before = useStructureStore.getState().structureSets;
+
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      const row = await screen.findByRole('button', { name: /PTV changed/i });
+      fireEvent.click(row);
+
+      expect((row as HTMLButtonElement).disabled).toBe(true);
+      expect(useStructureStore.getState().structureSets).toBe(before);
+      expect(useStructureStore.getState().activeStructureId).toBeNull();
+    });
+
+    it('says why a version with no predecessor cannot be compared @links:SYS-020 @links:SRS-043 @testing:T2', async () => {
+      await renderPanel([instance('rtss-2')]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+
+      expect(await screen.findByText('RTSTRUCT Latest has no previous version.')).toBeTruthy();
+      expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
+      expect(screen.queryByText('RTSS Compare')).toBeNull();
+    });
+
+    it('says when the predecessor was not returned by the repository @links:SYS-020 @links:SRS-043 @testing:T3', async () => {
+      await renderPanel([instance('rtss-2', 'rtss-gone')]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+
+      expect(await screen.findByText('The previous version is unavailable in the repository.')).toBeTruthy();
+      expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
+      expect(screen.queryByText('RTSS Compare')).toBeNull();
+    });
+
+    it('clears an earlier summary and shows the error when retrieval fails @links:SRS-043 @testing:T6', async () => {
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      mocks.importRtstructArrayBuffer
+        .mockResolvedValueOnce(setStructure(1))
+        .mockResolvedValueOnce(setStructure(3));
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      await screen.findByText('RTSTRUCT Latest vs previous version');
+
+      mocks.retrieveDicomWebInstance.mockRejectedValue(new Error('repository offline'));
+      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+
+      expect(await screen.findByText('repository offline')).toBeTruthy();
+      expect(screen.queryByText('RTSTRUCT Latest vs previous version')).toBeNull();
+    });
+  });
 });

@@ -74,6 +74,21 @@ export function buildRtstructHistoryGroups(
   );
 }
 
+export type RtstructPredecessorLookup =
+  | { predecessor: DicomWebRtstructInstance }
+  | { reason: 'none' | 'unavailable' };
+
+export function findRtstructPredecessor(
+  instance: DicomWebRtstructInstance,
+  group: RtstructHistoryGroup
+): RtstructPredecessorLookup {
+  const predecessorSop = instance.predecessorSopInstanceUID;
+  if (!predecessorSop) return { reason: 'none' };
+
+  const predecessor = group.versions.find((version) => version.sopInstanceUID === predecessorSop);
+  return predecessor ? { predecessor } : { reason: 'unavailable' };
+}
+
 export function findRtstructHistoryGroup(
   instances: DicomWebRtstructInstance[],
   sopInstanceUID: string | undefined

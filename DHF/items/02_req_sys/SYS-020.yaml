@@ -1,0 +1,14 @@
+id: SYS-020
+title: System shall compare a repository RTSTRUCT version with its predecessor version
+content: The system shall allow a repository RTSTRUCT that records a predecessor to be compared with that predecessor without loading either into the workspace. Both versions shall be read from the repository, and the active workspace shall be neither read nor changed, so the comparison is available whether or not a structure set is active. The result shall identify added, removed and changed ROI names and report contour-bearing slice-count and volume deltas, as the comparison with the workspace does, and shall be visible inline in the repository review workflow. A version with no recorded predecessor, or whose predecessor the repository did not return, shall not be compared, and the user shall be told which of the two it is.
+testing: |-
+  T1: Given a version and its predecessor, the summary lists the ROIs added, removed and changed between them with volume and slice-count deltas.
+  T2: Given a version with no recorded predecessor, no comparison is shown and the user is told it has no previous version.
+  T3: Given a version whose predecessor the repository did not return, no comparison is shown and the user is told the previous version is unavailable.
+  T4: Given an active structure set, it is unchanged after the comparison.
+verification_criteria: A version is compared only with its own recorded predecessor, the summary shows the differences between those two, and the active workspace is the same before and after.
+verification_method:
+- Test
+satisfies:
+- CRS-007
+category: Functional

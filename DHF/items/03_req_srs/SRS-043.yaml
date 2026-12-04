@@ -1,0 +1,15 @@
+id: SRS-043
+title: Software shall compare a repository RTSTRUCT version with its predecessor from the repository panel
+content: Each RTSTRUCT version in the repository panel shall offer a Compare previous action. The action shall retrieve the version and its recorded predecessor from the repository and show, inline, the summary of ROI names added, removed and changed between them with slice-count and volume deltas, labelled as the version compared with its previous version. The rows of that summary shall describe the difference only and shall not open structures in the workspace. When the version has no recorded predecessor, or its predecessor was not returned by the repository, or either retrieval fails, no summary shall be shown and the status line shall say which of these it is. The active structure set shall not be read or changed.
+testing: |-
+  T1: Given a version with a predecessor in the repository, Compare previous shows the summary of the differences between the predecessor and the version, labelled as a comparison with the previous version.
+  T2: Given a version with no recorded predecessor, the status line says it has no previous version and no summary is shown.
+  T3: Given a version whose predecessor was not returned by the repository, the status line says the previous version is unavailable and no summary is shown.
+  T4: Given an active structure set, it is unchanged after the comparison, and clicking a summary row opens nothing in the workspace.
+  T5: Given no active structure set, Compare previous still shows the summary.
+  T6: Given a failed retrieval, the status line shows the error and any earlier summary is cleared.
+verification_criteria: Compare previous shows the differences between a version and its recorded predecessor, or a status message saying why it cannot, and never reads or changes the active structure set.
+verification_method:
+- Test
+derives_from:
+- SYS-020
