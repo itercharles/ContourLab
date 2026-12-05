@@ -3,7 +3,7 @@ title: Compare a repository RTSTRUCT version with its predecessor
 description: Today the repository panel compares a repository RTSTRUCT only with the active workspace structure set, so it needs that structure set loaded and says nothing about how one saved version differs from the one before it. Add a way to compare a repository RTSTRUCT with its recorded predecessor (the PredecessorStructureSetSequence chain already shown under 'N VERSIONS'). Both versions are read from the repository; the active workspace is neither read nor changed. The result is the same summary as the existing compare (added, removed and changed ROI names, slice-count and volume deltas), shown inline in the repository review workflow. A version with no predecessor, or whose predecessor the repository did not return, cannot be compared and says why.
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - UC-004
