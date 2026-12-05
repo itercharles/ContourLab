@@ -4,7 +4,7 @@ description: |-
   Upgrade medharness 0.99.2 -> 0.99.3 (SOUP-002). 0.99.3 changes only the build plan prompt: requirements are written as observable behavior (content of 3-5 sentences without design detail, test points only for cases worth checking, a one-sentence verification criterion, one SYS per capability, sentences the CR does not change are left alone), and design review flags requirements that carry design detail. Reading, gates and release output are unchanged. Existing requirements are not rewritten; each is trimmed when a CR next touches it. MedHarness's count towards 1.0 restarts at 0.99.3 (confirmed by the owner 2026-12-04) and this is its first ContourLab CR.
 requested_by: Charles Chen
 priority: Medium
-status: design
+status: completed
 type: CR
 affected_items:
 - SOUP-002
