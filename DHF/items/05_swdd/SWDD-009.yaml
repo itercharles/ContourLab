@@ -1,6 +1,6 @@
 id: SWDD-009
 title: Structure volume calculation using the shoelace formula
-content: |-
+content: |
   computeStructureVolume(contourSlices: ContourSlice[], sliceThicknessMm: number): number
 
   Algorithm per slice:
@@ -14,5 +14,9 @@ content: |-
   Accumulate across all valid slices, divide by 1000 to convert mm³ to cm³,
   and return the result. The function is pure, has no side effects, and is
   tested against known polygon shapes with verified area expectations.
-implements: [SRS-006]
+
+  The extent shown beside the volume (SRS-044) is computed by a second pure function in the same module: the highest and lowest contour slice positions and the x and y spread of all polygon points of three or more points.
+implements:
+- SRS-006
+- SRS-044
 module: [MODULE-007]

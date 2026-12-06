@@ -1,0 +1,13 @@
+id: SYS-021
+title: System shall show the extent of the active structure
+category: Functional
+content: The system shall show, for the active structure, the superior and inferior positions of its contours with the distance between them, and the width of its contours along each of the other two patient axes, in mm. A structure without contours shall show no extent. The extent shall follow the structure's contours when they change.
+verification_method:
+- Test
+testing: |
+  T1: Given a structure with contours on several slices, the panel shows the superior and inferior positions, their distance and the width along each other axis.
+  T2: Given a structure without contours, no extent is shown.
+  T3: Given a change to the active structure's contours, the extent shown changes with it.
+satisfies:
+- CRS-003
+verification_criteria: The structure panel shows the extent of the active structure and updates it when the contours change.
