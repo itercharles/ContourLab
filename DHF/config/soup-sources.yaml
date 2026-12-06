@@ -9,7 +9,8 @@ sources:
   - type: command
     run: "python3 scripts/ci/nuget_soup_sources.py apps/api/api.csproj apps/api.tests/ContourLab.Api.Tests.csproj"
   # Container images, as pinned in the Dockerfiles and compose files. osv.dev has no ecosystem for them, so
-  # they are reconciled with the register but not scanned for vulnerabilities (maintenance plan, section 7).
+  # they are reconciled with the register here and the runtime ones are scanned by scripts/ci/image_scan.py
+  # (maintenance plan, section 7).
   - type: manual
     items:
       - name: orthancteam/orthanc (Orthanc DICOM server)
@@ -22,3 +23,6 @@ sources:
         version: 10.0@sha256:fe0fd4e93bd2fbb47c883b7a6369e5c8d3db8bf01cdc5981f6ee35fbdf3ff4fb
       - name: node
         version: 22-bookworm-slim
+      # The image scanner of CI (scripts/ci/image_scan.py); not delivered.
+      - name: aquasec/trivy
+        version: 0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36

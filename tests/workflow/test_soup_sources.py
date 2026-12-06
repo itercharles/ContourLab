@@ -58,7 +58,7 @@ class SourcesFile(unittest.TestCase):
         for csproj in CSPROJ:
             self.assertIn(csproj, command["run"])
         (manual,) = by_type["manual"]
-        self.assertEqual(len(manual["items"]), 5)
+        self.assertEqual(len(manual["items"]), 6)  # five container images and the image scanner (CR-044)
 
     def test_every_listed_file_exists_and_every_image_is_pinned_where_it_is_used(self):
         for entry in self.sources():
@@ -66,7 +66,8 @@ class SourcesFile(unittest.TestCase):
                 self.assertTrue((s.REPO / entry["path"]).is_file(), entry["path"])
         used = "".join(
             (s.REPO / f).read_text(encoding="utf-8")
-            for f in ("docker-compose.yml", "docker-compose.deploy.yml", "apps/api/Dockerfile", "apps/client/Dockerfile")
+            for f in ("docker-compose.yml", "docker-compose.deploy.yml", "apps/api/Dockerfile", "apps/client/Dockerfile",
+             "scripts/ci/image_scan.py")
         )
         manual = next(e for e in self.sources() if e["type"] == "manual")
         for item in manual["items"]:
