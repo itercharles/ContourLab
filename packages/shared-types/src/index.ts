@@ -77,6 +77,15 @@ export interface Structure {
   isVisible?: boolean;
 }
 
+/** How far a structure's contours reach, in mm: z positions of the highest and lowest contour slice, and the x and y spread. */
+export interface StructureExtent {
+  superior_mm: number;
+  inferior_mm: number;
+  span_mm: number;
+  width_x_mm: number;
+  width_y_mm: number;
+}
+
 export interface StructureSetSource {
   type: 'manual' | 'rtstruct' | 'local-draft';
   label?: string;

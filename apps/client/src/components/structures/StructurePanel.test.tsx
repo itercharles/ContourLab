@@ -7,7 +7,7 @@ import { useUIStore } from '../../core/store/uiStore';
 import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { resetQaRuleConfig } from '../../core/qa/qaRuleConfig';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
-import type { StructureSet } from '@contourlab/shared-types';
+import type { ContourSlice, StructureSet } from '@contourlab/shared-types';
 
 const mocks = vi.hoisted(() => ({
   checkDraftAgainstRepository: vi.fn(),
@@ -1464,5 +1464,70 @@ describe('duplicating and renaming structures in the structure panel', () => {
       expect(screen.getByText(/already exists/)).toBeTruthy();
       expect(UndoRedoManager.canUndo()).toBe(false);
     });
+  });
+});
+
+describe('extent of the active structure in the structure panel', () => {
+  const square = (z: number, x0: number, side: number): ContourSlice => ({
+    referencedSOPInstanceUID: `sop-${z}`,
+    slicePosition: z,
+    points: new Float32Array([x0, 0, z, x0 + side, 0, z, x0 + side, side, z, x0, side, z]),
+    isClosed: true,
+  });
+
+  function setActive(contours: ContourSlice[]) {
+    const set = makeStructureSet();
+    set.structures[0].contours = contours;
+    useStructureStore.setState({
+      structureSets: [set],
+      activeStructureSetId: set.id,
+      activeStructureId: set.structures[0].id,
+    });
+  }
+
+  it('@links:SRS-044 @testing:T4 shows the extent beside the volume and again, changed, after a contour is added', () => {
+    setActive([square(-10, 0, 20), square(30, 5, 40)]);
+    render(<StructurePanel />);
+    expect(screen.getByTestId('structure-extent').textContent).toBe('z 30.0 / -10.0 mm (40.0)  x 45.0  y 40.0 mm');
+
+    act(() => {
+      useStructureStore.getState().addContourSlice('ss-1', 'structure-1', square(50, 0, 10));
+    });
+    expect(screen.getByTestId('structure-extent').textContent).toBe('z 50.0 / -10.0 mm (60.0)  x 45.0  y 40.0 mm');
+  });
+
+  it('@links:SYS-021 @testing:T1 shows the superior and inferior positions, their distance and the widths', () => {
+    setActive([square(-10, 0, 20), square(30, 5, 40)]);
+    render(<StructurePanel />);
+    expect(screen.getByTestId('structure-extent').textContent).toContain('z 30.0 / -10.0 mm (40.0)');
+    expect(screen.getByTestId('structure-extent').textContent).toContain('x 45.0  y 40.0 mm');
+  });
+
+  it('@links:SYS-021 @testing:T3 changes the extent with the contours', () => {
+    setActive([square(0, 0, 10)]);
+    render(<StructurePanel />);
+    expect(screen.getByTestId('structure-extent').textContent).toContain('(0.0)');
+    act(() => {
+      useStructureStore.getState().addContourSlice('ss-1', 'structure-1', square(25, 0, 10));
+    });
+    expect(screen.getByTestId('structure-extent').textContent).toContain('(25.0)');
+  });
+
+  it('@links:SYS-021 @testing:T2 shows no extent for a structure without contours', () => {
+    setActive([]);
+    render(<StructurePanel />);
+    expect(screen.queryByTestId('structure-extent')).toBeNull();
+  });
+
+  it('@links:SRS-044 @testing:T5 shows no extent for an active structure with no contours', () => {
+    setActive([]);
+    render(<StructurePanel />);
+    expect(screen.queryByTestId('structure-extent')).toBeNull();
+  });
+
+  it('@links:CRS-003 @testing:T2 shows how far the structure reaches along each patient axis', () => {
+    setActive([square(-10, 0, 20), square(30, 5, 40)]);
+    render(<StructurePanel />);
+    expect(screen.getByTestId('structure-extent')).toBeTruthy();
   });
 });
