@@ -10,9 +10,5 @@ homepage: https://nginx.org
 risk_rating: Medium
 safety_class: C (serves the client in the deployed system and decides what is reachable
   from the browser; nginx.conf must not proxy /orthanc/)
-verification_method: The nginx configuration is checked by the MedHarness contract
-  check (no /orthanc/ proxy, SRS-035) and the deployed client by the SYS and CRS end-to-end
-  tests. The image is pinned by tag and index digest in apps/client/Dockerfile (enforced
-  by scripts/ci/check_medharness_contract.py). Not scanned against OSV (no container
-  ecosystem).
+verification_method: The nginx configuration is checked by the MedHarness contract check (no /orthanc/ proxy, SRS-035) and the deployed client by the SYS and CRS end-to-end tests. The image is pinned by tag and index digest in apps/client/Dockerfile (enforced by scripts/ci/check_medharness_contract.py). Scanned in CI against the pinned digest by Trivy (SOUP-050) on every run; the findings are reported but do not yet fail the build. A finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item.
 type: SOUP
