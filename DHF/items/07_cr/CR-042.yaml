@@ -4,7 +4,7 @@ description: |-
   Upgrade medharness 0.99.3 -> 0.99.5 (SOUP-002); 0.99.4 is skipped. 0.99.4 changes only the build plan prompt: a requirement says a thing once, at its own level, so an SRS does not repeat its SYS, and the agent rereads its requirements before validating. 0.99.5 adds a local design review: build plan --prompt ends with a step that starts a fresh subagent running build plan --cr CR-NNN --review --prompt, which writes docs/reviews/CR-NNN-Design-Review.md; the findings are fixed in at most three rounds and the design is shown with the review. Reading, gates, item writing and release output are unchanged. Existing requirements are not rewritten. MedHarness's count towards 1.0 restarts at 0.99.5 (confirmed by the owner 2026-12-04) and this is its first ContourLab CR.
 requested_by: Charles Chen
 priority: Medium
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
