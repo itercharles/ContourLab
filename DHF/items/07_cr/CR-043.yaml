@@ -2,7 +2,7 @@ id: CR-043
 title: Show the extent of the active structure and pin MedHarness 0.99.6
 description: |-
   The structure panel shows an active structure's volume and slice count but not where it lies. Show its extent along the patient axes so a planner can check a structure against a target or a field without scrolling through slices: the superior and inferior z positions with the span between them, and the x and y span, in mm. Also pin MedHarness 0.99.6 (the design review reads DHF items only through medharness) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.6.
-status: develop
+status: completed
 type: CR
 affected_items:
 - CRS-003
