@@ -2,7 +2,7 @@ id: CR-043
 title: Show the extent of the active structure and pin MedHarness 0.99.6
 description: |-
   The structure panel shows an active structure's volume and slice count but not where it lies. Show its extent along the patient axes so a planner can check a structure against a target or a field without scrolling through slices: the superior and inferior z positions with the span between them, and the x and y span, in mm. Also pin MedHarness 0.99.6 (the design review reads DHF items only through medharness) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.6.
-status: design
+status: develop
 type: CR
 affected_items:
 - CRS-003
@@ -106,11 +106,11 @@ implementation_notes: |-
   The structure panel shows the active structure's volume and contour slice count but not where it lies. Add its extent (superior and inferior contour positions, the distance between them, and the width along each other axis, in mm) beside the volume. Also pin MedHarness 0.99.6 with SOUP-002 at 0.99.6 (already updated in the DHF).
 
   ## Current State
-  apps/client/src/components/structures/StructurePanel.tsx renders the stats row ("b) Stats: volume + slices + Manual", about line 1486) from activeStructure.volume_cc and activeStructureReviewSlices.length. core/structures/VolumeCalculator.ts holds computeVolume; a ContourSlice has slicePosition (mm, z) and points as a Float32Array of x,y,z triples. Polygons with fewer than 9 values (3 points) are ignored by computeVolume.
+  apps/client/src/components/structures/StructurePanel.tsx renders the stats row ("b) Stats: volume + slices + Manual", about line 1486) from activeStructure.volume_cc and activeStructureReviewSlices.length. core/structures/VolumeCalculator.ts holds computeVolume (SWDD-009 calls it computeStructureVolume, the code's name is computeVolume); a ContourSlice has slicePosition (mm, z) and points as a Float32Array of x,y,z triples. Polygons with fewer than 9 values (3 points) are ignored by computeVolume.
 
   ## Changes Required
   - core/structures/structureExtent.ts (new): pure `computeStructureExtent(structure): StructureExtent | undefined` with {superior_mm, inferior_mm, span_mm, width_x_mm, width_y_mm}. Superior is the highest contour slicePosition, inferior the lowest; widths are max minus min of x and y over all points of usable polygons (3 or more points). Returns undefined when there is no usable polygon. Add the StructureExtent type to packages/shared-types/src/index.ts first.
-  - StructurePanel.tsx (modify): compute the extent from the active structure with useMemo on its contours and show it as a second line under the stats row, text-xs font-mono, e.g. `z 62.5 / -45.0 mm (107.5)  x 120.3  y 98.0 mm`, with a title explaining each figure; render nothing when undefined. Not stored on the structure, so it cannot go stale and the series is not marked unsaved.
+  - StructurePanel.tsx (modify): compute the extent from the active structure with useMemo whose dependency is the active structure's `contours` array, so a changed contour recomputes it and show it as a second line under the stats row, text-xs font-mono, e.g. `z 62.5 / -45.0 mm (107.5)  x 120.3  y 98.0 mm`, with a title explaining each figure; render nothing when undefined. Not stored on the structure, so it cannot go stale and the series is not marked unsaved.
   - requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md: pin 0.99.5 to 0.99.6.
 
   ## Implementation Steps
@@ -120,7 +120,7 @@ implementation_notes: |-
   4. Client test, lint, typecheck; `verify tests --cr CR-043`.
 
   ## Edge Cases & Constraints
-  Extent is of the contours, not the slab edges of the volume (half a slice beyond the end contours); the title says so. Slice positions are the contours' own, so a structure whose contours are off the image grid still reports them. Contours at the same position count once. Values are formatted to one decimal, a negative zero is shown as 0.0. No new dependency and no change to volume, persistence or RTSTRUCT export.
+  Extent is of the contours, not the slab edges of the volume (half a slice beyond the end contours); the title says so. Slice positions are the contours' own, so a structure whose contours are off the image grid still reports them. Values are formatted to one decimal, a negative zero is shown as 0.0. No new dependency and no change to volume, persistence or RTSTRUCT export.
 
   ## Tests
   Unit tests in core/structures/structureExtent.test.ts: SRS-044 T1 (several slices and polygons), T2 (none, or fewer than 3 points), T3 (single slice). Component tests in StructurePanel.test.tsx: T4 (shown beside volume and after adding and deleting a contour), T5 (no extent without contours); SYS-021 T1 to T3 and CRS-003 T2 are claimed by the same tests with @links:CRS-003 @links:SYS-021 @links:SRS-044 tags chosen so each point is declared by every linked requirement (see CR-041 for how tags multiply).

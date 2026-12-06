@@ -15,7 +15,7 @@ content: |
   and return the result. The function is pure, has no side effects, and is
   tested against known polygon shapes with verified area expectations.
 
-  The extent shown beside the volume (SRS-044) is computed by a second pure function in the same module: the highest and lowest contour slice positions and the x and y spread of all polygon points of three or more points.
+  The extent shown beside the volume (SRS-044) is computed by `computeStructureExtent(structure)` in `core/structures/structureExtent.ts`, a pure function next to `VolumeCalculator.ts` in the same module: the superior and inferior positions are the highest and lowest `slicePosition` of the polygons of three or more points, and the widths are the spread of the x and y values of those polygons' points.
 implements:
 - SRS-006
 - SRS-044
