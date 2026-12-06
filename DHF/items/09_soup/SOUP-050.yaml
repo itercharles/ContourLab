@@ -9,5 +9,5 @@ source: .github/workflows/ci-pipeline.yml
 homepage: https://trivy.dev
 risk_rating: Low
 safety_class: Not part of the delivered software (development tool); no safety class assigned.
-verification_method: The scan script that wraps it has its own tests in tests/workflow; a wrong result would show as an unexpected finding list in the CI report and be caught at review of the PR. The image is pinned by tag and digest.
+verification_method: The scan script that wraps it has its own tests in tests/workflow; a wrong result would show as an unexpected finding list in the CI report and be caught at review of the PR. The image is pinned by tag and digest. The vulnerability database it reads is fetched at run time, so the same image digest can show new findings on a later run; an unavailable database makes the job fail instead of reporting no findings. The scanner image itself is not scanned for vulnerabilities (it runs in CI only and is not delivered); its pin is reviewed by hand when it is upgraded.
 cve_count: '0'

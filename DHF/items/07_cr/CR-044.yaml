@@ -1,8 +1,8 @@
 id: CR-044
 title: Scan the container images for known vulnerabilities in CI and pin MedHarness 0.99.7
 description: |-
-  The container images ContourLab ships or runs (Orthanc, the .NET aspnet and sdk bases, nginx, the Node base) are pinned by digest and recorded as SOUP, but nothing scans them: osv.dev has no container ecosystem, so `verify soup --strict` reconciles them with the register and the maintenance plan (section 7) leaves their advisories to a manual review at each release. Add a CI check that scans the pinned images for known vulnerabilities and fails on those above an agreed severity, with a recorded rationale for any accepted one, and keep its report as evidence. Update the maintenance plan and the SOUP records to match. Also pin MedHarness 0.99.7 (the design prompt and review now check that tiers do not repeat each other) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.7.
-status: design
+  The container images ContourLab ships or runs (Orthanc, the .NET aspnet and sdk bases, nginx, the Node base) are pinned by digest and recorded as SOUP, but nothing scans them: osv.dev has no container ecosystem, so `verify soup --strict` reconciles them with the register and the maintenance plan (section 7) leaves their advisories to a manual review at each release. Add a CI check that scans the pinned images for known vulnerabilities and reports every unaccepted CRITICAL or HIGH finding that has a fix, with a recorded rationale for any accepted one, and keeps its report as evidence; it does not fail the build yet, because the pinned Orthanc and nginx images have such findings and a follow-up CR upgrades them and makes the check fail. Update the maintenance plan and the SOUP records to match. Also pin MedHarness 0.99.7 (the design prompt and review now check that tiers do not repeat each other) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.7.
+status: develop
 type: CR
 affected_items:
 - SOUP-002
@@ -58,7 +58,7 @@ impact_analysis:
     items: []
   - dimension: risk
     verdict: follow_up
-    reason: The scan found fixable findings in Orthanc and nginx and two end-of-support base systems; RISK-010 and RISK-011 are assessed and left as they are, and the upgrade CR that makes the gate blocking re-assesses them.
+    reason: The scan found fixable findings in Orthanc and nginx and two end-of-support base systems. RISK-010 (unauthorised access to patient data or functions) and RISK-011 (repository data lost or damaged) are the hazards a vulnerable Orthanc or web server could worsen, since loopback-only publishing is the control for the first and the backup for the second; both are assessed and left as they are, and the follow-up CR that upgrades the images and makes the gate fail re-assesses them.
     items:
     - RISK-010
     - RISK-011
@@ -91,7 +91,7 @@ impact_analysis:
     items: []
 implementation_notes: |
   ## Overview
-  Scan the three runtime container images (Orthanc, the .NET aspnet base, nginx) for known vulnerabilities on every CI run, report the findings and keep the report as evidence, without failing the build yet. A measurement on 2026-12-06 found, for the pinned digests, Orthanc 16 CRITICAL and 178 HIGH (190 of them in the kernel-headers package linux-libc-dev), aspnet none, nginx 3 CRITICAL and 77 HIGH; Orthanc's Ubuntu 25.10 and nginx's Alpine 3.21.3 are past end of support. A failing gate would turn CI red on day one, so the gate is report-only here; a later CR upgrades nginx and Orthanc and flips it to failing. Also pin MedHarness 0.99.7 (SOUP-002, already updated in the DHF).
+  Scan the three runtime container images (Orthanc, the .NET aspnet base, nginx) for known vulnerabilities on every CI run, report the findings and keep the report as evidence, without failing the build yet. A measurement on 2026-12-06 found, for the pinned digests, Orthanc 16 CRITICAL and 178 HIGH (190 of them in the kernel-headers package linux-libc-dev), aspnet none, nginx 3 CRITICAL and 77 HIGH; Orthanc's Ubuntu 25.10 and nginx's Alpine 3.21.3 are past end of support. A failing gate would turn CI red on day one, so the gate is report-only here; the follow-up CR (to be opened once this merges: upgrade the nginx and Orthanc images, and make the scan fail the build) upgrades them and flips it to failing. Also pin MedHarness 0.99.7 (SOUP-002, already updated in the DHF).
 
   ## Current State
   `medharness verify soup --strict` (ci-pipeline.yml, job dhf-validation, step "Scan SOUP items for known vulnerabilities (OSV)") covers npm, PyPI and NuGet only. The images are pinned by tag and digest in apps/api/Dockerfile, apps/client/Dockerfile, docker-compose.yml and docker-compose.deploy.yml, recorded as SOUP-038 and SOUP-040 to SOUP-043 and listed as manual sources in DHF/config/soup-sources.yaml. DHF/documents/plans/maintenance_plan.md section 7 says they are not scanned and are reviewed by hand at each release. scripts/ci/check_medharness_contract.py enforces the digest pins.
@@ -113,6 +113,7 @@ implementation_notes: |
   5. Run `verify dhf --strict`, `verify impact --cr CR-044 --since-ref origin/main`, the contract check and the workflow tests.
 
   ## Edge Cases & Constraints
+  The script maps an image to its SOUP item by the item's name (its first word) and version: `<name>:<version>` must equal the image reference in the Dockerfile or compose file, which is how SOUP-038, SOUP-040 and SOUP-041 are written; an image with no such item is an error. Only docker-compose.yml is read for the Orthanc image: docker-compose.deploy.yml names the same digest (the contract check enforces both) and its other two images are built locally from the Dockerfiles, whose last stages are scanned. A failed or stale vulnerability-database download makes Trivy exit non-zero or print nothing, which the script reports as an error and not as zero findings.
   The vulnerability database is fetched at run time, so the same digest can show new findings tomorrow: that is the purpose, and is why a later blocking gate needs the accepted-by-id record. A registry or database outage must make the job fail visibly, not report zero findings: no output for an image is an error. Acceptance is per vulnerability id because the SOUP schema has no per-package field (the 190 linux-libc-dev ids are the follow-up CR's to decide, by accepting ids or by an upgrade). The scan covers the three runtime images only; SOUP-042 and SOUP-043 are build stages and say so. The CI job holds no secrets and pulls public images.
 
   ## Tests
