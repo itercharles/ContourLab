@@ -1,1 +1,1 @@
-medharness[docs]==0.99.5
+medharness[docs]==0.99.6

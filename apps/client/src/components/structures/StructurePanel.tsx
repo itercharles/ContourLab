@@ -3,6 +3,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
+import { computeStructureExtent } from '../../core/structures/structureExtent';
 import type {
   Structure,
   StructureSet,
@@ -203,6 +204,11 @@ function formatDicomDateTime(date: string, time: string): string {
 
 function formatSopTail(sopInstanceUID: string): string {
   return sopInstanceUID.split('.').at(-1) || sopInstanceUID.slice(-8) || 'unknown';
+}
+
+function formatMm(value: number): string {
+  const text = value.toFixed(1);
+  return text === '-0.0' ? '0.0' : text;
 }
 
 function formatVolumeCc(volumeCc: number | undefined): string {
@@ -556,6 +562,11 @@ export default function StructurePanel() {
   const activeStructureReviewSlices = activeStructure
     ? getReviewSlices(activeStructure.contours)
     : [];
+  const activeStructureContours = activeStructure?.contours;
+  const activeStructureExtent = useMemo(
+    () => (activeStructureContours ? computeStructureExtent({ contours: activeStructureContours }) : undefined),
+    [activeStructureContours]
+  );
   const canEdit = canEditContours(workflowStage);
   const activePop = canEdit ? activeStructureOperationPanel : null;
   const qaRuleConfig = getQaRuleConfig();
@@ -1494,6 +1505,16 @@ export default function StructurePanel() {
                 </span>
                 <span className="ml-auto text-[11px]">Manual</span>
               </div>
+              {activeStructureExtent && (
+                <div
+                  data-testid="structure-extent"
+                  title="Extent of the contours: superior and inferior slice positions (distance between them), and the width along x and y. Not the slab edges the volume counts."
+                  className="border-b border-[var(--color-border)] px-3 py-1 font-mono text-[11px] text-[var(--color-text-muted)]"
+                >
+                  z {formatMm(activeStructureExtent.superior_mm)} / {formatMm(activeStructureExtent.inferior_mm)} mm
+                  {' '}({formatMm(activeStructureExtent.span_mm)}){'  '}x {formatMm(activeStructureExtent.width_x_mm)}{'  '}y {formatMm(activeStructureExtent.width_y_mm)} mm
+                </div>
+              )}
 
               {/* c) Operation buttons */}
               {canEdit && (
