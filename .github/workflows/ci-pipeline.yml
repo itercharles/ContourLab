@@ -397,6 +397,37 @@ jobs:
             /tmp/contourlab-api.log
             /tmp/contourlab-client.log
 
+  # ── CONTAINER IMAGE SCAN ───────────────────────────────────────────────────
+  # The runtime images (osv.dev has no container ecosystem, so `verify soup` cannot scan them) are
+  # scanned by Trivy, pinned by digest in scripts/ci/image_scan.py. CR-044: it reports and does not fail
+  # the build; the follow-up CR that upgrades the nginx and Orthanc images adds --enforce here. No
+  # secrets: it pulls public images and a public vulnerability database. Not a needed check of any
+  # other job, and the deploy workflow still waits only for the CI conclusion.
+
+  verify-images:
+    name: Check | Container Image Scan (Trivy · runtime images · report only)
+    runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/medharness-setup
+
+      - name: Scan the runtime images
+        run: |
+          python scripts/ci/image_scan.py --report-dir image-scan-report | tee image-scan-report.txt
+          {
+            echo '### Container image scan (report only)'
+            cat image-scan-report/summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the image scan report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verify-images-report
+          path: image-scan-report
+          if-no-files-found: warn
+
   # ── VERIFICATION TESTING ───────────────────────────────────────────────────
   # IEC 62304 §5.5–5.7. Formal evidence that software units and the integrated
   # system satisfy their specified requirements. Results are DHF artifacts.

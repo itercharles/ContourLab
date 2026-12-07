@@ -14,10 +14,5 @@ homepage: https://www.orthanc-server.com
 risk_rating: High
 safety_class: C (holds the only copy of the images and structure sets that were pushed;
   a fault could lose or alter data the clinician relies on)
-verification_method: 'The image is pinned by version tag and digest, which the MedHarness
-  contract check enforces; the deployment backs up its data directory before the container
-  is recreated (scripts/deploy/backup-orthanc.sh). Behaviour is exercised by the real-DICOM
-  end-to-end tests against a seeded repository (pnpm repo:seed) and controlled by
-  RCM-010 and RCM-016. Not scanned against OSV (no container ecosystem): review the
-  Orthanc release notes and security advisories when upgrading.'
+verification_method: The image is pinned by version tag and digest, which the MedHarness contract check enforces; the deployment backs up its data directory before the container is recreated (scripts/deploy/backup-orthanc.sh). Behaviour is exercised by the real-DICOM end-to-end tests against a seeded repository (pnpm repo:seed) and controlled by RCM-010 and RCM-016. Scanned in CI against the pinned digest by Trivy (SOUP-050) on every run; the findings are reported but do not yet fail the build; the follow-up CR that upgrades the nginx and Orthanc images and makes the scan fail the build is to be opened after this change merges. A finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item. Review the Orthanc release notes and security advisories when upgrading.
 type: SOUP

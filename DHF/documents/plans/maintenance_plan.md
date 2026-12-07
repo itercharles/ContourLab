@@ -69,7 +69,7 @@ Third-party components (SOUP) are reviewed at each release:
 - Check for security vulnerabilities in .NET dependencies (`dotnet list package --vulnerable`)
 - Update pinned versions when vulnerabilities are identified, following the CR process
 - Verify that SOUP item records in ContourLab DHF reflect current versions in use. The CI gate `verify soup --strict` does this for npm, PyPI and NuGet packages from `DHF/config/soup-sources.yaml` and checks them against osv.dev
-- Container images (Orthanc, the .NET and Node base images, nginx) are pinned by digest and recorded as SOUP, but osv.dev has no ecosystem for them, so they are not vulnerability-scanned in CI: review each image's published advisories by hand at every release and update the pin through a CR
+- Container images (Orthanc, the .NET and Node base images, nginx) are pinned by digest and recorded as SOUP. osv.dev has no ecosystem for them, so CI scans the runtime images (Orthanc, the .NET aspnet base, nginx) with Trivy on every run (`scripts/ci/image_scan.py`, job `verify-images`): the findings are reported and kept as evidence, and do not yet fail the build. A finding that has been assessed is accepted by id with a rationale under `accepted_vulns` on the image's SOUP item. A later change makes the scan fail the build once the Orthanc and nginx images are upgraded. Until then review each image's published advisories and the scan report at every release and update the pin through a CR. The build-stage images are not part of the delivered image and are not scanned
 
 ## 8. End of Life
 

@@ -1,0 +1,120 @@
+id: CR-044
+title: Scan the container images for known vulnerabilities in CI and pin MedHarness 0.99.7
+description: |-
+  The container images ContourLab ships or runs (Orthanc, the .NET aspnet and sdk bases, nginx, the Node base) are pinned by digest and recorded as SOUP, but nothing scans them: osv.dev has no container ecosystem, so `verify soup --strict` reconciles them with the register and the maintenance plan (section 7) leaves their advisories to a manual review at each release. Add a CI check that scans the pinned images for known vulnerabilities and reports every unaccepted CRITICAL or HIGH finding that has a fix, with a recorded rationale for any accepted one, and keeps its report as evidence; it does not fail the build yet, because the pinned Orthanc and nginx images have such findings and a follow-up CR upgrades them and makes the check fail. Update the maintenance plan and the SOUP records to match. Also pin MedHarness 0.99.7 (the design prompt and review now check that tiers do not repeat each other) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.7.
+status: develop
+type: CR
+affected_items:
+- SOUP-002
+- SOUP-038
+- SOUP-040
+- SOUP-041
+- SOUP-042
+- SOUP-043
+- SOUP-050
+reviewed_items:
+- SWDD-007
+- MODULE-009
+- SYS-018
+affected_risk_items:
+- RISK-010
+- RISK-011
+impact_analysis:
+  assumptions:
+  - The image scan is CI and maintenance tooling for third-party software, not a product behaviour, so no CRS, SYS or SRS is written; the criterion it fails is that it changes nothing the clinician sees, no patient data path and no safety function, and the reviewer may overrule.
+  - The first release of the scan reports and does not fail the build, because a measurement of the pinned digests found fixable CRITICAL and HIGH findings in Orthanc and nginx that a CR of this size must not also remediate.
+  - Only the three runtime images are scanned; the two build-stage images are not part of what is delivered.
+  anchors:
+  - id: SOUP-038
+    evidence: Its verification_method says the image is not scanned and to read the release notes by hand.
+  - id: SOUP-040
+    evidence: Its verification_method ends 'Not scanned against OSV (no container ecosystem)'.
+  - id: SOUP-041
+    evidence: Its verification_method ends 'Not scanned against OSV (no container ecosystem)'.
+  - id: SOUP-002
+    evidence: The MedHarness pin in requirements.txt is recorded here at the version in use.
+  unchanged:
+  - id: SWDD-007
+    reason: It describes the four development phases of the pipeline; the existing OSV SOUP scan is not described there either, so the image scan job is not added.
+  - id: MODULE-009
+    reason: Its responsibility, build test and deploy automation in GitHub Actions, already covers one more check job.
+  - id: SYS-018
+    reason: Loopback-only publishing of the services is unchanged; the scan neither touches it nor replaces it.
+  created:
+  - id: SOUP-050
+    reason: The scanner is a new third-party tool in the CI pipeline and no existing SOUP item describes it.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user workflows and needs are unchanged; the scan is a maintenance control.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves and the scan does not affect intended use, patient data or a safety function, so it stays out of the DHF requirements as the OSV scan does.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: One more job in an existing CI workflow; no boundary, data flow or deployment shape changes.
+    items: []
+  - dimension: risk
+    verdict: follow_up
+    reason: The scan found fixable findings in Orthanc and nginx and two end-of-support base systems. RISK-010 (unauthorised access to patient data or functions) and RISK-011 (repository data lost or damaged) are the hazards a vulnerable Orthanc or web server could worsen, since loopback-only publishing is the control for the first and the backup for the second; both are assessed and left as they are, and the follow-up CR that upgrades the images and makes the gate fail re-assesses them.
+    items:
+    - RISK-010
+    - RISK-011
+  - dimension: soup
+    verdict: required
+    reason: A new CI tool SOUP-050, the scanning statement of the five container SOUP items, and MedHarness at 0.99.7.
+    items:
+    - SOUP-050
+    - SOUP-038
+    - SOUP-040
+    - SOUP-041
+    - SOUP-042
+    - SOUP-043
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No requirement changes; the scan script has its own tests in tests/workflow.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The job pulls public images and a public vulnerability database and holds no secrets; no product network surface changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing the user sees or does changes.
+    items: []
+implementation_notes: |
+  ## Overview
+  Scan the three runtime container images (Orthanc, the .NET aspnet base, nginx) for known vulnerabilities on every CI run, report the findings and keep the report as evidence, without failing the build yet. A measurement on 2026-12-06 found, for the pinned digests, Orthanc 16 CRITICAL and 178 HIGH (190 of them in the kernel-headers package linux-libc-dev), aspnet none, nginx 3 CRITICAL and 77 HIGH; Orthanc's Ubuntu 25.10 and nginx's Alpine 3.21.3 are past end of support. A failing gate would turn CI red on day one, so the gate is report-only here; the follow-up CR (to be opened once this merges: upgrade the nginx and Orthanc images, and make the scan fail the build) upgrades them and flips it to failing. Also pin MedHarness 0.99.7 (SOUP-002, already updated in the DHF).
+
+  ## Current State
+  `medharness verify soup --strict` (ci-pipeline.yml, job dhf-validation, step "Scan SOUP items for known vulnerabilities (OSV)") covers npm, PyPI and NuGet only. The images are pinned by tag and digest in apps/api/Dockerfile, apps/client/Dockerfile, docker-compose.yml and docker-compose.deploy.yml, recorded as SOUP-038 and SOUP-040 to SOUP-043 and listed as manual sources in DHF/config/soup-sources.yaml. DHF/documents/plans/maintenance_plan.md section 7 says they are not scanned and are reviewed by hand at each release. scripts/ci/check_medharness_contract.py enforces the digest pins.
+
+  ## Changes Required
+  - scripts/ci/image_scan.py (new): lists the runtime image references (the last stage of each Dockerfile and the orthanc service of docker-compose.yml), runs Trivy on each as `docker run --rm aquasec/trivy:<version>@sha256:<digest> image --image-src remote --format json`, and classifies every vulnerability as accepted (its id is in `accepted_vulns` of the image's SOUP item, read with `medharness item get`), or unaccepted. Fixable means Trivy gives a FixedVersion. It prints a table per image (CRITICAL and HIGH, fixable and not, accepted and not) to the job summary, writes the full JSON to a report directory, and exits non-zero only when `--enforce` is given and an unaccepted fixable CRITICAL or HIGH exists. CI does not pass `--enforce`.
+  - .github/workflows/ci-pipeline.yml (modify): a new job `verify-images` running the script on every CI run and uploading the report directory as the artifact `verify-images-report`; the existing deploy workflow still depends only on the CI conclusion. Pin the Trivy image by digest (the tag and the digest must agree: check with docker pull of the tag).
+  - DHF/config/soup-sources.yaml (modify): add the Trivy image as a manual source so `verify soup --strict` reconciles SOUP-050.
+  - DHF/documents/plans/maintenance_plan.md (modify): section 7 line on container images now says they are scanned in CI by Trivy, the result is reported and not yet blocking, a finding is accepted by id with a rationale on the SOUP item, and a later change makes it blocking.
+  - tests/workflow/test_image_scan.py (new): classification and exit-code logic on a stored Trivy JSON sample, without Docker.
+  - requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md: pin 0.99.7.
+  - No change to the Dockerfiles, compose files or the images themselves.
+
+  ## Implementation Steps
+  1. Write image_scan.py and its tests against a small stored Trivy JSON sample; run the tests.
+  2. Run the script locally once against the real digests (Docker is available) and compare the counts with the measurement above.
+  3. Add the CI job and the soup-sources.yaml entry; run actionlint (docker) and `medharness verify soup` locally for the reconcile part.
+  4. Update maintenance_plan.md; pin 0.99.7 in the three files.
+  5. Run `verify dhf --strict`, `verify impact --cr CR-044 --since-ref origin/main`, the contract check and the workflow tests.
+
+  ## Edge Cases & Constraints
+  The script maps an image to its SOUP item by the item's name (its first word) and version: `<name>:<version>` must equal the image reference in the Dockerfile or compose file, which is how SOUP-038, SOUP-040 and SOUP-041 are written; an image with no such item is an error. Only docker-compose.yml is read for the Orthanc image: docker-compose.deploy.yml names the same digest (the contract check enforces both) and its other two images are built locally from the Dockerfiles, whose last stages are scanned. A failed or stale vulnerability-database download makes Trivy exit non-zero or print nothing, which the script reports as an error and not as zero findings.
+  The vulnerability database is fetched at run time, so the same digest can show new findings tomorrow: that is the purpose, and is why a later blocking gate needs the accepted-by-id record. A registry or database outage must make the job fail visibly, not report zero findings: no output for an image is an error. Acceptance is per vulnerability id because the SOUP schema has no per-package field (the 190 linux-libc-dev ids are the follow-up CR's to decide, by accepting ids or by an upgrade). The scan covers the three runtime images only; SOUP-042 and SOUP-043 are build stages and say so. The CI job holds no secrets and pulls public images.
+
+  ## Tests
+  No requirement changes, so no requirement test points. tests/workflow/test_image_scan.py covers: a fixable CRITICAL is counted unaccepted; an id under accepted_vulns is accepted; an unfixed HIGH is reported but not blocking; `--enforce` fails on an unaccepted fixable CRITICAL or HIGH and passes without it; a Trivy run with no output is an error.

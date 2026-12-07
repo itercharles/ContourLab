@@ -10,6 +10,6 @@ homepage: https://hub.docker.com/r/microsoft/dotnet-sdk
 risk_rating: Low
 safety_class: Not part of the delivered software (development tool); no safety class
   assigned.
-verification_method: A faulty build would show as a failing API build or test in CI.
-  Not scanned against OSV (no container ecosystem).
+verification_method: |-
+  A faulty build would show as a failing API build or test in CI. Not scanned in CI: a build-stage image whose contents are not part of the delivered image; its pin is checked by scripts/ci/check_medharness_contract.py.
 type: SOUP
