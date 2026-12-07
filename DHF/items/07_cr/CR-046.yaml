@@ -1,0 +1,124 @@
+id: CR-046
+title: Show the study date next to the active image series in the top bar
+description: GitHub issue 218. Clinicians cannot tell two series of the same patient apart when both have the same description. In the persistent context shown in the top operation bar, show the study date of the active image series next to its description (for example "CT Pelvis · 2026-03-14"). When no series is active, nothing is shown for the date.
+status: develop
+type: CR
+affected_items:
+- SYS-012
+reviewed_items:
+- CRS-009
+- SRS-030
+- SWDD-012
+- MODULE-008
+- SYSARCH-001
+- SRS-010
+affected_risk_items:
+- RISK-004
+- RCM-013
+impact_analysis:
+  assumptions:
+  - The date is the study date (DICOM 0008,0020) of the active series' study, formatted YYYY-MM-DD as in the issue's example, and is shown only when it is a valid calendar date.
+  - |-
+    The change adds a clause and a test point to SYS-012 and no SRS: the software does nothing beyond what the SYS states, so an SRS would repeat it; the reviewer may overrule.
+  - The Study field of the same bar, which already falls back to the study date when a study has no description, is left as it is, so the same date can appear in two formats for such a study.
+  anchors:
+  - id: SYS-012
+    evidence: WorkspaceContextBar.test.tsx links it (@links:SYS-012) and the e2e workspace.spec.ts names it; its text lists the active image series among the context values shown in the top operation bar.
+  - id: CRS-009
+    evidence: |-
+      Parent of SYS-012: clinicians shall always see the active image set; the issue's need falls under it.
+  unchanged:
+  - id: CRS-009
+    reason: Its need, always knowing which patient and image set is active, is already stated; the date is a detail of how the SYS shows the image set.
+  - id: SRS-030
+    reason: It covers the patient name in the toolbar header row, a different element from the Image field of the context bar.
+  - id: SWDD-012
+    reason: It designs the patient name display in the toolbar header row, which this change does not touch.
+  - id: MODULE-008
+    reason: ViewportUI already owns the top bar components; no responsibility is added.
+  - id: SYSARCH-001
+    reason: The browser client architecture already contains the context bar; no component or data flow is added.
+  - id: RISK-004
+    reason: The hazard is a structure set pushed under the wrong patient or series; one more identifying detail on screen does not change its ratings and no control is weakened.
+  - id: RCM-013
+    reason: Identity checks on export are in the push code and are not touched by a display change.
+  - id: SRS-010
+    reason: One clause of it says the top operation bar displays persistent workspace context for the active patient, image series, structure set and sync state; that stays true with the date added, and the clause only restates SYS-012, so it is left as written.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user need, always knowing which data is active, is in CRS-009 and UC-005 as written; the change adds one identifying detail to an existing field.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-012 gets one clause and one test point, the date next to the series description; CRS-009 already covers the need and an SRS would only repeat the SYS.
+    items:
+    - SYS-012
+  - dimension: architecture
+    verdict: not_required
+    reason: One rendered field in an existing component; no boundary, data flow or shared contract changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: RISK-004 (a structure set pushed under the wrong patient or series) is touched only in that the clinician sees one more identifying detail; no hazard is added or control weakened, and RCM-013 is unchanged.
+    items:
+    - RISK-004
+    - RCM-013
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SYS-012 gets T2, covered by component tests that link it.
+    items:
+    - SYS-012
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API, network surface, data handling or parsing of untrusted input changes; the date is already loaded.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: |-
+      What the clinician sees in the top bar changes: the Image field shows the study date, and it must stay legible when the field truncates.
+    items:
+    - SYS-012
+implementation_notes: |
+  ## Overview
+  GitHub issue 218: the top operation bar names the active image series by its description only, so two series of one patient with the same description look identical. Show the study date next to the description ("CT Pelvis · 2026-03-14"). One clause and one test point are added to SYS-012; no new requirement item is needed.
+
+  ## Current State
+  - apps/client/src/components/layout/WorkspaceContextBar.tsx renders the "Image" field as `activeLoadedSeries?.series.seriesDescription || activeLoadedSeries?.seriesUID || 'No active image set'`, also as the field's `title`. The study of the active series is `activeLoadedSeries.study`, whose `studyDate` is the DICOM (0008,0020) string, `YYYYMMDD`, and may be empty (packages/shared-types Study, core/dicom/DicomMetadataStore.ts).
+  - The same bar's "Study" field shows `studyDescription || studyDate`; it is not changed.
+  - A date formatter exists as a private function `formatDicomDate` in components/dicom/DicomRepoPanel.tsx (8 characters become `YYYY-MM-DD`, otherwise "unknown date").
+  - WorkspaceContextBar.test.tsx (`@links:SYS-012`) finds the description with `getByText('Planning CT')`, so the date must be a separate element from the description text.
+
+  ## Changes Required
+  - apps/client/src/core/dicom/dicomDate.ts (new file): `formatStudyDate(date: string): string | undefined` returns `YYYY-MM-DD` for exactly eight digits that form a real calendar date, otherwise undefined. A zero date or a non-date string must not be shown. Do not export from DicomRepoPanel; leave that file as it is.
+  - apps/client/src/components/layout/WorkspaceContextBar.tsx (modify): in the Image field, after the description span, render, only when a series is active and `formatStudyDate` returns a value, a separator element (`<span aria-hidden="true" class="flex-none">·</span>`) followed by `<span data-testid="active-series-date" class="flex-none">` that holds only the `YYYY-MM-DD` text, so `getByText("2026-03-14")` matches that element alone. Both come after the description span, inside the same flex row. The description (or the series UID fallback) is unchanged. The field's `title` gets the date appended in the same way.
+  - apps/client/src/components/layout/WorkspaceContextBar.test.tsx (modify): add the T2 tests below; the existing tests stay as they are.
+  - apps/client/src/core/dicom/__tests__/dicomDate.test.ts (new file): unit tests of `formatStudyDate`.
+  - DHF: SYS-012 (content, testing T2, verification_criteria), already written by `medharness item update`.
+
+  ## Implementation Steps
+  1. Add `formatStudyDate` and its unit tests.
+  2. Change WorkspaceContextBar and add the component tests.
+  3. Run `pnpm --filter @contourlab/client test`, `lint` and `typecheck`; run the system test `e2e/sys/workspace.spec.ts` if it can run locally, otherwise CI runs it.
+  4. `medharness --dhf DHF verify dhf`, `verify impact --cr CR-046 --since-ref origin/main --code-path apps/`, `verify tests --cr CR-046 --junit apps/client/test-results`; it must report T1 and T2 covered by the tagged component tests (the local e2e result is not needed for that).
+  5. Look at the bar in the browser with a series loaded (dev server, `pnpm repo:seed` for the phantom series) and with two series of the same description.
+
+  ## Edge Cases & Constraints
+  - Missing, empty, short or non-date `studyDate` (a test file or an anonymised series): show the description alone, with no separator and no placeholder.
+  - A series with no description falls back to its series UID, as now; the date is still appended.
+  - The bar is a fixed-height row with truncating fields: the description truncates first and the date stays visible (the date span is `flex-none`; the description span keeps `min-w-0 truncate`).
+  - When the study has no description, the Study field falls back to the raw `studyDate` (`20260314`), so the same date shows there in a second format next to the formatted one in the Image field. The Study field is left alone and the mismatch is accepted knowingly. Component test fixtures keep a study description, so `getByText` finds one element.
+  - No inline styles; Tailwind classes only; `text-[13px]` for the Image field as now.
+  - No change to the data model or to the load path: `study.studyDate` is already loaded.
+
+  ## Tests
+  T1 and T2 of SYS-012 are covered by component tests named with `@links:SYS-012` and `@testing:T1` or `@testing:T2`, which `verify tests` matches in JUnit names. The existing test that shows the empty context before a patient is loaded gets `@testing:T1` added to its name; the system test `e2e/sys/workspace.spec.ts` (T1) runs in CI. T2 tests: (a) an active series described "CT Pelvis" with study date `20260314` shows "CT Pelvis" and "2026-03-14" in the Image field; (b) the same series with an empty study date shows "CT Pelvis" and no `active-series-date` element; (c) a study date that is not a calendar date (`20261340`) shows the description alone; (d) with no active series the placeholder shows no date. `formatStudyDate` unit tests (in `dicomDate.test.ts`, not linked to a requirement): a valid date, an empty string, seven digits, non-digits, an impossible date such as `20261340`, and `00000000`. The existing T1 tests keep covering the empty-context case.

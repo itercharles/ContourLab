@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 describe('WorkspaceContextBar @links:SYS-012', () => {
-  it('shows empty active context before a patient and image set are loaded', () => {
+  it('shows empty active context before a patient and image set are loaded @testing:T1', () => {
     render(<WorkspaceContextBar />);
 
     expect(screen.getByText('Load Patient')).toBeTruthy();
@@ -119,5 +119,46 @@ describe('WorkspaceContextBar @links:SYS-012', () => {
     expect(useUIStore.getState().leftSidebarOpen).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Jane Doe' }));
     expect(useUIStore.getState().leftSidebarOpen).toBe(true);
+  });
+
+  it('shows the study date next to the active series description @testing:T2', () => {
+    const series = makeLoadedSeries();
+    series.series.seriesDescription = 'CT Pelvis';
+    series.study.studyDate = '20260314';
+    useVolumeStore.setState({ loadedSeries: [series], activeSeriesUID: 'series-1' });
+
+    render(<WorkspaceContextBar />);
+
+    expect(screen.getByText('CT Pelvis')).toBeTruthy();
+    expect(screen.getByTestId('active-series-date').textContent).toBe('2026-03-14');
+  });
+
+  it('shows the description alone when the study has no date @testing:T2', () => {
+    const series = makeLoadedSeries();
+    series.study.studyDate = '';
+    useVolumeStore.setState({ loadedSeries: [series], activeSeriesUID: 'series-1' });
+
+    render(<WorkspaceContextBar />);
+
+    expect(screen.getByText('Planning CT')).toBeTruthy();
+    expect(screen.queryByTestId('active-series-date')).toBeNull();
+  });
+
+  it('shows the description alone when the study date is not a calendar date @testing:T2', () => {
+    const series = makeLoadedSeries();
+    series.study.studyDate = '20261340';
+    useVolumeStore.setState({ loadedSeries: [series], activeSeriesUID: 'series-1' });
+
+    render(<WorkspaceContextBar />);
+
+    expect(screen.getByText('Planning CT')).toBeTruthy();
+    expect(screen.queryByTestId('active-series-date')).toBeNull();
+  });
+
+  it('shows no date when no series is active @testing:T2', () => {
+    render(<WorkspaceContextBar />);
+
+    expect(screen.getByText('No active image set')).toBeTruthy();
+    expect(screen.queryByTestId('active-series-date')).toBeNull();
   });
 });
