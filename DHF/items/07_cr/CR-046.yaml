@@ -20,7 +20,7 @@ impact_analysis:
   - The date is the study date (DICOM 0008,0020) of the active series' study, formatted YYYY-MM-DD as in the issue's example, and is shown only when it is a valid calendar date.
   - |-
     The change adds a clause and a test point to SYS-012 and no SRS: the software does nothing beyond what the SYS states, so an SRS would repeat it; the reviewer may overrule.
-  - The Study field of the same bar, which already falls back to the study date when a study has no description, is left as it is, so the date can appear twice for such a study.
+  - The Study field of the same bar, which already falls back to the study date when a study has no description, is left as it is, so the same date can appear in two formats for such a study.
   anchors:
   - id: SYS-012
     evidence: WorkspaceContextBar.test.tsx links it (@links:SYS-012) and the e2e workspace.spec.ts names it; its text lists the active image series among the context values shown in the top operation bar.
@@ -100,7 +100,7 @@ implementation_notes: |
 
   ## Changes Required
   - apps/client/src/core/dicom/dicomDate.ts (new file): `formatStudyDate(date: string): string | undefined` returns `YYYY-MM-DD` for exactly eight digits that form a real calendar date, otherwise undefined. A zero date or a non-date string must not be shown. Do not export from DicomRepoPanel; leave that file as it is.
-  - apps/client/src/components/layout/WorkspaceContextBar.tsx (modify): in the Image field, after the description span, render `<span data-testid="active-series-date">` with a separator and the formatted date only when a series is active and `formatStudyDate` returns a value. The description (or the series UID fallback) is unchanged. The field's `title` gets the date appended in the same way.
+  - apps/client/src/components/layout/WorkspaceContextBar.tsx (modify): in the Image field, after the description span, render, only when a series is active and `formatStudyDate` returns a value, a separator element (`<span aria-hidden="true" class="flex-none">·</span>`) followed by `<span data-testid="active-series-date" class="flex-none">` that holds only the `YYYY-MM-DD` text, so `getByText("2026-03-14")` matches that element alone. Both come after the description span, inside the same flex row. The description (or the series UID fallback) is unchanged. The field's `title` gets the date appended in the same way.
   - apps/client/src/components/layout/WorkspaceContextBar.test.tsx (modify): add the T2 tests below; the existing tests stay as they are.
   - apps/client/src/core/dicom/__tests__/dicomDate.test.ts (new file): unit tests of `formatStudyDate`.
   - DHF: SYS-012 (content, testing T2, verification_criteria), already written by `medharness item update`.
@@ -109,16 +109,16 @@ implementation_notes: |
   1. Add `formatStudyDate` and its unit tests.
   2. Change WorkspaceContextBar and add the component tests.
   3. Run `pnpm --filter @contourlab/client test`, `lint` and `typecheck`; run the system test `e2e/sys/workspace.spec.ts` if it can run locally, otherwise CI runs it.
-  4. `medharness --dhf DHF verify dhf`, `verify impact --cr CR-046 --since-ref origin/main --code-path apps/`, `verify tests --cr CR-046 --junit apps/client/test-results`.
+  4. `medharness --dhf DHF verify dhf`, `verify impact --cr CR-046 --since-ref origin/main --code-path apps/`, `verify tests --cr CR-046 --junit apps/client/test-results`; it must report T1 and T2 covered by the tagged component tests (the local e2e result is not needed for that).
   5. Look at the bar in the browser with a series loaded (dev server, `pnpm repo:seed` for the phantom series) and with two series of the same description.
 
   ## Edge Cases & Constraints
   - Missing, empty, short or non-date `studyDate` (a test file or an anonymised series): show the description alone, with no separator and no placeholder.
   - A series with no description falls back to its series UID, as now; the date is still appended.
   - The bar is a fixed-height row with truncating fields: the description truncates first and the date stays visible (the date span is `flex-none`; the description span keeps `min-w-0 truncate`).
-  - When the study has no description, the Study field already shows the same date; it is left alone, so the date appears twice in that case.
+  - When the study has no description, the Study field falls back to the raw `studyDate` (`20260314`), so the same date shows there in a second format next to the formatted one in the Image field. The Study field is left alone and the mismatch is accepted knowingly. Component test fixtures keep a study description, so `getByText` finds one element.
   - No inline styles; Tailwind classes only; `text-[13px]` for the Image field as now.
   - No change to the data model or to the load path: `study.studyDate` is already loaded.
 
   ## Tests
-  T2 of SYS-012 (`@links:SYS-012 @testing:T2` in the test names): (a) an active series described "CT Pelvis" with study date `20260314` shows "CT Pelvis" and "2026-03-14" in the Image field; (b) the same series with an empty study date shows "CT Pelvis" and no `active-series-date` element; (c) with no active series the placeholder shows no date. `formatStudyDate` unit tests: a valid date, an empty string, seven digits, non-digits, an impossible date such as `20261340`, and `00000000`. The existing T1 tests keep covering the empty-context case.
+  T1 and T2 of SYS-012 are covered by component tests named with `@links:SYS-012` and `@testing:T1` or `@testing:T2`, which `verify tests` matches in JUnit names. The existing test that shows the empty context before a patient is loaded gets `@testing:T1` added to its name; the system test `e2e/sys/workspace.spec.ts` (T1) runs in CI. T2 tests: (a) an active series described "CT Pelvis" with study date `20260314` shows "CT Pelvis" and "2026-03-14" in the Image field; (b) the same series with an empty study date shows "CT Pelvis" and no `active-series-date` element; (c) a study date that is not a calendar date (`20261340`) shows the description alone; (d) with no active series the placeholder shows no date. `formatStudyDate` unit tests (in `dicomDate.test.ts`, not linked to a requirement): a valid date, an empty string, seven digits, non-digits, an impossible date such as `20261340`, and `00000000`. The existing T1 tests keep covering the empty-context case.

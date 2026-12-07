@@ -12,5 +12,5 @@ verification_method:
 - Test
 testing: |
   T1: Given the workspace loads with no active series, the context bar shows the "Load Patient" and "No active image set" placeholders and the "Synced" sync indicator.
-  T2: Given an active series described "CT Pelvis" whose study date is 14 March 2026, the context bar shows "CT Pelvis" with "2026-03-14" next to it; given a study with no date, it shows the description alone.
+  T2: Given an active series described "CT Pelvis" whose study date is 14 March 2026, the context bar shows "CT Pelvis" with "2026-03-14" next to it; given a study whose date is missing or not a calendar date, it shows the description alone.
 verification_criteria: When a DICOM series is active, the top operation bar renders the patient name, active series description with its study date, active RTSTRUCT label, and repository sync state. Each field reflects the current store value within one render cycle of any context change. When no series is active, all fields show their defined placeholder values.
