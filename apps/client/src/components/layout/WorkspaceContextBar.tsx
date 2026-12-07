@@ -2,6 +2,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { formatPatientName } from '../../core/dicom/patientUtils';
+import { formatStudyDate } from '../../core/dicom/dicomDate';
 
 function formatRtstructLabel(source: { label?: string; sopInstanceUID?: string } | undefined): string {
   if (!source) return 'No active RTSS';
@@ -43,6 +44,7 @@ export default function WorkspaceContextBar() {
   };
 
   const hasPatient = !!activeLoadedSeries;
+  const seriesStudyDate = formatStudyDate(activeLoadedSeries?.study.studyDate);
 
   return (
     <div className="flex h-9 flex-none items-stretch border-b border-[var(--color-border)] bg-[var(--color-surface-alt)] text-[11px] text-[var(--color-text-sec)]">
@@ -111,9 +113,17 @@ export default function WorkspaceContextBar() {
         </div>
         <div className="flex min-w-0 items-center gap-1.5 border-r border-[var(--color-border)] px-3">
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">Image</span>
-          <span className="min-w-0 truncate text-[13px] font-medium text-[var(--color-text-bright)]" title={activeLoadedSeries?.series.seriesDescription || activeLoadedSeries?.seriesUID || 'No active image set'}>
+          <span className="min-w-0 truncate text-[13px] font-medium text-[var(--color-text-bright)]" title={`${activeLoadedSeries?.series.seriesDescription || activeLoadedSeries?.seriesUID || 'No active image set'}${seriesStudyDate ? ` · ${seriesStudyDate}` : ''}`}>
             {activeLoadedSeries?.series.seriesDescription || activeLoadedSeries?.seriesUID || 'No active image set'}
           </span>
+          {seriesStudyDate && (
+            <>
+              <span aria-hidden="true" className="flex-none text-[var(--color-text-muted)]">·</span>
+              <span data-testid="active-series-date" className="flex-none font-mono text-[12px] text-[var(--color-text-sec)]">
+                {seriesStudyDate}
+              </span>
+            </>
+          )}
         </div>
         <div className="flex min-w-0 items-center gap-1.5 px-3">
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">RTSS</span>
