@@ -34,9 +34,11 @@ content: |-
   - core/rendering/orientationGizmo.ts turns the scene camera (viewUp and
     viewPlaneNormal in patient LPS coordinates, the coordinates the actors are
     placed in for every patient position) into one marker per direction
-    (x: L/R, y: P/A, z: S/I). The screen position of a direction is its
-    components along viewUp x viewPlaneNormal (right) and viewUp (up); its depth
-    is its component along viewPlaneNormal, positive toward the viewer. Both
+    (x: L/R, y: P/A, z: S/I). With n = viewPlaneNormal and right = viewUp x n, up is
+    taken as n x right (so a viewUp that is not perpendicular to n after an
+    elevation still gives an orthonormal frame); the screen position of a
+    direction d is (d . right, d . up) and its depth is d . n, positive toward the
+    viewer. A depth of exactly zero counts as facing. Both
     ends of an axis whose in-plane length is under 0.15 are placed at the centre
     and only the end that faces the viewer is kept.
   - threeDScene.ts exposes getCamera() and onCameraChange(listener), which
