@@ -20,6 +20,7 @@ import { logClientDebug } from '../debug/clientDebugLog';
 // @ts-expect-error
 import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarchingCubes';
 import type { Structure, Volume } from '@contourlab/shared-types';
+import { isVec3, type ViewportCamera } from './orientationMarkers';
 import {
   buildStructureMaskVolume,
   chooseStructureMaskStride,
@@ -46,6 +47,10 @@ export interface ThreeDScene {
   resize: () => void;
   resetCamera: () => void;
   rotateCamera: (azimuthDelta: number, elevationDelta?: number) => void;
+  /** The camera's up and plane-normal directions in patient (LPS) coordinates, or null if unreadable. */
+  getCamera: () => ViewportCamera | null;
+  /** Calls the listener whenever the camera changes; returns the function that stops it. */
+  onCameraChange: (listener: () => void) => () => void;
   setCTVisible: (visible: boolean) => void;
   destroy: () => void;
 }
@@ -184,6 +189,7 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   let ctPropHandle: ScenePropHandle | null = null;
   let lastCtSeriesUID: string | null = null;
   let ctActorVisible = true;
+  const cameraSubscriptions = new Set<{ unsubscribe: () => void }>();
 
   const clearMountedProps = () => {
     if (mountedProps.length > 0) {
@@ -337,6 +343,20 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       pushDebug(`camera rotate azimuth=${azimuthDelta} elevation=${elevationDelta}`);
       renderWindow.render();
     },
+    getCamera() {
+      const camera = renderer.getActiveCamera();
+      const viewUp: unknown = camera.getViewUp();
+      const viewPlaneNormal: unknown = camera.getViewPlaneNormal();
+      return isVec3(viewUp) && isVec3(viewPlaneNormal) ? { viewUp, viewPlaneNormal } : null;
+    },
+    onCameraChange(listener) {
+      const subscription = renderer.getActiveCamera().onModified(listener);
+      cameraSubscriptions.add(subscription);
+      return () => {
+        subscription.unsubscribe();
+        cameraSubscriptions.delete(subscription);
+      };
+    },
     setCTVisible(visible: boolean) {
       ctActorVisible = visible;
       if (ctPropHandle) {
@@ -346,6 +366,8 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       }
     },
     destroy() {
+      for (const subscription of cameraSubscriptions) subscription.unsubscribe();
+      cameraSubscriptions.clear();
       clearMountedProps();
       for (const prop of cachedStructureProps.values()) {
         disposeCachedProp(prop);
@@ -391,8 +413,8 @@ function buildStructureCacheKey(
 //
 // vtk.js's vtkImageMarchingCubes ignores the imageData's direction matrix and
 // computes voxel positions as `origin[a] + index * spacing[a]` (see
-// Filters/General/ImageMarchingCubes.js getVoxelPoints). For a HFP / FFS axial
-// CT (direction = diag(1, -1, -1) etc.) that places every voxel on the wrong
+// Filters/General/ImageMarchingCubes.js getVoxelPoints). For a flipped axial
+// CT (HFP diag(-1, -1, 1), FFS diag(-1, 1, -1), FFP diag(1, -1, -1)) that places every voxel on the wrong
 // side of the volume origin, and the per-actor flip-axis differs between the
 // CT image (volume.origin) and each structure mask (each its own mask.origin),
 // so each structure ends up with a different offset relative to the CT.
@@ -410,7 +432,7 @@ function buildStructureCacheKey(
 const OBLIQUE_DIRECTION_EPSILON = 1e-3;
 let obliqueDirectionWarned = false;
 
-function getDirectionSignedSpacing(
+export function getDirectionSignedSpacing(
   spacing: readonly [number, number, number],
   directionCosines: readonly number[]
 ): [number, number, number] {

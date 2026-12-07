@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Structure, Volume } from '@contourlab/shared-types';
 
 const mocks = vi.hoisted(() => {
@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => {
     azimuth: vi.fn(),
     elevation: vi.fn(),
     orthogonalizeViewUp: vi.fn(),
+    getViewUp: vi.fn(() => [0, 1, 0]),
+    getViewPlaneNormal: vi.fn(() => [0, 0, 1]),
+    onModified: vi.fn(() => ({ unsubscribe: vi.fn() })),
   };
   const renderer = {
     addActor: vi.fn(),
@@ -166,7 +169,7 @@ vi.mock('@kitware/vtk.js/Filters/General/ImageMarchingCubes', () => ({
   },
 }));
 
-import { createThreeDScene } from './threeDScene';
+import { createThreeDScene, getDirectionSignedSpacing } from './threeDScene';
 
 const volume: Volume = {
   seriesUID: 'series-1',
@@ -323,8 +326,8 @@ describe('threeDScene lifecycle', () => {
   // each per-structure mask flips around its own origin — producing a
   // different per-structure offset relative to the CT mesh. Lock down the
   // signed-spacing fix that compensates for this.
-  it('passes direction-signed spacing to vtk.js for HFP-style flipped volumes @links:SRS-029 @testing:T5', async () => {
-    // HFP-style direction: K basis = -Z, J basis = -Y. With origin Z=2 and
+  it('passes direction-signed spacing to vtk.js for FFP-style flipped volumes @links:SRS-029 @testing:T5', async () => {
+    // FFP-style direction: K basis = -Z, J basis = -Y. With origin Z=2 and
     // spacing[2]=2 and dimZ=2, world Z range is [0, 2]. Place the contour at
     // Z=2 (top slice K=0) so worldToContinuousVoxel keeps it inside the
     // volume and the structure mask is non-empty.
@@ -374,4 +377,86 @@ describe('threeDScene lifecycle', () => {
 
     expect(structureImage.setSpacing).toHaveBeenCalledWith([1, -1, -2]);
   });
+});
+
+describe('threeDScene camera read-out', () => {
+  afterEach(() => {
+    mocks.camera.onModified.mockImplementation(() => ({ unsubscribe: vi.fn() }));
+  });
+
+  function makeScene() {
+    const container = document.createElement('div');
+    container.getBoundingClientRect = () => ({ width: 320, height: 240 } as DOMRect);
+    return createThreeDScene(container);
+  }
+
+  it('reads the camera up and plane-normal directions', () => {
+    const scene = makeScene();
+
+    expect(scene.getCamera()).toEqual({ viewUp: [0, 1, 0], viewPlaneNormal: [0, 0, 1] });
+  });
+
+  it('returns null when the camera cannot be read', () => {
+    mocks.camera.getViewUp.mockReturnValueOnce([Number.NaN, 1, 0]);
+    const scene = makeScene();
+
+    expect(scene.getCamera()).toBeNull();
+  });
+
+  it('calls the listener on camera changes and stops after unsubscribing or destroying the scene', () => {
+    const subscriptions: Array<{ unsubscribe: ReturnType<typeof vi.fn> }> = [];
+    mocks.camera.onModified.mockImplementation(() => {
+      const subscription = { unsubscribe: vi.fn() };
+      subscriptions.push(subscription);
+      return subscription;
+    });
+    const scene = makeScene();
+    const listener = vi.fn();
+
+    const stop = scene.onCameraChange(listener);
+    scene.onCameraChange(listener);
+    expect(mocks.camera.onModified).toHaveBeenCalledWith(listener);
+
+    stop();
+    expect(subscriptions[0].unsubscribe).toHaveBeenCalledTimes(1);
+
+    scene.destroy();
+    expect(subscriptions[1].unsubscribe).toHaveBeenCalledTimes(1);
+    expect(subscriptions[0].unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('direction-signed spacing for the four patient positions', () => {
+  type Triple = [number, number, number];
+  const cross = (a: Triple, b: Triple): Triple => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+
+  // ImageOrientationPatient (row, column) of each position; the slice direction is row x column.
+  const positions: Array<{ name: string; row: Triple; column: Triple; diagonal: Triple }> = [
+    { name: 'HFS', row: [1, 0, 0], column: [0, 1, 0], diagonal: [1, 1, 1] },
+    { name: 'HFP', row: [-1, 0, 0], column: [0, -1, 0], diagonal: [-1, -1, 1] },
+    { name: 'FFS', row: [-1, 0, 0], column: [0, 1, 0], diagonal: [-1, 1, -1] },
+    { name: 'FFP', row: [1, 0, 0], column: [0, -1, 0], diagonal: [1, -1, -1] },
+  ];
+
+  it.each(positions)(
+    '@links:SRS-045 @testing:T5 steps a voxel along the patient axes as the direction cosines say for $name',
+    ({ row, column, diagonal }) => {
+      const normal = cross(row, column);
+      const cosines = [...row, ...column, ...normal];
+      const spacing: Triple = [0.9, 1.1, 2.5];
+
+      const signed = getDirectionSignedSpacing(spacing, cosines);
+
+      // One voxel step along the row, column and slice index moves the position in LPS
+      // (x toward the patient's left, y posterior, z superior) by these amounts.
+      expect(signed).toEqual([row[0] * spacing[0], column[1] * spacing[1], normal[2] * spacing[2]]);
+      expect(Math.sign(signed[0])).toBe(diagonal[0]);
+      expect(Math.sign(signed[1])).toBe(diagonal[1]);
+      expect(Math.sign(signed[2])).toBe(diagonal[2]);
+    }
+  );
 });

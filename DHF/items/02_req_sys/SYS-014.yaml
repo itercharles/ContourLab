@@ -8,15 +8,14 @@ content: |-
   structure set and shall support rotate, pan, zoom, and camera reset
   interactions without replacing the existing axial, sagittal, and coronal
   viewports.
+  The 3D viewport shall show which way the patient's right, left, anterior, posterior, superior and inferior directions point on the screen, and keep showing it as the view is rotated, so that the view cannot be read the wrong way round.
 verification_method:
 - Test
 testing: |
   T1: Given an active image series with structures, the 3D viewport renders with a visible CT context and the structure count is shown.
   T2: Given a camera reset button click, the camera is reset.
   T3: Given rotation controls, the camera is rotated by the expected azimuth and elevation amounts.
+  T4: Given a 3D view that is rotated, each of R, L, A, P, S and I is shown where its direction points on the screen and follows the rotation.
 satisfies:
   - CRS-012
-verification_criteria: With a series and structures active, the fourth quadrant shows
-  a 3D viewport with the CT context and the structure count; the camera reset control
-  resets the camera and the rotation controls rotate it by the expected azimuth and
-  elevation.
+verification_criteria: With a series and structures active, the fourth quadrant shows a 3D viewport with the CT context and the structure count; the camera reset control resets the camera and the rotation controls rotate it by the expected azimuth and elevation. Each patient direction is marked where it points on the screen and the markers follow a rotation.

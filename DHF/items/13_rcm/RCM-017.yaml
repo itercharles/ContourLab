@@ -1,0 +1,10 @@
+id: RCM-017
+title: Patient orientation markers in the 3D view
+content: |-
+  The 3D view shows R/L/A/P/S/I markers placed from its camera and kept in step as the view is rotated, so the view cannot be read the wrong way round after a turn; a marker pointing away from the viewer is dimmed, and if the camera cannot be read, or no series is active, no marker is drawn rather than a guessed one. The 3D geometry handles only axis-aligned volumes, which is what the loader accepts (SRS-001 refuses oblique and non-axial series), so the letters are never drawn over a volume the geometry approximates. Tests: orientationGizmo, ThreeDOrientationMarkers and the signed-spacing check for the four patient positions (SRS-045 T1 to T5; SYS-014 T4). The check in the running application against real DICOM (the letters against where the patient's left and anterior, the spine and the superior end are drawn, from the default camera and after a rotation) was made on 2026-12-07 for HFS, HFP, FFS and FFP (synthetic phantom on a scratch Orthanc): with the default camera the letters read L at the right, P at the top and A at the bottom, and a structure drawn around the marker at the patient's left and anterior appears at the lower right; after the camera is turned down, S is at the top and the structure stays at the right. The superior and inferior letters were not compared with the drawn anatomy, only checked by the projection tests, so this control stays Planned until they are.
+mitigates:
+- RISK-005
+implements:
+- SYS-014
+control_type: Information for Safety
+implementation_status: Planned
