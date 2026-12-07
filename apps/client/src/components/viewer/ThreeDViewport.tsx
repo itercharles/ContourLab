@@ -9,6 +9,7 @@ import {
   ThreeDInitError,
   type ThreeDScene,
 } from '../../core/rendering/threeDScene';
+import ThreeDOrientationMarkers from './ThreeDOrientationMarkers';
 
 function formatThreeDError(error: unknown, context: 'init' | 'resize' | 'render' | 'reset', seriesUID?: string | null): string {
   if (error instanceof GpuUnavailableError) {
@@ -50,6 +51,7 @@ function OverlayLabel({ children, className = '' }: { children: string; classNam
 export default function ThreeDViewport() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ThreeDScene | null>(null);
+  const [scene, setScene] = useState<ThreeDScene | null>(null);
   const renderAttemptRef = useRef(0);
   const lastRenderSignatureRef = useRef<string | null>(null);
   const [refreshRevision, setRefreshRevision] = useState(0);
@@ -112,6 +114,7 @@ export default function ThreeDViewport() {
     try {
       const scene = createThreeDScene(element);
       sceneRef.current = scene;
+      setScene(scene);
       const { width, height } = element.getBoundingClientRect();
       pushDebug(`init ok size=${Math.round(width)}x${Math.round(height)}`);
       observer = new ResizeObserver(() => {
@@ -132,6 +135,7 @@ export default function ThreeDViewport() {
       console.error('3D viewport initialization failed', error);
       pushDebug(`init error ${error instanceof Error ? error.message : String(error)}`);
       sceneRef.current = null;
+      setScene(null);
       const message = formatThreeDError(error, 'init');
       setRenderError(message);
       setStatus(message);
@@ -148,6 +152,7 @@ export default function ThreeDViewport() {
         pushDebug(`destroy error ${error instanceof Error ? error.message : String(error)}`);
       }
       sceneRef.current = null;
+      setScene(null);
       lastRenderSignatureRef.current = null;
     };
   }, []);
@@ -374,6 +379,7 @@ export default function ThreeDViewport() {
         </button>
       </div>
       <div ref={containerRef} className="h-full w-full" aria-label="3D viewport" />
+      <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} />
       <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex items-center justify-between rounded border border-[var(--color-border)] bg-black/60 px-2 py-1 text-[11px] text-[var(--color-text-muted)] backdrop-blur">
         <span>{status}</span>
         <span className="font-mono uppercase tracking-wide">

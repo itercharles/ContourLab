@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   rotateCamera: vi.fn(),
   setCTVisible: vi.fn(),
   destroy: vi.fn(),
+  getCamera: vi.fn(() => ({ viewUp: [0, 1, 0], viewPlaneNormal: [0, 0, 1] })),
+  onCameraChange: vi.fn(() => vi.fn()),
 }));
 
 vi.mock('../../core/rendering/threeDScene', () => {
@@ -49,6 +51,8 @@ vi.mock('../../core/rendering/threeDScene', () => {
       rotateCamera: mocks.rotateCamera,
       setCTVisible: mocks.setCTVisible,
       destroy: mocks.destroy,
+      getCamera: mocks.getCamera,
+      onCameraChange: mocks.onCameraChange,
     })),
   };
 });
@@ -147,12 +151,20 @@ beforeEach(() => {
 });
 
 describe('ThreeDViewport', () => {
-  it('renders the live 3D viewport status instead of the old placeholder @links:SRS-028 @testing:T4', async () => {
+  it('renders the live 3D viewport status instead of the old placeholder @links:SRS-028 @testing:T4 @links:SYS-014 @testing:T1', async () => {
     render(<ThreeDViewport />);
 
     expect(screen.getByLabelText('3D viewport')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByText(/1 visible structure/i)).toBeTruthy();
+    });
+  });
+
+  it('shows the orientation markers over the viewport while a series is active', async () => {
+    render(<ThreeDViewport />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('group', { name: 'Patient orientation (3D)' })).toBeTruthy();
     });
   });
 

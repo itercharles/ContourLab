@@ -1,7 +1,7 @@
 id: CR-047
 title: Show orientation markers in the 3D view
 description: The 3D viewport has no indication of which way is the patient's left, right, head or foot, and its default camera looks from above the head with posterior up on screen, so the view can be read the wrong way round (RISK-005 covers this for the 2D views only). Show R/L/A/P/S/I markers in the 3D viewport that follow the camera as it is rotated.
-status: design
+status: develop
 type: CR
 affected_items:
 - SYS-014
