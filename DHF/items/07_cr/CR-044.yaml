@@ -2,7 +2,7 @@ id: CR-044
 title: Scan the container images for known vulnerabilities in CI and pin MedHarness 0.99.7
 description: |-
   The container images ContourLab ships or runs (Orthanc, the .NET aspnet and sdk bases, nginx, the Node base) are pinned by digest and recorded as SOUP, but nothing scans them: osv.dev has no container ecosystem, so `verify soup --strict` reconciles them with the register and the maintenance plan (section 7) leaves their advisories to a manual review at each release. Add a CI check that scans the pinned images for known vulnerabilities and reports every unaccepted CRITICAL or HIGH finding that has a fix, with a recorded rationale for any accepted one, and keeps its report as evidence; it does not fail the build yet, because the pinned Orthanc and nginx images have such findings and a follow-up CR upgrades them and makes the check fail. Update the maintenance plan and the SOUP records to match. Also pin MedHarness 0.99.7 (the design prompt and review now check that tiers do not repeat each other) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.7.
-status: develop
+status: completed
 type: CR
 affected_items:
 - SOUP-002
