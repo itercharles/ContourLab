@@ -1,6 +1,6 @@
 id: SOUP-041
 name: nginx
-version: 1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+version: 1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 manufacturer: F5, Inc. (NGINX)
 purpose: 'Runtime base image of the client container: serves the built web client
   and proxies /api, /debug/client-log and /dicom-web to the API and the repository.'
@@ -10,5 +10,6 @@ homepage: https://nginx.org
 risk_rating: Medium
 safety_class: C (serves the client in the deployed system and decides what is reachable
   from the browser; nginx.conf must not proxy /orthanc/)
-verification_method: The nginx configuration is checked by the MedHarness contract check (no /orthanc/ proxy, SRS-035) and the deployed client by the SYS and CRS end-to-end tests. The image is pinned by tag and index digest in apps/client/Dockerfile (enforced by scripts/ci/check_medharness_contract.py). Scanned in CI against the pinned digest by Trivy (SOUP-050) on every run; the findings are reported but do not yet fail the build; the follow-up CR that upgrades the nginx and Orthanc images and makes the scan fail the build is to be opened after this change merges. A finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item.
+verification_method: |-
+  The nginx configuration is checked by the MedHarness contract check (no /orthanc/ proxy, SRS-035) and the deployed client by the SYS and CRS end-to-end tests. The image is pinned by tag and index digest in apps/client/Dockerfile (enforced by scripts/ci/check_medharness_contract.py). Scanned in CI against the pinned digest by Trivy (SOUP-050) on every run: the build fails on a CRITICAL finding that has a fixed version and is not accepted; HIGH findings are reported in the step summary and do not fail the build. A finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item.
 type: SOUP

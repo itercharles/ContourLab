@@ -399,13 +399,15 @@ jobs:
 
   # ── CONTAINER IMAGE SCAN ───────────────────────────────────────────────────
   # The runtime images (osv.dev has no container ecosystem, so `verify soup` cannot scan them) are
-  # scanned by Trivy, pinned by digest in scripts/ci/image_scan.py. CR-044: it reports and does not fail
-  # the build; the follow-up CR that upgrades the nginx and Orthanc images adds --enforce here. No
-  # secrets: it pulls public images and a public vulnerability database. Not a needed check of any
-  # other job, and the deploy workflow still waits only for the CI conclusion.
+  # scanned by Trivy, pinned by digest in scripts/ci/image_scan.py. CR-045: a CRITICAL finding that has a
+  # fixed version and is not accepted under accepted_vulns on the image's SOUP item fails this job; HIGH
+  # findings are reported only. Trivy fetches its vulnerability database on every run, so a fix that lands
+  # after the pin was taken can turn this job red without a change in the repository. No secrets: it pulls
+  # public images and the public database. Not a needed check of any other job, but the deploy workflow
+  # runs only after a CI run that succeeded, so a red scan on main also holds back a deploy.
 
   verify-images:
-    name: Check | Container Image Scan (Trivy · runtime images · report only)
+    name: Check | Container Image Scan (Trivy · runtime images · blocks on a fixable CRITICAL)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v5
@@ -414,11 +416,17 @@ jobs:
 
       - name: Scan the runtime images
         run: |
-          python scripts/ci/image_scan.py --report-dir image-scan-report | tee image-scan-report.txt
-          {
-            echo '### Container image scan (report only)'
-            cat image-scan-report/summary.md
-          } >> "$GITHUB_STEP_SUMMARY"
+          # The script's own exit status decides the step: a pipe to tee would hide it.
+          set +e
+          python scripts/ci/image_scan.py --enforce --report-dir image-scan-report | tee image-scan-report.txt
+          status=${PIPESTATUS[0]}
+          if [ -f image-scan-report/summary.md ]; then
+            {
+              echo '### Container image scan (blocks on a fixable CRITICAL)'
+              cat image-scan-report/summary.md
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
 
       - name: Upload the image scan report
         if: always()

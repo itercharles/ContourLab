@@ -115,7 +115,7 @@ persisted under `${CONTOURLAB_ORTHANC_DATA_DIR:-./deploy-data/orthanc-db}`
 ### Image pins (Orthanc, nginx, .NET, Node)
 
 Every pulled image is pinned by version tag and digest, so a rebuild or redeploy never changes the software
-unasked: `orthancteam/orthanc:26.1.0@sha256:…` in both compose files (Orthanc 1.12.10), and the `FROM` lines of
+unasked: `orthancteam/orthanc:26.11.1@sha256:…` in both compose files (Orthanc 1.13.1), and the `FROM` lines of
 `apps/api/Dockerfile` (`dotnet/sdk`, `dotnet/aspnet`) and `apps/client/Dockerfile` (`node`, `nginx`). The
 digest is that of the multi-arch index, so it resolves on both amd64 and arm64. CI (`check_medharness_contract.py`)
 fails if a `FROM` or a pulled compose `image:` has no digest; images a compose file builds itself are exempt.

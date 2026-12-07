@@ -1,0 +1,143 @@
+id: CR-045
+title: Upgrade the nginx and Orthanc images and make the image scan block the build
+description: CR-044 scans the runtime images in CI but only reports. Upgrade the nginx image (Alpine 3.21.3, end of support) and the Orthanc image (Ubuntu 25.10, end of support) to supported bases, then make verify-images fail the build on a CRITICAL finding that has a fixed version and is not accepted (HIGH findings stay reported), and re-assess RISK-010 and RISK-011.
+status: develop
+type: CR
+affected_items:
+- SOUP-038
+- SOUP-040
+- SOUP-041
+reviewed_items:
+- SOUP-050
+- SWDD-007
+- MODULE-009
+- SYS-018
+- SYS-006
+- RISK-011
+- RCM-016
+- RISK-010
+- RCM-010
+affected_risk_items:
+- RISK-010
+- RISK-011
+- RCM-010
+- RCM-016
+impact_analysis:
+  assumptions:
+  - The gate blocks a CRITICAL finding that has a fixed version and is not accepted, chosen by the owner on 2026-12-07; HIGH findings stay reported because the new Orthanc has 25 fixable HIGH kernel-header findings and the SOUP schema accepts findings by id only.
+  - The image upgrade is maintenance of third-party software, not a product behaviour, so no CRS, SYS or SRS is written; the criterion it fails is that it changes nothing the clinician sees, no patient data path and no safety function, and the reviewer may overrule.
+  - nginx moves to the 1.30 stable line and Orthanc to 26.11.1, the newest release, in one change, because the CR asks for supported bases and an in-place migration of one step was tried on a copy of seeded data.
+  anchors:
+  - id: SOUP-038
+    evidence: Its version is 26.1.0 and its purpose names Orthanc 1.12.10 on Ubuntu 25.10; its verification_method says the scan only reports.
+  - id: SOUP-041
+    evidence: Its version is 1.27-alpine, on Alpine 3.21.3 that is past end of support; its verification_method says the scan only reports.
+  - id: SOUP-040
+    evidence: Its verification_method says the findings do not yet fail the build, which changes with the gate.
+  - id: RISK-011
+    evidence: Its cause lists a repository software upgrade that migrates the database, which this change does.
+  unchanged:
+  - id: SOUP-050
+    reason: The scanner and its pinned digest do not change; only the flag it is run with does.
+  - id: SWDD-007
+    reason: It describes the development phases and does not describe the image scan job, as recorded for CR-044.
+  - id: MODULE-009
+    reason: Its responsibility, build test and deploy automation in GitHub Actions, already covers a check job that fails the build.
+  - id: SYS-018
+    reason: Loopback-only publishing of the services is unchanged; the compose ports are not touched.
+  - id: SYS-006
+    reason: It requires the repository to keep structure sets over a redeploy; the migration was tried on a seeded copy and kept every instance, so the requirement holds without a change.
+  - id: RISK-011
+    reason: Its cause names a repository software upgrade that migrates the database; the upgrade was run on a seeded copy and kept every instance, and RCM-016 backs up before the change, so severity and probability hold.
+  - id: RCM-016
+    reason: It pins the repository version and backs up before a change; the new pin keeps that, and the backup script is run by the deploy before the container is recreated.
+  - id: RISK-010
+    reason: It is about reaching the services without authentication; the new Orthanc keeps the same configuration file and the loopback-only ports, so the exposure is as before and the residual risk stays.
+  - id: RCM-010
+    reason: It runs a real DICOM series through the client in CI; it keeps running against the new Orthanc and is the check that the upgrade did not change what the client decodes.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user workflows and needs are unchanged; the images are replaced and the CI gate is a maintenance control.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; an upgraded image and a CI gate do not change intended use, patient data handling or a safety function, as with CR-044.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The same images in the same places; only versions and one CI flag change.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: The Orthanc upgrade migrates the repository database, the cause named in RISK-011, so the risk and its control were assessed; both stay as written because the migration was run on a seeded copy and RCM-016 still backs up before the change.
+    items:
+    - RISK-010
+    - RISK-011
+    - RCM-010
+    - RCM-016
+  - dimension: soup
+    verdict: required
+    reason: Two third-party images change version and three SOUP items change how they are verified.
+    items:
+    - SOUP-038
+    - SOUP-040
+    - SOUP-041
+  - dimension: test
+    verdict: not_required
+    reason: No requirement changes; the scan tests change in tests/workflow and the end-to-end tests run against the new Orthanc unchanged.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not change.
+    items: []
+  - dimension: security
+    verdict: follow_up
+    reason: The gate blocks fixable CRITICAL findings only; the HIGH findings and the findings without a fix are reported, and a per-package acceptance in the SOUP schema is a request to MedHarness; a later CR can block HIGH when that exists.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing a user sees or does changes.
+    items: []
+implementation_notes: |
+  ## Overview
+  CR-044 added a Trivy scan of the three runtime images that only reports. This CR moves the two images with the most findings to supported bases, makes the scan fail the build on a CRITICAL finding that has a fixed version, and records what that gate does not cover. Orthanc goes from 26.1.0 (Orthanc 1.12.10, Ubuntu 25.10, past end of support) to 26.11.1 (Orthanc 1.13.1, Ubuntu 26.04); nginx from 1.27-alpine (Alpine 3.21.3, past end of support) to 1.30-alpine (stable line, Alpine 3.24.4).
+
+  ## Current State
+  - apps/client/Dockerfile: `FROM nginx:1.27-alpine@sha256:65645c7b...` is the runtime stage.
+  - docker-compose.yml and docker-compose.deploy.yml: `orthancteam/orthanc:26.1.0@sha256:a055ccd3...`; the deploy file also names the container `webtps-orthanc`.
+  - DHF/config/soup-sources.yaml lists both versions as manual items that must equal the pins (tests/workflow/test_soup_sources.py).
+  - scripts/ci/image_scan.py: `BLOCKING = ("CRITICAL", "HIGH")`; `classify` returns the per-severity counts and a `blocking` list; `--enforce` fails when that list is not empty. The CI job `verify-images` runs it without `--enforce`, and tests/workflow/test_image_scan.py asserts that.
+  - Measured on 2026-12-07 with Trivy 0.77.0: the new nginx has 13 HIGH findings (9 ids; libxml2, openssl, busybox) all with a fixed version, 0 CRITICAL; the new Orthanc has 31 CRITICAL and 401 HIGH, all in linux-libc-dev (kernel headers, not executed), 0 CRITICAL with a fixed version, 25 HIGH with one. aspnet is 0 and 0.
+  - Upgrade run on a copy: Orthanc 26.1.0 seeded with the phantom series (84 instances, 7 studies), stopped, the same data volume started under 26.11.1: the database schema version stays 6, instances, studies and the QIDO study list are unchanged.
+
+  ## Changes Required
+  - apps/client/Dockerfile (modify): `FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3`.
+  - docker-compose.yml, docker-compose.deploy.yml (modify): `orthancteam/orthanc:26.11.1@sha256:25738bcd515926ac8d33cacf09729a410a32c0a65d6cb8e61bd86fce81a4cd30`.
+  - DHF/config/soup-sources.yaml (modify): the two versions.
+  - scripts/ci/image_scan.py (modify): the gate is the CRITICAL findings that have a fixed version and are not accepted; HIGH findings stay in the table and the summary. Replace the constant `BLOCKING` for the gate by `GATE = ("CRITICAL",)` and keep reporting both severities. Rewrite the module docstring, the `--enforce` help text, the closing line ("N unaccepted CRITICAL finding(s) with a fix") and the mode word, and add a note under the table that HIGH rows do not fail the build, so the "Fixable, not accepted" column of a HIGH row is information only.
+  - .github/workflows/ci-pipeline.yml (modify): run with `--enforce`; the job name ("... · blocks on a fixable CRITICAL"), the `### Container image scan` summary heading and the comment above the job (lines 400-405, which now say it only reports and that the follow-up adds `--enforce`) say the scan blocks on a fixable CRITICAL, and that the deploy workflow runs only after a successful CI run, so a red scan also stops a deploy.
+  - tests/workflow/test_image_scan.py (modify): change the existing tests that stop being true: the `Main` test that expects "report only" in the output, the workflow test that asserts there is no `--enforce`, and the `Classify` and `Main` cases that use a fixable HIGH as the blocking finding (use a fixable CRITICAL). Add: the workflow passes `--enforce`; a fixable HIGH does not fail with `--enforce`; a fixable CRITICAL fails, and does not when its id is accepted; an unfixed CRITICAL does not fail. The example versions in the fixtures (26.1.0, 1.27-alpine) are made-up inputs and may stay.
+  - DHF/documents/plans/maintenance_plan.md section 7, the bullet on container images (modify): replace "the findings are reported and kept as evidence, and do not yet fail the build" and the sentences "A later change makes the scan fail the build ... Until then review ..." with: the scan fails the build on a CRITICAL finding that has a fixed version and is not accepted; HIGH findings and findings without a fix are reported and kept as evidence and are not blocking; acceptance is by id with a rationale under `accepted_vulns`; a new fixable CRITICAL is cleared by a new pin or an assessed acceptance, and either needs a CR. Keep the manual review of each image's published advisories and the scan report at every release, because HIGH and unfixed findings are not blocking.
+  - DHF/documents/plans/verification_plan.md line 97 and validation_plan.md line 68 (modify): "Orthanc 26.1.0" becomes "Orthanc 26.11.1". docs/local_development.md line 118 (modify): `orthancteam/orthanc:26.11.1@sha256:…` and "(Orthanc 1.13.1)". CR-027, CR-035, CR-044 and docs/reviews/CR-044-Design-Review.md name the old versions as history and stay unchanged; no other live file does (checked by grep for 26.1.0, 1.27-alpine, 1.12.10, Ubuntu 25.10).
+  - DHF items: SOUP-038 (version, purpose, verification_method), SOUP-041 (version, verification_method), SOUP-040 (verification_method), already written by `medharness item update`.
+
+  ## Implementation Steps
+  1. Change the three pins and soup-sources.yaml; re-scan the final digests with `python3 scripts/ci/image_scan.py` (the figures above come from a scan of the tags on 2026-12-07 and are not reproducible from the repository). If the scan then finds a fixable CRITICAL, stop and report it: the plan changes (a newer digest or an assessed acceptance). Check that each tag and digest name the same release (the contract check does this).
+  2. Change image_scan.py and its tests; run the workflow tests (`pnpm workflow:test`).
+  3. Turn on `--enforce` in ci-pipeline.yml; run actionlint (docker rhysd/actionlint:1.7.12 -ignore SC2129).
+  4. Update the plan documents and docs/local_development.md.
+  5. Run the full stack locally against the new Orthanc: `pnpm repo:up`, `pnpm repo:seed`, the real-DICOM e2e (apps/client/e2e/crs/real-dicom.spec.ts) and `pnpm local:doctor`.
+  6. `medharness verify dhf`, `verify impact --cr CR-045 --since-ref origin/main`.
+
+  ## Edge Cases & Constraints
+  - The gate counts a finding only when it has a fixed version, and Trivy fetches its vulnerability database on every run, so a base image that is a few days behind its distribution can turn the build red when a CRITICAL fix lands, on unrelated pull requests and on main. The deploy workflow runs only when the CI run on a push succeeded, so a red scan on main also holds back a deploy. The owner chose a blocking gate with this cost on 2026-12-07. Then take a newer digest of the same tag or accept the id with a rationale; both change a SOUP item and need a CR.
+  - Every new CRITICAL in linux-libc-dev, which has no fix on this base, is reported and does not fail; the 31 existing ones and the HIGH findings are named in the summary, not accepted by id (the SOUP schema has no per-package acceptance; a request to MedHarness stands).
+  - RISK-010 depends on the new Orthanc image keeping the configuration the compose files give it: authentication off and the ports published on 127.0.0.1 only. docker/orthanc/orthanc.json and the port lines are not changed, and the seeded copy answered on the same endpoints; the check is `pnpm local:doctor` and the real-DICOM end-to-end tests.
+  - The workstation's Orthanc data directory is migrated in place when the container is recreated and Orthanc does not downgrade; the deploy runs scripts/deploy/backup-orthanc.sh first (RCM-016). The upgrade was tried on a seeded copy, not on the clinic's data.
+  - The DICOMweb plugin of the new image logs that STOW and WADO chunked transfers are stored in RAM (compiled against an old SDK); the previous image did not log this. Large uploads use memory; no requirement states a size.
+  - An image the scan cannot read is still an error, never zero findings.
+
+  ## Tests
+  No requirement changes, so no requirement test points. tests/workflow/test_image_scan.py covers the gate as above; tests/workflow/test_soup_sources.py keeps the pins equal to the SOUP register; the real-DICOM end-to-end (CRS-003 and the SYS tests through RCM-010) run against the new Orthanc in CI and locally.
