@@ -1,0 +1,144 @@
+id: CR-047
+title: Show orientation markers in the 3D view
+description: The 3D viewport has no indication of which way is the patient's left, right, head or foot, and its default camera looks from above the head with posterior up on screen, so the view can be read the wrong way round (RISK-005 covers this for the 2D views only). Show R/L/A/P/S/I markers in the 3D viewport that follow the camera as it is rotated.
+status: design
+type: CR
+affected_items:
+- SYS-014
+- SRS-045
+- SWDD-011
+- RISK-005
+- RCM-017
+reviewed_items:
+- CRS-012
+- SRS-028
+- SYS-002
+- SRS-034
+- SWDD-017
+- RCM-011
+- MODULE-003
+- MODULE-008
+- SYSARCH-001
+affected_risk_items:
+- RISK-005
+- RCM-011
+- RCM-017
+impact_analysis:
+  assumptions:
+  - The request is read as R/L/A/P/S/I markers that follow the 3D camera; the default camera and the unlabelled vtkAxesActor are left as they are, because moving the first view is a separate decision.
+  - The vtk world of the 3D scene is taken to be patient LPS for all four patient positions, because actors are placed at the volume origin with direction-signed spacing (SRS-029 T5); this is confirmed against real DICOM in the running application, since CI has no GPU to draw the 3D view.
+  anchors:
+  - id: SYS-014
+    evidence: |-
+      Text search "3D viewport" in DHF and ThreeDViewport.test.tsx: SYS-014 is the fourth-quadrant 3D viewport requirement with rotate and reset behaviour.
+  - id: RISK-005
+    evidence: Item text names left/right and head/foot confusion in a 2D view only, and RCM-011 mitigates it for the 2D markers; the 3D view has the same hazard.
+  unchanged:
+  - id: CRS-012
+    reason: The need to review the image set and structures in a 3D viewport still holds; reading orientation is part of reviewing it, so no new user need.
+  - id: SRS-028
+    reason: It lists the 3D viewport components and controls; the markers are not a control and SRS-045 holds the new behaviour, so its text stays true.
+  - id: SYS-002
+    reason: It requires the markers on the axial, sagittal and coronal views only; the 3D view is covered under SYS-014.
+  - id: SRS-034
+    reason: It derives the 2D edge letters from the 2D camera; the 3D markers use a different placement rule, so it stays 2D.
+  - id: SWDD-017
+    reason: It describes the 2D edge markers and OrientationMarkers.tsx, which this CR leaves unchanged; the 3D design is added to SWDD-011.
+  - id: RCM-011
+    reason: It is the control for the 2D views and implements SYS-002; its text and tests stay true, and the 3D control is RCM-017.
+  - id: MODULE-003
+    reason: RenderingEngine already covers 3D surface reconstruction and the vtk.js scene; the camera read-out is local behaviour within it.
+  - id: MODULE-008
+    reason: ViewportUI already holds overlays drawn over the rendering canvas; one more overlay component changes nothing in its description.
+  - id: SYSARCH-001
+    reason: The browser client boundary and data flow are unchanged; the markers are drawn from state the client already holds.
+  created:
+  - id: SRS-045
+    reason: SYS-014 says what the user sees; the projection, dimming, end-on and absence rules are software behaviour no existing SRS under SYS-014 covers, and SRS-028 is a list of components.
+  - id: RCM-017
+    reason: RCM-011 implements SYS-002 and its text and tests are the 2D edge letters; naming the 3D view in it would make its title and verification wrong, so the 3D control is its own item against the same hazard.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The need to review in 3D is unchanged; this only makes the existing view readable.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-014 gains one sentence and test point T4 and SRS-045 holds the placement rules; SRS-028 and CRS-012 stay true.
+    items:
+    - SYS-014
+    - SRS-045
+  - dimension: architecture
+    verdict: not_required
+    reason: Local change inside the rendering module and viewport UI; no boundary, data flow or shared contract moves.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RISK-005 now covers the 3D view and RCM-017 is the control; ratings stay, since the 2D control already exists and the 3D view only gains a mitigation.
+    items:
+    - RISK-005
+    - RCM-017
+    - RCM-011
+  - dimension: soup
+    verdict: not_required
+    reason: The vtk.js camera API is used as before; no dependency is added or changed.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New unit tests for the projection and component tests for the markers, plus a manual real-DICOM check because CI cannot draw the 3D view.
+    items:
+    - SYS-014
+    - SRS-045
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, indications and labelling are unchanged.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface or personal-data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The user sees new markers in the 3D view, which carry patient-safety information, so their position, dimming and absence rules are specified and checked.
+    items:
+    - SYS-014
+    - SRS-045
+implementation_notes: |-
+  ## Overview
+  The 3D viewport (fourth quadrant) names no patient direction. Its vtk.js camera starts at vtk's default (position +z, view up +y), and the actors are placed in patient LPS coordinates, so the first view looks down from above the head with posterior at the top and the patient's left on the screen's right, and a rotation turns it to any other angle. The 2D views already carry R/L/A/P/S/I markers (SRS-034, RCM-011); the 3D view has none, so left and right or head and foot can be misread (RISK-005, which names only the 2D views). This CR adds markers to the 3D view that follow its camera.
+
+  ## Current State
+  - apps/client/src/core/rendering/threeDScene.ts: createThreeDScene builds a vtkRenderer with vtkInteractorStyleTrackballCamera and a vtkAxesActor (unlabelled, left unchanged). ThreeDScene exposes renderSnapshot, resize, resetCamera, rotateCamera, setCTVisible, destroy; no camera read-out. Geometry is placed at volume.origin with direction-signed spacing (getDirectionSignedSpacing, SRS-029 T5), so the vtk world is patient LPS for HFS, HFP, FFS and FFP. Oblique volumes are approximated (existing warning), not in scope.
+  - apps/client/src/components/viewer/ThreeDViewport.tsx: holds the scene in sceneRef (set in the init effect), overlays "3D" label, rotate/CT/refresh/reset toolbar (top right) and a status strip (bottom).
+  - apps/client/src/core/rendering/orientationMarkers.ts: Vec3, isVec3, directionLetters, orientationLabels for the 2D edge letters (viewUp, viewPlaneNormal in LPS; right = viewUp x viewPlaneNormal). Reuse Vec3/isVec3; do not change its behaviour.
+
+  ## Changes Required
+  - core/rendering/orientationGizmo.ts (new): export gizmoMarkers(camera: {viewUp: Vec3; viewPlaneNormal: Vec3}): GizmoMarker[] with GizmoMarker = {letter: 'R'|'L'|'A'|'P'|'S'|'I'; x: number; y: number; facing: boolean}. For each direction d (L=+x, R=-x, P=+y, A=-y, S=+z, I=-z, unit vectors): right = normalise(viewUp x viewPlaneNormal); x = d.right, y = d.viewUp (both after normalising viewUp), depth = d.viewPlaneNormal (after normalising); facing = depth >= 0. An axis whose in-plane length hypot(x, y) is below 0.15 is end-on: keep only its end with depth > 0, at (0, 0). Return [] for a zero or non-finite vector.
+  - core/rendering/orientationGizmo.test.ts (new): SRS-045 T1 to T3.
+  - core/rendering/threeDScene.ts (modify): add getCamera(): {viewUp: Vec3; viewPlaneNormal: Vec3} | null (from renderer.getActiveCamera().getViewUp() / getViewPlaneNormal()) and onCameraChange(listener): () => void (camera.onModified(listener), return its unsubscribe); destroy() unsubscribes anything left. Add both to the ThreeDScene interface; update the vtk mocks in threeDScene.test.ts and ThreeDViewport.test.tsx.
+  - components/viewer/ThreeDOrientationMarkers.tsx (new): props {scene: ThreeDScene | null}. Reads scene.getCamera(), keeps gizmoMarkers in state, subscribes with scene.onCameraChange (and unsubscribes on unmount or scene change). Renders nothing when scene is null or the camera is unreadable. Renders a group (role="group", aria-label="Patient orientation (3D)", pointer-events-none, absolute left-2 bottom-10, about 72 px square) containing an SVG: a line from the centre to each marker and a text element per marker, positions set with SVG attributes (x, y from the marker scaled to the box; screen y is inverted), letter in text-amber-200 font-mono, markers with facing=false get the dimmed class (opacity-40) and data-facing="false". data-orientation=<letter> on each text element for tests. No inline styles.
+  - components/viewer/ThreeDViewport.tsx (modify): keep the scene also in state (const [scene, setScene]), set in the init effect and cleared on cleanup; render <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} /> inside the viewport.
+  - components/viewer/ThreeDOrientationMarkers.test.tsx (new): SRS-045 T4 and SYS-014 T4.
+  - DHF written at design time: SYS-014 (sentence + T4), SRS-045 (new), SWDD-011 (marker design, implements SRS-045), RISK-005 (hazard and cause now cover the 3D view), RCM-017 (new, mitigates RISK-005, implements SYS-014; set implementation_status to Implemented after the code and the real-DICOM check).
+
+  ## Implementation Steps
+  1. orientationGizmo.ts with tests (default camera: L right, P top, S centre facing, no I; camera turned 90 degrees about the vertical axis; end-on axes).
+  2. ThreeDScene getCamera/onCameraChange, mocks updated, scene test for the subscription and for destroy.
+  3. ThreeDOrientationMarkers component and tests (jsdom: fake scene with getCamera and a listener list).
+  4. Wire into ThreeDViewport; viewport test updated.
+  5. Run client test, lint, typecheck; verify tests --cr, verify impact --cr, verify dhf.
+  6. Check in the running app on a GPU-capable browser against real DICOM (the CI browser has no GPU, so Playwright cannot draw the 3D view): default view, then each rotation button, for head-first supine and, if the repository holds them, the other three positions (pnpm repo:seed): the letters must agree with where known anatomy is drawn (marker at the patient's left and anterior, the spine, the superior end). Record what was seen in the PR; set RCM-017 to Implemented only if it agrees.
+
+  ## Edge Cases & Constraints
+  - A missing marker is better than a wrong one: unreadable camera, no series, scene error, or a non-finite vector draws nothing.
+  - Camera modified events fire on every drag frame: keep the state update cheap and skip setState when the markers are unchanged, as OrientationMarkers does for the 2D letters.
+  - vtk's viewUp need not be orthogonal to viewPlaneNormal after elevation; orthogonalise before use (right = viewUp x viewPlaneNormal, up = viewPlaneNormal x right).
+  - The marker box must not cover the toolbar (top right), the 3D label (top left) or the status strip (bottom): place above the strip.
+  - Tailwind only, no rounded-xl, text-xs sizes, dark theme; letters never rely on colour alone.
+  - Oblique volumes are approximated in the existing 3D geometry, so the letters name the patient axes, not a tilted gantry plane.
+
+  ## Tests
+  - orientationGizmo.test.ts (unit): SRS-045 T1, T2, T3.
+  - ThreeDOrientationMarkers.test.tsx (component): SRS-045 T4; SYS-014 T4 (camera change event moves each letter to where its direction points). Test names carry @links:SRS-045 @testing:Tn and @links:SYS-014 @testing:T4.
+  - threeDScene.test.ts: getCamera and onCameraChange (unit).
+  - Manual: real-DICOM check described in step 6.

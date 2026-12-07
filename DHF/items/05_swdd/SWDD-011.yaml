@@ -29,5 +29,27 @@ content: |-
     manual refresh actions.
   - The UI polls loaded voxel availability so the 3D scene can populate after
     Cornerstone streaming completes without requiring a second user action.
-implements: [SRS-028, SRS-029]
+
+  Orientation markers:
+  - core/rendering/orientationGizmo.ts turns the scene camera (viewUp and
+    viewPlaneNormal in patient LPS coordinates, the coordinates the actors are
+    placed in for every patient position) into one marker per direction
+    (x: L/R, y: P/A, z: S/I). The screen position of a direction is its
+    components along viewUp x viewPlaneNormal (right) and viewUp (up); its depth
+    is its component along viewPlaneNormal, positive toward the viewer. Both
+    ends of an axis whose in-plane length is under 0.15 are placed at the centre
+    and only the end that faces the viewer is kept.
+  - threeDScene.ts exposes getCamera() and onCameraChange(listener), which
+    subscribes to the vtk.js camera's modified event and returns the
+    unsubscribe function; destroy() releases the subscription.
+  - components/viewer/ThreeDOrientationMarkers.tsx draws the markers as an SVG
+    (text and line elements placed with attributes, no inline styles) in the lower
+    left of the viewport, dims the markers that point away from the viewer, and
+    draws nothing when the camera cannot be read. ThreeDViewport keeps the scene
+    in state so the component mounts once the scene exists, and hides the markers
+    when no series is active or the scene failed.
+implements:
+- SRS-028
+- SRS-029
+- SRS-045
 module: [MODULE-003]

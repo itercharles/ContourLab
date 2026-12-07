@@ -1,0 +1,10 @@
+id: RCM-017
+title: Patient orientation markers in the 3D view
+content: |-
+  The 3D view shows R/L/A/P/S/I markers placed from its camera and kept in step as the view is rotated, so the view cannot be read the wrong way round after a turn; a marker pointing away from the viewer is dimmed, and if the camera cannot be read, or no series is active, no marker is drawn rather than a guessed one. Verified in the running application against real DICOM for head-first and feet-first, supine and prone: the letters are compared with where a marker at the patient's left and anterior, the spine and the superior end are drawn in the 3D view, from the default camera and after a rotation. Tests: orientationGizmo and ThreeDOrientationMarkers (SRS-045 T1 to T4; SYS-014 T4).
+mitigates:
+- RISK-005
+implements:
+- SYS-014
+control_type: Information for Safety
+implementation_status: Planned

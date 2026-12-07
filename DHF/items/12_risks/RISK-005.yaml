@@ -1,9 +1,7 @@
 id: RISK-005
 title: Left/right or head/foot confusion
-hazard: The clinician cannot tell the patient's left from right, or head from foot,
-  in a 2D view.
-cause: No orientation markers or patient position are shown, and feet-first or prone
-  series display with their axes flipped relative to a head-first supine scan.
+hazard: The clinician cannot tell the patient's left from right, or head from foot, in a 2D or 3D view.
+cause: No orientation markers or patient position are shown, and feet-first or prone series display with their axes flipped relative to a head-first supine scan. In the 3D view nothing names the directions, and its default camera looks down from above the head with posterior at the top of the screen.
 effect: A structure is drawn or reviewed on the wrong side or end of the patient and
   treated there.
 severity_pre: S5

@@ -1,0 +1,14 @@
+id: SRS-045
+title: Software shall place the orientation markers of the 3D view from its camera
+content: The 3D viewport shall draw one marker for each patient direction (R, L, A, P, S, I), placed where that direction projects onto the screen from the viewport camera in patient (LPS) coordinates. A marker whose direction points away from the viewer shall be drawn dimmed. An axis seen end-on shall show only the marker that faces the viewer, at the centre of the markers. No marker shall be drawn when no series is active or the camera cannot be read.
+derives_from:
+- SYS-014
+verification_method:
+- Test
+testing: |
+  T1: Given the default 3D camera, orientationGizmo places L at the right, P at the top and S at the centre facing the viewer, and drops I.
+  T2: Given a camera turned by 90 degrees about the vertical axis, the markers move to the positions their directions project to, and the far-side markers are flagged as pointing away.
+  T3: Given a camera looking exactly along an axis, only the marker facing the viewer is returned for that axis, at the centre.
+  T4: Given a 3D viewport, ThreeDOrientationMarkers draws the six letters from the scene camera, dims the markers that point away, draws nothing when the camera is unreadable or no series is active, and releases its subscription when unmounted.
+verification_criteria: |-
+  T1 to T4: every marker is where its direction projects, a marker pointing away is dimmed, and none is drawn rather than guessed when the camera is unreadable.
