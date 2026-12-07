@@ -6,8 +6,9 @@ Trivy on the images the deployed system uses (the last stage of each Dockerfile 
 docker-compose.yml), counts the CRITICAL and HIGH findings and prints a table per image. A finding is
 accepted when its id is under `accepted_vulns` of the image's SOUP item. The build-stage images are not scanned.
 
-Without --enforce the script reports and exits 0; with it, an unaccepted CRITICAL or HIGH finding that has a
-fixed version fails the run. An image with no Trivy output is always an error, never zero findings.
+Both severities are reported. With --enforce, an unaccepted CRITICAL finding that has a fixed version fails the
+run (CR-045); HIGH findings and findings without a fix are reported and do not fail it. Without --enforce the
+script only reports and exits 0. An image with no Trivy output is always an error, never zero findings.
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ from pathlib import Path
 
 # Pinned by tag and digest, like every image the project runs. The tag and digest must name the same release.
 TRIVY_IMAGE = "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
-BLOCKING = ("CRITICAL", "HIGH")
+REPORTED = ("CRITICAL", "HIGH")
+GATE = ("CRITICAL",)  # the severities that fail the build when they have a fix and are not accepted
 
 DOCKERFILES = ("apps/api/Dockerfile", "apps/client/Dockerfile")
 COMPOSE = "docker-compose.yml"
@@ -53,8 +55,8 @@ def accepted_ids(item: dict | None) -> set[str]:
 
 
 def classify(report: dict, accepted: set[str]) -> dict:
-    """Count the CRITICAL and HIGH findings of one Trivy report by fixable and accepted."""
-    counts = {sev: {"fixable": 0, "unfixed": 0, "accepted": 0} for sev in BLOCKING}
+    """Count the CRITICAL and HIGH findings of one Trivy report by fixable and accepted; only GATE severities block."""
+    counts = {sev: {"fixable": 0, "unfixed": 0, "accepted": 0} for sev in REPORTED}
     blocking: list[str] = []
     for result in report.get("Results") or []:
         for vuln in result.get("Vulnerabilities") or []:
@@ -65,8 +67,9 @@ def classify(report: dict, accepted: set[str]) -> dict:
                 counts[sev]["accepted"] += 1
             elif vuln.get("FixedVersion"):
                 counts[sev]["fixable"] += 1
-                blocking.append(f"{vuln.get('VulnerabilityID')} {vuln.get('PkgName')} {vuln.get('InstalledVersion')}"
-                                f" -> {vuln.get('FixedVersion')} ({sev})")
+                if sev in GATE:
+                    blocking.append(f"{vuln.get('VulnerabilityID')} {vuln.get('PkgName')} {vuln.get('InstalledVersion')}"
+                                    f" -> {vuln.get('FixedVersion')} ({sev})")
             else:
                 counts[sev]["unfixed"] += 1
     return {"counts": counts, "blocking": blocking}
@@ -75,9 +78,11 @@ def classify(report: dict, accepted: set[str]) -> dict:
 def summary_table(rows: list[tuple[str, dict]]) -> str:
     lines = ["| Image | Severity | Fixable, not accepted | No fix yet | Accepted |", "|---|---|---|---|---|"]
     for ref, result in rows:
-        for sev in BLOCKING:
+        for sev in REPORTED:
             c = result["counts"][sev]
             lines.append(f"| `{ref}` | {sev} | {c['fixable']} | {c['unfixed']} | {c['accepted']} |")
+    lines += ["", f"Only {' and '.join(GATE)} findings that have a fix and are not accepted fail the build;"
+              " the other rows are information."]
     return "\n".join(lines)
 
 
@@ -100,7 +105,7 @@ def scan(ref: str) -> dict:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report-dir", type=Path, default=Path("image-scan-report"))
-    parser.add_argument("--enforce", action="store_true", help="fail on an unaccepted CRITICAL or HIGH with a fix")
+    parser.add_argument("--enforce", action="store_true", help="fail on an unaccepted CRITICAL with a fix")
     args = parser.parse_args(argv)
 
     root = Path(__file__).resolve().parents[2]
@@ -123,8 +128,10 @@ def main(argv: list[str]) -> int:
     print(table)
     (args.report_dir / "summary.md").write_text(table + "\n")
     blocking = [line for _, result in rows for line in result["blocking"]]
-    mode = "enforced" if args.enforce else "report only"
-    print(f"\n{len(blocking)} unaccepted CRITICAL or HIGH finding(s) with a fix ({mode}).")
+    mode = "enforced" if args.enforce else "not enforced"
+    print(f"\n{len(blocking)} unaccepted {' or '.join(GATE)} finding(s) with a fix ({mode}).")
+    for line in blocking:
+        print(f"  {line}")
     return 1 if args.enforce and blocking else 0
 
 

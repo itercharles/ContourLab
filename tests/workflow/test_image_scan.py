@@ -1,4 +1,4 @@
-"""CR-044: the container image scan classifies Trivy findings, reports without failing, and fails when asked.
+"""CR-044, CR-045: the container image scan classifies Trivy findings and fails on a fixable CRITICAL when asked.
 
 No network and no Docker: the script's functions run on small Trivy reports written here, and main() on a
 scratch copy of the repository with Trivy and medharness replaced.
@@ -40,10 +40,20 @@ class Classify(unittest.TestCase):
         self.assertIn("CVE-1", result["blocking"][0])
 
     def test_an_id_under_accepted_vulns_is_accepted_and_not_blocking(self):
-        result = image_scan.classify(report(vuln("CVE-1", "HIGH"), vuln("CVE-2", "HIGH")), {"CVE-1"})
-        self.assertEqual(result["counts"]["HIGH"], {"fixable": 1, "unfixed": 0, "accepted": 1})
+        result = image_scan.classify(report(vuln("CVE-1", "CRITICAL"), vuln("CVE-2", "CRITICAL")), {"CVE-1"})
+        self.assertEqual(result["counts"]["CRITICAL"], {"fixable": 1, "unfixed": 0, "accepted": 1})
         self.assertEqual(len(result["blocking"]), 1)
         self.assertIn("CVE-2", result["blocking"][0])
+
+    def test_a_fixable_high_is_counted_but_does_not_block(self):
+        result = image_scan.classify(report(vuln("CVE-6", "HIGH")), set())
+        self.assertEqual(result["counts"]["HIGH"], {"fixable": 1, "unfixed": 0, "accepted": 0})
+        self.assertEqual(result["blocking"], [])
+
+    def test_a_critical_with_no_fix_is_reported_but_not_blocking(self):
+        result = image_scan.classify(report(vuln("CVE-7", "CRITICAL", fixed=None)), set())
+        self.assertEqual(result["counts"]["CRITICAL"], {"fixable": 0, "unfixed": 1, "accepted": 0})
+        self.assertEqual(result["blocking"], [])
 
     def test_a_high_with_no_fix_is_reported_but_not_blocking(self):
         result = image_scan.classify(report(vuln("CVE-3", "HIGH", fixed=None)), set())
@@ -91,12 +101,19 @@ class Main(unittest.TestCase):
     def test_without_enforce_a_fixable_critical_is_reported_and_the_run_passes(self):
         code, out, _, files = self.run_main(lambda ref: report(vuln("CVE-1", "CRITICAL")))
         self.assertEqual(code, 0)
-        self.assertIn("report only", out)
+        self.assertIn("not enforced", out)
         self.assertIn("summary.md", files)
 
     def test_with_enforce_a_fixable_critical_fails_and_a_clean_report_passes(self):
         self.assertEqual(self.run_main(lambda ref: report(vuln("CVE-1", "CRITICAL")), "--enforce")[0], 1)
         self.assertEqual(self.run_main(lambda ref: report(), "--enforce")[0], 0)
+
+    def test_with_enforce_a_fixable_high_and_an_unfixed_critical_pass_and_are_still_reported(self):
+        code, out, _, _ = self.run_main(lambda ref: report(vuln("CVE-6", "HIGH"), vuln("CVE-7", "CRITICAL", fixed=None)), "--enforce")
+        self.assertEqual(code, 0)
+        self.assertIn("0 unaccepted CRITICAL finding(s) with a fix (enforced)", out)
+        self.assertIn("| CRITICAL | 0 | 1 | 0 |", out)
+        self.assertIn("| HIGH | 1 | 0 | 0 |", out)
 
     def test_an_image_with_no_trivy_output_is_an_error_not_zero_findings(self):
         def broken(ref):
@@ -107,11 +124,13 @@ class Main(unittest.TestCase):
 
 
 class Workflow(unittest.TestCase):
-    def test_ci_runs_the_scan_without_enforcing_it_and_keeps_the_report(self):
+    def test_ci_runs_the_scan_enforced_and_keeps_the_report(self):
         doc = yaml.safe_load((s.WORKFLOWS / "ci-pipeline.yml").read_text(encoding="utf-8"))
         steps = doc["jobs"]["verify-images"]["steps"]
         scan = next(step for step in steps if "image_scan.py" in step.get("run", ""))
-        self.assertNotIn("--enforce", scan["run"])
+        self.assertIn("--enforce", scan["run"])
+        self.assertIn("PIPESTATUS[0]", scan["run"], "the pipe to tee must not hide the script's exit status")
+        self.assertIn('exit "$status"', scan["run"])
         upload = next(step for step in steps if step.get("uses", "").startswith("actions/upload-artifact"))
         self.assertEqual(upload["with"]["name"], "verify-images-report")
 

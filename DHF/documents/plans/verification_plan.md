@@ -94,7 +94,7 @@ artifact) records the state of all coverage at each main-branch build.
 | Browser | Chromium (Playwright default) |
 | Node.js | 22 |
 | .NET SDK | 10.0.x |
-| DICOM repository | Orthanc 26.1.0 (Docker, pinned by digest, no authentication) |
+| DICOM repository | Orthanc 26.11.1 (Docker, pinned by digest, no authentication) |
 | Test runner | Vitest 4 (Test-SRS), xunit 2.9 (API, Release configuration), Playwright 1.59 (Test-SYS) |
 
 The versions in effect for a run are those pinned in `pnpm-lock.yaml`, the API's `.csproj` files and the

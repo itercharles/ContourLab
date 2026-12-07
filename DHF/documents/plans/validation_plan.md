@@ -65,7 +65,7 @@ Validation scenarios map to the clinical workflow phases of ContourLab:
 | Browser | Chromium (Playwright 1.59) |
 | Node.js | 22 |
 | .NET SDK | 10.0.x |
-| DICOM repository | Orthanc 26.1.0 (Docker, pinned by digest), seeded with the synthetic phantom series (`pnpm repo:seed`) |
+| DICOM repository | Orthanc 26.11.1 (Docker, pinned by digest), seeded with the synthetic phantom series (`pnpm repo:seed`) |
 | Screen resolution | 1920×1080 (Playwright default) |
 
 The configuration of a run is fixed by the workflow files, `pnpm-lock.yaml` and the API's `.csproj` files at the
