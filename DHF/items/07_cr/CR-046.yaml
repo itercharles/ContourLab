@@ -1,7 +1,7 @@
 id: CR-046
 title: Show the study date next to the active image series in the top bar
 description: GitHub issue 218. Clinicians cannot tell two series of the same patient apart when both have the same description. In the persistent context shown in the top operation bar, show the study date of the active image series next to its description (for example "CT Pelvis · 2026-03-14"). When no series is active, nothing is shown for the date.
-status: develop
+status: completed
 type: CR
 affected_items:
 - SYS-012
