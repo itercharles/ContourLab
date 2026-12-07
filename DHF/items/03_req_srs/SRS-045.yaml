@@ -1,6 +1,6 @@
 id: SRS-045
 title: Software shall place the orientation markers of the 3D view from its camera
-content: The 3D viewport shall draw one marker for each patient direction (R, L, A, P, S, I), placed where that direction projects onto the screen from the viewport camera in patient (LPS) coordinates. A marker whose direction points away from the viewer shall be drawn dimmed. An axis seen end-on shall show only the marker that faces the viewer, at the centre of the markers. No marker shall be drawn when no series is active or the camera cannot be read.
+content: The 3D viewport shall draw one marker for each patient direction (R, L, A, P, S, I), placed where that direction projects onto the screen from the viewport camera in patient (LPS) coordinates. A marker whose direction points away from the viewer shall be drawn dimmed. An axis seen end-on shall show only the marker that faces the viewer, at the centre of the markers. No marker shall be drawn when no series is active or the camera cannot be read. The markers shall name patient directions, so that they hold for series stored head-first or feet-first, supine or prone.
 derives_from:
 - SYS-014
 verification_method:
