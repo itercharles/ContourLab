@@ -30,6 +30,16 @@ content: |-
   - The UI polls loaded voxel availability so the 3D scene can populate after
     Cornerstone streaming completes without requiring a second user action.
 
+  Default view and axes:
+  - threeDScene.ts draws no vtk axes actor: its unlabelled arrows were large enough to
+    hide the CT surface and small structures, and the orientation markers name the
+    directions instead.
+  - DEFAULT_VIEW is position [0,0,1], focal point [0,0,0], view up [0,1,0] (view plane
+    normal +z in patient LPS: looking down from above the head, posterior at the top).
+    resetCamera() sets the active camera to it, then renderer.resetCamera() frames the
+    scene (with an empty scene there are no bounds and only the direction is restored),
+    so a reset also undoes any rotation. The first-render framing is unchanged and keeps the current direction.
+
   Orientation markers:
   - core/rendering/orientationGizmo.ts turns the scene camera (viewUp and
     viewPlaneNormal in patient LPS coordinates, the coordinates the actors are

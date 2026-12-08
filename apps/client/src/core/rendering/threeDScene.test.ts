@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => {
     azimuth: vi.fn(),
     elevation: vi.fn(),
     orthogonalizeViewUp: vi.fn(),
+    setPosition: vi.fn(),
+    setFocalPoint: vi.fn(),
+    setViewUp: vi.fn(),
     getViewUp: vi.fn(() => [0, 1, 0]),
     getViewPlaneNormal: vi.fn(() => [0, 0, 1]),
     onModified: vi.fn(() => ({ unsubscribe: vi.fn() })),
@@ -57,7 +60,6 @@ const mocks = vi.hoisted(() => {
     interactor,
     camera,
     interactorStyle: { delete: vi.fn() },
-    axesActor: { delete: vi.fn() },
     tracked,
   };
 });
@@ -78,12 +80,6 @@ vi.mock('@kitware/vtk.js/Rendering/Core/Actor', () => ({
       mocks.tracked.actors.push(instance);
       return instance;
     }),
-  },
-}));
-
-vi.mock('@kitware/vtk.js/Rendering/Core/AxesActor', () => ({
-  default: {
-    newInstance: vi.fn(() => mocks.axesActor),
   },
 }));
 
@@ -234,6 +230,28 @@ describe('threeDScene lifecycle', () => {
     await scene.renderSnapshot(snapshot);
 
     expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns the camera to its default direction, then frames the scene @links:SYS-014 @testing:T2', () => {
+    const scene = createThreeDScene(document.createElement('div'));
+
+    scene.resetCamera();
+
+    const { camera, renderer } = mocks;
+    expect(camera.setPosition).toHaveBeenCalledWith(0, 0, 1);
+    expect(camera.setFocalPoint).toHaveBeenCalledWith(0, 0, 0);
+    expect(camera.setViewUp).toHaveBeenCalledWith(0, 1, 0);
+    const order = [camera.setPosition, camera.setFocalPoint, camera.setViewUp, renderer.resetCamera].map(
+      (fn) => fn.mock.invocationCallOrder[0]
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(renderer.resetCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds no actor to the scene until a snapshot is rendered', () => {
+    createThreeDScene(document.createElement('div'));
+
+    expect(mocks.renderer.addActor).not.toHaveBeenCalled();
   });
 
   it('disposes the previous vtk pipelines before replacing scene props @links:SRS-029 @testing:T3', async () => {
