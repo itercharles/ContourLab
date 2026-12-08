@@ -2,7 +2,7 @@ id: CR-048
 title: |-
   Make the 3D view readable: drop the unlabelled axes and let Reset restore the default view
 description: In the 3D viewport the vtk axes actor (unlabelled X/Y/Z arrows) is large enough to hide the CT surface and small structures, and since CR-047 the patient direction markers do its job with names. The Reset button only reframes the scene and keeps the current viewing direction, so after the view is turned there is no way back to the default direction. Remove the axes actor, and make Reset return the camera to the default direction (looking down from above the head, posterior up) as well as reframing. Requested by the user on 2026-12-08.
-status: design
+status: completed
 type: CR
 affected_items:
 - SYS-014
