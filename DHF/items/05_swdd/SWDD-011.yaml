@@ -37,8 +37,8 @@ content: |-
   - DEFAULT_VIEW is position [0,0,1], focal point [0,0,0], view up [0,1,0] (view plane
     normal +z in patient LPS: looking down from above the head, posterior at the top).
     resetCamera() sets the active camera to it, then renderer.resetCamera() frames the
-    scene and resetCameraClippingRange() covers an empty scene, so a reset also undoes
-    any rotation. The first-render framing is unchanged and keeps the current direction.
+    scene (with an empty scene there are no bounds and only the direction is restored),
+    so a reset also undoes any rotation. The first-render framing is unchanged and keeps the current direction.
 
   Orientation markers:
   - core/rendering/orientationGizmo.ts turns the scene camera (viewUp and

@@ -100,10 +100,10 @@ implementation_notes: |
   - threeDScene.test.ts mocks the axes actor (mocks.axesActor, the AxesActor module mock) and the renderer; the camera mock has getViewUp/getViewPlaneNormal.
 
   ## Changes Required
-  - **threeDScene.ts** (modify): delete the vtkAxesActor import, creation, addActor, removeActor and delete. In resetCamera(), on the active camera call setPosition(0,0,1), setFocalPoint(0,0,0) and setViewUp(0,1,0), in that order, from a named constant DEFAULT_VIEW = { position: [0,0,1], focalPoint: [0,0,0], viewUp: [0,1,0] }, then renderer.resetCamera() (which keeps the direction, moves the focal point to the bounds centre, sets the distance and view angle and the clipping range from the bounds), then renderer.resetCameraClippingRange() so an empty scene (no bounds, where vtk returns before touching the camera) still gets a valid clipping range. Do not change the first-render framing.
+  - **threeDScene.ts** (modify): delete the vtkAxesActor import, creation, addActor, removeActor and delete. In resetCamera(), on the active camera call setPosition(0,0,1), setFocalPoint(0,0,0) and setViewUp(0,1,0), in that order, from a named constant DEFAULT_VIEW = { position: [0,0,1], focalPoint: [0,0,0], viewUp: [0,1,0] }, then renderer.resetCamera(), which keeps the direction, moves the focal point to the bounds centre and sets the distance, view angle and clipping range from the bounds. With an empty scene there are no bounds, vtk returns before touching the camera, and only the direction is restored; no extra clipping-range call is made. Do not change the first-render framing.
   - **threeDScene.test.ts** (modify): drop the axes mocks. The camera mock has constant getViewUp/getViewPlaneNormal and no setters: add setPosition, setFocalPoint and setViewUp spies and assert they are called with the DEFAULT_VIEW values, in that order, before renderer.resetCamera (use invocationCallOrder). Add a test that creation calls renderer.addActor zero times (no axes actor).
   - **ThreeDViewport.test.tsx**: the existing Reset test stays (the button calls the scene); no change unless the mock shape moves.
-  - **DHF** (done in the design): SYS-014 content, T2 and verification_criteria; SWDD-011 'Camera and axes' section.
+  - **DHF** (done in the design): SYS-014 content, T2 and verification_criteria; SWDD-011 'Default view and axes' section.
 
   ## Implementation Steps
   1. Remove the axes actor from threeDScene.ts and its mocks; run the existing threeDScene tests.
@@ -113,7 +113,7 @@ implementation_notes: |
   5. Local check on a scratch Orthanc (never the deployed 8042): load the phantom, rotate, press Reset, see the markers back at L right / P top / S centre, and the CT and structures no longer covered by the arrows.
 
   ## Edge Cases & Constraints
-  - Reset before any structure exists: hasFramedContent is set true as today; the camera is moved to the default, renderer.resetCamera() does nothing without bounds, and resetCameraClippingRange() is called explicitly.
+  - Reset before any structure exists: hasFramedContent is set true as today; the camera is moved to the default, renderer.resetCamera() does nothing without bounds, so only the direction is restored.
   - Known limit: the first-render framing calls renderer.resetCamera() only, which keeps the direction. A user who turns the empty view before any structure has loaded gets a turned first frame; Reset corrects it. Changing the first render is out of scope (SRS-029 T4).
   - The three camera setters each fire the camera's modified event, so onCameraChange listeners see intermediate cameras. This is harmless: the markers are recomputed from the camera each time (an intermediate degenerate camera draws no markers, by SRS-045), the final event carries the default camera, and the scene is rendered once at the end.
   - Reset must not change the default direction itself: the default stays as RISK-005 and RCM-017 describe it (choosing a different default, for instance anterior, is a separate change).
@@ -122,7 +122,7 @@ implementation_notes: |
   - Class C: no new dependency; vtkAxesActor import goes away, the vtk.js SOUP entry stays (other vtk modules are used).
 
   ## Tests
-  - threeDScene.test.ts: resetCamera() calls setPosition(0,0,1), setFocalPoint(0,0,0), setViewUp(0,1,0) in that order, then renderer.resetCamera() and renderer.resetCameraClippingRange() (SYS-014 T2).
+  - threeDScene.test.ts: resetCamera() calls setPosition(0,0,1), setFocalPoint(0,0,0), setViewUp(0,1,0) in that order, then renderer.resetCamera() (SYS-014 T2).
   - threeDScene.test.ts: renderer.addActor has not been called after createThreeDScene and before any snapshot (the axes were the only actor added at creation; behaviour of SWDD-011, not a requirement point).
   - ThreeDViewport.test.tsx: existing Reset button test (SYS-014 T2) still passes; SYS-014 T4 and SRS-045 tests unchanged.
   - Manual: real-DICOM check in step 5 of the implementation steps.
