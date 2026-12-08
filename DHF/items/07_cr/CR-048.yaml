@@ -21,7 +21,8 @@ impact_analysis:
   assumptions:
   - The default direction stays as it is today (down from above the head, posterior at the top, patient's left at the right of the screen); Reset restores that direction and does not choose a new one.
   - The axes actor is a presentation detail that no requirement names, so removing it needs no requirement change; its removal is recorded in SWDD-011 and in the usability dimension.
-  - Reset restores direction and framing but not zoom or pan beyond what reframing does, because renderer.resetCamera() reframes the bounds.
+  - |-
+    Reset is a full camera reset: the default direction, and the distance, focal point (pan) and view angle (zoom) that reframing sets from the scene bounds.
   anchors:
   - id: SYS-014
     evidence: SYS-014 content says the 3D viewport supports camera reset and its T2 says the camera is reset; threeDScene.resetCamera only calls renderer.resetCamera and ThreeDViewport.test.tsx 'lets the user reset the 3D camera' is tagged @links:SYS-014 @testing:T2.
@@ -99,8 +100,8 @@ implementation_notes: |
   - threeDScene.test.ts mocks the axes actor (mocks.axesActor, the AxesActor module mock) and the renderer; the camera mock has getViewUp/getViewPlaneNormal.
 
   ## Changes Required
-  - **threeDScene.ts** (modify): delete the vtkAxesActor import, creation, addActor, removeActor and delete. In resetCamera(), before renderer.resetCamera(), set the active camera's position to [0,0,1], focal point [0,0,0] and view up [0,1,0] (a named constant DEFAULT_VIEW), then renderer.resetCamera() frames the scene and resetCameraClippingRange via it. Do not change the first-render framing: the camera is still default there.
-  - **threeDScene.test.ts** (modify): drop the axes mocks; add a test that after the camera is turned (azimuth/elevation) resetCamera restores the default direction and then frames the scene, and one that no axes actor is added to the renderer.
+  - **threeDScene.ts** (modify): delete the vtkAxesActor import, creation, addActor, removeActor and delete. In resetCamera(), on the active camera call setPosition(0,0,1), setFocalPoint(0,0,0) and setViewUp(0,1,0), in that order, from a named constant DEFAULT_VIEW = { position: [0,0,1], focalPoint: [0,0,0], viewUp: [0,1,0] }, then renderer.resetCamera() (which keeps the direction, moves the focal point to the bounds centre, sets the distance and view angle and the clipping range from the bounds), then renderer.resetCameraClippingRange() so an empty scene (no bounds, where vtk returns before touching the camera) still gets a valid clipping range. Do not change the first-render framing.
+  - **threeDScene.test.ts** (modify): drop the axes mocks. The camera mock has constant getViewUp/getViewPlaneNormal and no setters: add setPosition, setFocalPoint and setViewUp spies and assert they are called with the DEFAULT_VIEW values, in that order, before renderer.resetCamera (use invocationCallOrder). Add a test that creation calls renderer.addActor zero times (no axes actor).
   - **ThreeDViewport.test.tsx**: the existing Reset test stays (the button calls the scene); no change unless the mock shape moves.
   - **DHF** (done in the design): SYS-014 content, T2 and verification_criteria; SWDD-011 'Camera and axes' section.
 
@@ -112,14 +113,16 @@ implementation_notes: |
   5. Local check on a scratch Orthanc (never the deployed 8042): load the phantom, rotate, press Reset, see the markers back at L right / P top / S centre, and the CT and structures no longer covered by the arrows.
 
   ## Edge Cases & Constraints
-  - Reset before any structure exists: hasFramedContent is set true as today; the camera is moved to the default first, so a markers read is the default.
+  - Reset before any structure exists: hasFramedContent is set true as today; the camera is moved to the default, renderer.resetCamera() does nothing without bounds, and resetCameraClippingRange() is called explicitly.
+  - Known limit: the first-render framing calls renderer.resetCamera() only, which keeps the direction. A user who turns the empty view before any structure has loaded gets a turned first frame; Reset corrects it. Changing the first render is out of scope (SRS-029 T4).
+  - The three camera setters each fire the camera's modified event, so onCameraChange listeners see intermediate cameras. This is harmless: the markers are recomputed from the camera each time (an intermediate degenerate camera draws no markers, by SRS-045), the final event carries the default camera, and the scene is rendered once at the end.
   - Reset must not change the default direction itself: the default stays as RISK-005 and RCM-017 describe it (choosing a different default, for instance anterior, is a separate change).
   - Position [0,0,1] with focal [0,0,0] is the vtk default; renderer.resetCamera() then moves the position along the view direction to frame the bounds, so the direction is kept and only the distance changes.
   - Removing the axes removes the only unlabelled cue in the 3D view; the named markers remain and are drawn only when a series is active, so with no series the view shows no direction cue, as it shows no anatomy.
   - Class C: no new dependency; vtkAxesActor import goes away, the vtk.js SOUP entry stays (other vtk modules are used).
 
   ## Tests
-  - threeDScene.test.ts: after azimuth 90 and elevation 30, resetCamera() leaves getViewPlaneNormal equal to [0,0,1] and getViewUp equal to [0,1,0], and calls renderer.resetCamera() (SYS-014 T2).
-  - threeDScene.test.ts: no actor is added for axes on creation (assert on renderer.addActor calls before a snapshot) (behaviour of SWDD-011, no requirement point: the axes were never a requirement).
+  - threeDScene.test.ts: resetCamera() calls setPosition(0,0,1), setFocalPoint(0,0,0), setViewUp(0,1,0) in that order, then renderer.resetCamera() and renderer.resetCameraClippingRange() (SYS-014 T2).
+  - threeDScene.test.ts: renderer.addActor has not been called after createThreeDScene and before any snapshot (the axes were the only actor added at creation; behaviour of SWDD-011, not a requirement point).
   - ThreeDViewport.test.tsx: existing Reset button test (SYS-014 T2) still passes; SYS-014 T4 and SRS-045 tests unchanged.
   - Manual: real-DICOM check in step 5 of the implementation steps.
