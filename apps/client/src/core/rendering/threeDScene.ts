@@ -5,7 +5,6 @@
 // first time a render pass is traversed.
 import '@kitware/vtk.js/Rendering/Profiles/Geometry';
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor';
-import vtkAxesActor from '@kitware/vtk.js/Rendering/Core/AxesActor';
 import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray';
 import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData';
 import vtkInteractorStyleTrackballCamera from '@kitware/vtk.js/Interaction/Style/InteractorStyleTrackballCamera';
@@ -137,6 +136,14 @@ interface CachedPropHandle extends ScenePropHandle {
   key: string;
 }
 
+// The vtk default camera: looking down from above the head (view plane normal +z in patient LPS),
+// posterior at the top of the screen. renderer.resetCamera() keeps the direction and only frames.
+const DEFAULT_VIEW = {
+  position: [0, 0, 1],
+  focalPoint: [0, 0, 0],
+  viewUp: [0, 1, 0],
+} as const;
+
 export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   const sceneId = nextSceneId++;
   const pushDebug = (message: string) => {
@@ -157,7 +164,6 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   const interactorStyle = tryInitStep('interactorStyle.newInstance', () =>
     vtkInteractorStyleTrackballCamera.newInstance()
   );
-  const axesActor = tryInitStep('axesActor.newInstance', () => vtkAxesActor.newInstance());
 
   tryInitStep('setContainer', () => openGLRenderWindow.setContainer(container));
 
@@ -179,7 +185,6 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   tryInitStep('interactor.initialize', () => interactor.initialize());
   tryInitStep('interactor.bindEvents', () => interactor.bindEvents(container));
   tryInitStep('interactor.setInteractorStyle', () => interactor.setInteractorStyle(interactorStyle));
-  tryInitStep('addActor(axes)', () => renderer.addActor(axesActor));
   tryInitStep('camera.setParallelProjection', () => renderer.getActiveCamera().setParallelProjection(false));
   tryInitStep('setSizeFromContainer', () => setSizeFromContainer(container, openGLRenderWindow));
   pushDebug('create');
@@ -325,6 +330,10 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       }
     },
     resetCamera() {
+      const camera = renderer.getActiveCamera();
+      camera.setPosition(...DEFAULT_VIEW.position);
+      camera.setFocalPoint(...DEFAULT_VIEW.focalPoint);
+      camera.setViewUp(...DEFAULT_VIEW.viewUp);
       renderer.resetCamera();
       hasFramedContent = true;
       pushDebug('camera reset manual');
@@ -379,13 +388,11 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         ctPropHandle = null;
       }
       interactor.unbindEvents();
-      renderer.removeActor(axesActor);
       renderWindow.removeView(openGLRenderWindow);
       openGLRenderWindow.delete();
       renderer.delete();
       renderWindow.delete();
       interactor.delete();
-      axesActor.delete();
       interactorStyle.delete();
       pushDebug('destroy');
     },
