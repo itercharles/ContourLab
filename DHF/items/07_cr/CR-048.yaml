@@ -1,0 +1,125 @@
+id: CR-048
+title: |-
+  Make the 3D view readable: drop the unlabelled axes and let Reset restore the default view
+description: In the 3D viewport the vtk axes actor (unlabelled X/Y/Z arrows) is large enough to hide the CT surface and small structures, and since CR-047 the patient direction markers do its job with names. The Reset button only reframes the scene and keeps the current viewing direction, so after the view is turned there is no way back to the default direction. Remove the axes actor, and make Reset return the camera to the default direction (looking down from above the head, posterior up) as well as reframing. Requested by the user on 2026-12-08.
+status: design
+type: CR
+affected_items:
+- SYS-014
+- SWDD-011
+reviewed_items:
+- CRS-012
+- SRS-028
+- SRS-029
+- SRS-045
+- RCM-017
+- SYSARCH-001
+affected_risk_items:
+- RISK-005
+- RCM-017
+impact_analysis:
+  assumptions:
+  - The default direction stays as it is today (down from above the head, posterior at the top, patient's left at the right of the screen); Reset restores that direction and does not choose a new one.
+  - The axes actor is a presentation detail that no requirement names, so removing it needs no requirement change; its removal is recorded in SWDD-011 and in the usability dimension.
+  - Reset restores direction and framing but not zoom or pan beyond what reframing does, because renderer.resetCamera() reframes the bounds.
+  anchors:
+  - id: SYS-014
+    evidence: SYS-014 content says the 3D viewport supports camera reset and its T2 says the camera is reset; threeDScene.resetCamera only calls renderer.resetCamera and ThreeDViewport.test.tsx 'lets the user reset the 3D camera' is tagged @links:SYS-014 @testing:T2.
+  - id: SWDD-011
+    evidence: SWDD-011 describes the 3D viewport scene, camera access and the orientation markers for threeDScene.ts (MODULE-003), where the axes actor and resetCamera live.
+  unchanged:
+  - id: CRS-012
+    reason: The user need for a 3D review viewport with reset and rotate stays accurate; only what reset does is made precise at SYS level.
+  - id: SRS-028
+    reason: It lists camera reset among the controls without saying what reset restores, so it stays true; the direction is SYS-014's.
+  - id: SRS-029
+    reason: Its T4 covers camera framing on the first render and retention on later renders; reset by the user is a separate action and unchanged for that case.
+  - id: SRS-045
+    reason: The markers are placed from whatever camera the scene has and T1 uses the default camera; a reset only changes the camera, so placement, dimming and end-on rules are unaffected.
+  - id: RISK-005
+    reason: The hazard and its cause already describe the 3D default camera; reset returning to that same default adds no new cause, and the named markers are kept.
+  - id: RCM-017
+    reason: The control is the orientation markers, which stay and follow the camera after a reset; its Planned status and the pending S/I comparison are unaffected.
+  - id: SYSARCH-001
+    reason: The architecture places the 3D viewport in the client's rendering layer; removing an actor and resetting the camera inside it moves no boundary or data flow.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Reset and the 3D review need stay as the use cases describe; no workflow or user need moves.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: |-
+      What camera reset does is now observable and checked: it returns the view to its default direction and frames the scene, added as one sentence to SYS-014 with T2 edited in place.
+    items:
+    - SYS-014
+  - dimension: architecture
+    verdict: not_required
+    reason: Local behaviour inside threeDScene.ts, no boundary, data flow or shared contract changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: |-
+      RISK-005 and RCM-017 were assessed: reset restoring the documented default direction and keeping the markers adds no hazard and weakens no control.
+    items:
+    - RISK-005
+    - RCM-017
+  - dimension: soup
+    verdict: not_required
+    reason: vtk.js stays in use; one of its modules (AxesActor) is no longer imported and no package or version changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SYS-014 T2 changes expectation, so its test changes; the axes removal gets a unit assertion in the scene tests.
+    items:
+    - SYS-014
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not move.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network, data handling or parsing changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Users see the CT and small structures without the large unlabelled arrows over them and can undo a turned view with Reset; SWDD-011 records the axes removal.
+    items:
+    - SYS-014
+    - SWDD-011
+implementation_notes: |
+  ## Overview
+  Two changes to the 3D viewport. The vtk axes actor (unlabelled X/Y/Z arrows) is removed: it is large enough to hide the CT surface and small structures, and the orientation markers of CR-047 name the directions. The Reset button returns the camera to the default direction (looking down from above the head, posterior at the top) as well as reframing, so a turned view can be undone.
+
+  ## Current State
+  - apps/client/src/core/rendering/threeDScene.ts createThreeDScene creates vtkAxesActor (import line 8, `axesActor.newInstance` step, `addActor(axes)` step), removes it and deletes it in destroy().
+  - resetCamera() calls renderer.resetCamera() only, which reframes (focal point, distance) but keeps the current view direction and view up. The first render also calls renderer.resetCamera() once content exists (hasFramedContent), when the camera is still the vtk default: position [0,0,1], focal point [0,0,0], view up [0,1,0], so the view plane normal is +z.
+  - ThreeDViewport.tsx has the Reset button calling scene.resetCamera(). ThreeDOrientationMarkers follows the camera through onCameraChange, so it updates on reset with no change.
+  - threeDScene.test.ts mocks the axes actor (mocks.axesActor, the AxesActor module mock) and the renderer; the camera mock has getViewUp/getViewPlaneNormal.
+
+  ## Changes Required
+  - **threeDScene.ts** (modify): delete the vtkAxesActor import, creation, addActor, removeActor and delete. In resetCamera(), before renderer.resetCamera(), set the active camera's position to [0,0,1], focal point [0,0,0] and view up [0,1,0] (a named constant DEFAULT_VIEW), then renderer.resetCamera() frames the scene and resetCameraClippingRange via it. Do not change the first-render framing: the camera is still default there.
+  - **threeDScene.test.ts** (modify): drop the axes mocks; add a test that after the camera is turned (azimuth/elevation) resetCamera restores the default direction and then frames the scene, and one that no axes actor is added to the renderer.
+  - **ThreeDViewport.test.tsx**: the existing Reset test stays (the button calls the scene); no change unless the mock shape moves.
+  - **DHF** (done in the design): SYS-014 content, T2 and verification_criteria; SWDD-011 'Camera and axes' section.
+
+  ## Implementation Steps
+  1. Remove the axes actor from threeDScene.ts and its mocks; run the existing threeDScene tests.
+  2. Add DEFAULT_VIEW and set it in resetCamera(); keep pushDebug and renderWindow.render().
+  3. Tests as below, tagged. Update the SYS-014 T2 test name in ThreeDViewport.test.tsx if the test name no longer describes it (it should assert reset is called; the direction check is in threeDScene.test.ts, tagged @links:SYS-014 @testing:T2).
+  4. pnpm --filter @contourlab/client test, lint, typecheck; verify dhf, verify impact --cr CR-048 --since-ref origin/main, verify tests --cr CR-048.
+  5. Local check on a scratch Orthanc (never the deployed 8042): load the phantom, rotate, press Reset, see the markers back at L right / P top / S centre, and the CT and structures no longer covered by the arrows.
+
+  ## Edge Cases & Constraints
+  - Reset before any structure exists: hasFramedContent is set true as today; the camera is moved to the default first, so a markers read is the default.
+  - Reset must not change the default direction itself: the default stays as RISK-005 and RCM-017 describe it (choosing a different default, for instance anterior, is a separate change).
+  - Position [0,0,1] with focal [0,0,0] is the vtk default; renderer.resetCamera() then moves the position along the view direction to frame the bounds, so the direction is kept and only the distance changes.
+  - Removing the axes removes the only unlabelled cue in the 3D view; the named markers remain and are drawn only when a series is active, so with no series the view shows no direction cue, as it shows no anatomy.
+  - Class C: no new dependency; vtkAxesActor import goes away, the vtk.js SOUP entry stays (other vtk modules are used).
+
+  ## Tests
+  - threeDScene.test.ts: after azimuth 90 and elevation 30, resetCamera() leaves getViewPlaneNormal equal to [0,0,1] and getViewUp equal to [0,1,0], and calls renderer.resetCamera() (SYS-014 T2).
+  - threeDScene.test.ts: no actor is added for axes on creation (assert on renderer.addActor calls before a snapshot) (behaviour of SWDD-011, no requirement point: the axes were never a requirement).
+  - ThreeDViewport.test.tsx: existing Reset button test (SYS-014 T2) still passes; SYS-014 T4 and SRS-045 tests unchanged.
+  - Manual: real-DICOM check in step 5 of the implementation steps.
