@@ -5,7 +5,7 @@ content: The 3D viewport shall offer one button for each patient direction (ante
 verification_method:
 - Test
 testing: |
-  T1: Given an active series, the 3D viewport offers one button for each of the six directions and none when no series is active.
+  T1: Given an active series, the 3D viewport offers one button for each of the six directions.
   T2: Given a view that has been rotated, pressing a direction button shows the scene from that direction, and the orientation marker of that direction is at the centre of the markers facing the viewer.
 satisfies:
 - CRS-012

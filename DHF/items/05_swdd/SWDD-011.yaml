@@ -30,26 +30,25 @@ content: |-
   - The UI polls loaded voxel availability so the 3D scene can populate after
     Cornerstone streaming completes without requiring a second user action.
 
-  View directions:
+  View directions and default view:
   - core/rendering/viewDirections.ts defines viewDirectionCamera(direction) for the six
     directions as a unit vector from the focal point to the camera and a view up, in patient
     LPS (x to the left, y to posterior, z to superior): A (0,-1,0) up (0,0,1); P (0,1,0) up
     (0,0,1); L (1,0,0) up (0,0,1); R (-1,0,0) up (0,0,1); S (0,0,1) up (0,1,0); I (0,0,-1) up
-    (0,1,0). S is the default view. threeDScene.ts setViewDirection(direction) sets the
-    camera position, focal point and view up from it and then renderer.resetCamera() frames the
-    scene, so the result does not depend on the current camera; resetCamera() is
-    setViewDirection('S'). ThreeDViewport draws the six buttons (letters A, P, L, R, S, I,
-    accessible names 'View from anterior' and so on) in a group beside the rotate buttons,
-    disabled with them.
-
-  Default view and axes:
-  - threeDScene.ts draws no vtk axes actor: its unlabelled arrows were large enough to
-    hide the CT surface and small structures, and the orientation markers name the
-    directions instead.
-  - The default view is the superior view (view plane normal +z in patient LPS: looking down
-    from above the head, posterior at the top). resetCamera() sets the active camera to it, then renderer.resetCamera() frames the
-    scene (with an empty scene there are no bounds and only the direction is restored),
-    so a reset also undoes any rotation. The first-render framing is unchanged and keeps the current direction.
+    (0,1,0).
+  - threeDScene.ts setViewDirection(direction) sets the camera position, focal point and view
+    up from it and then renderer.resetCamera() frames the scene (with an empty scene there are
+    no bounds and only the direction is restored), so the result does not depend on the
+    current camera. The default view is the superior view (looking down from above the head,
+    posterior at the top): resetCamera() is setViewDirection('S'), so the S button and Reset
+    do the same on purpose. The first-render framing is unchanged and keeps the current
+    direction.
+  - ThreeDViewport draws the six buttons (letters A, P, L, R, S, I, accessible names 'View
+    from anterior' and so on) in a group beside the rotate buttons, disabled with them and
+    while no series is active.
+  - threeDScene.ts draws no vtk axes actor: its unlabelled arrows were large enough to hide
+    the CT surface and small structures, and the orientation markers name the directions
+    instead.
 
   Orientation markers:
   - core/rendering/orientationGizmo.ts turns the scene camera (viewUp and
