@@ -248,6 +248,22 @@ describe('threeDScene lifecycle', () => {
     expect(renderer.resetCamera).toHaveBeenCalledTimes(1);
   });
 
+  it('sets the camera for a view direction before it frames the scene', () => {
+    const scene = createThreeDScene(document.createElement('div'));
+
+    scene.setViewDirection('A');
+
+    const { camera, renderer } = mocks;
+    expect(camera.setPosition).toHaveBeenCalledWith(0, -1, 0);
+    expect(camera.setFocalPoint).toHaveBeenCalledWith(0, 0, 0);
+    expect(camera.setViewUp).toHaveBeenCalledWith(0, 0, 1);
+    const order = [camera.setPosition, camera.setFocalPoint, camera.setViewUp, renderer.resetCamera].map(
+      (fn) => fn.mock.invocationCallOrder[0]
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(mocks.renderWindow.render).toHaveBeenCalled();
+  });
+
   it('adds no actor to the scene until a snapshot is rendered', () => {
     createThreeDScene(document.createElement('div'));
 

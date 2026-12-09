@@ -9,6 +9,7 @@ import {
   ThreeDInitError,
   type ThreeDScene,
 } from '../../core/rendering/threeDScene';
+import { VIEW_DIRECTIONS, type ViewDirection } from '../../core/rendering/viewDirections';
 import ThreeDOrientationMarkers from './ThreeDOrientationMarkers';
 
 function formatThreeDError(error: unknown, context: 'init' | 'resize' | 'render' | 'reset', seriesUID?: string | null): string {
@@ -86,6 +87,23 @@ export default function ThreeDViewport() {
   const pushDebug = useCallback((message: string) => {
     logClientDebug('ThreeDViewport', message);
   }, []);
+
+  const changeCamera = useCallback(
+    (label: string, change: (scene: ThreeDScene) => void) => {
+      try {
+        pushDebug(label);
+        const current = sceneRef.current;
+        if (current) change(current);
+      } catch (error) {
+        console.error('3D viewport camera change failed', error);
+        pushDebug(`${label} error ${error instanceof Error ? error.message : String(error)}`);
+        const message = formatThreeDError(error, 'reset');
+        setRenderError(message);
+        setStatus(message);
+      }
+    },
+    [pushDebug]
+  );
 
   const renderSignature = useMemo(() => {
     const structureSignature = visibleStructures
@@ -281,7 +299,7 @@ export default function ThreeDViewport() {
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-black">
       <OverlayLabel>3D</OverlayLabel>
-      <div className="absolute right-1 top-1 z-10 flex items-center gap-1 rounded border border-[var(--color-border)] bg-black/70 px-1 py-1 text-[11px] text-[var(--color-text-bright)] backdrop-blur">
+      <div className="absolute right-1 top-1 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-1 rounded border border-[var(--color-border)] bg-black/70 px-1 py-1 text-[11px] text-[var(--color-text-bright)] backdrop-blur">
         <button
           type="button"
           onClick={() => {
@@ -360,23 +378,29 @@ export default function ThreeDViewport() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            try {
-              pushDebug('reset camera');
-              sceneRef.current?.resetCamera();
-            } catch (error) {
-              console.error('3D viewport camera reset failed', error);
-              pushDebug(`reset camera error ${error instanceof Error ? error.message : String(error)}`);
-              const message = formatThreeDError(error, 'reset');
-              setRenderError(message);
-              setStatus(message);
-            }
-          }}
+          onClick={() => changeCamera('reset camera', (scene) => scene.resetCamera())}
           disabled={renderError !== null}
           className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Reset
         </button>
+        <span className="mx-0.5 h-4 w-px bg-[var(--color-border)]" aria-hidden="true" />
+        <div role="group" aria-label="View from" className="flex items-center gap-0.5">
+          {VIEW_DIRECTIONS.map(({ direction, name }) => (
+            <button
+              key={direction}
+              type="button"
+              onClick={() =>
+                changeCamera(`view direction ${direction}`, (scene) => scene.setViewDirection(direction as ViewDirection))
+              }
+              disabled={renderError !== null || !activeSeries}
+              className="rounded px-1.5 py-0.5 font-mono text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label={`View from ${name}`}
+            >
+              {direction}
+            </button>
+          ))}
+        </div>
       </div>
       <div ref={containerRef} className="h-full w-full" aria-label="3D viewport" />
       <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} />

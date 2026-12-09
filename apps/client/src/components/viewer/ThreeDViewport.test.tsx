@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   })),
   resize: vi.fn(),
   resetCamera: vi.fn(),
+  setViewDirection: vi.fn(),
   rotateCamera: vi.fn(),
   setCTVisible: vi.fn(),
   destroy: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock('../../core/rendering/threeDScene', () => {
       renderSnapshot: mocks.renderSnapshot,
       resize: mocks.resize,
       resetCamera: mocks.resetCamera,
+      setViewDirection: mocks.setViewDirection,
       rotateCamera: mocks.rotateCamera,
       setCTVisible: mocks.setCTVisible,
       destroy: mocks.destroy,
@@ -173,6 +175,48 @@ describe('ThreeDViewport', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(mocks.resetCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a button for each patient direction that sets the view from it @links:SYS-022 @testing:T1 @links:SRS-046 @testing:T2', () => {
+    render(<ThreeDViewport />);
+
+    const group = screen.getByRole('group', { name: 'View from' });
+    expect(group.querySelectorAll('button')).toHaveLength(6);
+    const names: Array<[string, string]> = [
+      ['View from anterior', 'A'],
+      ['View from posterior', 'P'],
+      ['View from left', 'L'],
+      ['View from right', 'R'],
+      ['View from superior', 'S'],
+      ['View from inferior', 'I'],
+    ];
+    for (const [name, letter] of names) {
+      const button = screen.getByRole('button', { name });
+      expect(button.textContent).toBe(letter);
+      fireEvent.click(button);
+      expect(mocks.setViewDirection).toHaveBeenLastCalledWith(letter);
+    }
+    expect(mocks.setViewDirection).toHaveBeenCalledTimes(6);
+  });
+
+  it('disables the direction buttons with no series active @links:SRS-046 @testing:T2', () => {
+    useVolumeStore.setState({ loadedSeries: [], activeSeriesUID: null });
+    render(<ThreeDViewport />);
+
+    for (const name of ['View from anterior', 'View from inferior']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+  });
+
+  it('disables the direction buttons after a render error @links:SRS-046 @testing:T2', async () => {
+    mocks.renderSnapshot.mockImplementationOnce(async () => {
+      throw new Error('vtk blew up');
+    });
+    render(<ThreeDViewport />);
+
+    await waitFor(() => {
+      expect((screen.getByRole('button', { name: 'View from left' }) as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 
   it('exposes explicit rotation controls @links:SYS-014 @testing:T3', async () => {
