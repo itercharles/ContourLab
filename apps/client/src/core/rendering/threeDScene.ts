@@ -26,6 +26,7 @@ import {
   chooseStructureMaskStride,
   deriveStrideVolume,
   downsampleVolume,
+  hasLoadedVoxels,
   hasRenderableContours,
 } from './threeDGeometry';
 
@@ -493,6 +494,10 @@ const IDENTITY_DIRECTION_FLAT = Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
 function createCTActor(volume: Volume, pushDebug: (msg: string) => void): ScenePropHandle | null {
   const startedAt = performance.now();
+  if (!hasLoadedVoxels(volume)) {
+    pushDebug(`ct actor skip uid=${volume.seriesUID} reason=voxels-not-loaded`);
+    return null;
+  }
   try {
     const downsampled = downsampleVolume(volume, 4);
     const signedSpacing = getDirectionSignedSpacing(downsampled.spacing, downsampled.directionCosines);

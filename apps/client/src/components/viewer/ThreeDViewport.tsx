@@ -9,8 +9,11 @@ import {
   ThreeDInitError,
   type ThreeDScene,
 } from '../../core/rendering/threeDScene';
+import { hasLoadedVoxels } from '../../core/rendering/threeDGeometry';
 import { VIEW_DIRECTIONS, type ViewDirection } from '../../core/rendering/viewDirections';
 import ThreeDOrientationMarkers from './ThreeDOrientationMarkers';
+
+const VOXEL_POLL_INTERVAL_MS = 250;
 
 function formatThreeDError(error: unknown, context: 'init' | 'resize' | 'render' | 'reset', seriesUID?: string | null): string {
   if (error instanceof GpuUnavailableError) {
@@ -56,6 +59,7 @@ export default function ThreeDViewport() {
   const renderAttemptRef = useRef(0);
   const lastRenderSignatureRef = useRef<string | null>(null);
   const [refreshRevision, setRefreshRevision] = useState(0);
+  const [voxelRevision, setVoxelRevision] = useState(0);
   const [status, setStatus] = useState('Load a series to view 3D structures.');
   const [renderError, setRenderError] = useState<string | null>(null);
   const [ctReady, setCtReady] = useState(false);
@@ -105,6 +109,19 @@ export default function ThreeDViewport() {
     [pushDebug]
   );
 
+  // The volume's voxels stream in after the series becomes active and the store
+  // is not told, so watch for them and re-render the scene once they are there.
+  useEffect(() => {
+    if (!activeSeries || hasLoadedVoxels(activeSeries.volume)) return;
+    const intervalId = window.setInterval(() => {
+      if (!hasLoadedVoxels(activeSeries.volume)) return;
+      window.clearInterval(intervalId);
+      pushDebug(`voxels loaded uid=${activeSeries.seriesUID}`);
+      setVoxelRevision((revision) => revision + 1);
+    }, VOXEL_POLL_INTERVAL_MS);
+    return () => window.clearInterval(intervalId);
+  }, [activeSeries, pushDebug]);
+
   const renderSignature = useMemo(() => {
     const structureSignature = visibleStructures
       .map((structure) => {
@@ -120,8 +137,9 @@ export default function ThreeDViewport() {
       activeStructureSet?.id ?? 'no-structure-set',
       structureSignature,
       refreshRevision,
+      voxelRevision,
     ].join('::');
-  }, [activeSeries?.seriesUID, activeStructureSet?.id, refreshRevision, visibleStructures]);
+  }, [activeSeries?.seriesUID, activeStructureSet?.id, refreshRevision, voxelRevision, visibleStructures]);
 
   useEffect(() => {
     const element = containerRef.current;

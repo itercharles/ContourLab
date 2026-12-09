@@ -64,7 +64,7 @@ class ResizeObserverMock {
   disconnect() {}
 }
 
-function makeLoadedSeries(pixelData: Float32Array = new Float32Array([0, 250, 500])): LoadedSeries {
+function makeLoadedSeries(pixelData: Float32Array = new Float32Array(4 * 4 * 2).fill(250)): LoadedSeries {
   return {
     seriesUID: 'series-1',
     cornerstoneVolumeId: 'volume-1',
@@ -160,6 +160,28 @@ describe('ThreeDViewport', () => {
     await waitFor(() => {
       expect(screen.getByText(/1 visible structure/i)).toBeTruthy();
     });
+  });
+
+  it('re-renders the scene once the voxels have loaded @links:SRS-028 @testing:T5', async () => {
+    const series = makeLoadedSeries(new Float32Array(0));
+    useVolumeStore.setState({ loadedSeries: [series] });
+    render(<ThreeDViewport />);
+    await waitFor(() => expect(mocks.renderSnapshot).toHaveBeenCalled());
+    const callsBefore = mocks.renderSnapshot.mock.calls.length;
+
+    series.volume.pixelData = new Float32Array(4 * 4 * 2).fill(250);
+
+    await waitFor(() => expect(mocks.renderSnapshot.mock.calls.length).toBeGreaterThan(callsBefore));
+  });
+
+  it('does not re-render for voxels when they are already loaded @links:SRS-028 @testing:T5', async () => {
+    render(<ThreeDViewport />);
+    await waitFor(() => expect(mocks.renderSnapshot).toHaveBeenCalled());
+    const callsBefore = mocks.renderSnapshot.mock.calls.length;
+
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    expect(mocks.renderSnapshot.mock.calls.length).toBe(callsBefore);
   });
 
   it('shows the orientation markers over the viewport while a series is active', async () => {

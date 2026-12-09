@@ -338,6 +338,23 @@ describe('threeDScene lifecycle', () => {
     expect(mocks.tracked.images.length).toBe(imageCountAfterFirstRender);
   });
 
+  it('builds the CT surface only once the voxels have loaded @links:SRS-028 @testing:T5', async () => {
+    const container = document.createElement('div');
+    container.getBoundingClientRect = () => ({ width: 320, height: 240 } as DOMRect);
+    const scene = createThreeDScene(container);
+
+    const unloaded = await scene.renderSnapshot({
+      volume: { ...volume, pixelData: new Float32Array(0) },
+      structures: [],
+    });
+    expect(unloaded.ctReady).toBe(false);
+    expect(mocks.tracked.actors.length).toBe(0);
+
+    const loaded = await scene.renderSnapshot({ volume, structures: [] });
+    expect(loaded.ctReady).toBe(true);
+    expect(mocks.tracked.actors.length).toBe(1);
+  });
+
   it('rotates the camera explicitly when requested', () => {
     const container = document.createElement('div');
     container.getBoundingClientRect = () =>
