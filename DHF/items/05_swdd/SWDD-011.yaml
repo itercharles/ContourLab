@@ -27,8 +27,15 @@ content: |-
   - The component re-renders the 3D scene after active-series changes,
     structure-set changes, contour commits, structure visibility toggles, and
     manual refresh actions.
-  - The UI polls loaded voxel availability so the 3D scene can populate after
-    Cornerstone streaming completes without requiring a second user action.
+  - VolumeBuilder hands the viewer a Volume whose pixelData is an empty array until Cornerstone
+    streaming completes, so 'voxels loaded' means pixelData.length equals the product of the
+    dimensions (hasLoadedVoxels in core/rendering/threeDGeometry.ts). threeDScene.ts createCTActor
+    returns no actor while they are not loaded (a downsample of the empty array is all NaN and
+    marching cubes then yields no triangles); renderSnapshot then reports ctReady false and does
+    not remember the series UID, so the actor is built by the next snapshot. ThreeDViewport polls
+    every 250 ms while the active volume's voxels are not loaded and, once they are, raises a
+    revision that is part of its render signature, so the scene populates after streaming
+    completes without a second user action.
 
   View directions and default view:
   - core/rendering/viewDirections.ts defines viewDirectionCamera(direction) for the six

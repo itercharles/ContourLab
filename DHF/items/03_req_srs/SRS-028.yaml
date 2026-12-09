@@ -6,7 +6,9 @@ content: |-
   CT-derived 3D context layer and overlay all visible structures from the
   active structure set as colored 3D surfaces. The viewport shall expose
   rotate, pan, zoom, camera reset, CT show/hide, and manual refresh controls
-  while preserving the existing 2x2 viewer layout.
+  while preserving the existing 2x2 viewer layout. The CT-derived layer shall appear once the
+  series' voxels have loaded, without a further user action, and the viewport shall not report
+  it as ready before then.
 derives_from: [SYS-014]
 verification_method:
 - Test
@@ -15,7 +17,5 @@ testing: |
   T2: Given a structure with stacked contours, buildStructureMaskVolume produces a non-null mask with correct dimensions and filled voxels.
   T3: Given nested contours on the same slice, buildStructureMaskVolume preserves interior holes (inner contour is unfilled).
   T4: Given a 3D viewport component with loaded series and structures, the viewport label and visible-structure count are rendered.
-verification_criteria: World and voxel coordinates round-trip unchanged, a structure
-  with stacked contours gives a mask of the right dimensions with filled voxels, nested
-  contours keep their interior holes, and the 3D viewport shows its label and the
-  visible-structure count.
+  T5: Given a series whose voxels have not loaded yet, no CT surface is drawn and the status does not say it is ready; once the voxels load, the CT surface is built, has triangles and the status says it is ready.
+verification_criteria: World and voxel coordinates round-trip unchanged, a structure with stacked contours gives a mask of the right dimensions with filled voxels, nested contours keep their interior holes, and the 3D viewport shows its label and the visible-structure count, and a CT surface is drawn from the loaded voxels but never reported ready before them.

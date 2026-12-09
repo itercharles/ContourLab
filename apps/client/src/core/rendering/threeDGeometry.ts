@@ -206,6 +206,14 @@ export function chooseStructureMaskStride(structure: Structure, volume: Volume):
   return Math.min(4, Math.max(1, stride));
 }
 
+// VolumeBuilder hands out a Volume with an empty pixelData until Cornerstone
+// has streamed every slice in. Reading it earlier gives an all-NaN grid.
+export function hasLoadedVoxels(volume: Volume): boolean {
+  const [dimX, dimY, dimZ] = volume.dimensions;
+  const voxelCount = dimX * dimY * dimZ;
+  return voxelCount > 0 && volume.pixelData.length >= voxelCount;
+}
+
 export function downsampleVolume(volume: Volume, stride = 2): Volume {
   const safeStride = Math.max(1, Math.floor(stride));
   if (safeStride === 1) return volume;

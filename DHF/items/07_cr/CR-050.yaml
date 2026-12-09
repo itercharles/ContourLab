@@ -1,0 +1,120 @@
+id: CR-050
+title: Draw the 3D CT surface from loaded voxels, not from the volume before its slices have streamed in, and pin MedHarness 0.99.10
+description: |-
+  In the 3D viewport the CT surface actor draws nothing for a freshly loaded series even though the pane says 'CT surface ready'. Cause found on 2026-12-09 by a unit-level marching-cubes check: VolumeBuilder.buildVolume hands the viewer a Volume whose pixelData is an empty Float32Array until cornerstone's streaming load finishes; if the 3D scene renders first, downsampleVolume copies from the empty array (all NaN), vtkImageMarchingCubes yields 0 points and 0 polygons, and threeDScene remembers the series UID so it never rebuilds the actor once the voxels arrive. The same phantom with its real voxels gives 447 points / 3376 polygons at stride 4. The 3D view must build the CT surface only from loaded voxels, rebuild it when they arrive, and not report the CT surface as ready while it has none. Also pin MedHarness 0.99.10 in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.10 (the owners' delegated pin decision). Reported by the user on 2026-12-09.
+status: develop
+affected_items:
+- SRS-028
+- SWDD-011
+- SOUP-002
+reviewed_items:
+- SYS-014
+- SRS-029
+- RISK-008
+- RCM-012
+affected_risk_items:
+- RISK-008
+- RCM-012
+impact_analysis:
+  assumptions:
+  - |-
+    The cause is a defect in the 3D CT layer (voxels read before streaming completed, then never rebuilt), not a change of intended behaviour: SRS-028 and SYS-014 T1 already require a visible CT context, so the requirement keeps its meaning and gains one sentence and one test point.
+  - |-
+    'Loaded' means pixelData holds one value per voxel; the empty array that VolumeBuilder hands out first is the only not-loaded state seen, so a partly filled array is not handled.
+  - Polling every 250 ms in the viewport (as SWDD-011 already says it does) is preferred to a store or event change, because VolumeBuilder is shared with the 2D viewports and mutates the volume in place.
+  - Pinning MedHarness 0.99.10 is part of this CR as the owners' delegated pin decision; it touches the development tool SOUP-002 only.
+  - The investigation reproduced the cause with real vtk.js in Vitest; the in-browser pixel check (readPixels) is repeated after the fix, not before, because no browser session was run for this design.
+  anchors:
+  - id: SRS-028
+    evidence: Its content requires the 3D viewport to render the active series with a CT-derived 3D context layer; ThreeDViewport.test.tsx covers T4 only for label and count. It is the requirement the empty CT layer breaks.
+  - id: SWDD-011
+    evidence: Its Refresh behavior bullet says the UI polls loaded voxel availability; git grep in apps/client/src finds no such polling, and threeDScene.ts createCTActor and VolumeBuilder.ts are the code described under CT context rendering.
+  - id: SOUP-002
+    evidence: SOUP-002 records the MedHarness version as 0.99.8, the value in requirements.txt, the medharness-setup action and docs/medharness_integration.md.
+  unchanged:
+  - id: SYS-014
+    reason: Its T1 already requires a visible CT context for an active series; the defect is that the software did not meet that, so the system requirement stays as written.
+  - id: SRS-029
+    reason: It covers rebuilding structure geometry and the downsample scaling (T1); downsampleVolume keeps its behaviour, only its caller now refuses an unloaded volume.
+  - id: RISK-008
+    reason: |-
+      Display fails silently: a CT layer reported ready while empty is a mild case of it, but the fix removes that claim and no hazard or control changes.
+  - id: RCM-012
+    reason: The visible error state for an empty or failed view is unchanged; this CR only stops the CT status claiming success while it has no surface.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No workflow or user need changes; the CT context the use cases already expect is made to appear.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-028 gains one sentence and test point T5 so that appearing after load and not reporting ready early are verified; SYS-014 already covers a visible CT context.
+    items:
+    - SRS-028
+  - dimension: architecture
+    verdict: not_required
+    reason: Local behaviour inside the 3D viewport and its scene module; no boundary, data flow or shared contract changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: RISK-008 and RCM-012 were assessed; no hazard is added or control weakened, and the status no longer overstates what is drawn.
+    items:
+    - RISK-008
+    - RCM-012
+  - dimension: soup
+    verdict: required
+    reason: MedHarness is pinned to 0.99.10 in the development tooling and SOUP-002 records the version.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: required
+    reason: T5 of SRS-028 is covered by unit tests with real vtk.js and a mocked scene, and a viewport test with fake timers.
+    items:
+    - SRS-028
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface, data handling or parsing changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: The only visible change is that the CT surface now appears and the ready status is accurate; no control, step or alert is added.
+    items: []
+implementation_notes: |
+  ## Overview
+  The 3D viewport's CT surface is built from the volume before Cornerstone has streamed the slices in, so it is empty and is never rebuilt. Build it only from loaded voxels, build it when they arrive, and do not report 'CT surface ready' without it. Also pin MedHarness 0.99.10.
+
+  ## Current State
+  - core/dicom/VolumeBuilder.ts buildVolume returns sharedVolume with pixelData = new Float32Array(0); the streaming load() callback replaces pixelData with the full scalar array later and nothing tells React.
+  - core/rendering/threeDScene.ts createCTActor(volume) calls downsampleVolume(volume, 4). downsampleVolume (core/rendering/threeDGeometry.ts) sizes the output from volume.dimensions and copies from pixelData, so an empty source gives a 16x16x12 array of NaN. vtkImageMarchingCubes (contourValue -400) then gives 0 points and 0 polygons: the actor is added, nothing is drawn, the log says 'ct actor ms=1 ... dims=16x16x12'.
+  - renderSnapshot stores lastCtSeriesUID after the actor is added, so a later snapshot for the same series skips createCTActor. ThreeDViewport shows 'CT surface ready' because ctReady is true whenever an actor exists.
+  - ThreeDViewport has no polling although SWDD-011 says it polls for loaded voxels. Its renderSignature holds only series UID, structure set, contours and refreshRevision, so loading finishing changes nothing it watches.
+  - Checked 2026-12-09 with real vtk.js (no mocks) on a 64x64x48 4 mm phantom, air -1000 / tissue 40: full resolution 7359 points / 58224 polygon indices; stride 4 on loaded voxels 447 / 3376; stride 4 on an empty source 0 / 0. Signed or unsigned spacing and Int16 or Float32 scalars make no difference, so geometry, spacing, scalar type and the 0.12 opacity are not the cause.
+
+  ## Changes Required
+  - core/rendering/threeDGeometry.ts (modify): export hasLoadedVoxels(volume): pixelData.length >= dimensions product and > 0.
+  - core/rendering/threeDScene.ts (modify): createCTActor returns null and pushes 'ct actor skip reason=voxels-not-loaded' when !hasLoadedVoxels(volume). renderSnapshot already treats null as ctReady false and leaves lastCtSeriesUID unset, so no other change there.
+  - components/viewer/ThreeDViewport.tsx (modify): while activeSeries.volume lacks loaded voxels, poll every 250 ms (cleared on unmount, series change, or once loaded); when loaded, increment a voxelRevision state that joins renderSignature so the existing render effect runs again. Status stays the structure-only text until then.
+  - DHF (done in the design): SRS-028 (sentence + T5), SWDD-011 (refresh bullet), SOUP-002 0.99.10.
+  - Pins (modify): requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md from 0.99.8 to 0.99.10.
+  - Remove apps/client/src/core/rendering/ctSurfaceScratch.test.ts (scratch reproduction from the investigation) once its checks live in the real tests.
+
+  ## Implementation Steps
+  1. Add hasLoadedVoxels with unit tests; 2. guard createCTActor and test; 3. add polling and revision in ThreeDViewport and test; 4. move the real-vtk marching-cubes check into a test file; delete the scratch test; 5. bump the three pins; 6. run client test, lint, typecheck, `verify dhf`, `verify impact`, `verify tests --cr CR-050`; 7. manual check against a scratch Orthanc on 8043 (CONTOURLAB_ORTHANC_PORT=8043, vite from apps/client): after load the status says 'CT surface ready' only once the surface exists and gl.readPixels on the 3D canvas shows non-black pixels; never touch webtps-orthanc on 8042.
+
+  ## Edge Cases & Constraints
+  - A series that never finishes loading keeps polling at 250 ms; it stops on unmount or series change. A failed load leaves the CT layer absent and the status structure-only (RISK-008: the display must not claim what it does not show).
+  - If voxels are already loaded when the series becomes active (cached volume) there is no polling and the first snapshot builds the actor.
+  - lastCtSeriesUID must stay unset when the actor was skipped, or the rebuild is blocked again.
+  - Structure actors do not use pixelData (mask grid derived from geometry), so they keep rendering before voxels load; unchanged.
+  - Out of scope: the HU probe also reads the same pixelData (measurementUtils.ts); it is not changed here. A mesh with zero triangles from loaded voxels is not detected.
+
+  ## Tests
+  - Unit, real vtk.js (SRS-028 T5): phantom CT with air -1000 and tissue 40 at stride 4 gives polygons > 0; the same volume with an empty pixelData gives none and hasLoadedVoxels is false.
+  - Unit, mocked scene (threeDScene.test.ts, SRS-028 T5): empty pixelData adds no CT actor and ctReady false; a second snapshot of the same series with loaded voxels adds it and ctReady true.
+  - Component (ThreeDViewport.test.tsx, SRS-028 T5): fake timers; the status has no 'CT surface ready' while voxels are empty and has it after pixelData is filled and the timer advances.
+  - Tag each with @links:SRS-028 @testing:T5.
