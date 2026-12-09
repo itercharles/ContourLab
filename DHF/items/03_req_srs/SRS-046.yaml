@@ -1,0 +1,12 @@
+id: SRS-046
+title: Software shall place the 3D camera for each patient direction in patient coordinates
+derives_from:
+- SYS-022
+content: The 3D viewport shall label its six direction buttons A, P, L, R, S and I. Each shall set the camera in patient (LPS) coordinates to look at the patient from that direction (anterior from the front, posterior from behind, left and right from the sides, superior from above the head, inferior from below the feet) and then frame the scene. The patient's superior direction shall be at the top of the screen in the four side views, and posterior at the top in the superior and inferior views. The buttons shall be disabled while no series is active or the 3D view has failed.
+verification_method:
+- Test
+testing: |
+  T1: Given each of the six directions, viewDirectionCamera gives a camera for which the orientation markers put that direction at the centre facing the viewer, S at the top for A, P, L and R, and P at the top for S and I.
+  T2: Given a 3D viewport, each button asks the scene for its direction and the buttons are disabled with no series or after a render error.
+  T3: Given a direction, the scene sets the camera position, focal point and view up before it frames the scene.
+verification_criteria: The six cameras project as stated, each button calls the scene with its direction and is disabled when it should be, and the scene frames after setting the camera.

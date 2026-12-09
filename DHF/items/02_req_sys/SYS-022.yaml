@@ -1,0 +1,12 @@
+id: SYS-022
+title: System shall let the user view the 3D scene from each patient direction
+category: Functional
+content: The 3D viewport shall offer one button for each patient direction (anterior, posterior, left, right, superior, inferior). Pressing one shall frame the scene and show it from that direction, whatever the view was before, so that the structures can be looked at from a named direction in one step. The buttons shall name patient directions, so that they hold for every patient position.
+verification_method:
+- Test
+testing: |
+  T1: Given an active series, the 3D viewport offers one button for each of the six directions and none when no series is active.
+  T2: Given a view that has been rotated, pressing a direction button shows the scene from that direction, and the orientation marker of that direction is at the centre of the markers facing the viewer.
+satisfies:
+- CRS-012
+verification_criteria: Each of the six buttons shows the scene from its direction, from any previous view, and the orientation markers confirm the direction.
