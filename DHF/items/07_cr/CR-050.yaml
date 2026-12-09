@@ -2,7 +2,7 @@ id: CR-050
 title: Draw the 3D CT surface from loaded voxels, not from the volume before its slices have streamed in, and pin MedHarness 0.99.10
 description: |-
   In the 3D viewport the CT surface actor draws nothing for a freshly loaded series even though the pane says 'CT surface ready'. Cause found on 2026-12-09 by a unit-level marching-cubes check: VolumeBuilder.buildVolume hands the viewer a Volume whose pixelData is an empty Float32Array until cornerstone's streaming load finishes; if the 3D scene renders first, downsampleVolume copies from the empty array (all NaN), vtkImageMarchingCubes yields 0 points and 0 polygons, and threeDScene remembers the series UID so it never rebuilds the actor once the voxels arrive. The same phantom with its real voxels gives 447 points / 3376 polygons at stride 4. The 3D view must build the CT surface only from loaded voxels, rebuild it when they arrive, and not report the CT surface as ready while it has none. Also pin MedHarness 0.99.10 in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.10 (the owners' delegated pin decision). Reported by the user on 2026-12-09.
-status: develop
+status: completed
 affected_items:
 - SRS-028
 - SWDD-011
