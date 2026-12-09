@@ -27,7 +27,7 @@ impact_analysis:
   assumptions:
   - The presets are named by patient direction (A, P, L, R, S, I) and not by screen position, because the rotate buttons already use the words Left and Right; the letters match the orientation markers.
   - The superior and inferior views keep posterior at the top, as the default view does; the radiological convention (anterior at the top) is left for a separate change because it would move the default.
-  - The buttons are offered only while a series is active, like the markers; with no series there is nothing to look at.
+  - The buttons are always visible like the rotate buttons and are disabled while no series is active or the 3D view has failed.
   - Pinning MedHarness 0.99.8 is part of this CR as the owners' delegated pin decision; it touches the development tool SOUP-002 only.
   anchors:
   - id: SYS-014
@@ -87,7 +87,7 @@ impact_analysis:
     - SOUP-002
   - dimension: test
     verdict: required
-    reason: New test points for SYS-022 (T1, T2) and SRS-046 (T1 to T3), at unit and component level; a manual real-DICOM check.
+    reason: New test points for SYS-022 (T1, T2) and SRS-046 (T1, T2), at unit and component level; a manual real-DICOM check.
     items:
     - SYS-022
     - SRS-046
@@ -117,15 +117,15 @@ implementation_notes: |
   ## Changes Required
   - **apps/client/src/core/rendering/viewDirections.ts** (new): export type ViewDirection = 'A'|'P'|'L'|'R'|'S'|'I'; export function viewDirectionCamera(direction): { position: Vec3; focalPoint: Vec3; viewUp: Vec3 } returning a unit vector from the focal point [0,0,0] to the camera and a view up, in patient LPS (x to the left, y to posterior, z to superior): A position [0,-1,0] up [0,0,1]; P [0,1,0] up [0,0,1]; L [1,0,0] up [0,0,1]; R [-1,0,0] up [0,0,1]; S [0,0,1] up [0,1,0]; I [0,0,-1] up [0,1,0]. Also export VIEW_DIRECTIONS (the six letters in the order A, P, L, R, S, I) with each direction's name ('anterior', ...).
   - **threeDScene.ts** (modify): add setViewDirection(direction: ViewDirection) to the ThreeDScene interface and the implementation: set position, focal point and view up from viewDirectionCamera(direction) in that order, then renderer.resetCamera(), set hasFramedContent = true and render. resetCamera() becomes setViewDirection('S') and the DEFAULT_VIEW constant is removed. Keep the debug lines.
-  - **ThreeDViewport.tsx** (modify): a group role=group aria-label="View from" with six buttons beside the rotate buttons, text A P L R S I, aria-label 'View from anterior' ... 'View from inferior', same classes and disabled={renderError !== null}, calling sceneRef.current?.setViewDirection(direction) inside the same try/catch as Reset (error context 'reset'). Show them only while a series is active (activeSeries !== null).
-  - **Pin** (modify): requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md to 0.99.8.
+  - **ThreeDViewport.tsx** (modify): a group role=group aria-label="View from" with six buttons beside the rotate buttons, text A P L R S I, aria-label 'View from anterior' ... 'View from inferior', same classes and disabled={renderError !== null}, calling sceneRef.current?.setViewDirection(direction) inside the same try/catch as Reset (error context 'reset'). Disable them also while no series is active (activeSeries === null), so they are always visible like the rotate buttons. Layout: compact square buttons (text-[11px], px-1.5 py-0.5 like the rotate buttons) after a w-px divider in the same toolbar, which becomes flex-wrap with max-w-full so a narrow quadrant wraps instead of overflowing; /ux-design rules apply (Tailwind only, no rounded larger than rounded, text-xs at most, aria labels, focus ring). Check the wrap at the real quadrant width and a narrow window in step 6. A failure shows the existing 'reset' error wording ('3D camera reset failed'), accepted for any camera change.
+  - **Pin**: requirements.txt, .github/actions/medharness-setup/action.yml and docs/medharness_integration.md were moved to 0.99.8 in the design commit; nothing more to change there.
   - **Tests** (new and modified): viewDirections.test.ts, threeDScene.test.ts, ThreeDViewport.test.tsx.
 
   ## Implementation Steps
   1. viewDirections.ts and its unit test (SRS-046 T1): for each direction, gizmoMarkers(camera built from position/viewUp, viewPlaneNormal = position) puts that direction's letter at x=0,y=0 facing, S at the top (y > 0, x = 0) for A, P, L and R, P at the top for S and I. Check the side letters against anatomy, not only against the table: standing in front of the patient their left is on the viewer's right, so the anterior view has L at the right and the posterior view has R at the right.
-  2. threeDScene.ts setViewDirection and resetCamera, with the scene test (SRS-046 T3: setters then renderer.resetCamera, in order) and keep CR-048's reset test passing (SYS-014 T2: resetCamera sets position (0,0,1), focal (0,0,0), up (0,1,0)).
+  2. threeDScene.ts setViewDirection and resetCamera, with the scene test (a unit test, no test point: setters then renderer.resetCamera, in order) and keep CR-048's reset test passing (SYS-014 T2: resetCamera sets position (0,0,1), focal (0,0,0), up (0,1,0)).
   3. ThreeDViewport buttons and component tests (SRS-046 T2; SYS-022 T1 and T2).
-  4. Pin 0.99.8 in the three files; run scripts/ci/check_medharness_contract.py and the workflow tests (tests/workflow).
+  4. Confirm the 0.99.8 pin is in the three files and that scripts/ci/check_medharness_contract.py and the workflow tests (tests/workflow) pass.
   5. pnpm test, lint, typecheck (client binaries under apps/client/node_modules/.bin when pnpm is not on PATH); verify dhf, verify impact --cr CR-049 --since-ref origin/main --code-path apps/, verify tests --cr CR-049 --junit apps/client/test-results (needs the CR in develop, which 0.99.8 now checks).
   6. Local real-DICOM check (scratch Orthanc, never 8042): load the phantom, press each of the six buttons and read the markers and where the drawn anatomy (a marker at the patient's left and anterior, the spine, a superior disc) sits.
 
@@ -139,6 +139,6 @@ implementation_notes: |
 
   ## Tests
   - viewDirections.test.ts: it.each six directions, SRS-046 T1 (@links:SRS-046 @testing:T1), using gizmoMarkers.
-  - threeDScene.test.ts: setViewDirection sets position, focal point and view up from the table, in order, before renderer.resetCamera (@links:SRS-046 @testing:T3); resetCamera test of CR-048 stays (@links:SYS-014 @testing:T2).
-  - ThreeDViewport.test.tsx: six buttons with their accessible names and each calls setViewDirection with its letter; none without a series; disabled after a render error (@links:SRS-046 @testing:T2 and @links:SYS-022 @testing:T1); a test that after pressing a button the marker of that direction is at the centre facing, using the real gizmoMarkers with a camera mock that applies setViewDirection (@links:SYS-022 @testing:T2).
-  - Manual: step 6.
+  - threeDScene.test.ts: setViewDirection sets position, focal point and view up from the table, in order, before renderer.resetCamera (@links:SRS-046, no test point); resetCamera test of CR-048 stays (@links:SYS-014 @testing:T2).
+  - ThreeDViewport.test.tsx: the scene mock gains setViewDirection; six buttons with their accessible names and each calls setViewDirection with its letter; disabled with no series and after a render error (@links:SRS-046 @testing:T2 and @links:SYS-022 @testing:T1); a test that after pressing a button the marker of that direction is at the centre facing, using the real gizmoMarkers with a camera mock that applies setViewDirection (@links:SYS-022 @testing:T2).
+  - Manual: step 6. After it, record the S and I comparison in RCM-017 through medharness item update, and leave RCM-017 Planned unless the user says it is Implemented; the user decides.

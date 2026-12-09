@@ -1,0 +1,59 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:71ac1dca-2ca8-56b5-9459-13a0a079d8b2",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-09-07T20:20:12Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "dhfkit",
+          "version": "unknown"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "subject",
+      "name": "ContourLab"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "SOUP-001",
+      "name": "@kitware/vtk.js",
+      "version": "^34.15.1",
+      "purl": "pkg:npm/@kitware/vtk.js@%5E34.15.1",
+      "supplier": {
+        "name": "Kitware, Inc."
+      },
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://kitware.github.io/vtk-js"
+        }
+      ],
+      "description": "Provides the vtk.js rendering pipeline used by ThreeDViewport for 3D clinical\nreview. Responsibilities include OpenGL render window management, volume actor\nand mapper creation, marching-cubes surface extraction (vtkImageMarchingCubes),\nand interactive camera control (TrackballCamera interactor style). Used\nexclusively in the review viewport; no path to treatment planning calculations.",
+      "properties": [
+        {
+          "name": "dhfkit:soup_id",
+          "value": "SOUP-001"
+        },
+        {
+          "name": "dhfkit:ecosystem",
+          "value": "npm"
+        }
+      ]
+    }
+  ]
+}
