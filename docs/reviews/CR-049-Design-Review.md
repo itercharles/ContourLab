@@ -1,9 +1,9 @@
-# Design Review: CR-049 (round 2)
+# Design Review: CR-049 (round 3)
 
-**Verdict:** Needs Revision
+**Verdict:** Approved
 
 ## Summary
-Round 2 fixed the substance of all ten round 1 issues. Buttons are now always visible and disabled with no series or after a render error, consistently in SYS-022, SRS-046, SWDD-011 and the notes. The marker-at-centre claim is no longer in SRS-046 T1. SRS-046 T3 is dropped with no dangling reference (the dimension verdict now says T1, T2). SWDD-011 is merged and states that S and Reset are the same on purpose. The notes add the toolbar layout (flex-wrap, divider, check at a narrow width), the accepted error wording, the mock change and the RCM-017 follow-up. The camera geometry is unchanged from round 1 and still correct. One small leftover remains: the Current State section of the implementation notes still says the three pin files "say 0.99.7", which is false since the design commit. It is easy to fix, but it is the same stale text raised in round 1 issue 4, so it is not resolved.
+Round 3 changed only the CR item: the Current State "Pins" bullet now says the three pin files and SOUP-002 are already at 0.99.8, and the SOUP-002 anchor evidence is in past tense. No remaining wording in the notes or impact analysis says the pin still needs changing (every 0.99.7 mention is a historical "recorded 0.99.7, moved to 0.99.8"). SYS-022, SRS-046 and SWDD-011 are unchanged since round 2, so the Repetition table below still holds and nothing is marked repeats. The geometry check from round 1 (all six cameras project as stated, side letters match LPS anatomy) is unchanged. `verify dhf` passes with 0 errors.
 
 ## Repetition
 | Item | Sentence or test point | adds / repeats |
@@ -23,7 +23,4 @@ Round 2 fixed the substance of all ten round 1 issues. Buttons are now always vi
 Nothing is marked *repeats*.
 
 ## Issues
-- [ ] CR-049 `implementation_notes` (Current State, "Pins" bullet): still says requirements.txt, the medharness-setup action and docs/medharness_integration.md "say 0.99.7". All three were moved to 0.99.8 in the design commit, and the Changes Required and Step 4 now say so. Change this bullet to "already 0.99.8" (or drop it) so the notes do not contradict themselves.
-- [ ] (Optional, same stale text) CR-049 `impact_analysis` anchor for SOUP-002 reads "records MedHarness at 0.99.7 ...; the pin moves to 0.99.8". Past tense ("recorded 0.99.7 before this CR") would be accurate. This is not blocking on its own.
-
-Checked and resolved from round 1: no-series rule (disabled, consistent everywhere; no "show only while a series is active" wording is left); SRS-046 T1 versus SYS-022 T2; SRS-046 S2 versus SYS-022 S2; SWDD-011 duplicate reset description (merged, with S equal to Reset stated on purpose); toolbar layout (flex-wrap, divider, narrow-width check, `/ux-design`); error wording accepted; scene mock gains `setViewDirection`; RCM-017 follow-up recorded. No dangling T3 reference remains (the "T3" in the anchor text is SYS-014 T3, which is correct). `verify dhf` passes (0 errors).
+No issues found.
