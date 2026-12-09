@@ -35,7 +35,7 @@ impact_analysis:
   - id: SWDD-011
     evidence: SWDD-011 describes threeDScene.ts and the orientation markers (MODULE-003), where setViewDirection and the default view live.
   - id: SOUP-002
-    evidence: SOUP-002 records MedHarness at 0.99.7 (requirements.txt); the pin moves to 0.99.8.
+    evidence: SOUP-002 recorded MedHarness at 0.99.7 (requirements.txt); the pin moved to 0.99.8 in the design commit.
   unchanged:
   - id: CRS-012
     reason: The need to review the active image set and structures in a 3D viewport already covers looking at them from a named direction; the new SYS satisfies it and no CRS sentence moves.
@@ -112,7 +112,7 @@ implementation_notes: |
   ## Current State
   - apps/client/src/core/rendering/threeDScene.ts: DEFAULT_VIEW = { position [0,0,1], focalPoint [0,0,0], viewUp [0,1,0] } and resetCamera() sets the active camera to it (setPosition, setFocalPoint, setViewUp) and then calls renderer.resetCamera() (CR-048). rotateCamera(azimuthDelta, elevationDelta) turns the camera in steps. The ThreeDScene interface has renderSnapshot, resize, resetCamera, rotateCamera, getCamera, onCameraChange, setCTVisible, destroy.
   - apps/client/src/components/viewer/ThreeDViewport.tsx: the toolbar (Left, Right, Up, Down rotate buttons with aria-labels Rotate left/right/up/down, Hide/Show CT, Refresh 3D, Reset), all disabled while renderError is set (Reset and rotates), styled with the same Tailwind classes. The orientation markers (ThreeDOrientationMarkers, orientationGizmo.ts: gizmoMarkers(camera) = right = viewUp x n, up = n x right, an end-on axis keeps only the facing letter at the centre) follow the camera.
-  - Pins: requirements.txt, .github/actions/medharness-setup/action.yml and docs/medharness_integration.md say 0.99.7; SOUP-002 is already moved to 0.99.8 in the DHF.
+  - Pins: requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md and SOUP-002 are already at 0.99.8 from the design commit.
 
   ## Changes Required
   - **apps/client/src/core/rendering/viewDirections.ts** (new): export type ViewDirection = 'A'|'P'|'L'|'R'|'S'|'I'; export function viewDirectionCamera(direction): { position: Vec3; focalPoint: Vec3; viewUp: Vec3 } returning a unit vector from the focal point [0,0,0] to the camera and a view up, in patient LPS (x to the left, y to posterior, z to superior): A position [0,-1,0] up [0,0,1]; P [0,1,0] up [0,0,1]; L [1,0,0] up [0,0,1]; R [-1,0,0] up [0,0,1]; S [0,0,1] up [0,1,0]; I [0,0,-1] up [0,1,0]. Also export VIEW_DIRECTIONS (the six letters in the order A, P, L, R, S, I) with each direction's name ('anterior', ...).
