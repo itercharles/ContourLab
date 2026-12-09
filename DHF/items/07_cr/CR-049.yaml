@@ -1,7 +1,7 @@
 id: CR-049
 title: Add one-click 3D view directions (anterior, posterior, left, right, superior, inferior) and pin MedHarness 0.99.8
 description: The 3D viewport can only be turned in 15 degree steps (Left, Right, Up, Down) and reset to the default view from above the head. Add six buttons that put the camera straight in front of, behind, to the left of, to the right of, above and below the patient, each with the patient's superior direction at the top of the screen (the head-on and foot-on views keep posterior at the top), so a clinician can look at the structures from a named direction in one click and the orientation markers confirm it. The buttons name patient directions and so hold for every patient position. Also pin MedHarness 0.99.8 (verify tests --cr now fails a CR that cannot move to completed) in requirements.txt, the medharness-setup action and docs/medharness_integration.md, with SOUP-002 at 0.99.8. Requested by the user on 2026-12-09.
-status: develop
+status: completed
 type: CR
 affected_items:
 - SYS-022
