@@ -20,6 +20,7 @@ import { logClientDebug } from '../debug/clientDebugLog';
 import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarchingCubes';
 import type { Structure, Volume } from '@contourlab/shared-types';
 import { isVec3, type ViewportCamera } from './orientationMarkers';
+import { viewDirectionCamera, type ViewDirection } from './viewDirections';
 import {
   buildStructureMaskVolume,
   chooseStructureMaskStride,
@@ -45,6 +46,7 @@ export interface ThreeDScene {
   ) => Promise<{ structureCount: number; ctReady: boolean; cancelled?: boolean }>;
   resize: () => void;
   resetCamera: () => void;
+  setViewDirection: (direction: ViewDirection) => void;
   rotateCamera: (azimuthDelta: number, elevationDelta?: number) => void;
   /** The camera's up and plane-normal directions in patient (LPS) coordinates, or null if unreadable. */
   getCamera: () => ViewportCamera | null;
@@ -136,14 +138,6 @@ interface CachedPropHandle extends ScenePropHandle {
   key: string;
 }
 
-// The vtk default camera: looking down from above the head (view plane normal +z in patient LPS),
-// posterior at the top of the screen. renderer.resetCamera() keeps the direction and only frames.
-const DEFAULT_VIEW = {
-  position: [0, 0, 1],
-  focalPoint: [0, 0, 0],
-  viewUp: [0, 1, 0],
-} as const;
-
 export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   const sceneId = nextSceneId++;
   const pushDebug = (message: string) => {
@@ -195,6 +189,18 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   let lastCtSeriesUID: string | null = null;
   let ctActorVisible = true;
   const cameraSubscriptions = new Set<{ unsubscribe: () => void }>();
+
+  // renderer.resetCamera() keeps the view direction and only frames the scene.
+  const setViewDirection = (direction: ViewDirection) => {
+    const camera = renderer.getActiveCamera();
+    const view = viewDirectionCamera(direction);
+    camera.setPosition(...view.position);
+    camera.setFocalPoint(...view.focalPoint);
+    camera.setViewUp(...view.viewUp);
+    renderer.resetCamera();
+    hasFramedContent = true;
+    renderWindow.render();
+  };
 
   const clearMountedProps = () => {
     if (mountedProps.length > 0) {
@@ -329,15 +335,14 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         renderWindow.render();
       }
     },
+    // The default view is the superior view: looking down from above the head, posterior at the top.
     resetCamera() {
-      const camera = renderer.getActiveCamera();
-      camera.setPosition(...DEFAULT_VIEW.position);
-      camera.setFocalPoint(...DEFAULT_VIEW.focalPoint);
-      camera.setViewUp(...DEFAULT_VIEW.viewUp);
-      renderer.resetCamera();
-      hasFramedContent = true;
+      setViewDirection('S');
       pushDebug('camera reset manual');
-      renderWindow.render();
+    },
+    setViewDirection(direction) {
+      setViewDirection(direction);
+      pushDebug(`camera view direction=${direction}`);
     },
     rotateCamera(azimuthDelta, elevationDelta = 0) {
       const camera = renderer.getActiveCamera();
