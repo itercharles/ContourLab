@@ -22,7 +22,12 @@ content: |-
      metadata, and constructs per-instance image IDs.
   3. VolumeBuilder.buildVolume(ParsedSeries) calls
      volumeLoader.createAndCacheVolume() with the sorted WADO-RS image IDs and
-     returns LoadedSeries for the Zustand volumeStore.
+     returns LoadedSeries for the Zustand volumeStore. The LoadedSeries volume's
+     pixelData is empty until Cornerstone has all the slices; it then returns the
+     voxels from the Cornerstone volume (getScalarData, or the voxel manager's
+     getCompleteScalarDataArray when getScalarData throws for per-image cached
+     frames), read once when the volume reports loaded and not from the streaming
+     load callback, which Cornerstone does not always call.
   4. DicomMetadataStore retains patient, study, series, and image metadata for
      UI display, RTSTRUCT export, and viewport metadata queries.
 

@@ -99,3 +99,88 @@ describe('buildVolume series geometry gate @links:SRS-001 @testing:T3', () => {
     expect(activity.message).toContain('not evenly spaced');
   });
 });
+
+describe('buildVolume voxels @links:SRS-028 @testing:T6', () => {
+  const voxels = Int16Array.from([-1000, 40, 40, -1000]);
+
+  function csVolume(patch: Record<string, unknown>) {
+    return {
+      dimensions: [64, 64, 3],
+      spacing: [1, 1, 3],
+      origin: [0, 0, 0],
+      direction: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      load: vi.fn(),
+      ...patch,
+    };
+  }
+  const throwing = () => {
+    throw new Error('No scalar data available');
+  };
+
+  it('reads the complete scalar array when getScalarData throws, without the load callback', async () => {
+    createAndCacheVolume.mockResolvedValue(
+      csVolume({
+        loadStatus: { loaded: true },
+        getScalarData: throwing,
+        voxelManager: { getScalarData: throwing, getCompleteScalarDataArray: () => voxels },
+      })
+    );
+
+    const { volume } = await buildVolume(seriesOf([0, 3, 6]));
+
+    expect(Array.from(volume.pixelData)).toEqual(Array.from(voxels));
+  });
+
+  it('uses getScalarData when it works', async () => {
+    const getComplete = vi.fn(() => new Int16Array(0));
+    createAndCacheVolume.mockResolvedValue(
+      csVolume({ loadStatus: { loaded: true }, getScalarData: () => voxels, voxelManager: { getCompleteScalarDataArray: getComplete } })
+    );
+
+    const { volume } = await buildVolume(seriesOf([0, 3, 6]));
+
+    expect(Array.from(volume.pixelData)).toEqual(Array.from(voxels));
+    expect(getComplete).not.toHaveBeenCalled();
+  });
+
+  it('stays empty and reads nothing until the volume reports loaded', async () => {
+    const getScalarData = vi.fn(() => voxels);
+    const status = { loaded: false };
+    createAndCacheVolume.mockResolvedValue(csVolume({ loadStatus: status, getScalarData }));
+
+    const { volume } = await buildVolume(seriesOf([0, 3, 6]));
+
+    expect(volume.pixelData.length).toBe(0);
+    expect(getScalarData).not.toHaveBeenCalled();
+    status.loaded = true;
+    expect(Array.from(volume.pixelData)).toEqual(Array.from(voxels));
+  });
+
+  it('stays empty without throwing when every source fails', async () => {
+    createAndCacheVolume.mockResolvedValue(
+      csVolume({
+        loadStatus: { loaded: true },
+        getScalarData: throwing,
+        voxelManager: { getScalarData: throwing, getCompleteScalarDataArray: throwing },
+      })
+    );
+
+    const { volume } = await buildVolume(seriesOf([0, 3, 6]));
+
+    expect(volume.pixelData.length).toBe(0);
+  });
+
+  it('reads the voxels once however often pixelData is read', async () => {
+    const getComplete = vi.fn(() => voxels);
+    createAndCacheVolume.mockResolvedValue(
+      csVolume({ loadStatus: { loaded: true }, getScalarData: throwing, voxelManager: { getScalarData: throwing, getCompleteScalarDataArray: getComplete } })
+    );
+
+    const { volume } = await buildVolume(seriesOf([0, 3, 6]));
+    void volume.pixelData;
+    void volume.pixelData;
+    void volume.pixelData;
+
+    expect(getComplete).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,112 @@
+id: CR-051
+title: |-
+  Give the loaded series its voxels: read them from Cornerstone's complete scalar array and do not depend on the load callback
+description: |-
+  Found 2026-12-09 while checking CR-050 in the browser against a scratch Orthanc: for a loaded series (64x64x12 phantom) VolumeBuilder.buildVolume leaves Volume.pixelData as an empty array for good, so the 3D view has no CT surface even after CR-050 stops it claiming one. Two causes. (1) getPixelData calls csVolume.getScalarData(), which throws 'No scalar data available' on Cornerstone 4.21 volumes whose frames are cached per image; the catch turns that into Float32Array(0). voxelManager.getCompleteScalarDataArray() returns the data (Int16Array, 49152 values, -1000..40). (2) pixelData is assigned only in the streaming load() callback, which did not fire here (no 'streaming-loaded' log; the volume reports loaded=true but framesProcessed 13 against totalNumFrames 12, and Cornerstone only calls the callbacks when the two are equal, and load() drops the callback when a load is already in progress). Make the loaded series carry its voxels once Cornerstone has them, by reading the complete scalar array when getScalarData throws and by not depending on the callback. Depends on CR-050 (guard and polling in the 3D view). Requested by the user on 2026-12-09 as a separate CR from CR-050.
+status: develop
+affected_items:
+- SWDD-002
+- SRS-028
+reviewed_items:
+- SRS-001
+- SWDD-011
+- RISK-009
+- RCM-010
+- SYS-014
+affected_risk_items:
+- RISK-009
+- RCM-010
+impact_analysis:
+  assumptions:
+  - |-
+    This is a defect: the intended behaviour (SRS-028: render the active series with a CT-derived layer) is already specified; the series simply never carries its voxels, so the requirement keeps its meaning and gains one test point (T6).
+  - The load callback is treated as unreliable on the evidence of one in-browser inspection (loaded true, 0 callbacks, framesProcessed 13 of 12, no 'streaming-loaded' log); a getter that reads when the volume reports loaded is chosen over adding a second event listener.
+  - The HU probe's nearest-voxel fallback is expected to start returning values for loaded series; that is a correction, not a new capability, and no requirement text changes for it.
+  - CR-051 depends on CR-050 (the voxel guard and polling in the 3D view) and is built on top of it in the same working tree.
+  anchors:
+  - id: SWDD-002
+    evidence: Step 3 says VolumeBuilder.buildVolume calls createAndCacheVolume and returns LoadedSeries; it is silent on how pixelData is filled, which is where the code goes wrong.
+  - id: SRS-028
+    evidence: It requires the 3D viewport to render the active series with a CT-derived layer; the 3D CT surface needs the voxels, and VolumeBuilder.test.ts has no test for them.
+  unchanged:
+  - id: SRS-001
+    reason: It covers the metadata and the geometry gate before the volume is created; buildVolume's geometry checks do not change.
+  - id: SWDD-011
+    reason: CR-050 already describes the loaded-voxel check in the 3D view; where the voxels come from is SWDD-002's.
+  - id: RISK-009
+    reason: |-
+      Image decoder shows wrong pixels: the voxels are read from what Cornerstone decoded, unchanged, and RCM-010 still checks a real series is displayed in CI.
+  - id: RCM-010
+    reason: The real DICOM series decode-and-display check is untouched; it does not read Volume.pixelData.
+  - id: SYS-014
+    reason: Its T1 already requires a visible CT context for an active series; this CR makes the software meet it, so the system requirement stays as written.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No workflow changes; the CT context the use cases expect is made to appear.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-028 gets test point T6 so that a loaded series carrying its voxels is verified; its text is unchanged.
+    items:
+    - SRS-028
+  - dimension: architecture
+    verdict: not_required
+    reason: Local change inside VolumeBuilder; the Volume type and the store contract keep their shape.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: RISK-009 and RCM-010 were assessed; the voxels are Cornerstone's decoded values, copied unchanged, and no hazard or control changes.
+    items:
+    - RISK-009
+    - RCM-010
+  - dimension: soup
+    verdict: not_required
+    reason: Cornerstone 4.21.0 is used as before; only a different call of its voxel manager is made.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: Unit tests on VolumeBuilder cover T6 for the throwing, working, not-yet-loaded and failing cases.
+    items:
+    - SRS-028
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface, data handling or parsing changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: The visible change is that the CT surface appears and the HU probe fallback works; no control or step is added.
+    items: []
+implementation_notes: |
+  ## Overview
+  A loaded series never gets its voxels, so the 3D CT surface cannot draw (CR-050 only stops the view claiming one). Make VolumeBuilder's Volume carry the voxels once Cornerstone has them, whichever way it stores them and whether or not its load callback fires.
+
+  ## Current State
+  - apps/client/src/core/dicom/VolumeBuilder.ts buildVolume creates sharedVolume with pixelData = new Float32Array(0). getPixelData() tries csVolume.getScalarData() ?? csVolume.voxelManager?.getScalarData?.() inside try/catch and returns Float32Array(0) on any error. pixelData is assigned only in the callback passed to volume.load(...).
+  - Observed 2026-12-09 in the browser (Cornerstone core 4.21.0, 64x64x12 phantom, Orthanc): the cached volume had loadStatus.loaded = true, loading = false, 0 callbacks, framesProcessed 13, totalNumFrames 12; volume.getScalarData() and voxelManager.getScalarData() throw 'No scalar data available'; voxelManager.getCompleteScalarDataArray() returns an Int16Array of 49152 values (-1000..40). No 'streaming-loaded' debug line was logged.
+  - BaseStreamingImageVolume.load(cb) returns without registering cb when loadStatus.loading is already true, and callLoadStatusCallback only runs the callbacks when framesProcessed === totalNumFrames, so the callback can be lost or never fire.
+  - Readers of Volume.pixelData: threeDScene.createCTActor (through downsampleVolume), measurementUtils HU probe fallback (nearest voxel when the viewport has no interpolated value, so it returned null here), nothing else.
+
+  ## Changes Required
+  - apps/client/src/core/dicom/VolumeBuilder.ts (modify): replace getPixelData with readVoxels(): try csVolume.getScalarData(); on error try voxelManager.getScalarData(); on error try voxelManager.getCompleteScalarDataArray(); return null if none gives a non-empty array, logging the reason once (DEV debug) instead of hiding it.
+  - Same file: do not rely on the load callback. sharedVolume exposes pixelData through a getter: it returns the cached array; while the cache is empty and the Cornerstone volume is loaded (csVolume.loadStatus?.loaded, or loadStatus absent), it reads once with readVoxels() and caches a non-empty result; otherwise it returns the empty array. Keep the load() call (it starts streaming) and keep the DEV 'streaming-loaded' log in its callback.
+  - No change to the Volume type in shared-types, to CR-050's hasLoadedVoxels or to the 3D view: its 250 ms polling reads volume.pixelData and so triggers the read.
+  - DHF (done in the design): SWDD-002 step 3, SRS-028 test point T6.
+
+  ## Implementation Steps
+  1. Add tests in VolumeBuilder.test.ts first (they fail on the current code); 2. implement readVoxels and the getter; 3. run the client tests, lint, typecheck, verify dhf/impact/tests; 4. manual check as in CR-050 against a scratch Orthanc on 8043 (CONTOURLAB_ORTHANC_PORT=8043, vite from apps/client, seed with scripts/dev/seed-phantom.sh): the 3D status says 'CT surface ready', gl.readPixels on the 3D canvas right after a view-direction click shows non-black pixels, and the HU probe shows a value. Never touch webtps-orthanc on 8042.
+
+  ## Edge Cases & Constraints
+  - getCompleteScalarDataArray copies the voxels once (49152 values here; a 512x512x300 CT is about 157 MB as Int16); the copy is cached, not repeated per read, and only made after loaded. The returned array is not live: later edits to Cornerstone's volume do not reach it (nothing writes voxels today).
+  - A getter on an object that is spread ({...volume}) is read at the spread; deriveStrideVolume and downsampleVolume spread it, which at worst copies the cached reference, not a new read.
+  - Mocked volumes in existing tests have no loadStatus or voxelManager: absent loadStatus means 'try now'; missing voxelManager must not throw.
+  - If every source fails the volume keeps an empty pixelData; CR-050's guard keeps the 3D view honest in that case.
+  - Out of scope: where Cornerstone double-counts frames (13 of 12); the voxel memory of very large series.
+
+  ## Tests
+  - VolumeBuilder.test.ts, all @links:SRS-028 @testing:T6: (a) getScalarData throws, getCompleteScalarDataArray returns data, loadStatus.loaded true: pixelData has the data without the load callback being called; (b) getScalarData works: used directly; (c) loadStatus.loaded false: pixelData stays empty and nothing is read; becomes the data once loaded flips; (d) every source throws: pixelData stays empty, no exception; (e) the data is read once for repeated pixelData reads.
