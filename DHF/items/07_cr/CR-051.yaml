@@ -3,7 +3,7 @@ title: |-
   Give the loaded series its voxels: read them from Cornerstone's complete scalar array and do not depend on the load callback
 description: |-
   Found 2026-12-09 while checking CR-050 in the browser against a scratch Orthanc: for a loaded series (64x64x12 phantom) VolumeBuilder.buildVolume leaves Volume.pixelData as an empty array for good, so the 3D view has no CT surface even after CR-050 stops it claiming one. Two causes. (1) getPixelData calls csVolume.getScalarData(), which throws 'No scalar data available' on Cornerstone 4.21 volumes whose frames are cached per image; the catch turns that into Float32Array(0). voxelManager.getCompleteScalarDataArray() returns the data (Int16Array, 49152 values, -1000..40). (2) pixelData is assigned only in the streaming load() callback, which did not fire here (no 'streaming-loaded' log; the volume reports loaded=true but framesProcessed 13 against totalNumFrames 12, and Cornerstone only calls the callbacks when the two are equal, and load() drops the callback when a load is already in progress). Make the loaded series carry its voxels once Cornerstone has them, by reading the complete scalar array when getScalarData throws and by not depending on the callback. Depends on CR-050 (guard and polling in the 3D view). Requested by the user on 2026-12-09 as a separate CR from CR-050.
-status: develop
+status: completed
 affected_items:
 - SWDD-002
 - SRS-028
