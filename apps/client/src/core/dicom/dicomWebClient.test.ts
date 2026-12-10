@@ -18,13 +18,13 @@ describe('getOrthancUiUrl', () => {
     vi.unstubAllEnvs();
   });
 
-  it('derives the Orthanc Explorer URL from the same host on port 8042 @links:SRS-010', () => {
+  it('derives the Orthanc Explorer URL from the same host on port 8042 @links:SRS-049 @testing:T2', () => {
     setDicomWebBaseUrl('http://10.140.115.109:3000/dicom-web');
 
     expect(getOrthancUiUrl()).toBe('http://10.140.115.109:8042/ui/app/index.html');
   });
 
-  it('derives an absolute Orthanc URL even when the configured base is relative @links:SRS-010', () => {
+  it('derives an absolute Orthanc URL even when the configured base is relative @links:SRS-049 @testing:T2', () => {
     resetDicomWebBaseUrl();
 
     const url = getOrthancUiUrl();
@@ -34,13 +34,13 @@ describe('getOrthancUiUrl', () => {
     expect(url).toMatch(/^https?:\/\/[^/]+:8042\/ui\/app\/index\.html$/);
   });
 
-  it('honours VITE_ORTHANC_UI_URL when set to an http(s) URL @links:SRS-010', () => {
+  it('honours VITE_ORTHANC_UI_URL when set to an http(s) URL @links:SRS-049 @testing:T2', () => {
     vi.stubEnv('VITE_ORTHANC_UI_URL', 'https://orthanc.example.com/orthanc/ui/app/index.html');
 
     expect(getOrthancUiUrl()).toBe('https://orthanc.example.com/orthanc/ui/app/index.html');
   });
 
-  it('rejects non-http(s) override schemes and falls back to the derived URL @links:SRS-010', () => {
+  it('rejects non-http(s) override schemes and falls back to the derived URL @links:SRS-049 @testing:T2', () => {
     vi.stubEnv('VITE_ORTHANC_UI_URL', 'javascript:alert(1)');
     setDicomWebBaseUrl('http://10.140.115.109:3000/dicom-web');
 
@@ -49,7 +49,7 @@ describe('getOrthancUiUrl', () => {
 });
 
 describe('dicomWebClient summary parsing', () => {
-  it('uses a browser-local DICOMweb endpoint override when configured @links:SRS-002 @testing:T1', () => {
+  it('uses a browser-local DICOMweb endpoint override when configured @links:SRS-002 @links:SRS-049 @testing:T1', () => {
     expect(getDicomWebBaseUrl()).toBe(getDefaultDicomWebBaseUrl());
 
     setDicomWebBaseUrl('/orthanc/dicom-web/');
