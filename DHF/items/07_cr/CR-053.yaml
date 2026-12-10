@@ -117,13 +117,13 @@ implementation_notes: |-
   ## Changes Required
   DHF (already written at design time, via medharness):
   - SRS-010 (update): title, content, derives_from SYS-006 only; T1 to T16 and verification_criteria unchanged.
-  - SRS-047, SRS-048, SRS-049 (create), each with T1 to T3 or T4.
+  - SRS-047, SRS-048, SRS-049 (create), SRS-047 with T1 to T5, SRS-048 with T1 to T2, SRS-049 with T1 to T4.
   - SWDD-006 (update): implements gains SRS-047, SRS-048, SRS-049.
   Tests only (code stage, no product code):
   - dicomWebClient.test.ts: the four getOrthancUiUrl tests move from `@links:SRS-010` to `@links:SRS-049 @testing:T2`; the test at the "browser-local DICOMweb endpoint override" (links SRS-002 T1) also gets `@links:SRS-049 @testing:T1` if it covers set and reset, else a reset assertion is added.
   - Settings.test.tsx: the Import DICOM Files test gets `@links:SRS-049 @testing:T2`; the endpoint test gets `@testing:T1` as well.
   - DicomRepoPanel.test.tsx: the Import DICOM test gets `@links:SRS-049 @testing:T2`; the window-focus refresh test `@links:SRS-049 @testing:T3`; the patient-context command test `@links:SRS-048 @testing:T1`; the close test `@links:SRS-048 @testing:T2`; "RTSTRUCT rows only under the referenced image set" `@links:SRS-047 @testing:T1`; the double-click load test also `@links:SRS-047 @testing:T4` (it already asserts the series is not marked repository-dirty); the test `keeps push changes out of the repository navigator` stays on SRS-010.
-  - Tests to write: SRS-047 T2 (row shows timestamp, short SOP identifier, ROI count, plan row; extend the row test that already asserts the ROI count), SRS-047 T3 in rtstructImport.test.ts (referenced SOP instances and contour points kept; the panel tests mock the importer, so it cannot go there), SRS-047 T5 (StructurePanel shows the source SOP suffix and timestamp), SRS-049 T4 in LeftSidebar.test.tsx (DicomRepoPanel mocked so that it reports hasUpdates through onRefreshStateChange; the refresh control then shows it).
+  - Tests to write: SRS-047 T2 (row shows timestamp, short SOP identifier, ROI count, plan row; extend the row test that already asserts the ROI count), SRS-047 T3 in rtstructImport.test.ts (referenced SOP instances and contour points kept; the panel tests mock the importer, so it cannot go there), SRS-047 T5 (StructurePanel shows the source short SOP identifier and import time), SRS-049 T4 in LeftSidebar.test.tsx (DicomRepoPanel mocked so that it reports hasUpdates through onRefreshStateChange; the refresh control then shows it).
   - The LeftSidebar test mocks DicomRepoPanel as a plain div; for SRS-049 T4 the mock must call `onRefreshStateChange({ hasUpdates: true, isRefreshing: false })` so the refresh control can be asserted.
   - SRS-010 T11 (a 2xx that lists a failed instance counts as a failure) verifies the failure case SYS-006 states; no sentence repeats it in SRS-010.
   - Check each existing test before tagging it and tag it only if it asserts what the test point says; where it does not, write the missing test.
