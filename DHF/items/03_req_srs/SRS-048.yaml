@@ -1,6 +1,6 @@
 id: SRS-048
-title: Software shall present patient selection as a focused browser opened from the patient context
-content: The patient browser shall open from the patient context command as a focused surface with status filter tabs (All, New, In progress, Awaiting review, Approved) and columns for treatment site, status and assignee, and shall close from an explicit close control.
+title: Software shall present patient selection as a browser opened from the patient context
+content: The patient browser shall open from the patient context command as a surface with status filter tabs (All, New, In progress, Awaiting review, Approved) and columns for treatment site, status and assignee, and shall close from an explicit close control.
 derives_from:
 - SYS-011
 verification_method:
