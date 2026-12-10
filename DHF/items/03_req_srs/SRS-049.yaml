@@ -1,0 +1,12 @@
+id: SRS-049
+title: Software shall let the user choose the repository endpoint and import DICOM files outside the clinical workspace
+content: A settings page shall let the user set the DICOMweb repository endpoint for this browser and reset it to the default; later repository requests shall use the endpoint in force when they are made. A control shall open the configured repository's own upload page in a new browser tab to import local DICOM files, from the settings page and from the patient browser; the worklist shall refresh when the user returns to the workspace. Repository refresh shall stay in the patient context area and shall show when background polling detects that the worklist changed. Endpoint selection and import shall not appear in the main clinical workspace.
+derives_from:
+- SYS-011
+verification_method:
+- Test
+testing: |-
+  T1: Given a saved endpoint, a reset restores the default, and the endpoint in force is used by the next repository request.
+  T2: Given the import control is used from the settings page or the patient browser, the repository's upload page opens in a new tab, and a non-http(s) override is refused.
+  T3: Given the window regains focus, the worklist refreshes; given polling detects a changed worklist, the refresh control shows it.
+verification_criteria: The endpoint can be set and reset, import opens the repository's upload page in a new tab from both places, and refresh signals a changed worklist.

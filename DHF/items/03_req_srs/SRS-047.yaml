@@ -1,0 +1,13 @@
+id: SRS-047
+title: Software shall list repository RTSTRUCT objects under the image set they reference and keep loading from marking them as unpushed
+content: An RT Structure Set shall be listed only under an active or user-expanded image set whose SeriesInstanceUID its metadata references, never as a patient-level list; an object with no such reference shall be listed only when the study has a single planning image set. Each row shall show its timestamp, a short SOP identifier and the ROI count when the metadata has them, mark the newest as latest, and reserve a plan row beneath it. Loading an object shall keep its referenced SOP instance and contour point metadata for slice matching, and shall not mark the loaded structures as waiting to be pushed. The active repository source shall be shown in the row and in the structure panel.
+derives_from:
+- SYS-007
+verification_method:
+- Test
+testing: |-
+  T1: Given a study with two image sets, an RTSTRUCT row appears only under the image set its metadata references; given an object with no reference, it is listed only when the study has a single planning image set.
+  T2: Given listed RTSTRUCT objects, each row shows the timestamp, short SOP identifier and ROI count when present, the newest is marked latest, and a plan row is reserved under it.
+  T3: Given a loaded repository RTSTRUCT, its referenced SOP instances and contour points are kept for slice matching and the series is not marked as having changes to push.
+  T4: Given the active structure set came from a repository object, its row and the structure panel show that source.
+verification_criteria: RTSTRUCT objects are listed only under the image set they reference with their identifying details, and loading one neither loses its slice references nor makes the series look unpushed.
