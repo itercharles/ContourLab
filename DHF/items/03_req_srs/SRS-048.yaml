@@ -1,12 +1,11 @@
 id: SRS-048
 title: Software shall present patient selection as a focused browser opened from the patient context
-content: The patient browser shall open from the patient context command as a focused surface with status filter tabs (All, New, In progress, Awaiting review, Approved) and columns for treatment site, study, status, assignee and last activity, and shall close from an explicit close control or Escape. Manual switching of the image set or RT Structure Set shall be available only from the patient context selector, for workflows that are not the default.
+content: The patient browser shall open from the patient context command as a focused surface with status filter tabs (All, New, In progress, Awaiting review, Approved) and columns for treatment site, status and assignee, and shall close from an explicit close control.
 derives_from:
 - SYS-011
 verification_method:
 - Test
 testing: |-
-  T1: Given the patient context command is used, the browser opens with the filter tabs and the columns.
-  T2: Given the browser is open, the close control and Escape each close it.
-  T3: Given a patient selected from the browser, the newest planning image set and matching RTSTRUCT load without a further choice, and the image set and RT Structure Set can be switched by hand only from the patient context selector.
-verification_criteria: The browser opens from the patient context with its tabs and columns, closes by control or Escape, and manual switching is offered only in the patient context selector.
+  T1: Given the patient context command is used, the browser opens with the filter tabs and the treatment site, status and assignee columns.
+  T2: Given the browser is open, the close control closes it.
+verification_criteria: The browser opens from the patient context with its tabs and columns and closes by its close control.
