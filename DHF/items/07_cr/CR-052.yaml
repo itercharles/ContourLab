@@ -3,7 +3,7 @@ title: |-
   Close RCM-017: record the superior/inferior anatomy check of the 3D direction buttons and mark the control Implemented
 description: |-
   RCM-017 (orientation markers and direction buttons in the 3D view) has stayed Planned because the superior and inferior direction buttons were only checked by projection tests and against a phantom that cannot tell the head end from the feet end. On 2026-12-09 the check was made in the running application with an asymmetric synthetic CT (a head sphere at the superior end, a narrower neck, wide shoulders at the inferior end) and an RTSTRUCT with a HEAD and a SHOULDERS structure, on a scratch Orthanc: from A, P, L and R the head is drawn at the top, where the S marker is; from S the head is nearer than the shoulders, with R left, L right and P at the top; from I the shoulders are nearer and cover the head, with L left, R right and P at the top. Record the result in RCM-017 and move it to Implemented. No product behaviour, requirement or code changes. The CR also pins nothing (main is already on MedHarness 0.99.10) and is the first CR run on 0.99.10 by this session, so any behaviour difference of 0.99.10 seen while designing it is reported.
-status: design
+status: develop
 affected_items:
 - RCM-017
 reviewed_items:
