@@ -186,8 +186,7 @@ content: |-
   RTReferencedSeriesSequence metadata. For legacy RTSTRUCT objects without
   referenced-series metadata, DicomRepoPanel shows them only when the study has
   a single planning image set, avoiding ambiguous attachment in multi-image-set
-  studies. The expanded RTSS child area shows RTSTRUCT counts, newest/latest
-  state, active state, SOP suffix, timestamp, ROI count, and the reserved Plans
+  studies. The expanded RTSS child area shows RTSTRUCT counts, active state, SOP suffix, timestamp, ROI count, and the reserved Plans
   child row.
   DicomRepoPanel automatically queries RTSTRUCT
   instances for selected patient studies through
@@ -206,8 +205,7 @@ content: |-
   repository-dirty because loading repository content does not create a change
   that needs to be pushed. Replace mode removes existing structure sets for the
   active series before inserting the imported set. RTSTRUCT rows are sorted
-  newest-first, mark the newest row with LATEST when it is not already active,
-  display short SOP identifiers, timestamps, and ROI counts derived from
+  newest-first, display short SOP identifiers, timestamps, and ROI counts derived from
   metadata when present. StructurePanel source provenance displays a compact
   SOP suffix and source timestamp for the active StructureSet.
   RTSTRUCT rows also expose a Compare action. Compare retrieves the selected

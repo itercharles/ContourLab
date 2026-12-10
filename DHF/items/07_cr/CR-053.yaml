@@ -29,6 +29,8 @@ impact_analysis:
     The split is by what each sentence of SRS-010 is about: export and push stays in SRS-010; listing and loading goes to SRS-047, the patient browser to SRS-048, endpoint and import to SRS-049. The persistent workspace context text is deleted rather than moved, because SYS-012 and SRS-030 already hold it.
   - Sentences that restate SYS-006, SYS-007 or SYS-011 are deleted from the SRS, not moved; SRS-033 already covers loading the latest object on patient selection, loading a double-clicked row and marking the active object, so SRS-047 does not repeat those.
   - The two behaviours SRS-010's test points checked but its text never stated (the predecessor reference, T1 and T2, and the push confirmation, T16) are added to SRS-010, as the text should say what the test points verify.
+  - |-
+    Design review round 1 corrected statements the product does not support: the newest-row LATEST mark is in neither the code nor SRS-047 now (SWDD-006 is corrected to match), and the sentence that manual switching of image set or RT Structure Set is allowed only from the patient context selector is dropped, because the repository tree switches on click and double-click and the sentence was never tested.
   - SRS-049 derives from SYS-011 because no system requirement covers repository configuration; a SYS for it is left as a follow-up for the requirements dimension, not created here.
   anchors:
   - id: SRS-010
@@ -118,10 +120,11 @@ implementation_notes: |-
   - SRS-047, SRS-048, SRS-049 (create), each with T1 to T3 or T4.
   - SWDD-006 (update): implements gains SRS-047, SRS-048, SRS-049.
   Tests only (code stage, no product code):
-  - dicomWebClient.test.ts: the four getOrthancUiUrl tests move from `@links:SRS-010` to `@links:SRS-049 @testing:T2`.
-  - Settings.test.tsx: the endpoint test gets `@links:SRS-049 @testing:T1`; the Import DICOM Files test `@links:SRS-049 @testing:T2`.
-  - DicomRepoPanel.test.tsx: the Import DICOM and window-focus refresh tests get `@links:SRS-049 @testing:T2` and `@testing:T3`; the patient-context command and close tests get `@links:SRS-048 @testing:T1`, `@testing:T2`; the patient-selection test gets `@links:SRS-048 @testing:T3`; the "RTSTRUCT rows only under the referenced image set" test gets `@links:SRS-047 @testing:T1`; the test `keeps push changes out of the repository navigator` stays on SRS-010.
-  - For each new test point left without a test after that (expected: SRS-047 T2 to T4, SRS-049 T3 polling indicator, parts of SRS-048 T1), read the component, write the missing test and tag it. A test point may not be dropped to avoid a test.
+  - dicomWebClient.test.ts: the four getOrthancUiUrl tests move from `@links:SRS-010` to `@links:SRS-049 @testing:T2`; the test at the "browser-local DICOMweb endpoint override" (links SRS-002 T1) also gets `@links:SRS-049 @testing:T1` if it covers set and reset, else a reset assertion is added.
+  - Settings.test.tsx: the Import DICOM Files test gets `@links:SRS-049 @testing:T2`; the endpoint test gets `@testing:T1` as well.
+  - DicomRepoPanel.test.tsx: the Import DICOM test gets `@links:SRS-049 @testing:T2`; the window-focus refresh test `@links:SRS-049 @testing:T3`; the patient-context command test `@links:SRS-048 @testing:T1`; the close test `@links:SRS-048 @testing:T2`; "RTSTRUCT rows only under the referenced image set" `@links:SRS-047 @testing:T1`; the double-click load test also `@links:SRS-047 @testing:T4` (it already asserts the series is not marked repository-dirty); the test `keeps push changes out of the repository navigator` stays on SRS-010.
+  - Tests to write: SRS-047 T2 (row shows timestamp, short SOP identifier, ROI count, plan row; extend the row test that already asserts the ROI count), SRS-047 T3 in rtstructImport.test.ts (referenced SOP instances and contour points kept; the panel tests mock the importer, so it cannot go there), SRS-047 T5 (StructurePanel shows the source SOP suffix and timestamp), SRS-049 T4 in LeftSidebar.test.tsx (DicomRepoPanel mocked so that it reports hasUpdates through onRefreshStateChange; the refresh control then shows it).
+  - Check each existing test before tagging it and tag it only if it asserts what the test point says; where it does not, write the missing test.
 
   ## Implementation Steps
   1. Re-tag the tests listed above; run `apps/client/node_modules/.bin/vitest run` on the touched files.
