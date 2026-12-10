@@ -1,7 +1,7 @@
 id: CR-053
 title: Split SRS-010 into focused requirements and remove what repeats its system requirements
 description: SRS-010 is one requirement that derives from four system requirements (SYS-006, SYS-007, SYS-011, SYS-012) and carries RTSTRUCT export and push, repository listing and loading, the patient browser, the repository endpoint and import control, and the persistent workspace context, much of it a second statement of what those SYS already say. Its content also lacks two behaviours its own test points check (the predecessor reference, T1 and T2, and the push confirmation, T16), and the tests for the browse, load, browser and import behaviour link to SRS-010 without a test point (finding 23 of the 2026-10 review). Keep SRS-010 for export and push, trimmed to what SYS-006 does not say and completed with the two missing behaviours; move the rest to new requirements (listing and loading, patient browser, repository endpoint and import) that each say only what their SYS does not; drop the persistent-context text, which SYS-012 and SRS-030 already hold. No behaviour of the product changes; the code stage only re-tags tests and adds a test where a new test point has none.
-status: develop
+status: completed
 affected_items:
 - SRS-010
 - SRS-047
