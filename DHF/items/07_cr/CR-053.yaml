@@ -1,0 +1,138 @@
+id: CR-053
+title: Split SRS-010 into focused requirements and remove what repeats its system requirements
+description: SRS-010 is one requirement that derives from four system requirements (SYS-006, SYS-007, SYS-011, SYS-012) and carries RTSTRUCT export and push, repository listing and loading, the patient browser, the repository endpoint and import control, and the persistent workspace context, much of it a second statement of what those SYS already say. Its content also lacks two behaviours its own test points check (the predecessor reference, T1 and T2, and the push confirmation, T16), and the tests for the browse, load, browser and import behaviour link to SRS-010 without a test point (finding 23 of the 2026-10 review). Keep SRS-010 for export and push, trimmed to what SYS-006 does not say and completed with the two missing behaviours; move the rest to new requirements (listing and loading, patient browser, repository endpoint and import) that each say only what their SYS does not; drop the persistent-context text, which SYS-012 and SRS-030 already hold. No behaviour of the product changes; the code stage only re-tags tests and adds a test where a new test point has none.
+status: design
+affected_items:
+- SRS-010
+- SRS-047
+- SRS-048
+- SRS-049
+- SWDD-006
+reviewed_items:
+- SYS-006
+- SYS-007
+- SYS-011
+- SYS-012
+- SRS-033
+- SRS-015
+- SRS-030
+- RCM-013
+- RCM-009
+affected_risk_items:
+- RCM-013
+- RCM-009
+- RISK-004
+- RISK-007
+impact_analysis:
+  assumptions:
+  - |-
+    The split is by what each sentence of SRS-010 is about: export and push stays in SRS-010; listing and loading goes to SRS-047, the patient browser to SRS-048, endpoint and import to SRS-049. The persistent workspace context text is deleted rather than moved, because SYS-012 and SRS-030 already hold it.
+  - Sentences that restate SYS-006, SYS-007 or SYS-011 are deleted from the SRS, not moved; SRS-033 already covers loading the latest object on patient selection, loading a double-clicked row and marking the active object, so SRS-047 does not repeat those.
+  - The two behaviours SRS-010's test points checked but its text never stated (the predecessor reference, T1 and T2, and the push confirmation, T16) are added to SRS-010, as the text should say what the test points verify.
+  - SRS-049 derives from SYS-011 because no system requirement covers repository configuration; a SYS for it is left as a follow-up for the requirements dimension, not created here.
+  anchors:
+  - id: SRS-010
+    evidence: Its content runs to about forty sentences over four topics and derives from SYS-006, SYS-007, SYS-011 and SYS-012; its T1 to T16 are all about export and push; finding 23 of docs/project-review-2026-10.md names it as one huge requirement.
+  - id: SWDD-006
+    evidence: It implements SRS-010 and its text describes the export, the listing and loading, the patient browser, and the settings and import control, so the new SRS are implemented there.
+  unchanged:
+  - id: SYS-006
+    reason: It already says convert, upload by STOW-RS, availability of Push Changes, the new source and the failure case; SRS-010 now only adds to it.
+  - id: SYS-007
+    reason: It says query, newest-first listing under the image set and loading; SRS-047 adds only the listing rules and loading effects it does not say.
+  - id: SYS-011
+    reason: It says the browser content, search and automatic activation on selection; SRS-048 and SRS-049 add only what it leaves out.
+  - id: SYS-012
+    reason: It already holds the persistent context text deleted from SRS-010, and SRS-030 covers the patient name.
+  - id: SRS-033
+    reason: It already covers loading the latest object, a double-clicked row and the active mark, which SRS-047 therefore leaves out.
+  - id: SRS-015
+    reason: Comparison of repository versions with the workspace is a separate behaviour that SRS-010 never carried.
+  - id: SRS-030
+    reason: It covers the patient name in the header, which SRS-010 only repeated.
+  - id: RCM-013
+    reason: It cites SRS-010 T12 to T16 and keeps citing them, since the test point numbers do not change.
+  - id: RCM-009
+    reason: It cites SRS-010 T9 to T11, which stay on SRS-010.
+  created:
+  - id: SRS-047
+    reason: No existing SRS states the listing rules and the effects of loading; SRS-033 covers versions and which object loads, and SYS-007 does not say these.
+  - id: SRS-048
+    reason: No SRS states how the patient browser opens, its tabs and columns, or where manual switching lives; SYS-011 states the content and selection only.
+  - id: SRS-049
+    reason: No SRS states the endpoint setting or the import control; they were in SRS-010 and need a requirement of their own once it is trimmed.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the requirements are reorganised and no behaviour moves.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-010 is trimmed and completed with the predecessor and confirmation behaviours its test points already check, and three new SRS take over the text that is not about export and push.
+    items:
+    - SRS-010
+    - SRS-047
+    - SRS-048
+    - SRS-049
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or contract changes; SWDD-006 already describes all of this behaviour.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: RCM-013 and RCM-009 cite SRS-010 test points T9 to T16, which stay on SRS-010 under the same numbers, so no control or hazard is touched.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: Existing tests are re-tagged to the requirement that now owns them, test points T1 to T4 are given to each new SRS, and a test is added where a test point has none.
+    items:
+    - SRS-047
+    - SRS-048
+    - SRS-049
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and instructions for use do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface or personal data handling changes; the confirmation of what is sent already exists.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: What users see and the steps they take stay the same.
+    items: []
+implementation_notes: |-
+  ## Overview
+  SRS-010 mixes four topics and repeats four system requirements. Keep it for RTSTRUCT export and push, cut what SYS-006 already says and add the two behaviours its test points check but its text omits (the predecessor reference and the push confirmation). Move the remaining topics to SRS-047 (listing and loading), SRS-048 (patient browser) and SRS-049 (endpoint and import). Delete the persistent-context text, which SYS-012 and SRS-030 hold. No product behaviour changes: the code stage re-tags tests and adds a test where a new test point has none.
+
+  ## Current State
+  SRS-010 derives from SYS-006, SYS-007, SYS-011 and SYS-012. Its T1 to T16 all test export and push and are tagged `@links:SRS-010 @testing:Tn` in rtstructExport.test.ts, buildMetadata.test.ts, dicomWebClient.test.ts (T11), structureStore.test.ts (T5 to T8), Toolbar.test.tsx (T9, T10, T16) and pushDestination.test.ts (T16). The browse, load, browser and import behaviour has no test point; its tests carry no SRS-010 link or an untagged one: the four getOrthancUiUrl tests in dicomWebClient.test.ts and the DicomRepoPanel and Settings tests.
+
+  ## Changes Required
+  DHF (already written at design time, via medharness):
+  - SRS-010 (update): title, content, derives_from SYS-006 only; T1 to T16 and verification_criteria unchanged.
+  - SRS-047, SRS-048, SRS-049 (create), each with T1 to T3 or T4.
+  - SWDD-006 (update): implements gains SRS-047, SRS-048, SRS-049.
+  Tests only (code stage, no product code):
+  - dicomWebClient.test.ts: the four getOrthancUiUrl tests move from `@links:SRS-010` to `@links:SRS-049 @testing:T2`.
+  - Settings.test.tsx: the endpoint test gets `@links:SRS-049 @testing:T1`; the Import DICOM Files test `@links:SRS-049 @testing:T2`.
+  - DicomRepoPanel.test.tsx: the Import DICOM and window-focus refresh tests get `@links:SRS-049 @testing:T2` and `@testing:T3`; the patient-context command and close tests get `@links:SRS-048 @testing:T1`, `@testing:T2`; the patient-selection test gets `@links:SRS-048 @testing:T3`; the "RTSTRUCT rows only under the referenced image set" test gets `@links:SRS-047 @testing:T1`; the test `keeps push changes out of the repository navigator` stays on SRS-010.
+  - For each new test point left without a test after that (expected: SRS-047 T2 to T4, SRS-049 T3 polling indicator, parts of SRS-048 T1), read the component, write the missing test and tag it. A test point may not be dropped to avoid a test.
+
+  ## Implementation Steps
+  1. Re-tag the tests listed above; run `apps/client/node_modules/.bin/vitest run` on the touched files.
+  2. Write the missing tests for SRS-047 T2 to T4, SRS-048 T1 and SRS-049 T3 and make them pass without changing product code.
+  3. Run client lint and typecheck, the full client test run, then `medharness --dhf DHF verify dhf`, `verify impact --cr CR-053 --since-ref origin/main` and `verify tests --cr CR-053 --junit apps/client/test-results`.
+
+  ## Edge Cases & Constraints
+  - Do not renumber SRS-010 test points: RCM-013, RCM-009, SYS-006 and release manifests cite them.
+  - Tagging a test with two requirements is fine; give a test a `@testing:Tn` only for the requirement it names.
+  - If a new test shows a behaviour the text states but the product does not have, stop and replan: the CR must not change behaviour.
+  - Keep every sentence in SRS-047 to SRS-049 free of what SYS-007, SYS-011 or SRS-033 already say.
+
+  ## Tests
+  SRS-010 T1 to T16: unchanged tests. SRS-047 T1 to T4, SRS-048 T1 to T3, SRS-049 T1 to T3: re-tagged or new component tests as listed; all unit or component level, no e2e change.
