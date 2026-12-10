@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('Settings', () => {
-  it('saves the DICOMweb repository endpoint', () => {
+  it('saves the DICOMweb repository endpoint @links:SRS-049 @testing:T1', () => {
     mocks.getDicomWebBaseUrl
       .mockReturnValueOnce('/dicom-web')
       .mockReturnValue('/orthanc/dicom-web');
@@ -50,7 +50,7 @@ describe('Settings', () => {
     expect(screen.getByText('DICOM repository endpoint saved for this browser.')).toBeTruthy();
   });
 
-  it('opens the Orthanc UI in a new tab when Import DICOM Files is clicked', () => {
+  it('opens the Orthanc UI in a new tab when Import DICOM Files is clicked @links:SRS-049 @testing:T2', () => {
     mocks.getOrthancUiUrl.mockReturnValue('http://10.140.115.109:8042/ui/app/index.html');
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
 

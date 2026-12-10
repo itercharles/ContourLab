@@ -1051,7 +1051,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     expect(screen.getByText('Applied +2 mm margin.')).toBeTruthy();
   });
 
-  it('shows the active structure set source when it came from repository RTSTRUCT', () => {
+  it('shows the active structure set source when it came from repository RTSTRUCT @links:SRS-047 @testing:T5', () => {
     const structureSet = makeStructureSet();
     structureSet.source = {
       type: 'rtstruct',
@@ -1078,6 +1078,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     expect(screen.getByText('RTSTRUCT Thorax CT')).toBeTruthy();
     expect(screen.getByText('…5')).toBeTruthy();
     expect(screen.getByText('Imported')).toBeTruthy();
+    expect(screen.getByText('Imported').nextElementSibling?.textContent).toContain('2026');
   });
 
   it('shows an empty RTSTRUCT history state when no predecessor chain is recorded @links:SRS-033 @testing:T3', () => {

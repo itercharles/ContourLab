@@ -325,7 +325,7 @@ describe('DicomRepoPanel', () => {
     expect(useStructureStore.getState().activeStructureSetId).toBe('ss-auto');
   });
 
-  it('opens patient selection from the patient context command', async () => {
+  it('opens patient selection from the patient context command @links:SRS-048 @testing:T1', async () => {
     render(<DicomRepoPanel />);
 
     await screen.findByText('Image Sets');
@@ -339,13 +339,14 @@ describe('DicomRepoPanel', () => {
     expect(screen.getByRole('tab', { name: /New/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /In progress/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Awaiting review/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Approved/ })).toBeTruthy();
     expect(screen.getByText('Treatment site')).toBeTruthy();
     expect(screen.getByText('Status')).toBeTruthy();
     expect(screen.getByText('Assignee')).toBeTruthy();
     expect(screen.getByText('Last activity')).toBeTruthy();
   });
 
-  it('opens the Orthanc UI in a new tab when Import DICOM is clicked', async () => {
+  it('opens the Orthanc UI in a new tab when Import DICOM is clicked @links:SRS-049 @testing:T2', async () => {
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
     mocks.getOrthancUiUrl.mockReturnValue('http://10.140.115.109:8042/ui/app/index.html');
 
@@ -367,7 +368,7 @@ describe('DicomRepoPanel', () => {
     openSpy.mockRestore();
   });
 
-  it('refreshes the worklist when the window regains focus', async () => {
+  it('refreshes the worklist when the window regains focus @links:SRS-049 @testing:T3', async () => {
     render(<DicomRepoPanel />);
     await screen.findByText('Image Sets');
 
@@ -382,7 +383,7 @@ describe('DicomRepoPanel', () => {
     });
   });
 
-  it('closes the patient browser with the close command and Escape', async () => {
+  it('closes the patient browser with the close command and Escape @links:SRS-048 @testing:T2', async () => {
     render(<DicomRepoPanel />);
 
     await screen.findByText('Image Sets');
@@ -416,7 +417,7 @@ describe('DicomRepoPanel', () => {
     expect(screen.getByText('Structure Sets / RTSS')).toBeTruthy();
   });
 
-  it('shows RTSTRUCT rows only under the referenced image set when a study has multiple image sets', async () => {
+  it('shows RTSTRUCT rows only under the referenced image set when a study has multiple image sets @links:SRS-047 @testing:T1', async () => {
     mocks.queryDicomWebSeries.mockResolvedValue([
       {
         studyInstanceUID: 'study-1',
@@ -474,6 +475,125 @@ describe('DicomRepoPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Boost CT/i }));
     expect(await screen.findByText('RTSTRUCT Boost')).toBeTruthy();
+  });
+
+  it('lists an RTSTRUCT that references no image set when the study has a single image set @links:SRS-047 @testing:T1', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'rtss-series-1',
+        sopInstanceUID: 'rtss-1',
+        seriesDescription: 'RTSTRUCT Unreferenced',
+        seriesDate: '20260412',
+        seriesTime: '090000',
+        roiCount: 2,
+        referencedSeriesInstanceUIDs: [],
+      },
+    ]);
+
+    render(<DicomRepoPanel />);
+
+    await waitFor(() => expect(mocks.queryRtstructInstancesForStudy).toHaveBeenCalledWith('study-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Axial/i }));
+
+    expect(await screen.findByText('RTSTRUCT Unreferenced')).toBeTruthy();
+  });
+
+  it('does not list an RTSTRUCT that references no image set when the study has several @links:SRS-047 @testing:T1', async () => {
+    mocks.queryDicomWebSeries.mockResolvedValue([
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'series-1',
+        patientName: 'DOE^JANE',
+        patientId: 'MRN-1',
+        studyDate: '20260411',
+        studyDescription: 'Chest CT',
+        seriesDescription: 'Axial',
+        modality: 'CT',
+        instanceCount: 128,
+      },
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'series-2',
+        patientName: 'DOE^JANE',
+        patientId: 'MRN-1',
+        studyDate: '20260411',
+        studyDescription: 'Chest CT',
+        seriesDescription: 'Boost CT',
+        modality: 'CT',
+        instanceCount: 72,
+      },
+    ]);
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'rtss-series-1',
+        sopInstanceUID: 'rtss-1',
+        seriesDescription: 'RTSTRUCT Unreferenced',
+        seriesDate: '20260412',
+        seriesTime: '090000',
+        roiCount: 2,
+        referencedSeriesInstanceUIDs: [],
+      },
+    ]);
+
+    render(<DicomRepoPanel />);
+
+    await waitFor(() => expect(mocks.queryRtstructInstancesForStudy).toHaveBeenCalledWith('study-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Axial/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Boost CT/i }));
+
+    expect(await screen.findAllByText('Structure Sets / RTSS')).toHaveLength(2);
+    expect(screen.queryByText('RTSTRUCT Unreferenced')).toBeNull();
+  });
+
+  it('shows the timestamp, short SOP identifier and ROI count of an RTSTRUCT row and reserves a plan row @links:SRS-047 @testing:T2', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'rtss-series-1',
+        sopInstanceUID: '1.2.840.99.4217',
+        seriesDescription: 'RTSTRUCT Axial',
+        seriesDate: '20260412',
+        seriesTime: '093015',
+        roiCount: 5,
+        referencedSeriesInstanceUIDs: ['series-1'],
+      },
+    ]);
+
+    render(<DicomRepoPanel />);
+
+    await waitFor(() => expect(mocks.queryRtstructInstancesForStudy).toHaveBeenCalledWith('study-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Axial/i }));
+
+    expect(await screen.findByText(/2026-04-12 09:30:15 · SOP …4217 · 5 ROI/)).toBeTruthy();
+    expect(screen.getByText('Plans')).toBeTruthy();
+    expect(screen.getByText('No plans yet')).toBeTruthy();
+  });
+
+  it('does not mark a loaded repository RTSTRUCT as waiting to be pushed @links:SRS-047 @testing:T4', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([
+      {
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'rtss-series-1',
+        sopInstanceUID: 'rtss-1',
+        seriesDescription: 'RTSTRUCT Axial',
+        seriesDate: '20260412',
+        seriesTime: '090000',
+        roiCount: 2,
+        referencedSeriesInstanceUIDs: ['series-1'],
+      },
+    ]);
+    mocks.retrieveDicomWebInstance.mockResolvedValue(new ArrayBuffer(8));
+
+    render(<DicomRepoPanel />);
+
+    await waitFor(() => expect(mocks.queryRtstructInstancesForStudy).toHaveBeenCalledWith('study-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Axial/i }));
+    fireEvent.doubleClick((await screen.findByText('RTSTRUCT Axial')).closest('[role="button"]')!);
+
+    await waitFor(() => expect(mocks.importRtstructArrayBuffer).toHaveBeenCalled());
+    expect(useStructureStore.getState().repositoryDirtySeriesUIDs).not.toContain('series-1');
   });
 
   it('keeps the active image set when unsynced changes are not confirmed', async () => {

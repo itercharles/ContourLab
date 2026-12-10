@@ -55,6 +55,37 @@ describe('importRtstructDataset @links:SYS-007', () => {
     ]);
   });
 
+  it('keeps the referenced SOP instance and the points of every contour for slice matching @links:SRS-047 @testing:T3', () => {
+    const structureSet = importRtstructDataset(
+      {
+        StructureSetROISequence: [{ ROINumber: 1, ROIName: 'Brainstem' }],
+        ROIContourSequence: [
+          {
+            ReferencedROINumber: 1,
+            ContourSequence: [
+              {
+                NumberOfContourPoints: 3,
+                ContourData: [1, 2, 10, 3, 4, 10, 5, 6, 10],
+                ContourImageSequence: [{ ReferencedSOPInstanceUID: '1.2.3.10' }],
+              },
+              {
+                NumberOfContourPoints: 3,
+                ContourData: [1, 2, 13, 3, 4, 13, 5, 6, 13],
+                ContourImageSequence: [{ ReferencedSOPInstanceUID: '1.2.3.13' }],
+              },
+            ],
+          },
+        ],
+      },
+      'ct-series-1'
+    );
+
+    const contours = structureSet.structures[0].contours;
+    expect(contours.map((contour) => contour.referencedSOPInstanceUID)).toEqual(['1.2.3.10', '1.2.3.13']);
+    expect(contours.map((contour) => contour.slicePosition)).toEqual([10, 13]);
+    expect(Array.from(contours[1].points)).toEqual([1, 2, 13, 3, 4, 13, 5, 6, 13]);
+  });
+
   it('leaves volume_cc at 0 when no slice thickness is provided @testing:T2', () => {
     const structureSet = importRtstructDataset(
       {
