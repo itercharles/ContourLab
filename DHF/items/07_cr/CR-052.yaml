@@ -1,0 +1,99 @@
+id: CR-052
+title: |-
+  Close RCM-017: record the superior/inferior anatomy check of the 3D direction buttons and mark the control Implemented
+description: |-
+  RCM-017 (orientation markers and direction buttons in the 3D view) has stayed Planned because the superior and inferior direction buttons were only checked by projection tests and against a phantom that cannot tell the head end from the feet end. On 2026-12-09 the check was made in the running application with an asymmetric synthetic CT (a head sphere at the superior end, a narrower neck, wide shoulders at the inferior end) and an RTSTRUCT with a HEAD and a SHOULDERS structure, on a scratch Orthanc: from A, P, L and R the head is drawn at the top, where the S marker is; from S the head is nearer than the shoulders, with R left, L right and P at the top; from I the shoulders are nearer and cover the head, with L left, R right and P at the top. Record the result in RCM-017 and move it to Implemented. No product behaviour, requirement or code changes. The CR also pins nothing (main is already on MedHarness 0.99.10) and is the first CR run on 0.99.10 by this session, so any behaviour difference of 0.99.10 seen while designing it is reported.
+status: design
+affected_items:
+- RCM-017
+reviewed_items:
+- SYS-022
+- SRS-046
+- SYS-014
+- RISK-005
+- RCM-011
+affected_risk_items:
+- RCM-017
+- RISK-005
+- RCM-011
+impact_analysis:
+  assumptions:
+  - The anatomy check is the manual run of 2026-12-09 on a synthetic asymmetric CT with an RTSTRUCT (scratch Orthanc, built-in browser); the generator scripts are scratch files and are not added to the repository.
+  - Marking RCM-017 Implemented is justified by the recorded check on top of the 2026-12-07 four-position check, the 2026-12-09 button check and the projection tests, so no further verification is owed to this control.
+  anchors:
+  - id: RCM-017
+    evidence: Its content states the superior and inferior letters were not compared with drawn anatomy and that the control stays Planned until they are; this CR records that comparison.
+  unchanged:
+  - id: SYS-022
+    reason: It requires the six buttons and the marker at the centre facing the viewer; the check agrees, so its text and test points hold.
+  - id: SRS-046
+    reason: It fixes the camera in LPS with superior at the top (posterior for S and I); the check showed exactly that, so it holds.
+  - id: SYS-014
+    reason: The default view and axis rules it states are the S view the check also saw; no sentence changes.
+  - id: RISK-005
+    reason: Its post-mitigation estimate already assumes this control is in place; implementing it does not move severity or probability.
+  - id: RCM-011
+    reason: The other orientation control of the same hazard is not touched by this evidence.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user workflow and needs are unchanged; only the evidence record of an existing control moves.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: SYS-022 and SRS-046 already state the six directions, the centre-facing marker and the top direction; the check agrees with them, so no requirement's meaning moves.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or contract changes; no code is touched.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RCM-017 moves from Planned to Implemented with the recorded superior/inferior check; RISK-005 and RCM-011 were assessed and need no change.
+    items:
+    - RCM-017
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added, removed or upgraded; main is already on MedHarness 0.99.10.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement gains or changes a test point; the check is a manual run recorded in RCM-017 and the automated projection tests stay as they are.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and instructions for use do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface, personal data or parsing is touched.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: What users see and the steps they take are the same.
+    items: []
+implementation_notes: |-
+  ## Overview
+  RCM-017 stays Planned only because the superior and inferior 3D direction buttons were not compared with drawn anatomy. That comparison was made on 2026-12-09 in the running application; this CR records it in RCM-017 and marks the control Implemented. No product code, requirement or test changes.
+
+  ## Current State
+  RCM-017 (13_rcm) mitigates RISK-005 and implements SYS-014 and SYS-022. Its content records the 2026-12-07 four-position check and the 2026-12-09 button check on a thin-slab phantom, and ends by saying the control stays Planned until the S and I letters are compared with anatomy. The buttons are in ThreeDViewport.tsx and the camera table in viewDirections.ts; neither changes.
+
+  ## Changes Required
+  - **DHF/items/13_rcm/RCM-017.yaml** (modify via `medharness item update`): replace the last sentence of `content` with the recorded check; set `implementation_status` to Implemented.
+  - **DHF/items/07_cr/CR-052.yaml** (new): this CR.
+  No other file changes.
+
+  ## Implementation Steps
+  1. RCM-017 is already updated at design time; the code stage has nothing to write.
+  2. Run `medharness --dhf DHF verify dhf` and `medharness --dhf DHF verify impact --cr CR-052 --since-ref origin/main`; fix what they report.
+  3. Run `medharness --dhf DHF verify tests --cr CR-052 --junit apps/client/test-results` and report whether 0.99.10 accepts a CR with no linked tests.
+
+  ## Edge Cases & Constraints
+  - The check evidence is a manual run: state in RCM-017 what was used (synthetic CT, RTSTRUCT, scratch Orthanc) and that the real deployed repository was not touched.
+  - Do not change RISK-005 estimates; the control was already assumed in them.
+  - Report to the MedHarness session any behaviour of 0.99.10 that differs from 0.99.8 (verify tests on failing Inspection/Analysis/Demonstration links, item transition writing only status, config-key warnings, verify tests --cr on a non-CR id).
+
+  ## Tests
+  No new or changed automated test. The existing projection tests (SRS-046 T1) and component tests (SRS-046 T2, SYS-022 T1/T2) are unaffected; the manual anatomy check is the evidence recorded in RCM-017.
