@@ -66,3 +66,25 @@ No sentence or test point repeats its parent.
 - [ ] `SWDD-006`: the LeftSidebar paragraph still says "The refresh icon is colocated with this patient context". After the rewrite, "this patient context" refers to nothing, because the sentence before it describes image sets and structure sets. The paragraph also still ends with "This keeps patient identity visible in the same region used by common TPS layouts". The Workspace Selector no longer shows patient identity, and the patient name is shown in the context bar (SRS-030). Say "The Refresh control in the header triggers DicomRepoPanel worklist refresh …". Then either drop the patient-identity clause or reword it, for example: "Patient identity stays in the context bar, which leaves DicomRepoPanel's vertical space to image sets, RT Structure Sets and future plan rows."
 - [ ] CR-059 `impact_analysis` (omission): SRS-049 requires that repository refresh "stay in the patient context area" and that T4 show the refresh state "in the patient context area". CR change 8 moves the patient command to the context bar and leaves Refresh in the Workspace Selector header. That makes it ambiguous which area SRS-049 now means. Add SRS-049 to `unchanged` and give the reason that the Workspace Selector, opened from the patient name, is still the patient context area holding Refresh. Or, if the designer reads it differently, update SRS-049.
 - [ ] `SRS-031` (editorial, optional): "… and from no other control of the workspace and shall use the application theme …" has two "and"s in a row. Add a comma before "and shall use".
+
+---
+
+# Design Review: CR-059 (round 3)
+
+**Verdict:** Approved
+
+## Summary
+Round 3 reviews commit d78bc3f ("design(CR-059): answer review round 2"). The commit changes SRS-031, SWDD-006 and CR-059, and it resolves all three round-2 issues. In SWDD-006 the LeftSidebar paragraph no longer points back to a patient context that does not exist: the Refresh control is now described as "in the header". The closing claim about patient identity is replaced by a statement that Settings, Release notes and About are reached from the top-bar system menu and that the Workspace Selector has no system area. No part of the paragraph now contradicts SRS-030, SRS-048 or the CR's changes. The CR's `unchanged` list now records SRS-049, with a reason that holds: the Workspace Selector, opened from the patient name, is still the patient context area, and it keeps Refresh and its change indication. SRS-031 has the comma. `verify dhf` passes with no errors; its one warning is the general note that no MODULE declares `paths`, which this CR did not cause. `verify impact --cr CR-059` passes. The requirement level, the risk reasoning (RISK-004, RCM-013) and the implementation notes are unchanged from rounds 1 and 2 and remain sound.
+
+## Round-2 issues
+| # | Item | Status |
+|---|------|--------|
+| 1 | `SWDD-006` "this patient context" back-reference and the patient-identity closing claim | Resolved: "The Refresh control in the header triggers DicomRepoPanel worklist refresh …"; the closing sentence now says Settings, Release notes and About are reached from the system menu and the Workspace Selector has no system area |
+| 2 | CR-059 `impact_analysis` omission of SRS-049 | Resolved: SRS-049 is in `unchanged`, and its reason (the Workspace Selector is still the patient context area and keeps Refresh, so T4 holds) holds |
+| 3 | `SRS-031` double "and" (editorial) | Resolved: "… from no other control of the workspace, and shall use the application theme …" |
+
+## Repetition
+Round 3 adds no sentence or test point to a CRS, SYS or SRS. The SRS-031 edit is punctuation only. The round-1 and round-2 rows still apply, and no sentence or test point repeats its parent.
+
+## Issues
+No issues found.
