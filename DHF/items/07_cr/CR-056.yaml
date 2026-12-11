@@ -3,7 +3,7 @@ title: |-
   Make contour editing easy to start: a contour bar with structure creation on the image, grouped tools, Clear slice and Copy previous slice
 description: |-
   Users cannot tell how to start a new contour. Creating a structure is a small plus button in the structure panel, away from the drawing tools; choosing a drawing tool with no structure only shows the line 'Create or select a structure to draw.'. The contour tools are spread over the toolbar, the tool rail and a floating options panel. Change: (1) one contour bar above the viewports, with the active structure (switchable), a New structure button, the tools grouped as Add (Freehand, Polygon, Brush), Remove (Eraser, Clear slice) and Adjust (Edit points, Copy previous slice) with their shortcuts, and the tool options (brush size); (2) choosing a drawing tool, by button or shortcut, with no usable structure opens a card on the image to name the structure, pick its type and start drawing in one step; (3) a Clear slice action that removes the active structure's contour on the current slice; (4) a Copy previous slice action that copies the active structure's contours from the nearest earlier slice that has them onto the current slice. Both new actions are one undoable step each and refuse a locked structure. Design: artifact 'ContourLab: contour editing and new contour redesign' (https://claude.ai/artifact/DKiqh6hyZ7ETp2MRdsGhQT). Correction to that design: Polygon keeps its shortcut G (P is Pan).
-status: design
+status: develop
 affected_items:
 - UC-002
 - SYS-004
