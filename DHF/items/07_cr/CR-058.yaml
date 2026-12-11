@@ -1,7 +1,7 @@
 id: CR-058
 title: Show the real slice in the status bar and drop readings it never measures
 description: The status bar's SLICE field always shows 1/N whatever slice the axial view shows, because the value is fixed in code. HU, X,Y,Z, FPS and GPU are fixed to n/a and never change. A wrong slice number is a misleading reading in a contouring workspace, and fields that never fill are noise. Show the slice the axial view actually displays (its number in the series and its position in mm), keep the tool and view fields, and remove the readings the software does not measure.
-status: design
+status: develop
 affected_items:
 - SYS-002
 - SRS-057
