@@ -579,17 +579,33 @@ jobs:
             /tmp/contourlab-client.log
 
   # ── ACCEPTANCE GATE ───────────────────────────────────────────────────────
-  # Runs after all development, verification, and validation phases pass.
   # Validates DHF traceability with test evidence included.
   # On PR: this is the final gate. On main: continues to artifact generation
   # and deployment.
+  # It runs even when a job it needs failed, and then fails itself (CR-060): GitHub counts a skipped
+  # required check as passed, so a skip let a PR reach merge with the CR closure check never run.
 
   compliance:
     name: Gate | Test Coverage (requirement → test · CR closure)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [medharness-contract, dhf-validation, dev-integration, verify-srs, verify-sys, validate-crs, changes]
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'
+    if: always() && !cancelled() && needs.changes.outputs.any_code == 'true'
     steps:
+      - name: Fail when a job the gate needs did not pass
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          for job, value in sorted(needs.items()):
+              print(f"{job}: {value['result']}")
+          bad = sorted(job for job, value in needs.items() if value["result"] in ("failure", "cancelled"))
+          if bad:
+              print(f"::error::The coverage gate cannot pass: {', '.join(bad)} did not pass. Fix it and re-run.")
+              sys.exit(1)
+          PY
+
       - name: Check out repo
         uses: actions/checkout@v5
 
