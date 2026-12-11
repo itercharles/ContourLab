@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import StatusBar from './StatusBar';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
+import { useAxialSliceStore } from '../../core/store/axialSliceStore';
 
 function makeLoadedSeries(): LoadedSeries {
   return {
@@ -59,25 +60,92 @@ beforeEach(() => {
   useStructureStore.setState({
     repositoryDirtySeriesUIDs: [],
   });
+  useAxialSliceStore.setState({ current: null, frames: [] });
+});
+
+/** Frames in series image order, the first at firstZ and each next one step mm further. */
+function frames(count: number, firstZ: number, step: number) {
+  return Array.from({ length: count }, (_, i) => ({ sopInstanceUID: `sop-${i + 1}`, sliceLocation: firstZ + i * step }));
+}
+
+function showAxial(index: number, list: ReturnType<typeof frames>) {
+  const frame = list[index];
+  useAxialSliceStore.setState({
+    current: { sopInstanceUID: frame.sopInstanceUID, slicePosition: frame.sliceLocation, tolerance: 0.5 },
+    frames: list,
+  });
+}
+
+describe('StatusBar slice @links:SRS-057', () => {
+  it('@testing:T1 shows the axial slice number in series order and its position, and follows a scroll', () => {
+    const list = frames(12, 6, 2);
+    showAxial(6, list);
+    render(<StatusBar />);
+    expect(screen.getByText('7/12 · 18.0 mm')).toBeTruthy();
+
+    act(() => showAxial(7, list));
+    expect(screen.getByText('8/12 · 20.0 mm')).toBeTruthy();
+  });
+
+  it('@testing:T2 numbers by image order, not by the sign of the position', () => {
+    const list = frames(5, 40, -10);
+    showAxial(1, list);
+    render(<StatusBar />);
+    expect(screen.getByText('2/5 · 30.0 mm')).toBeTruthy();
+  });
+
+  it('@testing:T3 shows a dash when no series is loaded', () => {
+    render(<StatusBar />);
+    expect(screen.getByText('—')).toBeTruthy();
+  });
+
+  it('@testing:T4 shows no HU, X,Y,Z, FPS or GPU field', () => {
+    render(<StatusBar />);
+    for (const label of ['hu', 'x,y,z', 'fps', 'gpu']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
+  it('matches the shown image by position when its instance is not among the frames', () => {
+    const list = frames(3, 0, 3);
+    useAxialSliceStore.setState({
+      current: { sopInstanceUID: 'other', slicePosition: 3.2, tolerance: 0.5 },
+      frames: list,
+    });
+    render(<StatusBar />);
+    expect(screen.getByText('2/3 · 3.2 mm')).toBeTruthy();
+  });
+});
+
+describe('Axial slice indication @links:SYS-002', () => {
+  it('@testing:T8 the shown slice number and position follow the image the axial view displays', () => {
+    const list = frames(4, -45.5, 2.5);
+    showAxial(0, list);
+    render(<StatusBar />);
+    expect(screen.getByText('1/4 · -45.5 mm')).toBeTruthy();
+
+    act(() => showAxial(3, list));
+    expect(screen.getByText('4/4 · -38.0 mm')).toBeTruthy();
+  });
 });
 
 describe('StatusBar', () => {
   it('shows compact global viewport status', () => {
     render(<StatusBar />);
 
-    expect(screen.getAllByText('n/a').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getAllByText('n/a').length).toBe(2);
     expect(screen.getByText('synced')).toBeTruthy();
   });
 
   it('shows no active tool after the tool is toggled off', () => {
-    useUIStore.setState({ activeTool: 'none' });
+    useUIStore.setState({ activeTool: 'none', activeViewport: 'AXIAL' });
 
     render(<StatusBar />);
 
-    expect(screen.getAllByText('n/a').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getAllByText('n/a').length).toBe(1);
   });
 
-  it('shows slice count and unsynced repository state for the active series', () => {
+  it('shows unsynced repository state for the active series', () => {
     useVolumeStore.setState({
       loadedSeries: [makeLoadedSeries()],
       activeSeriesUID: 'series-1',
@@ -88,7 +156,6 @@ describe('StatusBar', () => {
 
     render(<StatusBar />);
 
-    expect(screen.getByText('1/3')).toBeTruthy();
     expect(screen.getByText('unsynced')).toBeTruthy();
   });
 
