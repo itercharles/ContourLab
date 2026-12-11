@@ -1,0 +1,102 @@
+id: CR-057
+title: Build the signed-release fixture once per class in the workflow tests
+description: |-
+  The three SignedRelease tests in tests/workflow/test_release_signing.py each rebuild the same release in setUp: medharness build release --write takes about 32 of the 35 seconds of each setUp, 113 of the 116 seconds of the file. The MedHarness Contract check spends over five minutes in the workflow tests. Build the release once per class and give each test a copy of it, so the tests keep their separate scratch repositories and the check gets faster. Test-only change: no product behaviour changes.
+requested_by: Charles
+priority: Low
+status: develop
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+affected_risk_items: []
+triage_result:
+  verdict: approved
+  complexity: small
+  affected_subsystems:
+  - tests/workflow
+  related_crs:
+  - CR-031
+  notes: Test-only speed-up of the release-signing workflow tests; no product or requirement behaviour changes.
+impact_analysis:
+  assumptions:
+  - The ask is to shorten the MedHarness Contract check by changing how the SignedRelease fixture is built, not what the signing tests assert.
+  - Only test_release_signing.py changes; the other slow workflow test files are left for a later change.
+  anchors:
+  - id: MODULE-009
+    evidence: CIPipeline module lists the CI phases that run the workflow tests; this CR changes a test it runs, not the phases.
+  - id: SWDD-007
+    evidence: CI pipeline design item; text found by searching the DHF for pipeline, it does not mention the workflow tests.
+  unchanged:
+  - id: MODULE-009
+    reason: The CI phases and their order are the same; one test file builds its fixture once instead of three times.
+  - id: SWDD-007
+    reason: The phases it describes do not change; the workflow tests are not part of its text.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; this is a speed-up of repository tests.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement text moves; the workflow tests link to no CRS, SYS or SRS item.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or contract changes; the change is inside one test class.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, risk control or data path is affected; the signing checks still use the real medharness and a real key.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added, removed or upgraded; the pin is unchanged.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: The tests keep every assertion; only the fixture build moves from setUp to setUpClass, so no test point changes.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not touched.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The release signing check still runs with a throwaway key; nothing about authentication or secrets changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: The product interface is not touched.
+    items: []
+implementation_notes: |-
+  ## Overview
+  The three SignedRelease tests in tests/workflow/test_release_signing.py rebuild an identical signed-release fixture in each setUp. The medharness build release --write call takes about 32 of the 35 seconds of each setUp, 113 of the file's 116 seconds, and the file sets the lower bound of the Run CR workflow tests step (over five minutes on CI). Build the fixture once per class and give each test its own copy. Test-only: no product code, workflow file or DHF requirement changes.
+
+  ## Current State
+  - SignedRelease(s.Scratch).setUp (test_release_signing.py): scratch_dhf() copies the DHF, removes the sbom and the real approval log, marks in-flight CRs completed, writes .gitignore, writes junit/all.xml via junit() (three medharness item list calls), runs ssh-keygen, writes DHF/config/approvers.yaml with the public key, git init and commit, medharness build release --release 9.9.9 --out-dir out --junit junit --write, finds the REL item with item get over the REL files, checks out chore/release-9.9.9 and commits.
+  - The tests: test_the_rel_is_released_only_once_every_signature_is_in, test_a_plan_edited_after_the_manifest_fails_the_signatures and test_an_item_edited_after_the_manifest_fails_the_signatures each change only their own working copy after setUp and take 1 second or less of test body.
+  - Measured with the 0.99.10 venv, per setUp 35.1 s of which build release 32.4 s.
+
+  ## Changes Required
+  - **tests/workflow/test_release_signing.py** (modify): add a classmethod setUpClass to SignedRelease that builds the fixture once into a class-level temporary directory (the current setUp body, moved), records self.rel as cls.rel, and registers cleanup with addClassCleanup. setUp then copies that tree to self.tmp / "dhf-copy" with shutil.copytree(symlinks=True) and sets self.root, self.rel. The copy keeps .git, the key and key.pub, out/ and junit/.
+  - **tests/workflow/_support.py** (modify, only if needed): a class-level scratch helper (a temporary directory with the same NO_BACKGROUND_GIT behaviour). Prefer keeping it local to the test file.
+  - No other test file changes. The other slow files (test_cr_lifecycle.py about 56 s, test_agent_hooks.py about 36 s, test_code_approved.py about 32 s) are many small medharness calls and are left for a later change.
+
+  ## Implementation Steps
+  1. Move the setUp body of SignedRelease into setUpClass, building under a tempfile.TemporaryDirectory held on the class; cleanup via cls.addClassCleanup.
+  2. In setUp, copy the built tree to a fresh per-test directory and set self.root; keep self.rel; keep junit(), approval() and the test bodies unchanged.
+  3. Confirm no path recorded in the fixture is absolute to the class directory: the git repository (relative), manifest.yaml, REL item file_path fields (recomputed by medharness from the --dhf root), and the key path (passed from self.root). If medharness records an absolute path somewhere that verify approval reads, fall back to building one copy per test with a cached tarball restore, or rename the class directory into place.
+  4. Run the file: expect about 40-45 s instead of 116 s; run pnpm workflow:test for the whole suite.
+  5. Compare times with the baseline above and record them in the PR.
+
+  ## Edge Cases & Constraints
+  - The tests must stay independent: each edits only its own copy (git objects are copied, not hard-linked or shared).
+  - A failing setUpClass fails all three tests, which is the intended outcome (the fixture is the precondition); the error must still show the medharness output (s.medharness already raises with it).
+  - git state: copytree copies .git including config; the real commits use -c user.name per call, so nothing depends on the global config. gc.auto is set per call by NO_BACKGROUND_GIT; the class temporary directory is removed only after all tests finish, so background git cannot race with removal.
+  - Test order independence: unittest may run the three tests in any order; the fixture is never mutated.
+  - The signing test must keep proving what it proves: a real key, the real medharness, unsigned versus signed, manifest tamper detection. Nothing is stubbed.
+
+  ## Tests
+  This change is to the tests themselves; no requirement or test point is added. Verification: the three SignedRelease tests pass unchanged in assertions; the file passes alone and under pnpm workflow:test; each of the three tamper checks still fails when the check it makes is weakened (mutate once by hand, e.g. skip the plan edit, and see test_a_plan_edited_after_the_manifest_fails_the_signatures fail), run before and after the change to show the copy is faithful.
