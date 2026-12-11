@@ -2,7 +2,7 @@ id: CR-054
 title: Edit the active structure in the sagittal and coronal views
 description: |-
   Contours can be drawn and edited only in the axial view; the sagittal and coronal views show the structure but ignore the contour tools. Let the user use the Edit contour, Freehand, Polygon, Brush and Eraser tools in the sagittal and coronal views, on the plane the view shows. Decided with the owner: all five tools, and a three-dimensional spherical brush (a click in these views adds or removes a ball, which reaches the neighbouring axial slices). Contours stay stored per axial slice, so an edit in a reformatted view is applied to the structure's mask on each axial slice it reaches and written back as contours for those slices only; every other slice keeps its contours exactly as they were. Each edit is one undoable step and the lock, the QA-stage withholding and the shared contour command path apply as in the axial view.
-status: develop
+status: completed
 affected_items:
 - SRS-050
 - SRS-051
