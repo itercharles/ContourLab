@@ -1,14 +1,17 @@
 id: SRS-054
 title: Software shall let the user create a structure on the image when a drawing tool is chosen without a structure to draw on
-content: When Freehand, Polygon or Brush is chosen, by its button or its shortcut, and there is no active structure for the image set shown, the software shall open a card on the image instead of only a message. The card asks for a name (with the common names offered) and a type (target, organ at risk or external), and Create and draw (Enter) creates the structure with the colour its type gets in the structure panel, creating the structure set when there is none, makes it the active structure and leaves the tool selected, so the next drag draws on it. Esc closes the card and leaves no tool selected. An empty name or one already used in the set shows the reason in the card and creates nothing. An active structure that is locked opens no card and says it must be unlocked.
+content: When Freehand, Polygon or Brush is chosen, by its button or its shortcut, and no structure is active for the image set shown (including a set with structures none of which is active), the software shall open a card on the image instead of only a message; with no image set loaded it opens none. The card asks for a name (with common TG-263 names offered) and a type (target, organ at risk or external; a target is a PTV, or the GTV or CTV its name says), and Create and draw (Enter) creates the structure with the colour its type has in the structure panel, makes it the active structure and leaves the tool selected, so the next drag draws on it. The structure goes into the active structure set when it belongs to the image set shown, else the first set of that image set, else a new set. Esc closes the card and leaves no tool selected; so do choosing the same tool again, entering the QA stage and showing another image set. An empty name, or one already used in the set under the comparison of structure creation, shows the reason in the card and creates nothing. An active structure that is locked opens no card and says it must be unlocked.
 derives_from:
 - SYS-004
 verification_method:
 - Test
 testing: |-
-  T1: Given no active structure, choosing Freehand, Polygon or Brush by button and by shortcut opens the card, and no structure is created until Create and draw.
-  T2: Given a name and type, Create and draw adds the structure with the type's colour, makes it active, keeps the tool selected, and creates the structure set when there was none.
+  T1: Given an image set and no active structure, choosing Freehand, Polygon or Brush by button and by shortcut opens the card, and no structure is created until Create and draw; given no image set, no card opens.
+  T2: Given a name and type, Create and draw adds the structure with its type's colour, makes it active and keeps the tool selected; it goes into the active set of the image set shown, else that image set's first set, else a new set.
   T3: Given an empty name or a name already in the set, the card shows the reason and no structure is added.
-  T4: Given the card open, Esc closes it, adds nothing and leaves no tool selected.
+  T4: Given the card open, Esc closes it, adds nothing and leaves no tool selected, and Esc does not also cancel a contour draft.
   T5: Given an active locked structure, no card opens and the message says to unlock it.
+  T6: Given the card open, choosing the same tool again, entering the QA stage, or showing another image set closes it and adds nothing.
+  T7: Given the card open, shortcut keys typed in the name field change no tool.
+  T8: Given a set with structures and none active, the card opens and Create and draw adds to that set.
 verification_criteria: Choosing a drawing tool with nothing to draw on creates the structure on the image in one step, or refuses with a reason.
