@@ -1,0 +1,15 @@
+id: SRS-056
+title: Software shall copy the contours of the previous slice onto the current slice as one undoable step
+content: Copy previous slice shall copy every contour of the active structure from the nearest slice before the one shown that has any, onto the slice shown, as new contours placed on that slice, with the source unchanged, in one undoable step. When the slice shown already has a contour of the structure, nothing shall change and the message shall say it must be cleared first. When no earlier slice has a contour, nothing shall change and the message shall say so. A locked structure shall be refused before anything changes.
+derives_from:
+- SYS-004
+verification_method:
+- Test
+testing: |-
+  T1: Given contours on slice 40 and none on 42, Copy previous slice on 42 gives 42 the same shapes (every piece and hole) placed on slice 42's position and image, leaves slice 40 unchanged and shares no point array with it.
+  T2: Given contours on 38 and 40 and none on 42, the copy is taken from 40.
+  T3: Given a contour already on the slice shown, nothing changes and the message says to clear it first.
+  T4: Given no earlier slice with a contour, nothing changes and the message says so.
+  T5: Given a locked structure, nothing changes.
+  T6: Given the copy, one undo removes it.
+verification_criteria: The nearest earlier slice's contours appear on the slice shown, on that slice's own position, once undoably, without overwriting anything.

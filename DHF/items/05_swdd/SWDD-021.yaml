@@ -1,0 +1,10 @@
+id: SWDD-021
+title: Contour bar, quick structure creation and slice actions
+content: components/viewer/ContourBar.tsx (new) renders the contour bar above the viewport grid in the Edit and Review stages and not in QA (canEditContours), from uiStore (activeTool, activeViewport, brushRadius) and structureStore (active set, active structure); tool buttons call the same activateContourTool that viewerShortcuts.ts uses, so a button and its key behave alike. When a drawing tool is chosen and no structure can be drawn on, activateContourTool sets uiStore.structureQuickCreateOpen instead of opening the right sidebar, and components/viewer/StructureQuickCreate.tsx (new) draws the card over the active viewport. Both the card and the structure panel create through one function, createStructureForSeries(name, type) in core/structures (extracted from StructurePanel.handleConfirmAdd), which creates the set when needed, validates the name, calls StructureSetManager.createStructure and returns the new id or the reason. Clear slice calls the existing ContourEngine.deleteContourOnSlice. ContourEngine.copyContoursFromSlice(setId, structureId, sourceSlicePosition, target) (new) deep-copies the source slice's contours to the target frame's slicePosition and referencedSOPInstanceUID, refuses a locked structure or a target that already has contours, and pushes one undo command, through the lock check of addContour. ToolRail.tsx loses its contour group and the Margin shortcut label; ToolOptions.tsx loses the brush and freehand panels (the window-level panel stays).
+implements:
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+module:
+- MODULE-004

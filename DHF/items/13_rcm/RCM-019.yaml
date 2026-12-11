@@ -1,0 +1,11 @@
+id: RCM-019
+title: Copy previous slice lands on the slice shown and never overwrites a contour
+content: |-
+  The copy is placed on the target frame's own slice position and image reference (not the source's), only when the slice shown has no contour of the structure, so it cannot replace work without notice, and a locked structure is refused through the same guard as every edit. It is one undo command whose undo removes exactly what it added. Tests: the engine tests for position and image reference, refusal on an occupied slice and on a locked structure, independence of the point arrays, and undo (SRS-056 T1 to T6). This control is Planned until the code is verified; it becomes Implemented with CR-056.
+mitigates:
+- RISK-001
+- RISK-007
+implements:
+- SYS-004
+control_type: Protective Measure
+implementation_status: Planned
