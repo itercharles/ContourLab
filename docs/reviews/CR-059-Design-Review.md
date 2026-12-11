@@ -30,3 +30,39 @@ No sentence or test point repeats its parent.
 - [ ] `SRS-053`: "the keys of the tools are unchanged" describes the change, not the product; it is not observable on its own. Remove the clause, because T5 already states which keys choose which tools. Or replace it with "the keys F, G, B, E and D choose the contour tools".
 - [ ] `SRS-030`: the `verification_criteria` ("appears once in the top bar, in the context bar, formatted as stated") only restate T1/T2. Shorten it to the acceptance outcome, or leave it to the test points.
 - [ ] `MODULE-010`: the Responsibilities list now opens with two negative entries ("No About page …", "No Change Requests page …"). A module's responsibilities should say what it owns. Move these to a one-line note below the list, or remove them. Also fix the typo "an external link that open" (should be "opens").
+
+---
+
+# Design Review: CR-059 (round 2)
+
+**Verdict:** Needs Revision
+
+## Summary
+Round 2 reviews commit 662f3c1 ("design(CR-059): answer review round 1"). All seven round-1 issues were answered, and six are fully resolved. MODULE-008 is now in `affected_items`: it drops the patient name beside the brand mark and takes on the system menu. The `unchanged` list adds SWDD-010, SWDD-017 and SWDD-019, the module's other SWDDs, with reasons that hold. SRS-031 now says the system menu is the page's only workspace entry point, which T6 needs. Its `verification_criteria` cover T6 and T7, and the stray space is gone. The CR assumption now says the menu is required only as the release notes entry point. SRS-053 drops "the keys of the tools are unchanged". MODULE-010 moves its negative entries into a note below the list and fixes the typo. SWDD-006 is mostly fixed: the Select patient command and the lower-left Settings icon are gone, and the Workspace Selector header is described correctly. The same paragraph, though, still carries two leftovers from the old design: a back-reference to the patient context and a closing claim that the sidebar keeps patient identity visible. The DHF would still contradict the delivered code, so the verdict stays Needs Revision. A related omission: SRS-049 places the Refresh control in "the patient context area", and the impact analysis should say why it still holds. Both fixes are one-line edits. Requirement level, risk reasoning (RISK-004, RCM-013) and the implementation notes are unchanged from round 1 and remain sound.
+
+## Round-1 issues
+| # | Item | Status |
+|---|------|--------|
+| 1 | `SWDD-006` stale Select patient command / Settings icon | Partly resolved: both claims are gone and the header is described correctly, but two stale phrases remain (new issue 1) |
+| 2 | `MODULE-008` recorded unchanged, still lists the patient name | Resolved: in `affected_items`, responsibility replaced by the system menu, and the volumeStore read removed |
+| 3 | `SRS-031` T6 "no Release Notes link" without basis; criteria not updated; trailing space | Resolved: the content says "and from no other control of the workspace", the criteria cover T6/T7, and the space is removed |
+| 4 | `SRS-031` / CR assumption on the system menu | Resolved: the assumption now limits the requirement to the release notes entry point |
+| 5 | `SRS-053` "keys of the tools are unchanged" | Resolved: clause removed; T5 states the keys |
+| 6 | `SRS-030` `verification_criteria` restating T1/T2 | Resolved: reworded as one acceptance outcome (patient name in one place only, the context bar) |
+| 7 | `MODULE-010` negative responsibilities, typo | Resolved: moved to a "Not pages" note; "opens" fixed |
+
+## Repetition
+Sentences added or changed in round 2 only (round-1 rows above still apply).
+
+| Item | Sentence or test point | adds / repeats |
+|------|----------|----------------|
+| `SRS-031` | "… and from no other control of the workspace …" (added to the entry-point sentence) | adds: the system menu is the only workspace entry. SYS-016 says only "reachable via application navigation" |
+| `SRS-031` | criteria: "The system menu is the only workspace entry to the page (T6), and the page takes its colours from the theme tokens (T7)." | adds: acceptance outcome for T6/T7. Not in SYS-016 |
+| `SRS-030` | criteria: "The top bar shows the active patient name in one place only, the context bar, formatted as stated." | adds: single placement within the top bar. SYS-012 says only "in the top operation bar" |
+
+No sentence or test point repeats its parent.
+
+## Issues
+- [ ] `SWDD-006`: the LeftSidebar paragraph still says "The refresh icon is colocated with this patient context". After the rewrite, "this patient context" refers to nothing, because the sentence before it describes image sets and structure sets. The paragraph also still ends with "This keeps patient identity visible in the same region used by common TPS layouts". The Workspace Selector no longer shows patient identity, and the patient name is shown in the context bar (SRS-030). Say "The Refresh control in the header triggers DicomRepoPanel worklist refresh …". Then either drop the patient-identity clause or reword it, for example: "Patient identity stays in the context bar, which leaves DicomRepoPanel's vertical space to image sets, RT Structure Sets and future plan rows."
+- [ ] CR-059 `impact_analysis` (omission): SRS-049 requires that repository refresh "stay in the patient context area" and that T4 show the refresh state "in the patient context area". CR change 8 moves the patient command to the context bar and leaves Refresh in the Workspace Selector header. That makes it ambiguous which area SRS-049 now means. Add SRS-049 to `unchanged` and give the reason that the Workspace Selector, opened from the patient name, is still the patient context area holding Refresh. Or, if the designer reads it differently, update SRS-049.
+- [ ] `SRS-031` (editorial, optional): "… and from no other control of the workspace and shall use the application theme …" has two "and"s in a row. Add a comma before "and shall use".
