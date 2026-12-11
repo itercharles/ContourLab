@@ -2,7 +2,7 @@ id: CR-060
 title: Make the coverage gate fail, not skip, when a job it needs fails
 description: |-
   The CI job 'Gate | Test Coverage (requirement → test · CR closure)' is a required check on main, but its condition `always() && !failure() && !cancelled()` makes it skip when any job it needs fails. GitHub counts a skipped required check as passing, so on PR #320 (CR-058) the MedHarness Contract check failed, the coverage gate and its CR closure check never ran, and the PR could merge without the closure check, which would have refused SRS-057 for its missing verification_method. Change the gate so that, whenever code changed, it runs and fails, naming the failed jobs, if any job it needs failed; the coverage and closure checks run only when all of them succeeded or were skipped. A PR that changes no code still skips the gate, as now. Add a workflow test that pins this condition.
-status: design
+status: develop
 affected_items:
 - SOUP-002
 reviewed_items:
