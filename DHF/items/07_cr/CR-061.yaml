@@ -1,0 +1,223 @@
+id: CR-061
+title: Move the contour tools out of the bar above the viewports into the tool rail
+description: |-
+  The contour bar added by CR-056 sits above all four viewports in two rows (Structure, Add, Remove, Adjust) and takes height from every view; no common TPS (Eclipse, RayStation, MIM) places its contouring tools that way. The owner chose design option A on the Claude Design canvas 'Contour tools redesign': remove the bar; put Freehand, Polygon, Brush, Eraser and Edit contour, then Clear slice and Copy previous slice, as a group in the left tool rail, shown only where contour editing is available; name the active structure on the axial view (colour and name, with a menu that switches structure and offers New structure, which opens the existing creation card); show the Brush size (and the Eraser size in the sagittal and coronal views) as a small control on the active view only while that tool is active. Shortcuts, slice actions, the creation card and the QA stage gate keep their behaviour.
+status: design
+affected_items:
+- UC-002
+- SYS-004
+- SRS-014
+- SRS-037
+- SRS-053
+- SWDD-004
+- SWDD-021
+- RCM-005
+affected_risk_items:
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+reviewed_items:
+- CRS-002
+- RCM-008
+- RCM-018
+- RCM-019
+- SRS-007
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-038
+- SWDD-016
+- SYSARCH-001
+- MODULE-004
+- SRS-008
+impact_analysis:
+  assumptions:
+  - |-
+    The owner chose option A on the Claude Design canvas Contour tools redesign: contour tools in the tool rail, the active structure named on the axial view, the brush size shown on the view only while it applies.
+  - The New structure control of the removed bar is replaced by a New structure item in the axial active structure menu, which opens the existing creation card; the structure panel keeps its own add controls.
+  - The active structure label is withheld in the QA stage with the other contour editing controls, as the bar was, since its menu also creates structures; the structure panel still shows and changes the active structure there.
+  - |-
+    No size shortcut is added: the bracket keys already step through contour slices in the structure panel, so the size is set with the slider only.
+  anchors:
+  - id: SRS-053
+    evidence: SRS-053 requires the contour bar above the viewports; ContourBar.test.tsx checks it under @links:SRS-053.
+  - id: SYS-004
+    evidence: SYS-004 says the tools sit in one contour bar above the viewports grouped as Add, Remove and Adjust.
+  - id: SRS-014
+    evidence: SRS-014 puts the brush and eraser size in the contour bar, and its T9 checks the bar.
+  - id: SRS-037
+    evidence: SRS-037 names the contour bar among the controls withheld in QA; Toolbar.test.tsx QA gating renders ContourBar.
+  - id: SWDD-021
+    evidence: SWDD-021 describes components/viewer/ContourBar.tsx mounted above ImageViewer in WorkspaceLayout.
+  - id: UC-002
+    evidence: UC-002 step 1 says the user selects a contouring tool in the contour bar.
+  unchanged:
+  - id: CRS-002
+    reason: Clinicians still draw and edit contours on image slices; only where the tool buttons sit changes.
+  - id: RCM-008
+    reason: The shared voxel slice mask for boolean and margin is untouched; those controls stay in the structure panel.
+  - id: RCM-018
+    reason: Sagittal and coronal edits land on the plane shown exactly as before; only the button location moves.
+  - id: RCM-019
+    reason: Clear slice and Copy previous slice keep their logic, lock refusal and single undo step; only their buttons move to the rail.
+  - id: SRS-007
+    reason: The 50-level undo stack and Cmd/Ctrl+Z are unchanged; Undo and Redo stay in the top toolbar.
+  - id: SRS-050
+    reason: How a sagittal or coronal edit reaches the axial contours does not depend on where the tool is chosen.
+  - id: SRS-051
+    reason: The brush, eraser, freehand and polygon behaviour in the sagittal and coronal views is the same; the eraser size still applies there, now set on the view.
+  - id: SRS-052
+    reason: Vertex editing on a sagittal or coronal plane is unchanged; Edit contour keeps key D.
+  - id: SRS-054
+    reason: The creation card opens on the same triggers, by button or shortcut; the rail button and the New structure menu item of the axial label both reach it.
+  - id: SRS-055
+    reason: Clear slice keeps its behaviour and messages; its button moves from the bar to the rail.
+  - id: SRS-056
+    reason: Copy previous slice keeps its behaviour and messages; its button moves from the bar to the rail.
+  - id: SRS-038
+    reason: The Select tool stays first in the tool rail and its behaviour is unchanged; the contour group is added after the navigation tools.
+  - id: SWDD-016
+    reason: Slice mask geometry for boolean, margin and plane edits is untouched by moving the tool buttons.
+  - id: SYSARCH-001
+    reason: The browser client keeps its components and data flow; one React component is removed and two small ones added inside the viewer.
+  - id: MODULE-004
+    reason: ContourEngine and its undo interface are unchanged; the toolbar still exposes undo and redo.
+  - id: RISK-001
+    reason: |-
+      The hazard of a wrong contour is not changed: tools, guards and undo behave as before, and naming the active structure on the axial view makes the edited structure more visible.
+  - id: SRS-008
+    reason: Replacing the contour on an occupied slice when a new one is drawn does not depend on where the tool is chosen.
+  - id: RISK-006
+    reason: |-
+      Wrong boolean, margin or plane edit results are not affected: those operations and their controls are unchanged.
+  - id: RISK-007
+    reason: Its hazard and controls do not depend on where the contour tool buttons sit; the slice actions and their guards are unchanged.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: UC-002 step 1 names where the user picks a contouring tool, which moves from the contour bar to the tool rail.
+    items:
+    - UC-002
+  - dimension: requirements
+    verdict: required
+    reason: SYS-004 and SRS-053 place the tools in the tool rail and name the active structure on the axial view; SRS-014 moves the size control onto the view; SRS-037 renames the withheld controls.
+    items:
+    - SYS-004
+    - SRS-014
+    - SRS-037
+    - SRS-053
+  - dimension: architecture
+    verdict: not_required
+    reason: Everything stays inside the browser client viewer; no boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RCM-005 names the contour bar as where its tests find the tools; it now says the tool rail. RCM-008, RCM-018 and RCM-019 and RISK-001, RISK-006 and RISK-007 were assessed and hold unchanged, since the tools, guards and undo behave as before.
+    items:
+    - RCM-005
+    - RCM-008
+    - RCM-018
+    - RCM-019
+    - RISK-001
+    - RISK-006
+    - RISK-007
+  - dimension: soup
+    verdict: not_required
+    reason: No package is added or used differently by moving the buttons.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-053 T1 to T4 change, SRS-014 T9 and SRS-037 T1 change in place; component tests move from ContourBar to ToolRail, ActiveStructureLabel and ContourToolOptions.
+    items:
+    - SRS-014
+    - SRS-037
+    - SRS-053
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, users, labelling and identification are untouched by this layout change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network, personal data or parsing change; the same client state is read.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The views regain the height of the bar, the tools sit in the rail with the other tools, and the edited structure is named on the axial image.
+    items:
+    - SRS-053
+    - SRS-014
+implementation_notes: |-
+  ## Overview
+  Remove the contour bar that CR-056 placed above the four viewports. It takes two rows of height from every view, and no common TPS lays out its tools that way. Per design option A (Claude Design canvas "Contour tools redesign", artboard Main), the contour tools move into the left tool rail. The axial view names the active structure, with a switch menu that also offers New structure. The brush size shows on the active view only while it applies. Shortcuts, slice actions, the creation card and the QA gate are unchanged.
+
+  ## Current State
+  - `components/viewer/ContourBar.tsx` renders the bar (role toolbar "Contour tools"):
+    - active structure select, New structure button (`uiStore.setStructureQuickCreateOpen(true)`);
+    - tool groups Add (freehand F, polygon G, brush B), Remove (eraser E, Clear slice) and Adjust (edit D, Copy previous slice);
+    - Size slider for brush, and for eraser in the sagittal and coronal views (`uiStore.brushRadius`);
+    - status message from `sliceActions` (`clearCurrentSlice`, `copyPreviousSlice`, returning `SliceActionResult`).
+    - Tool buttons call `activateTool` from `core/input/viewerShortcuts.ts`. Slice actions are disabled with the reason `axialOnlyTitle(...)` when `activeViewport` is SAGITTAL or CORONAL. The bar returns null when `!canEditContours(stage)`.
+  - `components/layout/WorkspaceLayout.tsx` mounts `<ContourBar />` above `<ImageViewer />`.
+  - `components/viewer/ToolRail.tsx`: groups nav (pointer, pan, zoom, windowLevel, scroll, crosshairs) and measure, rendered as icon buttons with rich tooltips (name, shortcut, description) and a shortcut letter. `ToolIcon` is exported and already has the pen, polygon, brush, eraser and edit icons.
+  - `components/viewer/ImageViewer.tsx` `ViewportPanel` renders each panel: the label span top-left, `ContourOverlay`, `OrientationMarkers` and the context menu. `StructureQuickCreate` is mounted in ImageViewer.
+  - Tests: `ContourBar.test.tsx` (SRS-053, SRS-014, SYS-004, SRS-054, SRS-037) and `Toolbar.test.tsx` "QA stage contour gating", which renders ContourBar.
+
+  ## Changes Required
+  - **components/viewer/ToolRail.tsx (modify)**: add a `contour` group after nav, shown only when `canEditContours(workflowStage)`.
+    - Tools: Freehand (F, pen), Polygon (G, polygon), Brush (B, brush), Eraser (E, eraser), Edit contour (D, edit), same aria-labels as today (`Freehand (F)` …). They call `activateTool` from viewerShortcuts, not the rail's own activateTool, so button and key behave alike.
+    - Then two action buttons, Clear slice and Copy previous slice, with new icons in ToolIcon (`clear-slice`, `copy-slice`). They are disabled with the axial-only reason as title/tooltip while the sagittal or coronal view is active. They run `clearCurrentSlice` / `copyPreviousSlice` and store the result with `uiStore.setSliceActionMessage(result)` (new field).
+    - The active mark follows `activeTool`, as for the other tools. Tooltip descriptions: one plain line each.
+  - **core/store/uiStore.ts (modify)**: add `sliceActionMessage: SliceActionResult | null` with a setter. Clear it in `setActiveTool` and in `setWorkflowStage`.
+  - **components/viewer/ActiveStructureLabel.tsx (new)**: mounted by ViewportPanel on the AXIAL panel only, top-left under the AXIAL label (`absolute left-1 top-6 z-20`), returning null when `!canEditContours` or there is no active series.
+    - A button `aria-label="Active structure <name>, change"` showing a colour swatch and the name, or "No structure".
+    - It opens a menu (role menu): one `menuitemradio` per structure of the active set for the active series (choosing calls `setActiveStructureSet` + `setActiveStructure`, as ContourBar does), a separator, and "New structure" (`setStructureQuickCreateOpen(true)`).
+    - Esc closes the menu and returns focus; a click outside closes it. Stop pointer events from reaching the overlay (`onPointerDown` stopPropagation), so a click on the label never draws.
+    - Text-xs, `bg-black/70`, a blue/50 border. Locked structures show a lock glyph.
+  - **components/viewer/ContourToolOptions.tsx (new)**: mounted by ViewportPanel on every panel.
+    - It renders only on the panel whose orientation equals the active viewport (axial when activeViewport is null), and only when `canEditContours`.
+    - Brush active: a slider `aria-label="Brush size"` (1–30) plus the value in px.
+    - Eraser active and the panel is SAGITTAL or CORONAL: `aria-label="Eraser size"`. Otherwise no size control.
+    - On the AXIAL panel it also shows `sliceActionMessage` as `role="status"`, amber when `!ok`.
+    - Position: bottom centre, `absolute bottom-2 left-1/2 -translate-x-1/2 z-20`, compact pill (`bg-[var(--color-surface)]/90 border`), with pointer events stopped from reaching the overlay.
+  - **components/viewer/ImageViewer.tsx (modify)**: mount the two components in ViewportPanel.
+  - **components/layout/WorkspaceLayout.tsx (modify)**: remove ContourBar.
+  - **components/viewer/ContourBar.tsx and ContourBar.test.tsx (delete)**: move the tests that still apply.
+    - New structure and switch go to ActiveStructureLabel.test.tsx.
+    - Size and slice actions go to ToolRail.test.tsx and ContourToolOptions.test.tsx.
+    - The StructureQuickCreate and slice-action tests stay, re-pointed to the new components.
+
+  ## Implementation Steps
+  1. uiStore `sliceActionMessage`, plus a unit test that it clears on tool change and on entering QA.
+  2. ToolRail contour group and slice actions; ToolRail tests (SRS-053 T1, T4, T5).
+  3. ActiveStructureLabel and its tests (SRS-053 T2).
+  4. ContourToolOptions and its tests (SRS-053 T3, SRS-014 T9).
+  5. Mount in ImageViewer, remove from WorkspaceLayout, delete ContourBar. Move the remaining ContourBar tests (SRS-054 creation-on-image, SYS-004 T9/T10 slice actions) onto the rail buttons and the label.
+  6. Update Toolbar.test.tsx QA gating (render ToolRail + ImageViewer pieces; no `Contour tools` toolbar; SRS-037 T1/T5).
+  7. Lint, typecheck, full vitest with JUnit, `verify tests --cr CR-061`, `verify impact`, `verify dhf`. Then a real-app check with the phantom: draw with the rail tools, switch structure from the axial label, create one from its menu, check the brush size pill and the slice actions, check that QA hides them, and confirm the views are taller.
+
+  ## Edge Cases & Constraints
+  - Clicks on the label or the size pill must not reach ContourOverlay (no stray brush stamps or polygon vertices).
+  - A structure created from the label menu goes through the existing card and `createStructureForSeries`; nothing new about where it is stored.
+  - Maximised view: the label and the pill follow their panel. When the axial panel is hidden by maximising another view, the label is not shown.
+  - The rail gets taller (7 more buttons). At 800 px window height it must still fit; if not, the measurement group may scroll. Check at 1280×720.
+  - Light theme: use theme tokens, not fixed dark colours, except on the image overlay, where black/70 is right.
+  - Keyboard shortcuts are unchanged (viewerShortcuts). Do not add a bracket shortcut for size: `[`/`]` are contour review navigation.
+  - e2e specs find tools by aria-label (`Freehand (F)` etc.), which stays. No e2e spec uses the bar's toolbar name.
+
+  ## Tests
+  - ToolRail.test.tsx `@links:SRS-053`:
+    - T1: the rail shows the five tools and two actions with names and shortcuts, and there is no toolbar named Contour tools;
+    - T4: in the sagittal view the two actions are disabled with a reason, and the tools are enabled;
+    - T5: no Interpolate, Margin or Boolean; F, G, B, E, D choose the tools.
+  - ActiveStructureLabel.test.tsx `@links:SRS-053 @testing:T2`: shows colour and name; choosing another makes it active; New structure opens the card; "No structure" when none is active.
+  - ContourToolOptions.test.tsx `@links:SRS-053 @testing:T3` and `@links:SRS-014 @testing:T9`: brush size on the active view; eraser size only in sagittal/coronal; none for other tools; re-clicking the tool clears it.
+  - Toolbar.test.tsx QA gating `@links:SRS-037 @testing:T1 @testing:T5`.
+  - Moved, from ContourBar.test.tsx: `@links:SRS-054` creation-on-image and locked tests; `@links:SYS-004` T9/T10 slice actions and creation on the image.

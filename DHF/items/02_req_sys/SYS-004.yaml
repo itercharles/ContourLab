@@ -7,7 +7,7 @@ content: |-
   the stored ContourSlice representation. All edits shall be undoable up to 50
   levels via Cmd/Ctrl+Z.
   In the sagittal and coronal viewports the Edit contour, Freehand, Polygon, Brush and Eraser tools shall work on the plane the viewport shows: an edit shall change the structure on every axial slice it reaches, appear at once in all views and the 3D view, and leave a slice it does not reach with its contours exactly as they were.
-  The tools sit in one contour bar above the viewports, grouped as Add, Remove and Adjust, with the active structure and a New structure control. Choosing a drawing tool when there is no structure to draw on shall let the user create the structure and start drawing, on the image. Two slice actions, Clear slice and Copy previous slice, remove a structure's contours on the slice shown or copy them there from the previous slice that has them; each is one undoable step that a locked structure refuses.
+  The contour tools sit with the other tools in the tool rail beside the viewports and take no viewport height; the axial view names the structure being edited. Choosing a drawing tool when there is no structure to draw on shall let the user create the structure and start drawing, on the image. Two slice actions, Clear slice and Copy previous slice, remove a structure's contours on the slice shown or copy them there from the previous slice that has them; each is one undoable step that a locked structure refuses.
   In the QA workflow stage the system shall not display the contour editing tools, interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts shall do nothing; the user switches to another stage to modify contours.
 verification_method:
 - Test
