@@ -1,13 +1,5 @@
 import { MPRController } from '../../core/rendering/MPRController';
-import { useStructureStore } from '../../core/store/structureStore';
-import {
-  canEditContours,
-  useUIStore,
-  type StructureOperationPanel,
-  type ViewerTool,
-} from '../../core/store/uiStore';
-import { useVolumeStore } from '../../core/store/volumeStore';
-import { logClientDebug } from '../../core/debug/clientDebugLog';
+import { useUIStore, type ViewerTool } from '../../core/store/uiStore';
 
 type ToolIconName =
   | 'pointer'
@@ -24,10 +16,7 @@ type ToolIconName =
   | 'brush'
   | 'pen'
   | 'polygon'
-  | 'eraser'
-  | 'interpolate'
-  | 'margin'
-  | 'boolean';
+  | 'eraser';
 
 interface ToolRailItem {
   id: ViewerTool | string;
@@ -64,14 +53,6 @@ const TOOL_GROUPS: Array<{ id: string; items: ToolRailItem[] }> = [
       { id: 'measureAngle', name: 'Angle', icon: 'angle', shortcut: 'A', desc: 'Measure an angle between two lines', implemented: true },
       { id: 'measureArea', name: 'Area', icon: 'area', shortcut: 'R', desc: 'Measure a region area in cm²', implemented: true },
       { id: 'huProbe', name: 'HU Probe', icon: 'hu', shortcut: 'H', desc: 'Sample Hounsfield unit at a point', implemented: true },
-    ],
-  },
-  {
-    id: 'structure',
-    items: [
-      { id: 'interpolate', name: 'Interpolate slices', icon: 'interpolate', shortcut: 'I', desc: 'Open slice interpolation controls for the active structure', implemented: true },
-      { id: 'margin', name: 'Margin', icon: 'margin', shortcut: '', desc: 'Open expand / contract controls for the active structure', implemented: true },
-      { id: 'boolean', name: 'Boolean ops', icon: 'boolean', shortcut: 'O', desc: 'Open union / intersect / subtract controls', implemented: true },
     ],
   },
 ];
@@ -119,12 +100,6 @@ export function ToolIcon({ name }: { name: ToolIconName }) {
       return <svg {...props}><path d="M8 2l5 3v6l-5 3-5-3V5z" /><circle cx="8" cy="2" r="1" fill="currentColor" /><circle cx="13" cy="5" r="1" fill="currentColor" /><circle cx="3" cy="11" r="1" fill="currentColor" /></svg>;
     case 'eraser':
       return <svg {...props}><path d="M3 11l5-5 4 4-5 5H4z" /><path d="M8 6l4 4M2 14h10" /></svg>;
-    case 'interpolate':
-      return <svg {...props}><path d="M2 4h4M10 4h4M2 8h12M2 12h4M10 12h4" strokeDasharray="2 1.5" /></svg>;
-    case 'margin':
-      return <svg {...props}><rect x="4" y="4" width="8" height="8" rx="1" /><rect x="2" y="2" width="12" height="12" rx="1" strokeDasharray="2 1.5" /></svg>;
-    case 'boolean':
-      return <svg {...props}><circle cx="6" cy="8" r="4" /><circle cx="10" cy="8" r="4" /></svg>;
     default:
       return <svg {...props}><circle cx="8" cy="8" r="6" /><path d="M8 7v4M8 5v.01" /></svg>;
   }
@@ -133,34 +108,9 @@ export function ToolIcon({ name }: { name: ToolIconName }) {
 export default function ToolRail() {
   const activeTool = useUIStore((s) => s.activeTool);
   const setActiveTool = useUIStore((s) => s.setActiveTool);
-  const activeStructureOperationPanel = useUIStore((s) => s.activeStructureOperationPanel);
-  const setActiveStructureOperationPanel = useUIStore((s) => s.setActiveStructureOperationPanel);
   const setActiveViewport = useUIStore((s) => s.setActiveViewport);
-  const setRightSidebarOpen = useUIStore((s) => s.setRightSidebarOpen);
-  const workflowStage = useUIStore((s) => s.workflowStage);
   const crosshairsEnabled = useUIStore((s) => s.crosshairsEnabled);
   const setCrosshairsEnabled = useUIStore((s) => s.setCrosshairsEnabled);
-  const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
-  const structureSets = useStructureStore((s) => s.structureSets);
-  const activeStructureSetId = useStructureStore((s) => s.activeStructureSetId);
-  const activeStructureId = useStructureStore((s) => s.activeStructureId);
-
-  const activeStructureSet = structureSets.find(
-    (structureSet) =>
-      structureSet.id === activeStructureSetId &&
-      structureSet.referencedSeriesUID === activeSeriesUID
-  );
-  const activeStructure = activeStructureSet?.structures.find(
-    (structure) => structure.id === activeStructureId
-  );
-  const canUseContourTool =
-    !!activeSeriesUID &&
-    !!activeStructureSet &&
-    !!activeStructure &&
-    !(activeStructure.isLocked ?? false);
-
-  const isStructureOperation = (tool: string): tool is Exclude<StructureOperationPanel, null> =>
-    tool === 'margin' || tool === 'interpolate' || tool === 'boolean';
 
   const activateTool = async (tool: ViewerTool) => {
     if (tool === 'crosshairs') {
@@ -212,33 +162,14 @@ export default function ToolRail() {
     }
   };
 
-  const activateStructureOperation = (operation: Exclude<StructureOperationPanel, null>) => {
-    if (!canUseContourTool) {
-      setRightSidebarOpen(true);
-      setActiveViewport('AXIAL');
-      logClientDebug('ToolRail', `${operation}:blocked missing drawable structure`);
-      return;
-    }
-
-    setRightSidebarOpen(true);
-    setActiveViewport('AXIAL');
-    setActiveStructureOperationPanel(
-      activeStructureOperationPanel === operation ? null : operation
-    );
-  };
-
   return (
     <nav className="flex w-10 flex-none flex-col items-center gap-1 border-r border-[var(--color-border)] bg-[var(--color-surface-alt)] py-1.5" aria-label="Tools">
-      {TOOL_GROUPS.filter((group) => canEditContours(workflowStage) || group.id !== 'structure').map((group, groupIndex) => (
+      {TOOL_GROUPS.map((group, groupIndex) => (
         <div key={group.id} className="flex flex-col items-center gap-0.5">
           {groupIndex > 0 && <div className="my-1 h-px w-5 bg-[var(--color-border)]" />}
           {group.items.map((tool) => {
             const isActive =
-              tool.id === 'crosshairs'
-                ? crosshairsEnabled
-                : isStructureOperation(tool.id)
-                  ? activeStructureOperationPanel === tool.id
-                  : tool.id === activeTool;
+              tool.id === 'crosshairs' ? crosshairsEnabled : tool.id === activeTool;
             return (
               <button
                 key={tool.id}
@@ -248,10 +179,6 @@ export default function ToolRail() {
                 data-active={isActive}
                 onClick={() => {
                   if (!tool.implemented) return;
-                  if (isStructureOperation(tool.id)) {
-                    activateStructureOperation(tool.id);
-                    return;
-                  }
                   void activateTool(tool.id as ViewerTool);
                 }}
                 className={`tool-btn relative flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-sec)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${

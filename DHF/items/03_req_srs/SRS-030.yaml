@@ -1,24 +1,13 @@
 id: SRS-030
 derives_from:
 - SYS-012
-title: Software shall display the active patient name in the primary toolbar header
-  row adjacent to the brand mark
-content: 'The primary toolbar header row (the row containing the ContourLab brand
-  mark and workflow stepper) shall include a patient name display element positioned
-  immediately after the brand mark. When a DICOM series is active, the element shall
-  render the formatted patient name derived from the loaded series patient metadata:
-  given-name followed by family-name (space-separated), falling back to MRN, then
-  patient ID, then the literal string "Unknown patient" if all fields are absent.
-  When no series is active the element shall display a neutral placeholder (e.g.,
-  "No active patient"). The display shall update within one render cycle when the
-  active series changes or is cleared. The element shall not alter the position, layout,
-  or interaction behaviour of the brand mark, workflow stepper, undo/redo controls,
-  or any other existing toolbar controls.'
+title: Software shall show the active patient name once, in the workspace context bar
+content: |-
+  The active patient name shall be shown in the workspace context bar and in no other place of the top bar. When a DICOM series is active, the name shall be formatted from the loaded series patient metadata: given-name followed by family-name (space-separated), falling back to MRN, then patient ID, then the literal string "Unknown patient" if all fields are absent.
 verification_method:
 - Test
-testing: |
-  T1: Given an active DICOM series, the toolbar brand section displays the formatted patient name (given followed by family).
-  T2: Given no active series, the toolbar brand section displays the "No active patient" placeholder.
+testing: |-
+  T1: Given an active DICOM series, the context bar displays the formatted patient name (given followed by family), and falls back to MRN, then patient ID, then "Unknown patient".
+  T2: Given an active series or none, the top bar row with the brand mark and the workflow stepper shows no patient name.
 type: SRS
-verification_criteria: The toolbar brand section shows the formatted patient name
-  (given then family) for an active series and the No active patient placeholder otherwise.
+verification_criteria: The top bar shows the active patient name in one place only, the context bar, formatted as stated.

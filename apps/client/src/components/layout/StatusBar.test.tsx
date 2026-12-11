@@ -134,7 +134,8 @@ describe('StatusBar', () => {
     render(<StatusBar />);
 
     expect(screen.getAllByText('n/a').length).toBe(2);
-    expect(screen.getByText('synced')).toBeTruthy();
+    expect(screen.queryByText('repo')).toBeNull();
+    expect(screen.queryByText('synced')).toBeNull();
   });
 
   it('shows no active tool after the tool is toggled off', () => {
@@ -145,7 +146,7 @@ describe('StatusBar', () => {
     expect(screen.getAllByText('n/a').length).toBe(1);
   });
 
-  it('shows unsynced repository state for the active series', () => {
+  it('leaves the repository sync state to the context bar', () => {
     useVolumeStore.setState({
       loadedSeries: [makeLoadedSeries()],
       activeSeriesUID: 'series-1',
@@ -156,7 +157,7 @@ describe('StatusBar', () => {
 
     render(<StatusBar />);
 
-    expect(screen.getByText('unsynced')).toBeTruthy();
+    expect(screen.queryByText('unsynced')).toBeNull();
   });
 
   it('shows brush radius only for brush-like tools', () => {

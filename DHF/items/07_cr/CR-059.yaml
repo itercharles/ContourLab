@@ -1,0 +1,222 @@
+id: CR-059
+title: |-
+  Simplify the application chrome: one system menu, and no control or reading shown twice
+description: |-
+  System entry points are scattered and partly hidden: the Workspace Selector (opened from the arrow next to the patient name) ends in a SYSTEM row with Release Notes, Change Requests and Settings, though Change Requests and Settings are already in the top bar and Release Notes can be reached only there; About sits at the left of the top bar and the theme toggle on its own at the right. Several controls and readings also appear twice or are placeholders.
+
+  Change (design option A, chosen by the owner):
+  1. Replace the Settings gear at the right end of the top bar with one system menu holding Settings, Release notes, About this prototype and the theme choice; remove the SYSTEM row from the Workspace Selector, the About button and the separate theme button from the top bar. Change Requests and DHF Artifacts stay in the top bar.
+  2. The workflow stage is switched only by the top-bar stepper (Edit, QA, Review); the structure panel follows the stage and keeps only an Audit view toggle, instead of tabs named Structures, QA and Review that also switch the stage.
+  3. Interpolate, Margin and Boolean are offered only in the structure panel, not also in the tool rail.
+  4. Remove the disabled 'More operations (not yet implemented)' button from the structure panel.
+  5. Show the patient name once, in the context bar, not also next to the brand mark.
+  6. Show the repository sync state once, in the context bar, not also in the status bar.
+  7. Remove the two hard-coded collaborator avatars from the top bar.
+  8. Remove the 'Select patient' button from the Workspace Selector header; the patient name in the context bar opens the patient browser.
+  9. Keep one About: the dialog opened from the system menu; remove the /about page and the About section of the Settings page.
+  10. Give the Release Notes page the dark layout of the Settings page.
+  11. Bring the release notes content up to the released versions and drop the entries that describe the sidebar SYSTEM row.
+status: develop
+affected_items:
+- SRS-030
+- SRS-031
+- SRS-037
+- SRS-053
+- SWDD-004
+- SWDD-006
+- SWDD-012
+- SWDD-013
+- MODULE-010
+- MODULE-008
+- SRS-057
+reviewed_items:
+- SYS-004
+- SYS-012
+- SYS-016
+- SYS-017
+- SRS-013
+- SRS-014
+- SRS-032
+- SRS-038
+- SRS-048
+- SWDD-014
+- SWDD-021
+- UC-006
+- MODULE-004
+- RISK-004
+- RCM-013
+- SWDD-010
+- SWDD-017
+- SWDD-019
+- SRS-049
+- SYS-002
+affected_risk_items:
+- RISK-004
+- RCM-013
+impact_analysis:
+  assumptions:
+  - |-
+    Design option A was chosen by the owner on the Claude Design canvas: one system menu at the right end of the top bar holds Settings, Release notes, About this prototype and the Dark/Light choice; Change Requests and DHF Artifacts stay as top-bar buttons.
+  - The system menu is required only as the entry point to the release notes page (SRS-031 names it and T6 checks it). The rest of the chrome that has no clinical, patient-data or safety effect (the menu's Settings, About and theme items, the About dialog, the collaborator avatars, the disabled More operations button, the Select patient button of the Workspace Selector, the status bar REPO field) is kept out of the requirements and recorded in the SWDDs and MODULE-008/MODULE-010 where those describe the code.
+  - |-
+    Removing the structure panel's Structures, QA and Review tabs is not a requirement change: no requirement places stage switching in the panel, the panel already shows the view of the current stage, and the stage gate of SRS-037 is unchanged.
+  - SRS has no lifecycle, so SRS-030 (patient name beside the brand mark) is rewritten in place to say where the patient name is shown now, keeping its formatting rule, instead of being retired.
+  - The keys I and O shown next to Interpolate and Boolean in the tool rail are not bound in viewerShortcuts; removing the rail items removes two shortcut labels that never worked, and no key binding changes.
+  anchors:
+  - id: SRS-030
+    evidence: SRS-030 requires the patient name beside the brand mark; Toolbar.tsx renders it there and Toolbar.test.tsx checks it, while WorkspaceContextBar shows it again.
+  - id: SRS-031
+    evidence: SRS-031 says the release notes page is linked from application navigation; the only link is the LeftSidebar System footer, and SWDD-013 records the light page styling.
+  - id: SRS-037
+    evidence: SRS-037 names the Interpolate, Margin and Boolean controls of the tool rail and the structure panel; ToolRail.tsx renders its structure group.
+  - id: SRS-053
+    evidence: SRS-053 states what the tool rail no longer repeats and T5 checks the Margin shortcut label in the rail.
+  - id: MODULE-010
+    evidence: MODULE-010 lists the /about page and the sidebar Change Requests entry point among the application pages.
+  unchanged:
+  - id: SYS-004
+    reason: The contouring tools and their availability are unchanged; only where structure operations are offered moves inside the client.
+  - id: SYS-012
+    reason: SYS-012 already requires the patient, series, RTSS and sync state in the top operation bar; the context bar keeps all four.
+  - id: SYS-016
+    reason: The release notes page stays reachable from within the application, newest first, with version, date and changes.
+  - id: SYS-017
+    reason: The dark theme contrast rule now also covers the release notes page, which uses the same theme tokens; the rule itself does not change.
+  - id: SRS-013
+    reason: The QA summary still shows in the structure review panel without a modal; the panel shows it in the QA stage as before.
+  - id: SRS-014
+    reason: Micro-editing and interpolation behaviour is unchanged; the structure panel's controls remain their entry point.
+  - id: SRS-032
+    reason: The dark theme tokens and dark default stay; the theme choice moves into the system menu and Settings keeps its own control.
+  - id: SRS-038
+    reason: The tool rail keeps the Select tool with shortcut V; only the structure group leaves the rail.
+  - id: SRS-048
+    reason: The patient browser still opens from the patient context command in the context bar; the duplicate button in the Workspace Selector goes.
+  - id: SWDD-014
+    reason: The token definitions are unchanged; the release notes page starts using them.
+  - id: SWDD-021
+    reason: Its account of the contour bar and slice actions holds; its note that the rail lost the Margin label is still true after the whole structure group leaves.
+  - id: UC-006
+    reason: The user still navigates to the release notes page from within the application; the step does not name the control.
+  - id: MODULE-004
+    reason: ContourEngine responsibilities are not touched by moving where structure operations are offered.
+  - id: RISK-004
+    reason: |-
+      Pushing under the wrong patient is not made more likely: the patient name stays visible at all times in the context bar, only its second copy beside the brand mark goes.
+  - id: RCM-013
+    reason: The identity checks on export are unchanged and do not depend on the toolbar patient name.
+  - id: SWDD-010
+    reason: The maximize/restore layout design in ViewportUI is unchanged; the system menu adds no layout state.
+  - id: SWDD-017
+    reason: Orientation markers drawn from the viewport camera are unchanged; only toolbar controls in the same module move.
+  - id: SWDD-019
+    reason: Structure picking for the Select tool is unchanged; the Select tool stays in the tool rail with its shortcut.
+  - id: SRS-049
+    reason: The patient context area of SRS-049 is the Workspace Selector, opened from the patient name in the context bar; it keeps the Refresh control and its change indication, so T4 holds.
+  - id: SYS-002
+    reason: Only the verification_method of its child SRS-057 is filled in; the slice indication it requires is unchanged.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No workflow or user need changes; the same functions are reached from fewer, consistent places.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-030 moves the patient name to the context bar only; SRS-031 names the system menu and the application theme; SRS-037 and SRS-053 drop the tool rail structure operations. SRS-057 (added by CR-058, merged first) gets the verification_method Test it lacked, which build release requires; its content is unchanged.
+    items:
+    - SRS-030
+    - SRS-031
+    - SRS-037
+    - SRS-053
+    - SRS-057
+  - dimension: architecture
+    verdict: not_required
+    reason: All changes stay inside the browser client UI; no boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard added and no control weakened; patient identity stays visible in the context bar. RISK-004 and RCM-013 were assessed and hold.
+    items:
+    - RISK-004
+    - RCM-013
+  - dimension: soup
+    verdict: not_required
+    reason: No package is added or used differently; React Router and Zustand as before.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-030 T1/T2 and SRS-037 T1 and SRS-053 T5 change in place; SRS-031 gains T6 and T7; unit and e2e tests follow.
+    items:
+    - SRS-030
+    - SRS-031
+    - SRS-037
+    - SRS-053
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, users, labelling and device identification do not move; release notes content is brought up to the released versions.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface, personal data handling or parsing changes; the external Change Requests link is unchanged.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: System items move into one menu, duplicate controls and readings disappear, the structure panel loses its stage tabs and the release notes page turns dark.
+    items:
+    - SRS-030
+    - SRS-031
+    - SRS-037
+    - SRS-053
+implementation_notes: |-
+  ## Overview
+  Simplify the application chrome (design option A, chosen on the Claude Design canvas): one system menu at the right end of the top bar replaces the Settings gear, the About button and the theme button; the Workspace Selector loses its SYSTEM row and its Select patient button; duplicate controls and readings go (stage tabs in the structure panel, structure operations in the tool rail, patient name beside the brand, REPO in the status bar, fake collaborator avatars, the disabled More operations button); one About (the dialog) remains; the Release Notes page turns dark and lists the released versions.
+
+  ## Current State
+  - components/viewer/Toolbar.tsx: brand section (brand mark + formatPatientName span), About button (opens prototypeInfo dialog), workflow stepper, Save, collaborator avatars (EC, MT hard-coded), Undo/Redo, Inbox, theme toggle, Change Requests link, DHF Artifacts button, Settings link (gear). The About dialog markup lives in Toolbar (prototypeInfoOpen).
+  - components/layout/LeftSidebar.tsx: header with Refresh, Select patient and Close buttons; DicomRepoPanel; footer row SYSTEM with Release Notes, Change Requests and Settings links.
+  - components/structures/StructurePanel.tsx (~l.1302-1332): tabs Structures/QA/Review call setWorkflowStage, Audit calls setPanelTab('audit'); panelTab follows the stage otherwise. ~l.1527: disabled ⋯ button 'More operations (not yet implemented)'.
+  - components/viewer/ToolRail.tsx: groups navigation, measure, structure (interpolate I, margin, boolean O; I and O are not bound in core/input/viewerShortcuts.ts).
+  - components/layout/StatusBar.tsx: REPO item at the right end (CR-058 changes the other items of this file).
+  - pages/About.tsx (route /about in App.tsx, linked from nowhere); pages/Settings.tsx has an About section (ABOUT_DETAILS) and the Appearance theme control; pages/ReleaseNotes.tsx uses light classes (bg-gray-50, bg-white, text-gray-*); pages/releaseNotesData.ts lists the current version (entries about the sidebar footer) and 0.1.0.
+
+  ## Changes Required
+  - **components/viewer/SystemMenu.tsx (new)**: menu button (gear icon + chevron, aria-label 'System menu', aria-haspopup='menu', aria-expanded) with a menu (role menu) holding: Settings (link /settings, reloadDocument), Release notes (link /release-notes, reloadDocument), About this prototype (opens the About dialog), a separator, Theme with a Dark/Light segmented choice (uiStore theme / setTheme). Keyboard: Enter/Space/ArrowDown open and focus the first item, arrows move, Esc closes and returns focus to the button, click outside closes. Tailwind only, panel text-xs, rounded (not rounded-xl), no shadow (border instead).
+  - **Toolbar.tsx (modify)**: remove the patient-name span, the About button, the collaborator avatars, the theme toggle and the Settings link; render <SystemMenu onOpenAbout={() => setPrototypeInfoOpen(true)} /> at the right end after the divider that follows DHF Artifacts; keep the About dialog markup (or move it into SystemMenu) unchanged in content.
+  - **LeftSidebar.tsx (modify)**: delete the SYSTEM footer row and the Select patient header button (and the now-unused NEW_ISSUE_URL import).
+  - **StructurePanel.tsx (modify)**: remove the Structures, QA and Review tab buttons; keep the panel content following the stage; keep an Audit toggle (button with aria-pressed) in the panel header that shows the audit view and returns to the stage view when pressed again. Delete the disabled ⋯ button.
+  - **ToolRail.tsx (modify)**: delete the structure group (interpolate, margin, boolean) and its activateTool branch and icons that become unused; keep navigation and measure groups.
+  - **StatusBar.tsx (modify)**: delete the REPO item (the context bar keeps the sync state, SYS-012).
+  - **pages/About.tsx (delete)** and its route in App.tsx; **pages/Settings.tsx**: delete the About section and ABOUT_DETAILS.
+  - **pages/ReleaseNotes.tsx (modify)**: use the Settings page layout and theme tokens (var(--color-base) page, var(--color-surface) cards, var(--color-border), var(--color-text*)); keep the h1 'Release Notes', subtitle, Back to workspace link with focus-visible ring and the flex-wrap header (SRS-031 T3-T5).
+  - **pages/releaseNotesData.ts (modify)**: entries for the current version, 0.5.2, 0.5.1 and 0.5.0 with dates from the release records (REL-002..004 / git tags) and user-facing changes only (drop the two sidebar-footer entries and stale items such as the Issues page and WebSocket collaboration); newest first.
+
+  ## Implementation Steps
+  1. SystemMenu.tsx with its unit tests.
+  2. Toolbar.tsx edits; update Toolbar.test.tsx (no patient name in brand row, no About/theme/Settings buttons, menu present).
+  3. LeftSidebar.tsx footer and Select patient removal; update its tests.
+  4. StructurePanel tabs to Audit toggle; ⋯ removal; update tests that click the Structures/QA/Review tabs to use the stepper (uiStore setWorkflowStage) instead.
+  5. ToolRail structure group removal; update ToolRail.test.tsx and SRS-037/SRS-053 tests.
+  6. StatusBar REPO removal (rebase on CR-058 first if it has merged; otherwise expect a small conflict in StatusBar.tsx).
+  7. About page and route removal; Settings About section removal.
+  8. ReleaseNotes dark layout and data; update ReleaseNotes.test.tsx.
+  9. e2e: check e2e specs that use the sidebar footer links, the About button or the panel tabs and update them; release-notes specs navigate directly to /release-notes and stay.
+  10. client test, lint, typecheck; verify dhf, verify impact, verify tests --cr CR-059.
+
+  ## Edge Cases & Constraints
+  - QA stage: Undo/Redo hide (SRS-037) but the system menu stays in every stage.
+  - The theme choice in the menu and in Settings write the same uiStore value; both show the current theme.
+  - SRS-037 T3: entering QA still clears activeStructureOperationPanel; with the rail group gone the panel buttons are the only way to open those panels.
+  - The About dialog keeps aria-modal and its close control; opening it from the menu closes the menu first and returns focus to the menu button on close.
+  - Do not touch StatusBar slice/tool/view logic here beyond the REPO item (CR-058 owns it).
+  - No inline styles except where already present for dynamic values; Tailwind only; text-xs in panels.
+
+  ## Tests
+  - SystemMenu.test.tsx (@links:SRS-031 @testing:T6): the menu holds Settings, Release notes, About this prototype and Theme; Release notes links to /release-notes; keyboard open/close and Esc returns focus.
+  - ReleaseNotes.test.tsx (@links:SRS-031): T1-T5 kept; T7 the page container uses theme token classes and no bg-white/bg-gray-50.
+  - LeftSidebar test (@links:SRS-031 @testing:T6): no Release Notes, Change Requests or Settings link and no Select patient button.
+  - Toolbar.test.tsx / WorkspaceContextBar test (@links:SRS-030 @testing:T1, T2): context bar shows the formatted name with fallbacks; the brand row shows no patient name with or without a series.
+  - ToolRail / StructurePanel tests (@links:SRS-037 @testing:T1, @links:SRS-053 @testing:T5): no Interpolate, Margin or Boolean in the rail in any stage; the panel still offers them outside QA.
+  - StructurePanel test: no Structures/QA/Review tabs; Audit toggle shows and hides the audit view; no ⋯ button.
+  - StatusBar test: no REPO item.
+  - Manual: open the system menu with mouse and keyboard, switch theme, open About, Settings and Release notes, check the Release notes page in dark theme.

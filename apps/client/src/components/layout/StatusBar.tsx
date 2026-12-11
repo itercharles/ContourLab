@@ -1,6 +1,4 @@
-import { useStructureStore } from '../../core/store/structureStore';
 import { useUIStore, type ViewerTool } from '../../core/store/uiStore';
-import { useVolumeStore } from '../../core/store/volumeStore';
 import { useAxialSliceStore, type AxialSlice } from '../../core/store/axialSliceStore';
 import type { SeriesFrame } from '../../core/contouring/previousContourSlice';
 
@@ -47,11 +45,8 @@ export default function StatusBar() {
   const activeTool = useUIStore((s) => s.activeTool);
   const brushRadius = useUIStore((s) => s.brushRadius);
   const activeViewport = useUIStore((s) => s.activeViewport);
-  const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
   const axialSlice = useAxialSliceStore((s) => s.current);
   const axialFrames = useAxialSliceStore((s) => s.frames);
-  const repositoryDirtySeriesUIDs = useStructureStore((s) => s.repositoryDirtySeriesUIDs);
-  const isRepositoryDirty = !!activeSeriesUID && repositoryDirtySeriesUIDs.includes(activeSeriesUID);
 
   return (
     <footer className="flex h-6 flex-none items-center border-t border-[var(--color-border)] bg-[var(--color-header)] text-[11px] text-[var(--color-text-sec)]">
@@ -62,12 +57,6 @@ export default function StatusBar() {
         <StatusItem label="brush" value={`${brushRadius}px`} />
       )}
       <div className="flex-1" />
-      <div className="flex items-center gap-1.5 px-2">
-        <span className="font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">repo</span>
-        <span className={isRepositoryDirty ? 'text-[#f59e0b]' : 'text-[#22c55e]'}>
-          {isRepositoryDirty ? 'unsynced' : 'synced'}
-        </span>
-      </div>
     </footer>
   );
 }

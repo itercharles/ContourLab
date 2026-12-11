@@ -53,4 +53,11 @@ describe('ReleaseNotes @links:SRS-031', () => {
     expect(link.className).toContain('whitespace-nowrap');
     expect(link.className).toContain('shrink-0');
   });
+
+  it('takes its colours from the theme tokens, not fixed light colours @testing:T7', () => {
+    const { container } = renderPage();
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className).toContain('bg-[var(--color-base)]');
+    expect(container.innerHTML).not.toMatch(/bg-white|bg-gray-50|text-gray-[0-9]/);
+  });
 });

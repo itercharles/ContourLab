@@ -1,7 +1,7 @@
 id: SRS-053
 title: Software shall show the contour tools in one bar, grouped by task, with the active structure and a New structure control
 content: |-
-  While contour editing is available, a contour bar above the viewports shall show the active structure (colour and name, with a menu that switches to another structure of the set) and a New structure control, and the tools in three groups: Add (Freehand, Polygon, Brush), Remove (Eraser, Clear slice) and Adjust (Edit contour, Copy previous slice). Every tool shows its name and shortcut, the active tool is marked, and the two actions show their name only. The size of the Brush is set in the bar, and the size of the Eraser too while a sagittal or coronal view is active (on the axial view the Eraser removes the whole contour on the slice and has no size). Clear slice and Copy previous slice act on the axial slice shown and are disabled, with the reason, while the sagittal or coronal view is active. The tool rail no longer repeats the contour tools, and Margin no longer shows the shortcut G that Polygon uses; the keys of the tools are unchanged.
+  While contour editing is available, a contour bar above the viewports shall show the active structure (colour and name, with a menu that switches to another structure of the set) and a New structure control, and the tools in three groups: Add (Freehand, Polygon, Brush), Remove (Eraser, Clear slice) and Adjust (Edit contour, Copy previous slice). Every tool shows its name and shortcut, the active tool is marked, and the two actions show their name only. The size of the Brush is set in the bar, and the size of the Eraser too while a sagittal or coronal view is active (on the axial view the Eraser removes the whole contour on the slice and has no size). Clear slice and Copy previous slice act on the axial slice shown and are disabled, with the reason, while the sagittal or coronal view is active. The tool rail repeats neither the contour tools nor Interpolate, Margin and Boolean, which the structure panel offers.
 derives_from:
 - SYS-004
 verification_method:
@@ -11,5 +11,5 @@ testing: |-
   T2: Given a set with several structures, choosing another from the menu makes it the active structure.
   T3: Given the Brush active, its size control is in the bar and changes the size; given the Eraser active, the size control is shown only while the sagittal or coronal view is active.
   T4: Given the sagittal or coronal view active, Clear slice and Copy previous slice are disabled and say why, and the other tools are enabled.
-  T5: Given the Edit stage, the tool rail has no contour tools, Margin shows no shortcut, and the keys F, G, B, E and D choose Freehand, Polygon, Brush, Eraser and Edit contour.
+  T5: Given the Edit stage, the tool rail has no contour tools and no Interpolate, Margin or Boolean, and the keys F, G, B, E and D choose Freehand, Polygon, Brush, Eraser and Edit contour.
 verification_criteria: The tools are in one bar grouped by task, show their shortcuts and the active structure, and the axial-only actions are disabled in the other views.

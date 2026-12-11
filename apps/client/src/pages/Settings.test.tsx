@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Settings from './Settings';
-import { version } from '../../package.json';
 import * as qaRuleConfig from '../core/qa/qaRuleConfig';
 
 const mocks = vi.hoisted(() => ({
@@ -92,16 +91,13 @@ describe('Settings', () => {
     expect(screen.getByText('QA rule configuration reset to the application default.')).toBeTruthy();
   });
 
-  it('shows product information in the about section', () => {
+  it('has no About section; About is the dialog of the system menu', () => {
     render(
       <MemoryRouter>
         <Settings />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { name: 'About' })).toBeTruthy();
-    expect(screen.getByText('Version')).toBeTruthy();
-    expect(screen.getByText(version)).toBeTruthy();
-    expect(screen.getByText('Contour review and RTSTRUCT round-trip')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
   });
 });

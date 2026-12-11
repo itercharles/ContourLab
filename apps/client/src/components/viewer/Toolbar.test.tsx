@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Toolbar from './Toolbar';
 import ToolRail from './ToolRail';
@@ -10,6 +10,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import type { StructureSet } from '@contourlab/shared-types';
+import { formatPatientName } from '../../core/dicom/patientUtils';
 
 const mocks = vi.hoisted(() => ({
   scroll: vi.fn(),
@@ -262,30 +263,23 @@ describe('Toolbar contour operations', () => {
     expect(mocks.setActiveTool).not.toHaveBeenCalledWith('measureDistance');
   });
 
-  it('opens structure operation panels from the tool rail and leaves no tool disabled', () => {
+  it('@links:SRS-053 @testing:T5 the tool rail has no contour tools and no Interpolate, Margin or Boolean, and leaves no tool disabled', () => {
     render(<ToolRail />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Interpolate slices \(I\)/ }));
-    expect(useUIStore.getState().activeStructureOperationPanel).toBe('interpolate');
-
-    fireEvent.click(screen.getByRole('button', { name: /Margin/ }));
-    expect(useUIStore.getState().activeStructureOperationPanel).toBe('margin');
-
-    fireEvent.click(screen.getByRole('button', { name: /Boolean ops \(O\)/ }));
-    expect(useUIStore.getState().activeStructureOperationPanel).toBe('boolean');
-
+    for (const name of [/Freehand/, /Polygon/, /Brush/, /Eraser/, /Edit contour/, /Interpolate/, /Margin/, /Boolean/]) {
+      expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
+    }
     const disabledLabels = screen.getAllByRole('button')
       .filter((btn) => (btn as HTMLButtonElement).disabled)
       .map((btn) => btn.getAttribute('aria-label'));
-    expect(disabledLabels).not.toContain('Select (V)');
-    expect(disabledLabels).not.toContain('Help');
+    expect(disabledLabels).toHaveLength(0);
   });
 
   it('keeps patient selection out of the global title bar', () => {
     renderToolbar();
 
     expect(screen.queryByRole('button', { name: 'Select patient' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'System menu' })).toBeTruthy();
   });
 
   it('opens the activity inbox from the global title bar', () => {
@@ -310,7 +304,8 @@ describe('Toolbar contour operations', () => {
   it("does not render the 'Submit or track an issue' CTA in the About dialog", () => {
     renderToolbar();
 
-    fireEvent.click(screen.getByRole('button', { name: /about/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'System menu' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'About this prototype' }));
 
     expect(screen.getByRole('dialog', { name: 'Issue-driven AI coding prototype' })).toBeTruthy();
     expect(screen.getByText(/independent prototype and is not a treatment planning system/i)).toBeTruthy();
@@ -571,26 +566,28 @@ describe('Toolbar push to repository @links:SRS-010', () => {
   });
 });
 
-describe('Toolbar patient name display @links:SRS-030', () => {
-  it('shows formatted patient name in the toolbar brand section when a series is active @testing:T1', () => {
+describe('Patient name shown once @links:SRS-030', () => {
+  it('@testing:T1 shows the formatted name in the context bar, with the MRN, ID and Unknown patient fallbacks', () => {
     renderToolbar();
 
     const matches = screen.getAllByText('Ada Lovelace');
-    const brandSpan = matches.find(
-      (el) => el.classList.contains('max-w-[160px]')
-    );
-    expect(brandSpan).toBeTruthy();
+    expect(matches).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Ada Lovelace/ }).getAttribute('title')).toBe('Switch patient');
+
+    expect(formatPatientName({ name: {}, mrn: 'MRN-7', id: 'P-7' })).toBe('MRN-7');
+    expect(formatPatientName({ name: {}, id: 'P-7' })).toBe('P-7');
+    expect(formatPatientName({ name: {} })).toBe('Unknown patient');
   });
 
-  it('shows placeholder in the toolbar brand section when no series is loaded @testing:T2', () => {
+  it('@testing:T2 the row with the brand mark and the stepper shows no patient name, with or without a series', () => {
+    const { unmount } = renderToolbar();
+    const brandRow = screen.getByRole('tablist', { name: 'Case workflow' }).parentElement as HTMLElement;
+    expect(within(brandRow).queryByText('Ada Lovelace')).toBeNull();
+    unmount();
+
     useVolumeStore.setState({ loadedSeries: [], activeSeriesUID: null });
     renderToolbar();
-
-    const matches = screen.getAllByText('No active patient');
-    const brandSpan = matches.find(
-      (el) => el.classList.contains('max-w-[160px]')
-    );
-    expect(brandSpan).toBeTruthy();
+    expect(screen.queryByText('No active patient')).toBeNull();
   });
 });
 
@@ -632,20 +629,22 @@ describe('Toolbar workflow stepper', () => {
     expect(editTab.getAttribute('aria-selected')).toBe('false');
   });
 
-  it('toggles from dark to light theme', () => {
+  it('switches from dark to light theme in the system menu', () => {
     useUIStore.setState({ theme: 'dark' });
     renderToolbar();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'System menu' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Light' }));
 
     expect(useUIStore.getState().theme).toBe('light');
   });
 
-  it('toggles from light to dark theme', () => {
+  it('switches from light to dark theme in the system menu', () => {
     useUIStore.setState({ theme: 'light' });
     renderToolbar();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'System menu' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
     expect(useUIStore.getState().theme).toBe('dark');
   });
@@ -664,7 +663,7 @@ describe('Toolbar Change Requests link', () => {
 });
 
 describe('QA stage contour gating', () => {
-  const editControls = ['Edit contour (D)', 'Freehand (F)', 'Polygon (G)', 'Brush (B)', 'Eraser (E)', 'Interpolate slices (I)', 'Margin', 'Boolean ops (O)', 'Undo', 'Redo'];
+  const editControls = ['Edit contour (D)', 'Freehand (F)', 'Polygon (G)', 'Brush (B)', 'Eraser (E)', 'Undo', 'Redo'];
 
   function renderBoth() {
     render(

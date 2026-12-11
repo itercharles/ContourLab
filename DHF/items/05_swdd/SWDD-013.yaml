@@ -4,27 +4,22 @@ implements:
 module:
 - MODULE-010
 title: Release notes static data model and ReleaseNotes page component
-content: "Release data is a static constant RELEASE_NOTES defined in apps/client/src/pages/releaseNotesData.ts\
-  \ and imported by ReleaseNotes.tsx. The data structure is an array of ReleaseEntry\
-  \ objects sorted newest-first:\n\n  interface ReleaseEntry {\n    version: string;\
-  \   // semver string, e.g. \"1.2.0\"\n    date: string;      // ISO-8601 date, e.g.\
-  \ \"2026-06-05\"\n    changes: string[]; // one item per change bullet\n  }\n\n\
-  Statically embedding the data avoids runtime network dependencies and makes the\
-  \ content predictable and auditable.\n\nThe ReleaseNotes page component maps over\
-  \ the data array and renders each entry as a card: version and date in the header,\
-  \ change items as a bulleted list. The component does not use any Zustand stores.\n\
-  \nRouting: App.tsx registers the route <Route path=\"/release-notes\" element={<ReleaseNotes\
-  \ />} />. Navigation: LeftSidebar.tsx adds a link to /release-notes in the System\
-  \ footer row alongside the existing Issues and Settings links.\n\nStyling follows\
-  \ the ApplicationPages pattern (bg-gray-50 page background, bg-white cards with\
-  \ border-gray-200, text-gray-900/600/400 — light-mode page layout used by About\
-  \ and Settings), not the dark clinical workspace theme.\n\nThe page header is a\
-  \ flex row: title/subtitle block on the left and a react-router Link (with reloadDocument,\
-  \ matching the LeftSidebar, Settings and Issues links) to /workspace labelled \"\
-  Back to workspace\" on the right (light-theme link colours, focus-visible ring).\
-  \ The header row (flex flex-wrap items-center justify-between gap-4) wraps whenever\
-  \ its content no longer fits, including at 400 px and narrower (no fixed breakpoint);\
-  \ the link carries shrink-0 and whitespace-nowrap so its label never breaks and\
-  \ it drops below the title block and stays visible without horizontal scrolling\
-  \ (SRS-031 T5). The page therefore needs a Router context in tests."
+content: |-
+  Release data is a static constant RELEASE_NOTES defined in apps/client/src/pages/releaseNotesData.ts and imported by ReleaseNotes.tsx. The data structure is an array of ReleaseEntry objects sorted newest-first:
+
+    interface ReleaseEntry {
+      version: string;   // semver string, e.g. "1.2.0"
+      date: string;      // ISO-8601 date, e.g. "2026-06-05"
+      changes: string[]; // one item per change bullet
+    }
+
+  Statically embedding the data avoids runtime network dependencies and makes the content predictable and auditable.
+
+  The ReleaseNotes page component maps over the data array and renders each entry as a card: version and date in the header, change items as a bulleted list. The component does not use any Zustand stores.
+
+  Routing: App.tsx registers the route <Route path="/release-notes" element={<ReleaseNotes />} />. Navigation: the system menu in Toolbar.tsx (components/viewer/SystemMenu.tsx, a menu button at the right end of the top bar) holds Settings, Release notes and About this prototype as links or a dialog trigger, and the Dark/Light theme choice; LeftSidebar.tsx has no System footer row.
+
+  Styling follows the Settings page: background, cards, borders and text come from the theme tokens (var(--color-base), var(--color-surface), var(--color-border), var(--color-text*)), so the page follows the active theme and the dark theme by default. The data lists the released versions (0.5.0, 0.5.1, 0.5.2 and the current version) with user-facing changes only.
+
+  The page header is a flex row: title/subtitle block on the left and a react-router Link (with reloadDocument, matching the Settings link) to /workspace labelled "Back to workspace" on the right (theme link colours, focus-visible ring). The header row (flex flex-wrap items-center justify-between gap-4) wraps whenever its content no longer fits, including at 400 px and narrower (no fixed breakpoint); the link carries shrink-0 and whitespace-nowrap so its label never breaks and it drops below the title block and stays visible without horizontal scrolling (SRS-031 T5). The page therefore needs a Router context in tests.
 type: SWDD

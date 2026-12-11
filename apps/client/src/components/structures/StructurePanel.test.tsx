@@ -589,7 +589,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
 
     render(<StructurePanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA' }));
+    act(() => useUIStore.getState().setWorkflowStage('qa'));
 
     expect(screen.getByText('Contour QA')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Warnings' })).toBeTruthy();
@@ -645,7 +645,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
 
     render(<StructurePanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA' }));
+    act(() => useUIStore.getState().setWorkflowStage('qa'));
     fireEvent.click(screen.getByRole('button', { name: 'Slice gap 1 hit' }));
     fireEvent.click(screen.getByRole('button', { name: /Slice gap Gap from z=0.0 to 20.0 mm./i }));
 
@@ -695,7 +695,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
 
     render(<StructurePanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA' }));
+    act(() => useUIStore.getState().setWorkflowStage('qa'));
 
     expect(screen.getByText('RTSS QA')).toBeTruthy();
     expect(screen.getAllByText(/warnings/).length).toBeGreaterThan(0);
@@ -748,7 +748,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
 
     render(<StructurePanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA' }));
+    act(() => useUIStore.getState().setWorkflowStage('qa'));
     fireEvent.click(screen.getByRole('button', { name: 'Foreign contour reference 1 hit' }));
     fireEvent.click(screen.getByRole('button', { name: /Cord.*references an image outside the active image set./ }));
 
@@ -1215,29 +1215,33 @@ describe('StructurePanel local draft and structure editing interactions', () => 
 });
 
 describe('StructurePanel tab navigation driven by uiStore', () => {
-  it('renders all four tab buttons', () => {
+  it('has no stage tabs: the toolbar stepper alone chooses the stage view, and no ⋯ button', () => {
     render(<StructurePanel />);
 
-    expect(screen.getByRole('button', { name: 'Structures' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'QA' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Audit' })).toBeTruthy();
+    for (const name of ['Structures', 'QA', 'Review']) {
+      expect(screen.queryByRole('button', { name }), name).toBeNull();
+    }
+    expect(screen.getByRole('heading', { level: 2, name: 'Structures' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '⋯' })).toBeNull();
+    expect(screen.queryByTitle('More operations (not yet implemented)')).toBeNull();
   });
 
-  it('clicking a tab button updates sidePanelTab in the store', () => {
+  it('the Audit toggle shows the audit view and switches back to the stage view', () => {
     render(<StructurePanel />);
+    const audit = screen.getByRole('button', { name: 'Audit' });
+    expect(audit.getAttribute('aria-pressed')).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA' }));
-    expect(useUIStore.getState().sidePanelTab).toBe('qa');
+    fireEvent.click(audit);
+    expect(useUIStore.getState().sidePanelTab).toBe('audit');
+    expect(screen.getByRole('button', { name: 'Audit' }).getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Structures' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Audit' }));
     expect(useUIStore.getState().sidePanelTab).toBe('structures');
   });
 
-  it('Review tab shows the Approve & Sign button', () => {
+  it('the Review stage view shows the Approve & Sign button', () => {
+    useUIStore.setState({ workflowStage: 'review' });
     render(<StructurePanel />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
 
     expect(screen.getByText('Contour Review')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Approve & Sign' })).toBeTruthy();
