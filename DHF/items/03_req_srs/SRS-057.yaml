@@ -1,0 +1,12 @@
+id: SRS-057
+title: Software shall show the axial view's current slice in the status bar and show only readings it computes
+derives_from:
+- SYS-002
+content: |-
+  The status bar shall show the slice the axial view displays as its number over the number of images, counted in the series' image order from 1, followed by its position in mm to one decimal place. When no axial view displays a slice, the field shall show a dash. The status bar shall show no field whose value the software does not compute: no Hounsfield unit, cursor coordinate, frame-rate or GPU reading.
+testing: |-
+  T1: Given a 12-image series with the axial view on its 7th image in series order at 18.0 mm, the status bar shows 7/12 and 18.0 mm; after scrolling one image on, it shows 8/12 and that image's position.
+  T2: Given a series whose image order runs from head to feet, the number follows image order, not the sign of the position.
+  T3: Given no series is loaded, the slice field shows a dash.
+  T4: The status bar shows no HU, X,Y,Z, FPS or GPU field.
+verification_criteria: Each test point passes against the status bar with the axial slice published as the axial view displays it.
