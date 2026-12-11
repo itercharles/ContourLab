@@ -16,7 +16,7 @@ description: |-
   9. Keep one About: the dialog opened from the system menu; remove the /about page and the About section of the Settings page.
   10. Give the Release Notes page the dark layout of the Settings page.
   11. Bring the release notes content up to the released versions and drop the entries that describe the sidebar SYSTEM row.
-status: develop
+status: completed
 affected_items:
 - SRS-030
 - SRS-031
