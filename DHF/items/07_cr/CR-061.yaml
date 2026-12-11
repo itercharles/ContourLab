@@ -45,6 +45,8 @@ impact_analysis:
   - The active structure label is withheld in the QA stage with the other contour editing controls, as the bar was, since its menu also creates structures; the structure panel still shows and changes the active structure there.
   - |-
     No size shortcut is added: the bracket keys already step through contour slices in the structure panel, so the size is set with the slider only.
+  - |-
+    Review round 1: the size control shows on every shown view where the size applies, not only the active view, because choosing a tool makes the axial view active and the Eraser size must be reachable in the sagittal and coronal views before the first stroke.
   anchors:
   - id: SRS-053
     evidence: SRS-053 requires the contour bar above the viewports; ContourBar.test.tsx checks it under @links:SRS-053.
@@ -108,7 +110,7 @@ impact_analysis:
     - UC-002
   - dimension: requirements
     verdict: required
-    reason: SYS-004 and SRS-053 place the tools in the tool rail and name the active structure on the axial view; SRS-014 moves the size control onto the view; SRS-037 renames the withheld controls.
+    reason: SYS-004 drops the contour bar sentence, the layout detail now living only in SRS-053; SRS-053 places the tools in the tool rail, names the active structure on the axial view and says where the size control shows; SRS-014 points its size control to SRS-053; SRS-037 renames the withheld controls.
     items:
     - SYS-004
     - SRS-014
@@ -173,18 +175,18 @@ implementation_notes: |-
   ## Changes Required
   - **components/viewer/ToolRail.tsx (modify)**: add a `contour` group after nav, shown only when `canEditContours(workflowStage)`.
     - Tools: Freehand (F, pen), Polygon (G, polygon), Brush (B, brush), Eraser (E, eraser), Edit contour (D, edit), same aria-labels as today (`Freehand (F)` …). They call `activateTool` from viewerShortcuts, not the rail's own activateTool, so button and key behave alike.
-    - Then two action buttons, Clear slice and Copy previous slice, with new icons in ToolIcon (`clear-slice`, `copy-slice`). They are disabled with the axial-only reason as title/tooltip while the sagittal or coronal view is active. They run `clearCurrentSlice` / `copyPreviousSlice` and store the result with `uiStore.setSliceActionMessage(result)` (new field).
+    - Then two action buttons, Clear slice and Copy previous slice, with new icons in ToolIcon (`clear-slice`, `copy-slice`). They are disabled while the sagittal or coronal view is active or `maximizedViewport` is another view; a disabled action's tooltip shows the reason ("Acts on the axial slice: make the axial view active" / "Show the axial view") in place of "Not yet implemented". They run `clearCurrentSlice` / `copyPreviousSlice` and store the result with `uiStore.setSliceActionMessage(result)` (new field).
     - The active mark follows `activeTool`, as for the other tools. Tooltip descriptions: one plain line each.
-  - **core/store/uiStore.ts (modify)**: add `sliceActionMessage: SliceActionResult | null` with a setter. Clear it in `setActiveTool` and in `setWorkflowStage`.
+  - **core/store/uiStore.ts (modify)**: add `sliceActionMessage: SliceActionResult | null` with a setter. Clear it in `setActiveTool`, in `setWorkflowStage` and when the active structure changes (clear it in ActiveStructureLabel's switch and in structureStore.setActiveStructure).
   - **components/viewer/ActiveStructureLabel.tsx (new)**: mounted by ViewportPanel on the AXIAL panel only, top-left under the AXIAL label (`absolute left-1 top-6 z-20`), returning null when `!canEditContours` or there is no active series.
     - A button `aria-label="Active structure <name>, change"` showing a colour swatch and the name, or "No structure".
     - It opens a menu (role menu): one `menuitemradio` per structure of the active set for the active series (choosing calls `setActiveStructureSet` + `setActiveStructure`, as ContourBar does), a separator, and "New structure" (`setStructureQuickCreateOpen(true)`).
     - Esc closes the menu and returns focus; a click outside closes it. Stop pointer events from reaching the overlay (`onPointerDown` stopPropagation), so a click on the label never draws.
     - Text-xs, `bg-black/70`, a blue/50 border. Locked structures show a lock glyph.
-  - **components/viewer/ContourToolOptions.tsx (new)**: mounted by ViewportPanel on every panel.
-    - It renders only on the panel whose orientation equals the active viewport (axial when activeViewport is null), and only when `canEditContours`.
-    - Brush active: a slider `aria-label="Brush size"` (1–30) plus the value in px.
-    - Eraser active and the panel is SAGITTAL or CORONAL: `aria-label="Eraser size"`. Otherwise no size control.
+  - **components/viewer/ContourToolOptions.tsx (new)**: mounted by ViewportPanel on every panel, rendering only when `canEditContours` and the panel is shown (not hidden by another view's maximise).
+    - Brush active: on every shown AXIAL, SAGITTAL and CORONAL panel, a slider `aria-label="Brush size"` (1–30) plus the value in px, all bound to the one `uiStore.brushRadius`.
+    - Eraser active: the same on the shown SAGITTAL and CORONAL panels only (`aria-label="Eraser size"`), visible before any stroke. Otherwise no size control.
+    - It does not depend on `activeViewport`, because choosing a tool makes the axial view active and a view becomes active only on a click that the overlay already handles.
     - On the AXIAL panel it also shows `sliceActionMessage` as `role="status"`, amber when `!ok`.
     - Position: bottom centre, `absolute bottom-2 left-1/2 -translate-x-1/2 z-20`, compact pill (`bg-[var(--color-surface)]/90 border`), with pointer events stopped from reaching the overlay.
   - **components/viewer/ImageViewer.tsx (modify)**: mount the two components in ViewportPanel.
@@ -204,10 +206,10 @@ implementation_notes: |-
   7. Lint, typecheck, full vitest with JUnit, `verify tests --cr CR-061`, `verify impact`, `verify dhf`. Then a real-app check with the phantom: draw with the rail tools, switch structure from the axial label, create one from its menu, check the brush size pill and the slice actions, check that QA hides them, and confirm the views are taller.
 
   ## Edge Cases & Constraints
-  - Clicks on the label or the size pill must not reach ContourOverlay (no stray brush stamps or polygon vertices).
+  - Clicks on the label, its menu or the size pill must not reach ContourOverlay or the Cornerstone element: stop pointerdown, pointerup, click and dblclick on their root (SRS-053 T6 tests it with the Brush active).
   - A structure created from the label menu goes through the existing card and `createStructureForSeries`; nothing new about where it is stored.
-  - Maximised view: the label and the pill follow their panel. When the axial panel is hidden by maximising another view, the label is not shown.
-  - The rail gets taller (7 more buttons). At 800 px window height it must still fit; if not, the measurement group may scroll. Check at 1280×720.
+  - Maximised view: the label and the pills follow their panel; a hidden panel renders neither. With another view maximised the slice actions are disabled (SRS-053 T4).
+  - The rail gets taller (7 more buttons). Check at a 1280×720 window: it must fit; if not, let the rail scroll (`overflow-y-auto`).
   - Light theme: use theme tokens, not fixed dark colours, except on the image overlay, where black/70 is right.
   - Keyboard shortcuts are unchanged (viewerShortcuts). Do not add a bracket shortcut for size: `[`/`]` are contour review navigation.
   - e2e specs find tools by aria-label (`Freehand (F)` etc.), which stays. No e2e spec uses the bar's toolbar name.
@@ -215,9 +217,10 @@ implementation_notes: |-
   ## Tests
   - ToolRail.test.tsx `@links:SRS-053`:
     - T1: the rail shows the five tools and two actions with names and shortcuts, and there is no toolbar named Contour tools;
-    - T4: in the sagittal view the two actions are disabled with a reason, and the tools are enabled;
+    - T4: in the sagittal view and with the coronal view maximised, the two actions are disabled with a reason, and the tools are enabled;
     - T5: no Interpolate, Margin or Boolean; F, G, B, E, D choose the tools.
   - ActiveStructureLabel.test.tsx `@links:SRS-053 @testing:T2`: shows colour and name; choosing another makes it active; New structure opens the card; "No structure" when none is active.
-  - ContourToolOptions.test.tsx `@links:SRS-053 @testing:T3` and `@links:SRS-014 @testing:T9`: brush size on the active view; eraser size only in sagittal/coronal; none for other tools; re-clicking the tool clears it.
+  - ContourToolOptions.test.tsx `@links:SRS-053 @testing:T3`: brush size on each shown view; eraser size on sagittal/coronal, not axial, before any stroke; with another view maximised, on that view only; none for other tools. `@links:SRS-014 @testing:T9`: choosing the Brush again leaves no active tool and hides the control.
+  - `@links:SRS-053 @testing:T6`: with the Brush active and a structure with contours, clicking the label, a menu item and the slider leaves the structure's contours and the overlay draft unchanged.
   - Toolbar.test.tsx QA gating `@links:SRS-037 @testing:T1 @testing:T5`.
   - Moved, from ContourBar.test.tsx: `@links:SRS-054` creation-on-image and locked tests; `@links:SYS-004` T9/T10 slice actions and creation on the image.
