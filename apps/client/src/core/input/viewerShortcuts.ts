@@ -1,5 +1,5 @@
 import { MPRController } from '../rendering/MPRController';
-import { canEditContours, useUIStore, type ViewerTool } from '../store/uiStore';
+import { canEditContours, QUICK_CREATE_TOOLS, useUIStore, type ViewerTool } from '../store/uiStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
 import { isEditableTarget } from './isEditableTarget';
@@ -19,7 +19,7 @@ const MEASUREMENT_TOOLS = new Set<ViewerTool>([
   'huProbe',
 ]);
 
-async function activateTool(tool: ViewerTool): Promise<void> {
+export async function activateTool(tool: ViewerTool): Promise<void> {
   const uiStore = useUIStore.getState();
   const cornerstoneTool = TOOL_NAME_MAP[tool];
 
@@ -62,9 +62,14 @@ async function activateTool(tool: ViewerTool): Promise<void> {
     uiStore.setActiveTool(tool);
 
     if (!canUseContourTool) {
-      // Open the structure panel so the user can create or select a structure.
-      // The ContourOverlay will show a status message explaining what is needed.
-      uiStore.setRightSidebarOpen(true);
+      if (QUICK_CREATE_TOOLS.has(tool) && !!volumeStore.activeSeriesUID && !activeStructure) {
+        // Nothing to draw on: ask for the structure on the image instead of sending the user to the panel.
+        uiStore.setStructureQuickCreateOpen(true);
+      } else {
+        // Open the structure panel so the user can create or select a structure.
+        // The ContourOverlay will show a status message explaining what is needed.
+        uiStore.setRightSidebarOpen(true);
+      }
     }
 
     try {

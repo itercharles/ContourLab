@@ -8,4 +8,4 @@ mitigates:
 implements:
 - SYS-004
 control_type: Protective Measure
-implementation_status: Planned
+implementation_status: Implemented

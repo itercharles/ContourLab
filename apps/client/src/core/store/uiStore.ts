@@ -26,6 +26,9 @@ export function canEditContours(stage: WorkflowStage): boolean {
   return stage !== 'qa';
 }
 
+/** The drawing tools that open the structure creation card when there is no structure to draw on. */
+export const QUICK_CREATE_TOOLS: ReadonlySet<ViewerTool> = new Set<ViewerTool>(['freehand', 'polygon', 'brush']);
+
 const CONTOUR_EDIT_TOOLS: ReadonlySet<ViewerTool> = new Set<ViewerTool>(['edit', 'freehand', 'polygon', 'brush', 'eraser']);
 
 export type SidePanelTab = 'structures' | 'qa' | 'review' | 'audit';
@@ -42,12 +45,14 @@ interface UIState {
   crosshairsEnabled: boolean;
   activeViewport: ViewportOrientation | null;
   activeStructureOperationPanel: StructureOperationPanel;
+  structureQuickCreateOpen: boolean;
   theme: Theme;
   maximizedViewport: ViewportOrientation | null;
   workflowStage: WorkflowStage;
   sidePanelTab: SidePanelTab;
   setActiveTool: (tool: ViewerTool) => void;
   setActiveStructureOperationPanel: (panel: StructureOperationPanel) => void;
+  setStructureQuickCreateOpen: (open: boolean) => void;
   setWindowLevelPreset: (preset: WLPreset) => void;
   setBrushRadius: (r: number) => void;
   toggleRightSidebar: () => void;
@@ -93,6 +98,7 @@ export const useUIStore = create<UIState>()(
     crosshairsEnabled: false,
     activeViewport: null,
     activeStructureOperationPanel: null,
+    structureQuickCreateOpen: false,
     theme: initTheme(),
     maximizedViewport: null,
     workflowStage: 'edit',
@@ -101,6 +107,11 @@ export const useUIStore = create<UIState>()(
     setActiveTool: (tool) =>
       set((state) => {
         state.activeTool = tool;
+        if (!QUICK_CREATE_TOOLS.has(tool)) state.structureQuickCreateOpen = false;
+      }),
+    setStructureQuickCreateOpen: (open) =>
+      set((state) => {
+        state.structureQuickCreateOpen = open;
       }),
     setActiveStructureOperationPanel: (panel) =>
       set((state) => {
@@ -164,6 +175,7 @@ export const useUIStore = create<UIState>()(
         if (!canEditContours(stage)) {
           if (CONTOUR_EDIT_TOOLS.has(state.activeTool)) state.activeTool = 'none';
           state.activeStructureOperationPanel = null;
+          state.structureQuickCreateOpen = false;
         }
         state.sidePanelTab =
           stage === 'edit' ? 'structures' :

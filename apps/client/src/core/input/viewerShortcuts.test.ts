@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   uiStore: {
     setActiveTool: vi.fn(),
     setRightSidebarOpen: vi.fn(),
+    setStructureQuickCreateOpen: vi.fn(),
     setActiveViewport: vi.fn(),
     workflowStage: 'edit' as string,
   },
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../store/uiStore', () => ({
   canEditContours: (stage: string) => stage !== 'qa',
+  QUICK_CREATE_TOOLS: new Set(['freehand', 'polygon', 'brush']),
   useUIStore: {
     getState: vi.fn(() => mocks.uiStore),
   },
@@ -96,26 +98,46 @@ describe('installViewerShortcutHandler', () => {
     cleanup();
   });
 
-  it('activates contour tool and opens structure panel when no drawable structure is selected', () => {
+  it('opens the sidebar for Edit and Eraser when no image set is loaded', () => {
     const cleanup = installViewerShortcutHandler();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g' }));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+    for (const key of ['f', 'd', 'g', 'b', 'e']) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
 
-    // Tool activates so the viewport status message guides the user
-    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('freehand');
-    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('edit');
-    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('polygon');
-    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('brush');
-    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('eraser');
-    // Structure panel opens to guide the user to create a structure
+    for (const tool of ['freehand', 'edit', 'polygon', 'brush', 'eraser']) {
+      expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith(tool);
+    }
+    // No image set: no card, the panel opens as before
+    expect(mocks.uiStore.setStructureQuickCreateOpen).not.toHaveBeenCalled();
     expect(mocks.uiStore.setRightSidebarOpen).toHaveBeenCalledWith(true);
-    expect(mocks.uiStore.setActiveViewport).toHaveBeenCalledWith('AXIAL');
-    // Cornerstone navigation tools are not activated for contour tools
     expect(mocks.setActiveToolSpy).not.toHaveBeenCalled();
+
+    cleanup();
+  });
+
+  it('@links:SRS-054 @testing:T1 opens the card for drawing tools with an image set and no structure', () => {
+    mocks.volumeStore.activeSeriesUID = 'series-1';
+    const cleanup = installViewerShortcutHandler();
+
+    for (const key of ['f', 'g', 'b']) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    expect(mocks.uiStore.setStructureQuickCreateOpen).toHaveBeenCalledTimes(3);
+    expect(mocks.uiStore.setRightSidebarOpen).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+    expect(mocks.uiStore.setStructureQuickCreateOpen).not.toHaveBeenCalled();
+    expect(mocks.uiStore.setRightSidebarOpen).toHaveBeenCalledWith(true);
+
+    cleanup();
+  });
+
+  it('@links:SRS-054 @testing:T7 ignores shortcut keys typed in the name field', () => {
+    mocks.volumeStore.activeSeriesUID = 'series-1';
+    const cleanup = installViewerShortcutHandler();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+    expect(mocks.uiStore.setActiveTool).not.toHaveBeenCalled();
 
     cleanup();
   });
@@ -186,7 +208,7 @@ describe('installViewerShortcutHandler', () => {
     cleanup();
   });
 
-  it('activates freehand and opens structure panel when structure set belongs to another series', () => {
+  it('@links:SRS-054 @testing:T1 opens the card when the structure set belongs to another series', () => {
     mocks.volumeStore.activeSeriesUID = 'series-2';
     mocks.structureStore.structureSets = [
       {
@@ -204,8 +226,7 @@ describe('installViewerShortcutHandler', () => {
 
     // Tool activates — ContourOverlay will block drawing until a structure is selected
     expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('freehand');
-    // Structure panel opens to guide the user
-    expect(mocks.uiStore.setRightSidebarOpen).toHaveBeenCalledWith(true);
+    expect(mocks.uiStore.setStructureQuickCreateOpen).toHaveBeenCalledWith(true);
     expect(mocks.uiStore.setActiveViewport).toHaveBeenCalledWith('AXIAL');
 
     cleanup();

@@ -356,3 +356,85 @@ describe('ContourEngine undo guard @links:SYS-003', () => {
     expect(command.canApply?.()).toBe('The structure no longer exists.');
   });
 });
+
+// ---------------------------------------------------------------------------
+// copyContoursFromSlice
+// ---------------------------------------------------------------------------
+
+function sliceAt(z: number, uid: string, xs: number[] = [0, 4, 4, 0]): ContourSlice {
+  return {
+    referencedSOPInstanceUID: uid,
+    slicePosition: z,
+    points: new Float32Array([xs[0], 0, z, xs[1], 0, z, xs[2], 4, z, xs[3], 4, z]),
+    isClosed: true,
+  };
+}
+
+describe('ContourEngine.copyContoursFromSlice @links:SRS-056 @links:SYS-004', () => {
+  const target = { slicePosition: 12, sopInstanceUID: 'uid-12' };
+
+  function lastExecutedContours(): ContourSlice[] {
+    const calls = mockStore.updateStructure.mock.calls;
+    return (calls[calls.length - 1] as [string, string, { contours: ContourSlice[] }])[2].contours;
+  }
+
+  it('puts every piece on the target slice position and image and leaves the source unchanged @testing:T1', () => {
+    const outer = sliceAt(10, 'uid-10');
+    const hole = sliceAt(10, 'uid-10', [1, 3, 3, 1]);
+    const source = [outer, hole];
+    const sourcePoints = source.map((s) => Array.from(s.points));
+    mockStore.structureSets = [makeStructureSet([makeStructure([outer, hole])])];
+
+    const result = ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', source, target);
+
+    expect(result).toEqual({ ok: true, copied: 2 });
+    const contours = lastExecutedContours();
+    const copies = contours.filter((c) => c.slicePosition === 12);
+    expect(copies).toHaveLength(2);
+    for (const copy of copies) {
+      expect(copy.referencedSOPInstanceUID).toBe('uid-12');
+      for (let i = 2; i < copy.points.length; i += 3) expect(copy.points[i]).toBe(12);
+      expect(source.some((s) => s.points === copy.points)).toBe(false);
+    }
+    expect(Array.from(copies[0].points.slice(0, 2))).toEqual([0, 0]);
+    expect(source.map((s) => Array.from(s.points))).toEqual(sourcePoints);
+    expect(contours.filter((c) => c.slicePosition === 10)).toHaveLength(2);
+  });
+
+  it('refuses a slice that already has a contour and changes nothing @testing:T3', () => {
+    const existing = sliceAt(12, 'uid-12');
+    mockStore.structureSets = [makeStructureSet([makeStructure([sliceAt(10, 'uid-10'), existing])])];
+
+    const result = ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [sliceAt(10, 'uid-10')], target);
+
+    expect(result).toEqual({ ok: false, reason: 'occupied' });
+    expect(UndoRedoManager.push).not.toHaveBeenCalled();
+    expect(mockStore.updateStructure).not.toHaveBeenCalled();
+  });
+
+  it('refuses when there is nothing to copy @testing:T4', () => {
+    mockStore.structureSets = [makeStructureSet([makeStructure([])])];
+    expect(ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [], target)).toEqual({ ok: false, reason: 'no-source' });
+    expect(UndoRedoManager.push).not.toHaveBeenCalled();
+  });
+
+  it('refuses a locked structure before creating an undo command @testing:T5', () => {
+    mockStore.structureSets = [makeStructureSet([makeStructure([sliceAt(10, 'uid-10')], { isLocked: true })])];
+    const result = ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [sliceAt(10, 'uid-10')], target);
+    expect(result).toEqual({ ok: false, reason: 'locked' });
+    expect(UndoRedoManager.push).not.toHaveBeenCalled();
+  });
+
+  it('is one undo command whose undo restores the contours as they were @testing:T6', () => {
+    const source = sliceAt(10, 'uid-10');
+    mockStore.structureSets = [makeStructureSet([makeStructure([source])])];
+
+    ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [source], target);
+
+    expect(capturedCommands).toHaveLength(1);
+    capturedCommands[0].undo();
+    const restored = lastExecutedContours();
+    expect(restored).toHaveLength(1);
+    expect(restored[0].slicePosition).toBe(10);
+  });
+});

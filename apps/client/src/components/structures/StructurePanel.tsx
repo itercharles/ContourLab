@@ -3,6 +3,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
+import { createStructureForSeries } from '../../core/structures/createStructureForSeries';
 import { computeStructureExtent } from '../../core/structures/structureExtent';
 import type {
   Structure,
@@ -874,24 +875,14 @@ export default function StructurePanel() {
       return;
     }
 
-    let setId = activeSeriesStructureSet?.id ?? null;
-
-    // Create a structure set if none exists
-    if (!setId) {
-      const ss = StructureSetManager.createStructureSet(activeSeriesUID ?? 'default');
-      setId = ss.id;
-      setActiveStructureSet(ss.id);
+    const result = createStructureForSeries(activeSeriesUID, name, newStructureType);
+    if (!result.ok) {
+      setStatusMessage(result.reason);
+      return;
     }
-
-    try {
-      StructureSetManager.createStructure(setId, name, newStructureType);
-      setIsAdding(false);
-      setNewName('');
-      setStatusMessage(`Added ${newStructureType} structure ${name}.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to add structure.';
-      setStatusMessage(message);
-    }
+    setIsAdding(false);
+    setNewName('');
+    setStatusMessage(`Added ${newStructureType} structure ${name}.`);
   };
 
   const handleCancelAdd = () => {

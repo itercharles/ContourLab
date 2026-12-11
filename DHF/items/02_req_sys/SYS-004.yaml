@@ -11,7 +11,7 @@ content: |-
   In the QA workflow stage the system shall not display the contour editing tools, interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts shall do nothing; the user switches to another stage to modify contours.
 verification_method:
 - Test
-testing: |
+testing: |-
   T1: Given a new contour on a slice, ContourEngine.addContour adds the contour via the undo stack.
   T2: Given a contour replacement on an occupied slice, ContourEngine.addContour replaces the existing contour.
   T3: Given a locked structure, ContourEngine.addContour rejects the operation.
@@ -21,7 +21,7 @@ testing: |
   T7: Given an active unlocked structure and a contour tool, an edit made in the sagittal view and one made in the coronal view each change the structure, and the axial, sagittal, coronal and 3D views show the change.
   T8: Given an edit in the sagittal or coronal view, a slice it does not reach keeps its contours, point for point.
   T9: Given a loaded image set with no structure, choosing a drawing tool, naming a structure in the card and drawing on the image leaves the structure active with the tool selected and the contour on the slice.
-  T10: Given contours on an earlier slice, Copy previous slice on the next slice, Clear slice there, and undo of each, leave the structure's contours as the user expects at each step.
+  T10: Given contours of the structure on slice 40 and none on 42, Copy previous slice on 42 gives 42 the contours of 40; Clear slice on 42 then removes them and leaves 40 unchanged; one undo restores the copy on 42 and a second undo removes it, leaving only slice 40.
 satisfies:
   - CRS-002
 verification_criteria: |-
