@@ -1,9 +1,7 @@
 id: RISK-006
-title: Boolean or margin operation gives a wrong contour
-hazard: A boolean or margin operation returns a contour that differs from what the
-  clinician asked for.
-cause: Separate pieces or holes dropped; orientation of the volume ignored; slices
-  matched by a tag with the wrong sign; contours on unmatched slices deleted.
+title: Boolean, margin or plane edit gives a wrong contour
+hazard: A boolean or margin operation, or an edit made in the sagittal or coronal view, returns a contour that differs from what the clinician asked for.
+cause: Separate pieces or holes dropped; orientation of the volume ignored; slices matched by a tag with the wrong sign; contours on unmatched slices deleted; a sagittal or coronal edit applied to a different plane, extent or slices than the one drawn, one that rewrites slices it does not reach, an edit that acts on something other than the section the user sees on a slice drawn sparsely, or a section that shows a different contour on a row after an edit elsewhere.
 effect: A target or organ at risk has the wrong volume or shape and may be accepted.
 severity_pre: S4
 probability_pre: P3

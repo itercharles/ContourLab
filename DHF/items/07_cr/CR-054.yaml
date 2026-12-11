@@ -1,0 +1,191 @@
+id: CR-054
+title: Edit the active structure in the sagittal and coronal views
+description: |-
+  Contours can be drawn and edited only in the axial view; the sagittal and coronal views show the structure but ignore the contour tools. Let the user use the Edit contour, Freehand, Polygon, Brush and Eraser tools in the sagittal and coronal views, on the plane the view shows. Decided with the owner: all five tools, and a three-dimensional spherical brush (a click in these views adds or removes a ball, which reaches the neighbouring axial slices). Contours stay stored per axial slice, so an edit in a reformatted view is applied to the structure's mask on each axial slice it reaches and written back as contours for those slices only; every other slice keeps its contours exactly as they were. Each edit is one undoable step and the lock, the QA-stage withholding and the shared contour command path apply as in the axial view.
+status: develop
+affected_items:
+- SRS-050
+- SRS-051
+- SRS-052
+- SWDD-016
+- RISK-006
+- RCM-018
+- SYS-004
+- SRS-014
+reviewed_items:
+- CRS-002
+- SYS-002
+- SYS-003
+- SYS-015
+- SRS-008
+- SRS-007
+- SRS-037
+- SRS-029
+- RISK-001
+- RCM-006
+- RCM-008
+- RISK-005
+- RCM-011
+- SWDD-004
+- RCM-005
+- SYSARCH-001
+affected_risk_items:
+- RISK-006
+- RCM-018
+- RCM-008
+- RISK-001
+- RCM-006
+- RISK-005
+- RCM-011
+- RCM-005
+impact_analysis:
+  assumptions:
+  - |-
+    Decided with the owner on 2026-12-11: all five tools in the sagittal and coronal views, and a three-dimensional spherical brush.
+  - Contours stay stored per axial slice. An edit is applied to the structure's mask on each axial slice it reaches and written back for those slices only; no new storage format, no change to export or import.
+  - In these views the eraser removes the sphere under it, not the whole slice contour as the axial eraser does, and freehand and polygon only add; subtracting an outline is not offered. The axial tools are not changed.
+  - Edit contour in these views edits vertices of the section outline, simplified from the mask section, and replaces that plane's layer. This is the riskiest tool; if the code stage cannot meet SRS-052 it is withheld and the CR replanned rather than shipped partly.
+  - Only axis-aligned volumes are handled, as everywhere else (SRS-001 refuses oblique series). The RISK-006 ratings are the owner's to sign; the estimate is left as it is on the assumption that RCM-018 is Implemented.
+  - |-
+    A drawn or edited outline is one voxel thick on the plane shown, and the edit acts on what the section draws: the display gives each contour slice an ownership window of volume slices, and on a slice with no contour of its own the starting point of the edit is the neighbour contour whose window covers it; the edited slice then carries its own contour. The owner may overrule the thickness.
+  - The section of a structure now combines the polygons of a slab even-odd, so a ring shows its hole; this deliberately fixes a display that filled nested contours solid, and SRS-050 states and tests it.
+  anchors:
+  - id: SWDD-016
+    evidence: It describes the shared mask, rasterising and tracing code that boolean, margin and interpolation use; the plane edit reuses it (sliceMask.ts, BooleanContourEngine.ts).
+  - id: SYS-004
+    evidence: ContourOverlay.tsx sets pointer events to none outside the axial view (orientation !== 'AXIAL' for every contour tool), and its status text says to draw on the axial view.
+  - id: RISK-006
+    evidence: It is the hazard of a mask-based operation giving a wrong contour, which a plane edit shares.
+  - id: SRS-014
+    evidence: Its text says the correction tools are for the active axial image set and that brush creates per slice and the eraser removes the current-slice contour; SYS-004 says per-slice brush and eraser and 'closed ContourSlice polygons'; both are the axial behaviour the new views differ from.
+  unchanged:
+  - id: CRS-002
+    reason: It says draw and edit contours on image slices, which already covers the sagittal and coronal slices.
+  - id: SYS-002
+    reason: It requires the three viewports; their rendering does not change.
+  - id: SYS-003
+    reason: Structure creation, editing and deletion are unchanged; the new edits go through the same store.
+  - id: SYS-015
+    reason: 3D structure presentation already refreshes after contour updates, which the edit goes through.
+  - id: SRS-008
+    reason: Replacing a slice contour and locking are unchanged and still used.
+  - id: SRS-007
+    reason: The 50-level undo stack is used as it is.
+  - id: SRS-037
+    reason: It withholds the contour tools in the QA stage in every view and states it generally; SRS-051 T5 tests that a stroke in the sagittal and coronal views does nothing in that stage.
+  - id: SRS-029
+    reason: 3D geometry regeneration after contour changes is unchanged.
+  - id: RISK-001
+    reason: The edit uses the existing undo command path, so the undo hazard and its estimate are unchanged.
+  - id: RCM-006
+    reason: Stale undo refusal and locks in the store apply to the new edits through the same path.
+  - id: RCM-008
+    reason: The shared voxel-space slice mask is reused as it is; the new control RCM-018 covers what is new.
+  - id: RISK-005
+    reason: The planes and their orientation labels are unchanged; RCM-018 tests the patient positions.
+  - id: RCM-011
+    reason: The orientation markers of the 2D views are unchanged.
+  - id: SWDD-004
+    reason: It describes ContourEngine and the undo command pattern, which the plane edit uses through replaceContours without change.
+  - id: RCM-005
+    reason: It is the unit tests for contour micro-editing and interpolation, which are the axial behaviour; the tests SYS-004 gains for the other views are component tests of the overlay.
+  - id: SYSARCH-001
+    reason: Contours stay stored per axial slice and no boundary, store or data flow changes, so its design list needs no new entry.
+  created:
+  - id: SRS-050
+    reason: No SRS states how a region on a reformatted plane becomes contours on axial slices.
+  - id: SRS-051
+    reason: No SRS covers the four drawing tools in the other views; SRS-014 is the axial set.
+  - id: SRS-052
+    reason: No SRS covers moving outline vertices on a reformatted plane.
+  - id: RCM-018
+    reason: RCM-008 covers the shared mask; the control that the edit lands on the plane shown and reaches only its slices is new.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: CRS-002 already says clinicians draw and edit contours on image slices; the sagittal and coronal views show image slices, so the user need is unchanged and no CRS or use case changes.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-004 gains the behaviour in the sagittal and coronal views (and test points T7, T8), with SRS-050 (how an edit lands on the axial slices), SRS-051 (brush, eraser, freehand, polygon) and SRS-052 (outline vertices) deriving from it. SYS-004 and SRS-014 are narrowed to say that their per-slice brush and eraser are the axial ones.
+    items:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+    - SYS-004
+    - SRS-014
+  - dimension: architecture
+    verdict: required
+    reason: No boundary, store or data-flow change, because contours stay stored per axial slice; the plane edit module is described in SWDD-016.
+    items:
+    - SWDD-016
+  - dimension: risk
+    verdict: required
+    reason: RISK-006 gains the causes 'edit applied to the wrong plane, extent or slices', 'edit acts on something other than the section the user sees on a sparsely drawn slice' and 'a row shows a different contour after an edit elsewhere'; RCM-018 is the new control (Planned until the real-DICOM check). RISK-001, RCM-006 and RISK-005 were assessed and need no change.
+    items:
+    - RISK-006
+    - RCM-018
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed; the work uses Cornerstone's canvasToWorld and the existing mask code.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: |-
+      New tests: the plane edit engine on real masks in all four patient positions, on dense and sparse structures, rings and a plane off the voxel centre (SRS-050 T1 to T9); the four tools in each view, their refusals and the QA stage (SRS-051 T1 to T5); outline vertices (SRS-052 T1 to T6); an edit in one view shown in all views and unreached slices kept (SYS-004 T7 and T8).
+    items:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+    - SYS-004
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and instructions for use do not change; editing is offered in more views of the same data.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface or personal data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Users see contour tools active in two more views, a different eraser than in the axial view (removes a sphere, not the slice contour), and new status messages; the UX design skill is applied in the code stage.
+    items:
+    - SRS-051
+    - SYS-004
+implementation_notes: |-
+  ## Overview
+  Make the Edit contour, Freehand, Polygon, Brush and Eraser tools work in the sagittal and coronal views. Contours stay stored per axial slice. An edit in a reformatted view is a region (a sphere for brush and eraser, the area of a drawn or edited outline one voxel thick) added to or removed from the structure's mask on every axial slice it reaches; the contours of those slices are traced back and everything else is left untouched. One edit is one undo step.
+
+  ## Current State
+  - apps/client/src/components/viewer/ContourOverlay.tsx (1379 lines) draws the contours for each viewport and handles the tools. In the sagittal and coronal viewports it draws the section of the structure from `buildMprMaskBoundaryPath` (core/contouring/contourMaskReslice.ts, plane position = camera focalPoint x or y) and sets pointer events to none for the contour tools (`orientation === 'AXIAL' && isContourEditTool`).
+  - Axial brush stamps a 48-point circle contour on the slice (radius in canvas pixels, uiStore.brushRadius), replacing that slice's contour through `ContourEngine.addContour`; the axial eraser deletes the slice's contour (`deleteContourOnSlice`).
+  - core/contouring/sliceMask.ts has `rasterizeContoursToMask`, `maskToContourSlices`, `sliceContoursAtPosition`, `contoursWithoutFrame`; BooleanContourEngine.ts and MarginContourEngine.ts combine masks per image frame and keep unmatched contours; ContourEngine.replaceContours commits many slices as one undoable command with the lock check.
+
+  ## Changes Required
+  - **core/contouring/planeEdit.ts** (new): `applyPlaneEdit(contours, frames, volume, region, operation)` returning the structure's new contours; region types sphere and plane outline; helpers `traceSectionOutlines(volume, contours, orientation, planePosition)` returning the simplified vertex loops (outer boundaries and holes) for the Edit tool, and `applyOutlineChange(...)` implementing the difference rule of SWDD-016. Reuse sliceMask functions; do not duplicate rasterising.
+  - **core/contouring/contourMaskReslice.ts** (modify, no behaviour change except that a slab's polygons are combined even-odd, so a ring shows its hole, SRS-050 T9): extract the ownership-window computation of buildMprMaskBoundaryPath into `computeSliceSlabs(contours, volume)` (it keeps every contour of a slab, grouped by mean voxel K within 1e-3, and the display filters by the plane afterwards; the owner of volume slice K is the slab whose window contains it) and the inline plane-to-voxel computation into `planeVoxel(volume, orientation, position)`; export both and `getVoxelAxes`, and make the display use them, so the display and planeEdit share one rule. Write SRS-050 T9 (ring shows its hole) first and show it failing, update in the same commit any existing reslice test that expects nested polygons filled, and guard the rest of the refactor with the existing tests of the section (add one first if none covers a sparse structure) and run them before and after.
+  - **components/viewer/ContourOverlay.tsx** (modify): enable pointer events for the contour tools in sagittal and coronal viewports; map pointer input to regions with `viewport.canvasToWorld` (brush radius in canvas pixels to millimetres from two canvasToWorld points); on release call a new `ContourEngine`-based commit that runs applyPlaneEdit and `ContourEngine.replaceContours`, then `StructureSetManager.refreshVolume`; status messages name the plane; vertex editing for the Edit tool using the traced outline. Keep axial behaviour unchanged. Consider extracting the new pointer logic to a hook if the file would grow further.
+  - **components/viewer/ToolRail.tsx / uiStore**: no tool is axial-only in the rail; check that nothing disables the tools for the active viewport.
+  - Invoke the `/ux-design` skill before the UI work: the brush circle at the pointer in these views, hints, vertex handles, refusal messages.
+  - DHF (written at design time): SRS-050, SRS-051, SRS-052, RCM-018 (create); RISK-006, SWDD-016, SYS-004, SRS-014 (update). In the code stage set RCM-018 to Implemented only after the real-DICOM check, and update its tests list.
+
+  ## Implementation Steps
+  1. planeEdit.ts with unit tests on real masks (sphere and outline regions, add and subtract, HFS/HFP/FFS/FFP, rings and separate pieces, unmatched slices, untouched slices byte-identical, an edit that reaches nothing). Tag SRS-050 T1 to T9.
+  2. Consistency tests: apply an edit, then build the section on the same plane with buildMprMaskBoundaryPath and check it shows the edit, for a structure drawn on every slice and for one drawn on every other slice (SRS-050 T6, T7).
+  3. Brush, eraser, freehand and polygon in ContourOverlay for both views with component tests (SRS-051 T1 to T5); locked, QA stage, no structure and no series refuse (SYS-004 and SRS-037 already cover the lock and the QA stage).
+  4. traceSectionOutline and the vertex Edit tool with tests (SRS-052 T1 to T6).
+  5. SYS-004 T7 as a component test that an edit in the sagittal view shows in the coronal, axial and 3D state.
+  6. Run the client typecheck, lint and tests, `verify tests --cr`, `verify dhf`, `verify impact --cr`; then run the app against a scratch Orthanc with the phantom and an asymmetric series and check every tool in both views in each of HFS and one other position before marking RCM-018 Implemented.
+
+  ## Edge Cases & Constraints
+  - Plane layer: the section is drawn at the continuous voxel position of the focal point and the edit writes the nearest voxel layer (Math.round); the two differ by at most half a voxel and the drawn section after an edit must still show it (SRS-050 T6, T7).
+  - Starting mask of a reached slice with no contour of its own is the neighbour contour whose ownership window covers it (computeSliceSlabs); outside every window it is empty.
+  - Sphere radius is in millimetres in world space, so anisotropic voxels give an ellipsoid in voxel counts; test with spacing that differs per axis.
+  - Anisotropic voxels (spacing differs per axis) and uneven slice spacing: add tests with such a volume; the sphere is in millimetres, the discs are cut per slice from the real slice centre positions, and frames are matched by position as the boolean engine does. Add an implementation step for this and do not assume 1 mm cubes.
+  - A large brush reaches many slices: keep the work off the pointer-move path and commit on release.
+  - Unmatched-slice contours, pieces and holes are kept. Locked structure: refuse before computing. QA stage: no tools shown.
+  - Do not change the axial tools in this CR. The display of sparse structures: an edit gives the reached rows their own contour, so the section may show another contour on an unreached neighbouring row; stored contours of unreached slices stay point for point (SRS-050 T8).
+  - If the vertex editing cannot be made reliable, stop and replan; do not ship a partial SRS-052.
+
+  ## Tests
+  SRS-050 T1 to T9 (unit, planeEdit), SRS-051 T1 to T5 (component, ContourOverlay in each view), SRS-052 T1 to T6 (unit plus component), SYS-004 T7 (component) and T8 (planeEdit unit). RCM-018 also needs the manual real-DICOM check recorded.

@@ -180,6 +180,17 @@ function dropCollinear(loop: Vec2[]): Vec2[] {
   return reduced;
 }
 
+// Every outline of a mask as closed loops of integer corner coordinates, outer boundaries and holes
+// alike, with collinear corners dropped. Outer boundaries have a positive shoelace area, holes a
+// negative one.
+export function traceMaskLoops(mask: Uint8Array, width: number, height: number): Vec2[][] {
+  const edges = buildEdges(mask, width, height);
+  if (edges.length === 0) return [];
+  return traceLoops(edges, width)
+    .map(dropCollinear)
+    .filter((loop) => loop.length >= 3);
+}
+
 // Every outline of the mask, outer boundaries and holes alike, as separate closed contours on the
 // same slice. A pixel's centre is its integer voxel index, so a corner sits half a voxel off it.
 export function maskToContourSlices(
