@@ -15,6 +15,7 @@ affected_items:
 - SRS-056
 - SWDD-021
 - RCM-019
+- SOUP-002
 reviewed_items:
 - CRS-002
 - SYS-003
@@ -50,6 +51,7 @@ impact_analysis:
   - Copy previous slice takes the nearest slice before the one shown, by image position, that has a contour of the active structure; it refuses when the slice shown already has one, so it never replaces work (decision for review; replacing would need a confirmation).
   - The design showed Undo and Redo in the bar and Polygon on P; the code keeps Undo and Redo in the application header (not duplicated) and Polygon on G, because P is Pan.
   - SWDD-004 and SRS-037 described Toolbar controls (Delete Slice, Fill Gaps, Interpolate, Previous/Next in the top bar) that Toolbar.tsx no longer has (Toolbar.test.tsx asserts Delete Slice is absent); the owner asked to delete that old content, so this CR removes it from both items.
+  - Pinning MedHarness 0.99.11 rides on this CR (the next CR after its release, per the MedHarness session); SOUP-002 is the only DHF item it touches. Test tags in this CR stay space-separated.
   anchors:
   - id: UC-002
     evidence: Its primary flow step 1 is 'User selects a contouring tool'; ToolRail.tsx and viewerShortcuts.ts show only a status message when no structure exists.
@@ -134,9 +136,10 @@ impact_analysis:
     items:
     - RCM-019
   - dimension: soup
-    verdict: not_required
-    reason: No third-party software is added or changed.
-    items: []
+    verdict: required
+    reason: MedHarness is pinned to 0.99.11 in the development tooling as the owners' delegated pin decision (the release adds only comma-separated test-name tags); SOUP-002 records the version. No product dependency changes.
+    items:
+    - SOUP-002
   - dimension: test
     verdict: required
     reason: New engine tests (copy), component tests for the bar, the card and the two actions, and shortcut tests; they carry the test points of SRS-053 to SRS-056 and SYS-004 T9 to T11.
@@ -182,7 +185,8 @@ implementation_notes: |-
   - **core/contouring/ContourEngine.ts**: copyContoursFromSlice(setId, structureId, sourceSlicePosition, target {slicePosition, sopInstanceUID}); returns ok/reason; refuses locked structure and occupied target; deep-copies Float32Arrays, rewrites the z of every point to the target slice position; one undo command; then StructureSetManager.refreshVolume as the other edits do.
   - **ContourBar** Clear slice: ContourEngine.deleteContourOnSlice for the axial slice shown; Copy previous slice finds the source with the structure's contours on the nearest slice before the one shown (reuse the contour review helpers that map slice position to frame); both disabled outside the axial view with a title that says why.
   - **ToolRail.tsx**: remove the contour group; remove the Margin shortcut label. **ToolOptions.tsx**: remove brush/eraser/freehand panels (size moves into the bar); keep window level.
-  - DHF: written at design time (UC-002, SYS-004, SRS-037, SWDD-004 updated; SRS-053..056, SWDD-021, RCM-019 created). RCM-019 becomes Implemented when its tests pass; update it in the build stage.
+  - Pin MedHarness 0.99.11 (modify): requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md line 11 (all say 0.99.10 now); install it in .venv and re-run the gates on it.
+  - DHF: written at design time (UC-002, SYS-004, SRS-037, SWDD-004, SOUP-002 updated; SRS-053..056, SWDD-021, RCM-019 created). RCM-019 becomes Implemented when its tests pass; update it in the build stage.
 
   ## Implementation Steps
   1. createStructureForSeries extracted, StructurePanel switched, its existing tests pass.
@@ -202,4 +206,4 @@ implementation_notes: |-
   - The old text in SWDD-004 and SRS-037 about Toolbar controls that no longer exist is deleted by this CR (done at design time); SRS-037 T1 now names only Undo and Redo for the toolbar.
 
   ## Tests
-  SRS-053 T1..T5 (component), SRS-054 T1..T5 (component + shortcut), SRS-055 T1..T3 (component + engine), SRS-056 T1..T6 (engine unit), SYS-004 T9..T11 (component flows), SRS-037 T1/T3 (updated). Tag with @links:SRS-0xx and @testing:Tn, space-separated.
+  SRS-053 T1..T5 (component), SRS-054 T1..T5 (component + shortcut), SRS-055 T1..T3 (component + engine), SRS-056 T1..T6 (engine unit), SYS-004 T9..T11 (component flows), SRS-037 T1/T3 (updated). The pin needs no test; the CI gates running on 0.99.11 are its check. Tag with @links:SRS-0xx and @testing:Tn, space-separated.
