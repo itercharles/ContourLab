@@ -1,0 +1,13 @@
+id: SRS-052
+title: Software shall let the user move, insert and delete the vertices of the structure's outline on a sagittal or coronal plane
+content: With the Edit contour tool the software shall show the outline of the active structure on the plane shown as vertices that can be moved, inserted by double-clicking an edge and deleted by shift-clicking, as in the axial view. Releasing a drag or confirming an insert or deletion shall replace the structure's old section on that plane, one voxel thick, by the edited outline in one step; an outline left as it was shall change nothing.
+derives_from:
+- SYS-023
+verification_method:
+- Test
+testing: |-
+  T1: Given the structure's section on a plane, the Edit contour tool shows its outline as vertices.
+  T2: Given a vertex moved, the section on that plane becomes the edited outline and nothing outside the plane layer changes.
+  T3: Given a vertex inserted and a vertex deleted, the outline changes accordingly in one step.
+  T4: Given no change to the outline, nothing is written and no undo step is added.
+verification_criteria: The outline of the structure on a sagittal or coronal plane can be edited by its vertices, replacing only that plane's layer, in one step.
