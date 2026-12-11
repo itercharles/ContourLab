@@ -7,6 +7,7 @@ content: |-
   the stored ContourSlice representation. All edits shall be undoable up to 50
   levels via Cmd/Ctrl+Z.
   In the sagittal and coronal viewports the Edit contour, Freehand, Polygon, Brush and Eraser tools shall work on the plane the viewport shows: an edit shall change the structure on every axial slice it reaches, appear at once in all views and the 3D view, and leave a slice it does not reach with its contours exactly as they were.
+  The tools sit in one contour bar above the viewports, grouped as Add, Remove and Adjust, with the active structure and a New structure control. Choosing a drawing tool when there is no structure to draw on shall let the user name the structure, choose its type and start drawing, on the image. A Clear slice action shall remove the structure's contour on the axial slice shown, and a Copy previous slice action shall copy the contours of the nearest earlier slice that has them onto the slice shown, which must have none; each is one undoable step and is refused for a locked structure.
   In the QA workflow stage the system shall not display the contour editing tools, interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts shall do nothing; the user switches to another stage to modify contours.
 verification_method:
 - Test
@@ -19,7 +20,10 @@ testing: |
   T6: Given the QA workflow stage, no contour editing control or Undo/Redo is displayed or reachable by shortcut, and they are available again in the Edit stage.
   T7: Given an active unlocked structure and a contour tool, an edit made in the sagittal view and one made in the coronal view each change the structure, and the axial, sagittal, coronal and 3D views show the change.
   T8: Given an edit in the sagittal or coronal view, a slice it does not reach keeps its contours, point for point.
+  T9: Given no active structure, choosing a drawing tool lets the user create a structure on the image and draw on it with that tool.
+  T10: Given contours on the slice shown, Clear slice removes them, one undo restores them, and a locked structure is refused.
+  T11: Given contours on an earlier slice and none on the slice shown, Copy previous slice puts them on the slice shown in one undoable step; given a contour already there, or a locked structure, it changes nothing.
 satisfies:
   - CRS-002
 verification_criteria: |-
-  Adding a contour goes through the undo stack and replaces any existing contour on that slice; a locked structure rejects the edit; deleting a contour can be undone; interpolating several slices is one undoable step. T6: in the QA stage no contour editing control or Undo/Redo is displayed or reachable by shortcut; in the Edit stage they are. T7, T8: a contour tool used in the sagittal or coronal view edits the active structure on the slices it reaches, in every view, and leaves other slices as they were.
+  Adding a contour goes through the undo stack and replaces any existing contour on that slice; a locked structure rejects the edit; deleting a contour can be undone; interpolating several slices is one undoable step. T6: in the QA stage no contour editing control or Undo/Redo is displayed or reachable by shortcut; in the Edit stage they are. T7, T8: a contour tool used in the sagittal or coronal view edits the active structure on the slices it reaches, in every view, and leaves other slices as they were. T9 to T11: a drawing tool chosen with no structure creates one on the image; Clear slice and Copy previous slice each change only the slice shown, once undoably, and refuse a locked structure.

@@ -1,23 +1,39 @@
 id: UC-002
 title: Draw Manual Contours
-content: "A physician or dosimetrist draws and edits contours on CT slices to delineate\n\
-  target volumes and organs at risk using freehand, polygon, brush, and other\ncontouring\
-  \ tools.\n\nActor: Physician / Dosimetrist\n\nPreconditions:\n- DICOM image series\
-  \ is loaded and displayed in the viewer\n- An active structure set is available\n\
-  \nPrimary Flow:\n1. User selects a contouring tool (freehand, polygon, brush, eraser,\
-  \ etc.)\n2. User draws a contour on the current axial slice\n3. System stores contour\
-  \ points and updates the structure set\n4. User repeats on additional slices\n5.\
-  \ System automatically preserves an editable local draft after each edit\n6. User\
-  \ may undo or redo contour edits up to 50 levels via Cmd/Ctrl+Z\n7. If the active\
-  \ structure is locked, system rejects contour operations and\n   indicates that\
-  \ the structure must be unlocked before editing\n8. User may duplicate a structure\
-  \ to start a new one from its contours; system adds\n   an independent copy under\
-  \ a unique name, with a different colour, and makes it active\n9. User may rename\
-  \ a structure; system changes only its name, never its type, and\n   rejects a name\
-  \ already used in the structure set\n\nPostconditions:\n- Structure set contains\
-  \ valid contour data for the drawn structures\n- Editable draft is preserved for\
-  \ local restoration\n- Locked structures are protected from contour mutations\n\
-  - A duplicated structure is independent of its source: later edits to one do not\
-  \ change the other\n\nRelated use cases:\n- UC-003: Review Structure Quality (quality\
-  \ review after editing)\n- UC-004: Exchange RTSTRUCT with Repository (save and retrieve\
-  \ edits)"
+content: |-
+  A physician or dosimetrist draws and edits contours on CT slices to delineate
+  target volumes and organs at risk using freehand, polygon, brush, and other
+  contouring tools.
+
+  Actor: Physician / Dosimetrist
+
+  Preconditions:
+  - DICOM image series is loaded and displayed in the viewer
+  - An active structure set is available
+
+  Primary Flow:
+  1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the contour bar; if no structure
+     is active, system offers to create one on the image (name and type) and the user continues drawing
+  2. User draws a contour on the current axial slice
+  3. System stores contour points and updates the structure set
+  4. User repeats on additional slices
+  5. System automatically preserves an editable local draft after each edit
+  6. User may undo or redo contour edits up to 50 levels via Cmd/Ctrl+Z
+  7. If the active structure is locked, system rejects contour operations and
+     indicates that the structure must be unlocked before editing
+  8. User may duplicate a structure to start a new one from its contours; system adds
+     an independent copy under a unique name, with a different colour, and makes it active
+  9. User may rename a structure; system changes only its name, never its type, and
+     rejects a name already used in the structure set
+  10. User may clear the contour of the active structure on the current slice, or copy it from
+     the nearest earlier slice that has one; each is one undoable step
+
+  Postconditions:
+  - Structure set contains valid contour data for the drawn structures
+  - Editable draft is preserved for local restoration
+  - Locked structures are protected from contour mutations
+  - A duplicated structure is independent of its source: later edits to one do not change the other
+
+  Related use cases:
+  - UC-003: Review Structure Quality (quality review after editing)
+  - UC-004: Exchange RTSTRUCT with Repository (save and retrieve edits)

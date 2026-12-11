@@ -1,0 +1,12 @@
+id: SRS-055
+title: Software shall clear the active structure's contour on the current slice as one undoable step
+content: Clear slice shall remove the contours of the active structure on the axial slice shown, as the Delete key does, in one undoable step. On a slice where the structure has no contour it shall change nothing and say so. A locked structure shall be refused before anything changes.
+derives_from:
+- SYS-004
+verification_method:
+- Test
+testing: |-
+  T1: Given contours of the active structure on the slice shown, Clear slice removes them and one undo restores them; other slices and structures are unchanged.
+  T2: Given no contour on the slice, Clear slice changes nothing and says so.
+  T3: Given a locked structure, Clear slice is refused and nothing changes.
+verification_criteria: Clear slice removes only the active structure's contours on the slice shown, once undoably, and refuses a locked structure.
