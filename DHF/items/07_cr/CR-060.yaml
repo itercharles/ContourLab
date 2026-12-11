@@ -1,0 +1,105 @@
+id: CR-060
+title: Make the coverage gate fail, not skip, when a job it needs fails
+description: |-
+  The CI job 'Gate | Test Coverage (requirement → test · CR closure)' is a required check on main, but its condition `always() && !failure() && !cancelled()` makes it skip when any job it needs fails. GitHub counts a skipped required check as passing, so on PR #320 (CR-058) the MedHarness Contract check failed, the coverage gate and its CR closure check never ran, and the PR could merge without the closure check, which would have refused SRS-057 for its missing verification_method. Change the gate so that, whenever code changed, it runs and fails, naming the failed jobs, if any job it needs failed; the coverage and closure checks run only when all of them succeeded or were skipped. A PR that changes no code still skips the gate, as now. Add a workflow test that pins this condition.
+status: design
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    The coverage gate is CI process, not product behaviour: no CRS, SYS or SRS describes the CI pipeline's job conditions, so no requirement changes and the change is recorded like CR-057 (workflow tests only).
+  - A needed job that was skipped counts as passing and only failure or cancelled results fail the gate, so PRs that legitimately skip Playwright or API jobs are unaffected.
+  - PRs that change no code keep skipping the gate through the existing any_code condition; widening the gate to DHF-only PRs is left out of this CR.
+  - |-
+    Branch protection already lists the gate and the MedHarness Contract check as required, so the remaining gap is the skip, not the protection settings; the red-check bypass on PR #320 is the owner's merge decision and not changed here.
+  anchors:
+  - id: MODULE-009
+    evidence: MODULE-009 CIPipeline describes the compliance gate (requirement coverage) of ci-pipeline.yml, whose compliance job condition this CR changes.
+  unchanged:
+  - id: MODULE-009
+    reason: Its text says the pipeline has a compliance gate for requirement coverage; that stays true and the module's interfaces do not change.
+  - id: SWDD-007
+    reason: SWDD-007 describes the build phases and the integration smoke job, not the compliance job, so none of its sentences change.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; only a CI job condition.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes CI job conditions; the product requirements and their test points stay as they are.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The CI phases, their order and the deployed product are unchanged; one job condition and one guard step change.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; the change strengthens the process check that a CR's requirements are verified before merge.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No dependency added; jq or python3 already on the GitHub runner.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes; a workflow test pins the new gate condition, as CR-057 did for its fixture.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and identification stay the same; the verification process gets stricter.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No secrets or permissions change; toJSON(needs) carries only job results and outputs.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different; only the CI check list changes.
+    items: []
+implementation_notes: |-
+  ## Overview
+  The required check "Gate | Test Coverage (requirement → test · CR closure)" (job `compliance` in `.github/workflows/ci-pipeline.yml`) skips itself whenever a job it needs fails, because its condition contains `!failure()`. GitHub counts a skipped required check as satisfied, and the CR closure check (`verify tests --cr`) inside the job never runs. On PR #320 (CR-058) the MedHarness Contract check failed. The gate was then skipped, and the closure check, which would have refused SRS-057 for its missing verification_method, never ran. The merge itself went through only because the red Contract check was bypassed. This CR makes the gate run whenever code changed and fail when a needed job failed or was cancelled, naming those jobs. The coverage and closure steps keep running only when every needed job succeeded or was skipped.
+
+  ## Current State
+  - `compliance` job (ci-pipeline.yml ~l.587): `needs: [medharness-contract, dhf-validation, dev-integration, verify-srs, verify-sys, validate-crs, changes]`, `if: always() && !failure() && !cancelled() && needs.changes.outputs.any_code == 'true'`. Steps: checkout, medharness-setup, artifact downloads (verify-srs-junit, verify-contract-junit and verify-listeners-junit are mandatory; the rest `continue-on-error`), "Run requirement-test coverage gate" (`verify tests --strict`), and "Run CR closure gate" (`verify tests --cr`, feat/CR-* PRs outside the design stage).
+  - `generate-artifacts` needs `compliance` and runs only on main when `needs.compliance.result == 'success'`; it is unaffected.
+  - Branch protection on main already lists the gate as required, so no settings change is needed.
+  - Workflow tests in `tests/workflow/` read steps with `_support.step_script(...)` and jobs with `_support.workflow_jobs(...)`; see `test_cr_validation.py` for the pattern.
+
+  ## Changes Required
+  - **.github/workflows/ci-pipeline.yml (modify)**, job `compliance`:
+    - `if:` becomes `always() && !cancelled() && needs.changes.outputs.any_code == 'true'` (drop `!failure()`).
+    - New first step, name "Fail when a job the gate needs did not pass", with `env: NEEDS_JSON: ${{ toJSON(needs) }}` and a short `run:` script. It reads NEEDS_JSON (jq is on the runner, or `python3 -c`), lists every job whose `result` is `failure` or `cancelled`, prints `::error::` naming them ("The coverage gate cannot pass: <job> failed; fix it and re-run."), and exits 1. When there are none it prints the result of each job and exits 0. A job with `skipped` counts as passing, as today.
+    - All later steps stay as they are. With the default `success()` condition they do not run after the new step fails.
+    - Update the comment above the job to say why: a skipped required check counts as passed.
+  - **tests/workflow/test_coverage_gate.py (new)**: pins the condition and the new step.
+
+  ## Implementation Steps
+  1. Edit the `compliance` job as above.
+  2. Write `test_coverage_gate.py`:
+     - The job's `if` has no `failure()` and still has `!cancelled()` and the any_code condition.
+     - The new step is the first step.
+     - Running its script with NEEDS_JSON where every job succeeded or was skipped exits 0.
+     - With `medharness-contract` set to failure it exits 1 and names `medharness-contract`.
+     - With `validate-crs` cancelled it exits 1.
+     - Two failures are both named.
+  3. Run `pnpm workflow:test` (or that file with `python -m unittest`) and actionlint (via docker, see local tooling).
+  4. Run `medharness verify dhf` and `verify impact --cr CR-060`.
+
+  ## Edge Cases & Constraints
+  - A PR that changes no code (`any_code` false) still skips the gate, as now. Making DHF-only PRs run the coverage gate is out of scope.
+  - A cancelled workflow run still skips the gate (`!cancelled()`).
+  - A needed job that is skipped (for example verify-sys when there is no client change) does not fail the gate.
+  - The job's display name must stay exactly "Gate | Test Coverage (requirement → test · CR closure)", because branch protection matches it by name.
+  - `toJSON(needs)` contains only results and outputs, no secrets.
+  - After this change, a red upstream job also turns the gate red. That is intended: one root failure shows up as two red checks, and the gate's message names the root.
+
+  ## Tests
+  - Workflow tests (`tests/workflow/test_coverage_gate.py`, run in the MedHarness Contract job) as listed in step 2. No requirement or test point changes; this is CI only, like CR-057.
+  - Manual, after merge: the next PR whose upstream job fails shows the gate red with the named job instead of skipped.
