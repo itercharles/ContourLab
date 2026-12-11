@@ -8,7 +8,7 @@ verification_method:
 testing: |-
   T1: Given the Edit stage, the tool rail shows Freehand, Polygon, Brush, Eraser and Edit contour, each named with its shortcut, then Clear slice and Copy previous slice, named, and the workspace has no toolbar named Contour tools above the viewports.
   T2: Given a set with several structures, the axial view shows the active structure's colour and name, and choosing another from its menu makes that the active structure; New structure in the menu opens the creation card.
-  T3: Given the Brush active, a size control on each shown image view changes the one size; given the Eraser active, it is on the sagittal and coronal views and not on the axial view, before any stroke; given another view maximised, it is on that view; given another tool, none is shown.
+  T3: Given the Brush active, a size control on each shown image view changes the one size; given the Eraser active, it is on the sagittal and coronal views and not on the axial view, before any stroke; given the Brush active and another view maximised, it is on that view; given the Eraser active and the axial view maximised, none is shown; given another tool, none is shown.
   T4: Given the sagittal or coronal view active, or another view maximised, Clear slice and Copy previous slice are disabled and say why, and the contour tools are enabled.
   T5: Given the Edit stage, the tool rail has no Interpolate, Margin or Boolean, and the keys F, G, B, E and D choose Freehand, Polygon, Brush, Eraser and Edit contour.
   T6: Given the Brush active on the axial view, clicking the active structure label, a menu item and the size control adds, changes and removes no contour and starts no draft.
