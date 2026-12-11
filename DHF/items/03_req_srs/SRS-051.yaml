@@ -1,13 +1,14 @@
 id: SRS-051
 title: Software shall provide the brush, eraser, freehand and polygon tools in the sagittal and coronal views
-content: In these views the brush shall add a sphere at the click, the eraser shall remove a sphere there, and the freehand and polygon tools shall add the closed outline drawn. The sphere shall have the radius of the brush circle shown on the screen. The eraser shall remove only what the sphere covers, not the whole slice contour as in the axial view. While no structure is selected, the structure is locked or no series is loaded, the software shall say what is needed instead of drawing.
+content: In these views the brush shall add a sphere at the click, the eraser shall remove a sphere there, and the freehand and polygon tools shall add the closed outline drawn. The sphere shall have the radius of the brush size setting as it appears on the screen of that view, and the view shall show that circle at the pointer. The eraser shall remove only what the sphere covers, not the whole slice contour as in the axial view. While no structure is selected or no series is loaded, the software shall say what is needed instead of drawing.
 derives_from:
 - SYS-023
 verification_method:
 - Test
 testing: |-
-  T1: Given a click with the brush on a view, a sphere with the radius of the brush circle shown, in millimetres, is added at the clicked point.
+  T1: Given a click with the brush on a view, a sphere with the radius of the brush circle shown, in millimetres, is added at the clicked point, and the circle is shown at the pointer.
   T2: Given a click with the eraser, the sphere there is removed and the rest of the contour on each reached slice stays.
   T3: Given a drawn freehand or polygon outline, the area inside it is added on the plane shown.
-  T4: Given no structure, a locked structure or no series, a tool does nothing and the user is told what is needed.
+  T4: Given no structure or no series, a tool does nothing and the user is told what is needed.
+  T5: Given the QA stage, a stroke in the sagittal or coronal view changes nothing.
 verification_criteria: The four tools add or remove the sphere or outline the user made on the plane shown, and refuse with a reason when they cannot.
