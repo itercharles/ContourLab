@@ -3,41 +3,41 @@ import { RELEASE_NOTES } from './releaseNotesData';
 
 function ReleaseNotes() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-[var(--color-base)] text-[var(--color-text)]">
+      <header className="border-b border-[var(--color-border)] bg-[var(--color-header)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Release Notes</h1>
-            <p className="mt-2 text-lg text-gray-600">
+            <h1 className="text-[13px] font-semibold uppercase tracking-widest text-[var(--color-text-bright)]">Release Notes</h1>
+            <p className="mt-0.5 text-[12px] text-[var(--color-text-muted)]">
               What's changed in each version of ContourLab
             </p>
           </div>
           <Link
             to="/workspace"
             reloadDocument
-            className="shrink-0 whitespace-nowrap text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded"
+            className="shrink-0 whitespace-nowrap rounded border border-[var(--color-border)] px-2.5 py-1 text-[12px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             Back to workspace
           </Link>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-10 space-y-6">
+      <main className="mx-auto max-w-5xl space-y-3 px-4 py-4">
         {RELEASE_NOTES.map((entry) => (
           <div
             key={entry.version}
-            className="bg-white rounded-lg border border-gray-200 p-6"
+            className="border border-[var(--color-border)] bg-[var(--color-surface)]"
           >
-            <div className="flex items-baseline gap-4 mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">
+            <div className="flex items-baseline gap-3 border-b border-[var(--color-border)] px-3 py-2">
+              <h2 className="font-mono text-[13px] font-semibold text-[var(--color-text-bright)]">
                 v{entry.version}
               </h2>
-              <span className="text-sm text-gray-500">{entry.date}</span>
+              <span className="font-mono text-[12px] text-[var(--color-text-muted)]">{entry.date}</span>
             </div>
-            <ul className="space-y-2">
+            <ul className="space-y-1.5 px-3 py-2">
               {entry.changes.map((change) => (
-                <li key={change} className="flex gap-2 text-sm text-gray-700">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" />
+                <li key={change} className="flex gap-2 text-[12px] text-[var(--color-text)]">
+                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--color-text-muted)]" />
                   {change}
                 </li>
               ))}

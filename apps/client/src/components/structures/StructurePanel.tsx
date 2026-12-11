@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
-import { canEditContours, useUIStore } from '../../core/store/uiStore';
+import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
 import { createStructureForSeries } from '../../core/structures/createStructureForSeries';
 import { computeStructureExtent } from '../../core/structures/structureExtent';
@@ -230,6 +230,13 @@ interface StructureSetQualityIssue {
 }
 
 type PanelTab = 'structures' | 'qa' | 'review' | 'audit';
+
+/** The panel follows the workflow stage; only the toolbar stepper changes the stage. */
+const STAGE_PANEL: Record<WorkflowStage, { tab: PanelTab; label: string }> = {
+  edit: { tab: 'structures', label: 'Structures' },
+  qa: { tab: 'qa', label: 'QA' },
+  review: { tab: 'review', label: 'Review' },
+};
 type QaChecklistEntry = {
   id: string;
   label: string;
@@ -507,7 +514,6 @@ export default function StructurePanel() {
   const panelTab = useUIStore((s) => s.sidePanelTab) as PanelTab;
   const setPanelTab = useUIStore((s) => s.setSidePanelTab);
   const workflowStage = useUIStore((s) => s.workflowStage);
-  const setWorkflowStage = useUIStore((s) => s.setWorkflowStage);
   const [axialRevision, setAxialRevision] = useState(0);
   const [isEditingActiveType, setIsEditingActiveType] = useState(false);
   const [marginValue, setMarginValue] = useState(5);
@@ -661,12 +667,7 @@ export default function StructurePanel() {
   }, [isAdding]);
 
   useEffect(() => {
-    const map: Record<typeof workflowStage, PanelTab> = {
-      edit: 'structures',
-      qa: 'qa',
-      review: 'review',
-    };
-    setPanelTab(map[workflowStage]);
+    setPanelTab(STAGE_PANEL[workflowStage].tab);
   }, [workflowStage, setPanelTab]);
 
   useEffect(() => {
@@ -1292,41 +1293,22 @@ export default function StructurePanel() {
       ]
     : [];
 
-  const tabButtonClass = (isActive: boolean) =>
-    `h-8 border-b-2 px-3 text-[11px] font-semibold uppercase tracking-widest transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
-      isActive
-        ? 'border-blue-500 bg-[var(--color-elevated)] text-[var(--color-text)]'
-        : 'border-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-sec)]'
-    }`;
-
   return (
     <div className="flex h-full flex-col bg-[var(--color-surface)]">
-      <div className="flex flex-none border-b border-[var(--color-border)] bg-[var(--color-header)]">
+      <div className="flex h-8 flex-none items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-header)] px-3">
+        <h2 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-text)]">
+          {panelTab === 'audit' ? 'Audit' : STAGE_PANEL[workflowStage].label}
+        </h2>
         <button
           type="button"
-          className={tabButtonClass(panelTab === 'structures')}
-          onClick={() => setWorkflowStage('edit')}
-        >
-          Structures
-        </button>
-        <button
-          type="button"
-          className={tabButtonClass(panelTab === 'qa')}
-          onClick={() => setWorkflowStage('qa')}
-        >
-          QA
-        </button>
-        <button
-          type="button"
-          className={tabButtonClass(panelTab === 'review')}
-          onClick={() => setWorkflowStage('review')}
-        >
-          Review
-        </button>
-        <button
-          type="button"
-          className={tabButtonClass(panelTab === 'audit')}
-          onClick={() => setPanelTab('audit')}
+          aria-pressed={panelTab === 'audit'}
+          onClick={() => setPanelTab(panelTab === 'audit' ? STAGE_PANEL[workflowStage].tab : 'audit')}
+          title={panelTab === 'audit' ? 'Back to the stage view' : 'Show the audit trail'}
+          className={`h-6 rounded border px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            panelTab === 'audit'
+              ? 'border-blue-500/50 bg-blue-900/30 text-blue-300'
+              : 'border-[var(--color-border)] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)]'
+          }`}
         >
           Audit
         </button>
@@ -1524,14 +1506,6 @@ export default function StructurePanel() {
                     {op.charAt(0).toUpperCase() + op.slice(1)}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  disabled
-                  title="More operations (not yet implemented)"
-                  className="h-6 cursor-not-allowed rounded border border-[var(--color-border)] bg-[var(--color-elevated)] px-1.5 text-[11px] text-[var(--color-text-dim)]"
-                >
-                  ⋯
-                </button>
               </div>
               )}
 

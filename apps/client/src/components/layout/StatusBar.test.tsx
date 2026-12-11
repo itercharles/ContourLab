@@ -66,7 +66,8 @@ describe('StatusBar', () => {
     render(<StatusBar />);
 
     expect(screen.getAllByText('n/a').length).toBeGreaterThanOrEqual(5);
-    expect(screen.getByText('synced')).toBeTruthy();
+    expect(screen.queryByText('repo')).toBeNull();
+    expect(screen.queryByText('synced')).toBeNull();
   });
 
   it('shows no active tool after the tool is toggled off', () => {
@@ -77,7 +78,7 @@ describe('StatusBar', () => {
     expect(screen.getAllByText('n/a').length).toBeGreaterThanOrEqual(5);
   });
 
-  it('shows slice count and unsynced repository state for the active series', () => {
+  it('shows the slice count and leaves the sync state to the context bar', () => {
     useVolumeStore.setState({
       loadedSeries: [makeLoadedSeries()],
       activeSeriesUID: 'series-1',
@@ -89,7 +90,7 @@ describe('StatusBar', () => {
     render(<StatusBar />);
 
     expect(screen.getByText('1/3')).toBeTruthy();
-    expect(screen.getByText('unsynced')).toBeTruthy();
+    expect(screen.queryByText('unsynced')).toBeNull();
   });
 
   it('shows brush radius only for brush-like tools', () => {

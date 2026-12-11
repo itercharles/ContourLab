@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore, type ActivityItem } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
@@ -10,10 +9,10 @@ import { getDicomWebBaseUrl, uploadDicomBlobToRepository } from '../../core/dico
 import { describePushDestination, type PushDestinationRow } from '../../core/structures/pushDestination';
 import { deleteStructureDraftForSeries } from '../../core/structures/structureDraftStore';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
-import { formatPatientName } from '../../core/dicom/patientUtils';
 import { CONTOURLAB_REPO_URL, NEW_ISSUE_URL } from '../../core/externalLinks';
 import WorkspaceContextBar from '../layout/WorkspaceContextBar';
 import PushConfirmDialog from './PushConfirmDialog';
+import SystemMenu from './SystemMenu';
 
 const ACTIVITY_TONE_CLASS: Record<ActivityItem['tone'], string> = {
   info: 'bg-blue-500',
@@ -72,8 +71,6 @@ export default function Toolbar() {
   const [prototypeInfoOpen, setPrototypeInfoOpen] = useState(false);
   const workflowStage = useUIStore((s) => s.workflowStage);
   const setWorkflowStage = useUIStore((s) => s.setWorkflowStage);
-  const theme = useUIStore((s) => s.theme);
-  const setTheme = useUIStore((s) => s.setTheme);
   const activities = useActivityStore((s) => s.activities);
   const markAllRead = useActivityStore((s) => s.markAllRead);
   const clearActivities = useActivityStore((s) => s.clearActivities);
@@ -274,22 +271,7 @@ export default function Toolbar() {
             </svg>
           </div>
           <span className="text-[13px] font-semibold tracking-tight text-[var(--color-text-bright)]">Contour Studio</span>
-          <span className="max-w-[160px] truncate text-[12px] text-[var(--color-text-sec)]">
-            {formatPatientName(activeLoadedSeries?.patient)}
-          </span>
         </div>
-        <button
-          type="button"
-          onClick={() => setPrototypeInfoOpen(true)}
-          title="About this prototype"
-          className="flex h-7 items-center gap-1.5 rounded px-2 text-[12px] text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 16v-4M12 8h.01" />
-          </svg>
-          About
-        </button>
 
         {/* Workflow stepper */}
         <nav className="flex items-center gap-0" role="tablist" aria-label="Case workflow">
@@ -376,22 +358,6 @@ export default function Toolbar() {
           </svg>
         </button>
 
-        {/* Collaborator presence */}
-        <div className="flex items-center" aria-label="2 active collaborators">
-          {[
-            { initials: 'EC', color: '#3b82f6' },
-            { initials: 'MT', color: '#10b981' },
-          ].map(({ initials, color }, i) => (
-            <span
-              key={initials}
-              title={`Collaborator ${initials}`}
-              className="grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-[var(--color-surface-alt)] text-[11px] font-bold text-white"
-              style={{ background: color, marginLeft: i === 0 ? 0 : -6 }}
-            >
-              {initials}
-            </span>
-          ))}
-        </div>
 
         {canEditContours(workflowStage) && (
         <>
@@ -492,26 +458,6 @@ export default function Toolbar() {
             </div>
           </div>
         )}
-        {/* Theme toggle */}
-        <button
-          type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          aria-label="Toggle theme"
-          className="flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          {theme === 'dark' ? (
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-          ) : (
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          )}
-        </button>
-        <div className="h-4 w-px bg-[var(--color-border)]" />
         {/* Change Requests — prototype highlight */}
         <a
           href={NEW_ISSUE_URL}
@@ -555,18 +501,7 @@ export default function Toolbar() {
           )}
         </div>
         <div className="h-4 w-px bg-[var(--color-border)]" />
-        <Link
-          to="/settings"
-          reloadDocument
-          title="Settings"
-          aria-label="Settings"
-          className="flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1A2 2 0 1 1 4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1A2 2 0 1 1 19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.6 1h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1Z" />
-          </svg>
-        </Link>
+        <SystemMenu onOpenAbout={() => setPrototypeInfoOpen(true)} />
         {prototypeInfoOpen && (
           <div
             role="dialog"

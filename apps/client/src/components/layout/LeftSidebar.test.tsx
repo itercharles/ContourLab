@@ -21,15 +21,15 @@ vi.mock('../../core/store/uiStore', () => ({
     selector({ setLeftSidebarOpen: vi.fn() }),
 }));
 
-describe('LeftSidebar — Change Requests link', () => {
-  it('links to the GitHub new-issue page in a new tab', () => {
+describe('LeftSidebar — no system row @links:SRS-031', () => {
+  it('@testing:T6 has no Release Notes, Change Requests or Settings link and no Select patient button', () => {
     render(<MemoryRouter><LeftSidebar /></MemoryRouter>);
 
-    const link = screen.getByRole('link', { name: 'Change Requests (opens GitHub in a new tab)' }) as HTMLAnchorElement;
-    expect(link.href).toBe('https://github.com/itercharles/ContourLab/issues/new/choose');
-    expect(link.target).toBe('_blank');
-    expect(link.rel).toBe('noopener noreferrer');
-    expect(document.querySelector('a[href$="/issues"]')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByText('System')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Select patient' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refresh DICOM repository worklist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close selector' })).toBeTruthy();
   });
 });
 

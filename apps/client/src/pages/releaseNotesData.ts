@@ -1,31 +1,36 @@
-import { version } from '../../package.json';
-
 export interface ReleaseEntry {
   version: string;
   date: string;
   changes: string[];
 }
 
+/** Released versions, newest first, with the changes a user can see (dates are the release tags'). */
 export const RELEASE_NOTES: ReleaseEntry[] = [
   {
-    version,
-    date: '2026-06-05',
+    version: '0.5.2',
+    date: '2026-12-02',
     changes: [
-      'Added dedicated release notes page accessible from the sidebar system footer',
-      'Added navigation icon in the left sidebar system footer row for release notes',
+      'No change to how the application behaves; the API is now tested in its Release build and the release records were corrected',
     ],
   },
   {
-    version: '0.1.0',
-    date: '2026-05-01',
+    version: '0.5.1',
+    date: '2026-12-02',
     changes: [
-      'Initial release of ContourLab',
-      'DICOM repository browser with patient/series worklist',
-      'Multi-viewport image display with Cornerstone3D rendering',
-      'RTSTRUCT import, structure list, and per-structure visibility toggles',
-      'Real-time collaborative contour editing over WebSocket',
-      'Issues and change request tracking page',
-      'Settings page with display and preference controls',
+      'Select tool: click a contour in a view to make its structure active',
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-12-01',
+    changes: [
+      'Release notes page with a link back to the workspace',
+      'Maximizing a view no longer turns it grey',
+      'Change Requests opens the GitHub new-issue form',
+      'DHF Artifacts downloads the latest design history artifacts',
+      'Contours cannot be edited in the QA stage',
+      'The Approve stage and the auto-contouring feature were removed',
+      'dcmjs upgraded to 0.52.0 for a security fix (GHSA-px68-xx5g-48q5)',
     ],
   },
 ];
