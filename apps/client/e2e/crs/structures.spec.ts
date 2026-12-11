@@ -124,15 +124,15 @@ async function injectClinicalState(page: Page) {
 test.describe('Contouring UI @links:CRS-002', () => {
   test('structure panel is visible with active structure set @links:CRS-002 @testing:T1', async ({ page }) => {
     await injectClinicalState(page);
-    await expect(page.getByText('GTV_Primary').first()).toBeVisible();
-    await expect(page.getByText('SpinalCord').first()).toBeVisible();
+    await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
+    await expect(page.getByText('SpinalCord').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 
   test('structure list shows all structures in the active set @links:CRS-002', async ({ page }) => {
     await injectClinicalState(page);
     // Both structures should be listed in the panel
-    await expect(page.getByText('GTV_Primary').first()).toBeVisible();
-    await expect(page.getByText('SpinalCord').first()).toBeVisible();
+    await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
+    await expect(page.getByText('SpinalCord').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 });
 
@@ -149,7 +149,7 @@ test.describe('Contour review navigation @links:CRS-003', () => {
     }).catch(() => {
       // Count may be embedded in a compact summary — just verify GTV row exists
     });
-    await expect(page.getByText('GTV_Primary').first()).toBeVisible();
+    await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 });
 
@@ -165,7 +165,7 @@ test.describe('Contour quality warnings @links:CRS-004', () => {
     // SpinalCord has no contours — should show a QA warning (empty structure)
     // The QA system marks empty structures as informational items
     await expect(
-      page.getByText(/empty/i).or(page.getByText(/no contour/i)).or(page.getByText('SpinalCord')),
+      page.getByText(/empty/i).or(page.getByText(/no contour/i)).or(page.getByText('SpinalCord').and(page.locator(':not(option)'))),
     ).toBeVisible();
   });
 });
