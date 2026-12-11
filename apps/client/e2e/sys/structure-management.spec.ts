@@ -103,21 +103,21 @@ async function injectStructureState(page: Page) {
 test.describe('Structure management @links:SYS-003', () => {
   test('structure panel lists injected structures @links:SYS-003 @testing:T1', async ({ page }) => {
     await injectStructureState(page);
-    await expect(page.getByText('GTV_Primary').first()).toBeVisible();
-    await expect(page.getByText('PTV_High').first()).toBeVisible();
+    await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
+    await expect(page.getByText('PTV_High').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 
   test('structure panel shows structure types @links:SYS-003 @testing:T2', async ({ page }) => {
     await injectStructureState(page);
     // Structure types (GTV, PTV) should be visible as labels or badges
-    await expect(page.getByText('GTV').first()).toBeVisible();
-    await expect(page.getByText('PTV').first()).toBeVisible();
+    await expect(page.getByText('GTV').and(page.locator(':not(option)')).first()).toBeVisible();
+    await expect(page.getByText('PTV').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 
   test('active structure is highlighted in the panel @links:SYS-003 @testing:T3', async ({ page }) => {
     await injectStructureState(page);
     // GTV_Primary is set as activeStructureId — it appears in the active-structure details section
-    await expect(page.getByText('GTV_Primary').first()).toBeVisible();
+    await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 });
 
