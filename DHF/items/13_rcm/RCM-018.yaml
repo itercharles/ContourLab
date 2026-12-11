@@ -5,6 +5,6 @@ content: |-
 mitigates:
 - RISK-006
 implements:
-- SYS-023
+- SYS-004
 control_type: Protective Measure
 implementation_status: Implemented

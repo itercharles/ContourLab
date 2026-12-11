@@ -4,12 +4,10 @@ description: |-
   Contours can be drawn and edited only in the axial view; the sagittal and coronal views show the structure but ignore the contour tools. Let the user use the Edit contour, Freehand, Polygon, Brush and Eraser tools in the sagittal and coronal views, on the plane the view shows. Decided with the owner: all five tools, and a three-dimensional spherical brush (a click in these views adds or removes a ball, which reaches the neighbouring axial slices). Contours stay stored per axial slice, so an edit in a reformatted view is applied to the structure's mask on each axial slice it reaches and written back as contours for those slices only; every other slice keeps its contours exactly as they were. Each edit is one undoable step and the lock, the QA-stage withholding and the shared contour command path apply as in the axial view.
 status: develop
 affected_items:
-- SYS-023
 - SRS-050
 - SRS-051
 - SRS-052
 - SWDD-016
-- SYSARCH-001
 - RISK-006
 - RCM-018
 - SYS-004
@@ -30,6 +28,7 @@ reviewed_items:
 - RCM-011
 - SWDD-004
 - RCM-005
+- SYSARCH-001
 affected_risk_items:
 - RISK-006
 - RCM-018
@@ -89,10 +88,10 @@ impact_analysis:
   - id: SWDD-004
     reason: It describes ContourEngine and the undo command pattern, which the plane edit uses through replaceContours without change.
   - id: RCM-005
-    reason: It is the unit tests for contour micro-editing and interpolation, which are the axial behaviour; SYS-004 and SRS-014 are only narrowed to say so and their tests do not change.
+    reason: It is the unit tests for contour micro-editing and interpolation, which are the axial behaviour; the tests SYS-004 gains for the other views are component tests of the overlay.
+  - id: SYSARCH-001
+    reason: Contours stay stored per axial slice and no boundary, store or data flow changes, so its design list needs no new entry.
   created:
-  - id: SYS-023
-    reason: SYS-004 is about the axial tools and per-slice contours; the behaviour in two more views is a new capability, so a SYS of its own.
   - id: SRS-050
     reason: No SRS states how a region on a reformatted plane becomes contours on axial slices.
   - id: SRS-051
@@ -108,9 +107,8 @@ impact_analysis:
     items: []
   - dimension: requirements
     verdict: required
-    reason: SYS-023 is new, with SRS-050 (how an edit lands on the axial slices), SRS-051 (brush, eraser, freehand, polygon) and SRS-052 (outline vertices); the axial requirements keep their text. SYS-004 and SRS-014 are narrowed to say that their per-slice brush and eraser are the axial ones.
+    reason: SYS-004 gains the behaviour in the sagittal and coronal views (and test points T7, T8), with SRS-050 (how an edit lands on the axial slices), SRS-051 (brush, eraser, freehand, polygon) and SRS-052 (outline vertices) deriving from it. SYS-004 and SRS-014 are narrowed to say that their per-slice brush and eraser are the axial ones.
     items:
-    - SYS-023
     - SRS-050
     - SRS-051
     - SRS-052
@@ -118,9 +116,8 @@ impact_analysis:
     - SRS-014
   - dimension: architecture
     verdict: required
-    reason: SYSARCH-001 lists SYS-023 in its design list; no boundary, store or data-flow change, because contours stay stored per axial slice.
+    reason: No boundary, store or data-flow change, because contours stay stored per axial slice; the plane edit module is described in SWDD-016.
     items:
-    - SYSARCH-001
     - SWDD-016
   - dimension: risk
     verdict: required
@@ -135,12 +132,12 @@ impact_analysis:
   - dimension: test
     verdict: required
     reason: |-
-      New tests: the plane edit engine on real masks in all four patient positions, on dense and sparse structures, rings and a plane off the voxel centre (SRS-050 T1 to T9); the four tools in each view, their refusals and the QA stage (SRS-051 T1 to T5); outline vertices (SRS-052 T1 to T6); an edit in one view shown in all views and unreached slices kept (SYS-023 T1 and T2).
+      New tests: the plane edit engine on real masks in all four patient positions, on dense and sparse structures, rings and a plane off the voxel centre (SRS-050 T1 to T9); the four tools in each view, their refusals and the QA stage (SRS-051 T1 to T5); outline vertices (SRS-052 T1 to T6); an edit in one view shown in all views and unreached slices kept (SYS-004 T7 and T8).
     items:
-    - SYS-023
     - SRS-050
     - SRS-051
     - SRS-052
+    - SYS-004
   - dimension: regulatory
     verdict: not_required
     reason: Intended use, labelling and instructions for use do not change; editing is offered in more views of the same data.
@@ -153,8 +150,8 @@ impact_analysis:
     verdict: required
     reason: Users see contour tools active in two more views, a different eraser than in the axial view (removes a sphere, not the slice contour), and new status messages; the UX design skill is applied in the code stage.
     items:
-    - SYS-023
     - SRS-051
+    - SYS-004
 implementation_notes: |-
   ## Overview
   Make the Edit contour, Freehand, Polygon, Brush and Eraser tools work in the sagittal and coronal views. Contours stay stored per axial slice. An edit in a reformatted view is a region (a sphere for brush and eraser, the area of a drawn or edited outline one voxel thick) added to or removed from the structure's mask on every axial slice it reaches; the contours of those slices are traced back and everything else is left untouched. One edit is one undo step.
@@ -170,14 +167,14 @@ implementation_notes: |-
   - **components/viewer/ContourOverlay.tsx** (modify): enable pointer events for the contour tools in sagittal and coronal viewports; map pointer input to regions with `viewport.canvasToWorld` (brush radius in canvas pixels to millimetres from two canvasToWorld points); on release call a new `ContourEngine`-based commit that runs applyPlaneEdit and `ContourEngine.replaceContours`, then `StructureSetManager.refreshVolume`; status messages name the plane; vertex editing for the Edit tool using the traced outline. Keep axial behaviour unchanged. Consider extracting the new pointer logic to a hook if the file would grow further.
   - **components/viewer/ToolRail.tsx / uiStore**: no tool is axial-only in the rail; check that nothing disables the tools for the active viewport.
   - Invoke the `/ux-design` skill before the UI work: the brush circle at the pointer in these views, hints, vertex handles, refusal messages.
-  - DHF (written at design time): SYS-023, SRS-050, SRS-051, SRS-052, RCM-018 (create); RISK-006, SWDD-016, SYSARCH-001, SYS-004, SRS-014 (update). In the code stage set RCM-018 to Implemented only after the real-DICOM check, and update its tests list.
+  - DHF (written at design time): SRS-050, SRS-051, SRS-052, RCM-018 (create); RISK-006, SWDD-016, SYS-004, SRS-014 (update). In the code stage set RCM-018 to Implemented only after the real-DICOM check, and update its tests list.
 
   ## Implementation Steps
   1. planeEdit.ts with unit tests on real masks (sphere and outline regions, add and subtract, HFS/HFP/FFS/FFP, rings and separate pieces, unmatched slices, untouched slices byte-identical, an edit that reaches nothing). Tag SRS-050 T1 to T9.
   2. Consistency tests: apply an edit, then build the section on the same plane with buildMprMaskBoundaryPath and check it shows the edit, for a structure drawn on every slice and for one drawn on every other slice (SRS-050 T6, T7).
   3. Brush, eraser, freehand and polygon in ContourOverlay for both views with component tests (SRS-051 T1 to T5); locked, QA stage, no structure and no series refuse (SYS-004 and SRS-037 already cover the lock and the QA stage).
   4. traceSectionOutline and the vertex Edit tool with tests (SRS-052 T1 to T6).
-  5. SYS-023 T1 as a component test that an edit in the sagittal view shows in the coronal, axial and 3D state.
+  5. SYS-004 T7 as a component test that an edit in the sagittal view shows in the coronal, axial and 3D state.
   6. Run the client typecheck, lint and tests, `verify tests --cr`, `verify dhf`, `verify impact --cr`; then run the app against a scratch Orthanc with the phantom and an asymmetric series and check every tool in both views in each of HFS and one other position before marking RCM-018 Implemented.
 
   ## Edge Cases & Constraints
@@ -191,4 +188,4 @@ implementation_notes: |-
   - If the vertex editing cannot be made reliable, stop and replan; do not ship a partial SRS-052.
 
   ## Tests
-  SRS-050 T1 to T9 (unit, planeEdit), SRS-051 T1 to T5 (component, ContourOverlay in each view), SRS-052 T1 to T6 (unit plus component), SYS-023 T1 (component) and T2 (planeEdit unit). RCM-018 also needs the manual real-DICOM check recorded.
+  SRS-050 T1 to T9 (unit, planeEdit), SRS-051 T1 to T5 (component, ContourOverlay in each view), SRS-052 T1 to T6 (unit plus component), SYS-004 T7 (component) and T8 (planeEdit unit). RCM-018 also needs the manual real-DICOM check recorded.

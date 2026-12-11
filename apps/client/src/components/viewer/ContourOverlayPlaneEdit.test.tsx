@@ -220,7 +220,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     expect(contoursOf()).toBe(before);
   });
 
-  it('@links:SYS-023 @testing:T1 an edit in the sagittal view is in the structure every view reads, and one undo restores it', () => {
+  it('@links:SYS-004 @testing:T7 an edit in the sagittal view is in the structure every view reads, and one undo restores it', () => {
     seed({ tool: 'brush' });
     const { svg } = renderSagittal();
     const before = contoursOf();
@@ -235,7 +235,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     expect(contoursOf().map((c) => Array.from(c.points))).toEqual(before.map((c) => Array.from(c.points)));
   });
 
-  it('@links:SYS-023 @testing:T2 slices the edit does not reach keep their contours point for point', () => {
+  it('@links:SYS-004 @testing:T8 slices the edit does not reach keep their contours point for point', () => {
     seed({ tool: 'brush' });
     const { svg } = renderSagittal();
     const before = contoursOf();
