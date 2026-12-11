@@ -4,7 +4,7 @@ description: |-
   The three SignedRelease tests in tests/workflow/test_release_signing.py each rebuild the same release in setUp: medharness build release --write takes about 32 of the 35 seconds of each setUp, 113 of the 116 seconds of the file. The MedHarness Contract check spends over five minutes in the workflow tests. Build the release once per class and give each test a copy of it, so the tests keep their separate scratch repositories and the check gets faster. Test-only change: no product behaviour changes.
 requested_by: Charles
 priority: Low
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - MODULE-009
