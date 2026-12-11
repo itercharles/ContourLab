@@ -25,6 +25,7 @@ import {
   type WorldPoint as MeasurementWorldPoint,
 } from '../../core/measurement/measurementUtils';
 import { isEditableTarget } from '../../core/input/isEditableTarget';
+import { usePlaneEdit } from './usePlaneEdit';
 
 interface VolumeViewportLike {
   canvasToWorld: (canvasPoint: [number, number]) => [number, number, number];
@@ -283,6 +284,30 @@ export default function ContourOverlay({
   const isInteractiveTool = isContourEditTool || isMeasurementTool;
   const isSelectTool = activeTool === 'pointer' && orientation === 'AXIAL';
 
+  const imageFrames = useMemo<SliceFrame[]>(
+    () =>
+      (activeSeries?.series.instances ?? []).flatMap((instance) => {
+        const z = instance.imagePositionZ ?? instance.sliceLocation;
+        return Number.isFinite(z) ? [{ sopInstanceUID: instance.sopInstanceUID, sliceLocation: z as number }] : [];
+      }),
+    [activeSeries]
+  );
+  const planeEdit = usePlaneEdit({
+    orientation,
+    toolActive: isContourEditTool,
+    tool: activeTool,
+    brushRadius,
+    viewport,
+    canvasOffset: [canvasMetrics.offsetX, canvasMetrics.offsetY],
+    volume: activeSeries?.volume,
+    frames: imageFrames,
+    planePosition: focalPoint[orientation === 'CORONAL' ? 1 : 0],
+    structureSetId: activeStructureSet?.id,
+    structure: activeStructure,
+    getCanvasPoint: (event) => getCanvasPointFromClient(event.clientX, event.clientY),
+    setStatus: setStatusMessage,
+  });
+
   useEffect(() => {
     if (!isInteractiveTool) {
       clearDraft();
@@ -296,6 +321,17 @@ export default function ContourOverlay({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isEditableTarget(event.target)) return;
+
+      if (event.key === 'Escape' && planeEdit.cancel()) {
+        event.preventDefault();
+        setStatusMessage('Contour cancelled.');
+        return;
+      }
+
+      if (event.key === 'Enter' && planeEdit.finishPolygon()) {
+        event.preventDefault();
+        return;
+      }
 
       if (event.key === 'Escape' && (drawingRef.current || draftPointsRef.current.length > 0)) {
         event.preventDefault();
@@ -608,6 +644,11 @@ export default function ContourOverlay({
   ]);
 
   useEffect(() => {
+    if (orientation !== 'AXIAL' && isContourEditTool) {
+      setStatusMessage(planeEdit.hint());
+      return;
+    }
+
     if (orientation !== 'AXIAL' || !isContourEditTool) {
       if (isMeasurementTool) {
         const messageByTool: Partial<Record<typeof activeTool, string>> = {
@@ -643,7 +684,7 @@ export default function ContourOverlay({
       };
       setStatusMessage(messageByTool[activeTool] ?? 'Edit contour on the axial view.');
     }
-  }, [activeContourOnSlice, activeSeries, activeStructure, activeStructureSet, activeTool, currentFrame, isContourEditTool, isMeasurementTool, orientation]);
+  }, [activeContourOnSlice, activeSeries, activeStructure, activeStructureSet, activeTool, currentFrame, isContourEditTool, isMeasurementTool, orientation, planeEdit.handles.length]);
 
   const getCanvasPointFromClient = (clientX: number, clientY: number): [number, number] | null => {
     const svg = svgRef.current;
@@ -949,6 +990,14 @@ export default function ContourOverlay({
       return;
     }
 
+    if (planeEdit.active) {
+      if (planeEdit.onEdgeDoubleClick(event, getCanvasPointFromClient)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+
     if (!isDrawable || activeTool !== 'edit' || !activeContourOnSlice) return;
 
     event.preventDefault();
@@ -1024,6 +1073,11 @@ export default function ContourOverlay({
       return;
     }
 
+    if (planeEdit.active) {
+      planeEdit.onPointerDown(event);
+      return;
+    }
+
     if (!isDrawable) {
       logClientDebug('ContourOverlay', `pointerdown:blocked viewport=${viewportId}`);
       return;
@@ -1072,6 +1126,10 @@ export default function ContourOverlay({
   };
 
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (planeEdit.active) {
+      planeEdit.onPointerMove(event);
+      return;
+    }
     if (!drawingRef.current || !isDrawable) return;
 
     const canvasPoint = getCanvasPoint(event);
@@ -1201,6 +1259,10 @@ export default function ContourOverlay({
   };
 
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (planeEdit.active) {
+      planeEdit.onPointerUp(event);
+      return;
+    }
     if (!drawingRef.current) return;
     const canvasPoint = getCanvasPoint(event);
     event.currentTarget.releasePointerCapture(event.pointerId);
@@ -1208,6 +1270,7 @@ export default function ContourOverlay({
   };
 
   const handlePointerCancel = () => {
+    if (planeEdit.active) planeEdit.cancel();
     clearDraft('Contour cancelled.');
   };
 
@@ -1224,9 +1287,9 @@ export default function ContourOverlay({
       }
       preserveAspectRatio="none"
       style={{
-        pointerEvents: (orientation === 'AXIAL' && isContourEditTool) || isMeasurementTool || isSelectTool ? 'auto' : 'none',
+        pointerEvents: isContourEditTool || isMeasurementTool || isSelectTool ? 'auto' : 'none',
         touchAction: 'none',
-        cursor: (orientation === 'AXIAL' && isContourEditTool)
+        cursor: isContourEditTool
           ? (activeTool === 'brush' || activeTool === 'eraser' ? 'cell' : 'crosshair')
           : (isMeasurementTool && !!activeSeries ? 'crosshair' : undefined),
       }}
@@ -1234,6 +1297,7 @@ export default function ContourOverlay({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onPointerLeave={planeEdit.clearHover}
       onDoubleClick={handleDoubleClick}
     >
       {renderableContours.map((contour, index) => (
@@ -1259,6 +1323,46 @@ export default function ContourOverlay({
           strokeLinejoin="round"
         />
       )}
+
+      {planeEdit.draftPath && (
+        <path
+          d={planeEdit.draftPath}
+          fill="none"
+          stroke={activeStructure ? `rgb(${activeStructure.color.join(', ')})` : '#3b82f6'}
+          strokeWidth={2}
+          strokeDasharray="4 2"
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
+      )}
+
+      {planeEdit.brushCircle && (
+        <circle
+          data-testid="plane-brush-circle"
+          cx={planeEdit.brushCircle.cx}
+          cy={planeEdit.brushCircle.cy}
+          r={planeEdit.brushCircle.r}
+          fill="none"
+          stroke="#e5e5e5"
+          strokeWidth="1"
+          strokeDasharray="3 2"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+
+      {planeEdit.handles.map((handle) => (
+        <circle
+          key={`plane-edit-${handle.key}`}
+          data-testid="plane-edit-handle"
+          cx={handle.canvas[0]}
+          cy={handle.canvas[1]}
+          r="4"
+          fill={activeStructure ? `rgb(${activeStructure.color.join(', ')})` : '#3b82f6'}
+          stroke="#000"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
 
       {orientation === 'AXIAL' && activeTool === 'edit' && editablePoints.map((point) => (
         <circle

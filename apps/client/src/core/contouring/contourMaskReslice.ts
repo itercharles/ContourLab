@@ -2,7 +2,7 @@ import type { ContourSlice, Volume } from '@contourlab/shared-types';
 import { voxelToWorld, worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import type { WorldPoint } from './contourOverlayUtils';
 
-type MprOrientation = 'SAGITTAL' | 'CORONAL';
+export type MprOrientation = 'SAGITTAL' | 'CORONAL';
 
 // Voxel axes used for the 2-D mask grid that this reslice rasterizes into.
 // The "fixed" voxel axis is the one perpendicular to the MPR plane (e.g. the I
@@ -16,20 +16,20 @@ type MprOrientation = 'SAGITTAL' | 'CORONAL';
 // This function handles the common axial case where the volume's direction is
 // diagonal (each voxel basis vector is parallel to a world axis, possibly
 // flipped). Picking `fixedVoxelAxis = worldAxis` is exact in that case.
-interface VoxelAxes {
+export interface VoxelAxes {
   fixedVoxelAxis: 0 | 1 | 2;
   horizontalVoxelAxis: 0 | 1 | 2;
   verticalVoxelAxis: 0 | 1 | 2;
 }
 
-function getVoxelAxes(orientation: MprOrientation): VoxelAxes {
+export function getVoxelAxes(orientation: MprOrientation): VoxelAxes {
   if (orientation === 'SAGITTAL') {
     return { fixedVoxelAxis: 0, horizontalVoxelAxis: 1, verticalVoxelAxis: 2 };
   }
   return { fixedVoxelAxis: 1, horizontalVoxelAxis: 0, verticalVoxelAxis: 2 };
 }
 
-type Vec3 = [number, number, number];
+export type Vec3 = [number, number, number];
 
 function pointsToVoxel(points: Float32Array, volume: Volume): Vec3[] {
   const voxels: Vec3[] = [];
@@ -123,6 +123,143 @@ function projectBoundaryEdge(
   return `M ${x1} ${y1} L ${x2} ${y2}`;
 }
 
+// Continuous voxel position, along the axis perpendicular to the plane, of the MPR plane through
+// `planePosition` (X for SAGITTAL, Y for CORONAL). For diagonal-direction volumes this is exact; for
+// non-diagonal direction it assumes the other world axes coincide with the volume origin's plane,
+// which is sufficient for axis-aligned axial CT data.
+export function planeVoxel(volume: Volume, orientation: MprOrientation, planePosition: number): number {
+  const axes = getVoxelAxes(orientation);
+  const planeProbe: Vec3 = [volume.origin[0], volume.origin[1], volume.origin[2]];
+  planeProbe[orientation === 'SAGITTAL' ? 0 : 1] = planePosition;
+  return worldToContinuousVoxel(planeProbe, volume)[axes.fixedVoxelAxis];
+}
+
+export interface SlabMember {
+  contour: ContourSlice;
+  voxelPoints: Vec3[];
+}
+
+// Contours that share an axial slice, with the volume slices (kStart..kEnd) the section draws from
+// them. A slice owns the rows half-way to its neighbours; the first and last extend half a slice.
+// kStart > kEnd means the slab owns no row.
+export interface SliceSlab {
+  kCenter: number;
+  kStart: number;
+  kEnd: number;
+  members: SlabMember[];
+}
+
+const slabTolerance = 1e-3;
+
+// Every contour is kept, whether or not it cuts a given plane: a contour that leaves the plane still
+// occupies its slab in the K ordering, which stops a neighbour's window from reaching across a slice
+// where the structure legitimately leaves the MPR plane. Callers filter by plane themselves.
+export function computeSliceSlabs(contours: ContourSlice[], volume: Volume): SliceSlab[] {
+  const verticalSize = volume.dimensions[2];
+  const members: Array<SlabMember & { kCenter: number }> = [];
+  for (const contour of contours) {
+    if (contour.points.length < 9) continue;
+    const voxelPoints = pointsToVoxel(contour.points, volume);
+    if (voxelPoints.length < 3) continue;
+    const kCenter = getAverageVoxelAxis(voxelPoints, 2);
+    if (!Number.isFinite(kCenter)) continue;
+    members.push({ contour, voxelPoints, kCenter });
+  }
+  members.sort((a, b) => a.kCenter - b.kCenter);
+
+  const groups: Array<{ kCenter: number; members: SlabMember[] }> = [];
+  for (const member of members) {
+    const last = groups[groups.length - 1];
+    if (last && Math.abs(last.kCenter - member.kCenter) < slabTolerance) {
+      last.members.push(member);
+    } else {
+      groups.push({ kCenter: member.kCenter, members: [member] });
+    }
+  }
+
+  return groups.map((group, index) => {
+    // Ties at integer midpoints belong to the lower slab, so every K row has exactly one owner.
+    const prevK = index > 0 ? groups[index - 1].kCenter : group.kCenter - 0.5;
+    const nextK = index < groups.length - 1 ? groups[index + 1].kCenter : group.kCenter + 0.5;
+    const kStart = Math.max(0, Math.ceil((prevK + group.kCenter) / 2));
+    const kEnd = Math.min(verticalSize - 1, Math.ceil((group.kCenter + nextK) / 2) - 1);
+    return { kCenter: group.kCenter, kStart, kEnd, members: group.members };
+  });
+}
+
+export interface PlaneSection {
+  axes: VoxelAxes;
+  fixedVoxel: number;
+  horizontalSize: number;
+  verticalSize: number;
+  // verticalIndex * horizontalSize + horizontalIndex, 1 where the structure is shown.
+  mask: Uint8Array;
+}
+
+// What the sagittal or coronal view shows of a structure: for each row K, the plane section of the
+// slab that owns it. Polygons of one slab combine even-odd, so a contour inside another is a hole,
+// as everywhere else the contours are read.
+export function buildPlaneSection(
+  volume: Volume,
+  contours: ContourSlice[],
+  orientation: MprOrientation,
+  planePosition: number
+): PlaneSection | null {
+  const axes = getVoxelAxes(orientation);
+  const horizontalSize = volume.dimensions[axes.horizontalVoxelAxis];
+  const verticalSize = volume.dimensions[axes.verticalVoxelAxis];
+  if (horizontalSize <= 0 || verticalSize <= 0) return null;
+
+  const fixedVoxel = planeVoxel(volume, orientation, planePosition);
+  const mask = new Uint8Array(horizontalSize * verticalSize);
+
+  for (const slab of computeSliceSlabs(contours, volume)) {
+    if (slab.kStart > slab.kEnd) continue;
+
+    const polygons: Vec3[][] = [];
+    let hMin = Infinity;
+    let hMax = -Infinity;
+    for (const { voxelPoints } of slab.members) {
+      const [fixedMin, fixedMax] = getVoxelBounds(voxelPoints, axes.fixedVoxelAxis);
+      if (fixedVoxel < fixedMin || fixedVoxel > fixedMax) continue;
+      const [low, high] = getVoxelBounds(voxelPoints, axes.horizontalVoxelAxis);
+      polygons.push(voxelPoints);
+      hMin = Math.min(hMin, low);
+      hMax = Math.max(hMax, high);
+    }
+    if (polygons.length === 0) continue;
+
+    const start = Math.max(0, Math.floor(hMin));
+    const end = Math.min(horizontalSize - 1, Math.ceil(hMax));
+    for (let horizontalIndex = start; horizontalIndex <= end; horizontalIndex += 1) {
+      // Pixel-centre sampling: the rendered mask is read as voxel centres, so boundary edges land
+      // on voxel boundaries (+-0.5). The test does not depend on K, so it runs once per (h, v) and
+      // is written to every K row the slab owns.
+      let inside = false;
+      for (const polygon of polygons) {
+        if (
+          isInsideVoxelPolygon(
+            polygon,
+            axes.fixedVoxelAxis,
+            axes.horizontalVoxelAxis,
+            fixedVoxel,
+            horizontalIndex
+          )
+        ) {
+          inside = !inside;
+        }
+      }
+      if (inside) {
+        for (let k = slab.kStart; k <= slab.kEnd; k += 1) {
+          mask[k * horizontalSize + horizontalIndex] = 1;
+        }
+      }
+    }
+  }
+
+  return { axes, fixedVoxel, horizontalSize, verticalSize, mask };
+}
+
 export function buildMprMaskBoundaryPath(
   volume: Volume,
   contours: ContourSlice[],
@@ -130,154 +267,9 @@ export function buildMprMaskBoundaryPath(
   planePosition: number,
   worldToCanvas: (point: WorldPoint) => [number, number]
 ): string {
-  const axes = getVoxelAxes(orientation);
-  // World axis whose value is held constant by the MPR plane (X for SAGITTAL,
-  // Y for CORONAL). For diagonal-direction volumes this maps onto a single
-  // voxel column at axes.fixedVoxelAxis.
-  const planeWorldAxis = orientation === 'SAGITTAL' ? 0 : 1;
-  const horizontalSize = volume.dimensions[axes.horizontalVoxelAxis];
-  const verticalSize = volume.dimensions[axes.verticalVoxelAxis];
-  if (horizontalSize <= 0 || verticalSize <= 0) return '';
-
-  // Project (planePosition along the world axis, origin elsewhere) into voxel
-  // space and read out the fixed voxel axis. For diagonal direction this is
-  // exact; for non-diagonal direction it assumes the other world axes coincide
-  // with the volume origin's plane, which is sufficient for axis-aligned axial
-  // CT data.
-  const planeProbe: Vec3 = [volume.origin[0], volume.origin[1], volume.origin[2]];
-  planeProbe[planeWorldAxis] = planePosition;
-  const fixedVoxel = worldToContinuousVoxel(planeProbe, volume)[axes.fixedVoxelAxis];
-
-  const mask = new Uint8Array(horizontalSize * verticalSize);
-
-  // First pass: collect every contour's continuous voxel-K (slice) centre and
-  // its plane intersection, keeping multi-polygon slices together. Sorting by
-  // K lets us give each *slab* (group of polygons sharing a K) an ownership
-  // window along the slice axis, which is essential when the volume's K
-  // spacing is finer than the inter-contour spacing — typically because the
-  // CT mixes 5 mm and 2.5 mm slabs and the resulting Cornerstone grid spacing
-  // (the average) doesn't line up with either. Without the window every other
-  // K row would be left empty and the S/C boundary would render as a stack of
-  // disconnected stripes (断层). Multi-polygon-per-slice structures (skin
-  // contours that include the body plus arms, lungs left+right at the same Z
-  // etc.) need slab-level grouping — handing each polygon its own ownership
-  // window collapses to an empty range when two share the same K and silently
-  // drops one of them.
-  interface PolygonOnPlane {
-    voxelPoints: Vec3[];
-    horizontalBounds: [number, number];
-  }
-  interface SliceSlab {
-    kCenter: number;
-    polygons: PolygonOnPlane[];
-  }
-  interface RawContour {
-    voxelPoints: Vec3[];
-    kCenter: number;
-    intersects: boolean;
-    horizontalBounds: [number, number] | null;
-  }
-
-  const sliceTolerance = 1e-3;
-  const rawContours: RawContour[] = [];
-  for (const contour of contours) {
-    if (contour.points.length < 9) continue;
-    const voxelPoints = pointsToVoxel(contour.points, volume);
-    if (voxelPoints.length < 3) continue;
-
-    const kCenter = getAverageVoxelAxis(voxelPoints, axes.verticalVoxelAxis);
-    if (!Number.isFinite(kCenter)) continue;
-
-    const fixedBounds = getVoxelBounds(voxelPoints, axes.fixedVoxelAxis);
-    const intersects = fixedVoxel >= fixedBounds[0] && fixedVoxel <= fixedBounds[1];
-
-    rawContours.push({
-      voxelPoints,
-      kCenter,
-      intersects,
-      horizontalBounds: intersects ? getVoxelBounds(voxelPoints, axes.horizontalVoxelAxis) : null,
-    });
-  }
-
-  rawContours.sort((a, b) => a.kCenter - b.kCenter);
-
-  // Bucket consecutive same-K contours into slabs. Non-intersecting contours
-  // still occupy their slab in the K ordering — that prevents a neighbour's
-  // ownership window from extending across a slice where the structure
-  // legitimately leaves the MPR plane.
-  const slabs: SliceSlab[] = [];
-  for (const c of rawContours) {
-    const last = slabs[slabs.length - 1];
-    if (last && Math.abs(last.kCenter - c.kCenter) < sliceTolerance) {
-      if (c.intersects && c.horizontalBounds) {
-        last.polygons.push({ voxelPoints: c.voxelPoints, horizontalBounds: c.horizontalBounds });
-      }
-    } else {
-      slabs.push({
-        kCenter: c.kCenter,
-        polygons: c.intersects && c.horizontalBounds
-          ? [{ voxelPoints: c.voxelPoints, horizontalBounds: c.horizontalBounds }]
-          : [],
-      });
-    }
-  }
-
-  for (let i = 0; i < slabs.length; i += 1) {
-    const slab = slabs[i];
-    if (slab.polygons.length === 0) continue;
-
-    // Boundary handling: the first and last slabs each extend half a slice
-    // beyond their own centre. For slabs in the middle we hand off ownership
-    // at the midpoint with each neighbour. Using `Math.ceil(midHigh) - 1` for
-    // the upper bound makes ties (integer midpoints) belong to the lower
-    // slab — every integer K voxel ends up owned by exactly one slab.
-    const prevK = i > 0 ? slabs[i - 1].kCenter : slab.kCenter - 0.5;
-    const nextK = i < slabs.length - 1 ? slabs[i + 1].kCenter : slab.kCenter + 0.5;
-    const midLow = (prevK + slab.kCenter) / 2;
-    const midHigh = (slab.kCenter + nextK) / 2;
-    const kStart = Math.max(0, Math.ceil(midLow));
-    const kEnd = Math.min(verticalSize - 1, Math.ceil(midHigh) - 1);
-    if (kStart > kEnd) continue;
-
-    let hMin = Infinity;
-    let hMax = -Infinity;
-    for (const polygon of slab.polygons) {
-      if (polygon.horizontalBounds[0] < hMin) hMin = polygon.horizontalBounds[0];
-      if (polygon.horizontalBounds[1] > hMax) hMax = polygon.horizontalBounds[1];
-    }
-    const start = Math.max(0, Math.floor(hMin));
-    const end = Math.min(horizontalSize - 1, Math.ceil(hMax));
-
-    for (let horizontalIndex = start; horizontalIndex <= end; horizontalIndex += 1) {
-      // Pixel-center sampling — the rendered mask is interpreted as voxel
-      // centres so the boundary edges land on voxel boundaries (±0.5). The
-      // polygon-inside test is independent of K, so we run it once per (h, v)
-      // and write the result to every K row this slab owns. OR semantics
-      // across multi-polygon slabs (body + arms etc.) — note this fills holes
-      // for genuinely nested polygons; the current consumers (skin, PTV,
-      // lungs) aren't donut-shaped so OR is the right default.
-      let inside = false;
-      for (const polygon of slab.polygons) {
-        if (
-          isInsideVoxelPolygon(
-            polygon.voxelPoints,
-            axes.fixedVoxelAxis,
-            axes.horizontalVoxelAxis,
-            fixedVoxel,
-            horizontalIndex
-          )
-        ) {
-          inside = true;
-          break;
-        }
-      }
-      if (inside) {
-        for (let k = kStart; k <= kEnd; k += 1) {
-          mask[k * horizontalSize + horizontalIndex] = 1;
-        }
-      }
-    }
-  }
+  const section = buildPlaneSection(volume, contours, orientation, planePosition);
+  if (!section) return '';
+  const { axes, fixedVoxel, horizontalSize, verticalSize, mask } = section;
 
   const isFilled = (horizontalIndex: number, verticalIndex: number) => {
     if (
