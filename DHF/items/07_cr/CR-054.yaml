@@ -124,7 +124,7 @@ impact_analysis:
     - SWDD-016
   - dimension: risk
     verdict: required
-    reason: RISK-006 gains the cause 'edit applied to the wrong plane, extent or slices', and RCM-018 is the new control (Planned until the real-DICOM check). RISK-001, RCM-006 and RISK-005 were assessed and need no change.
+    reason: RISK-006 gains the causes 'edit applied to the wrong plane, extent or slices', 'edit acts on something other than the section the user sees on a sparsely drawn slice' and 'a row shows a different contour after an edit elsewhere'; RCM-018 is the new control (Planned until the real-DICOM check). RISK-001, RCM-006 and RISK-005 were assessed and need no change.
     items:
     - RISK-006
     - RCM-018
@@ -135,7 +135,7 @@ impact_analysis:
   - dimension: test
     verdict: required
     reason: |-
-      New tests: the plane edit engine on real masks in all four patient positions (SRS-050), the tools in each view and their refusals (SRS-051), outline vertices (SRS-052), and the QA and lock rules in the new views (SYS-023 T2).
+      New tests: the plane edit engine on real masks in all four patient positions, on dense and sparse structures, rings and a plane off the voxel centre (SRS-050 T1 to T9); the four tools in each view, their refusals and the QA stage (SRS-051 T1 to T5); outline vertices (SRS-052 T1 to T6); an edit in one view shown in all views and unreached slices kept (SYS-023 T1 and T2).
     items:
     - SYS-023
     - SRS-050
@@ -166,7 +166,7 @@ implementation_notes: |-
 
   ## Changes Required
   - **core/contouring/planeEdit.ts** (new): `applyPlaneEdit(contours, frames, volume, region, operation)` returning the structure's new contours; region types sphere and plane outline; helpers `traceSectionOutlines(volume, contours, orientation, planePosition)` returning the simplified vertex loops (outer boundaries and holes) for the Edit tool, and `applyOutlineChange(...)` implementing the difference rule of SWDD-016. Reuse sliceMask functions; do not duplicate rasterising.
-  - **core/contouring/contourMaskReslice.ts** (modify, no behaviour change except that a slab's polygons are combined even-odd, so a ring shows its hole, SRS-050 T9): extract the ownership-window computation of buildMprMaskBoundaryPath into `computeSliceSlabs(contours, volume)` (it keeps every contour of a slab, grouped by mean voxel K within 1e-3, and the display filters by the plane afterwards; the owner of volume slice K is the slab whose window contains it) and the inline plane-to-voxel computation into `planeVoxel(volume, orientation, position)`; export both and `getVoxelAxes`, and make the display use them, so the display and planeEdit share one rule. Guard the refactor with the existing tests of the section (add one first if none covers a sparse structure) and run them before and after.
+  - **core/contouring/contourMaskReslice.ts** (modify, no behaviour change except that a slab's polygons are combined even-odd, so a ring shows its hole, SRS-050 T9): extract the ownership-window computation of buildMprMaskBoundaryPath into `computeSliceSlabs(contours, volume)` (it keeps every contour of a slab, grouped by mean voxel K within 1e-3, and the display filters by the plane afterwards; the owner of volume slice K is the slab whose window contains it) and the inline plane-to-voxel computation into `planeVoxel(volume, orientation, position)`; export both and `getVoxelAxes`, and make the display use them, so the display and planeEdit share one rule. Write SRS-050 T9 (ring shows its hole) first and show it failing, update in the same commit any existing reslice test that expects nested polygons filled, and guard the rest of the refactor with the existing tests of the section (add one first if none covers a sparse structure) and run them before and after.
   - **components/viewer/ContourOverlay.tsx** (modify): enable pointer events for the contour tools in sagittal and coronal viewports; map pointer input to regions with `viewport.canvasToWorld` (brush radius in canvas pixels to millimetres from two canvasToWorld points); on release call a new `ContourEngine`-based commit that runs applyPlaneEdit and `ContourEngine.replaceContours`, then `StructureSetManager.refreshVolume`; status messages name the plane; vertex editing for the Edit tool using the traced outline. Keep axial behaviour unchanged. Consider extracting the new pointer logic to a hook if the file would grow further.
   - **components/viewer/ToolRail.tsx / uiStore**: no tool is axial-only in the rail; check that nothing disables the tools for the active viewport.
   - Invoke the `/ux-design` skill before the UI work: the brush circle at the pointer in these views, hints, vertex handles, refusal messages.
