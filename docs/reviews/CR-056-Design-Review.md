@@ -80,3 +80,41 @@ Parents: SYS-004 against its SRS (SRS-053 to SRS-056); UC-002 against SYS-004.
 
 ## Conclusion
 The design can not go to implementation yet. Issues 1 to 7 and 9 change item text, test points or risk records and are small, but each one leaves either a false statement in a Class C requirement (SRS-014 T9), an uncontrolled delete (Clear slice), or a test that cannot detect the wrong-slice hazard the design is meant to control (issues 3 and 4). Once those are fixed in the items and the CR record, and items 8 and 10 to 12 are answered or declined with a reason, round 2 should be quick; none of the issues needs a change in the approved UX decisions (the bar groups, the quick-create card, Copy refusing an occupied slice, Polygon on G, Undo and Redo in the header all hold against the code).
+
+## Round 2
+
+**Verdict:** Approved
+
+### Summary
+The author's answers (commit dd07365 and the DHF items) resolve all five blocking groups of round 1. Both gates are clean. SRS-014 and RCM-005 now say what the bar keeps. RCM-019 covers both whole-slice actions and maps to RISK-006 and RISK-007 (RISK-001 removed, with the reason recorded). "The slice shown" has one source (`axialSliceStore`, published by the axial `ContourOverlay`). "Earlier" is defined by series image order and tested (SRS-056 T7). Clear slice now uses the overlay's matching rule and refuses locked and empty with separate messages. SRS-053 and SRS-054 are testable. The working tree already matches the design on `copyContoursFromSlice`, `createStructureForSeries` and `sliceActions`. The new points below (13 to 16) are small and none changes an approved decision; they can be done at build time (13 and 14 in the code and tests, 15 and 16 in the item text) without a new design round.
+
+### Gates
+| Gate | Result |
+|---|---|
+| `verify dhf` | pass; 258 items, 0 errors; same pre-existing MODULE `paths` warning |
+| `verify impact --cr CR-056 --since-ref origin/main` | pass; 0 findings |
+
+### Round 1 issues
+| # | Status | Why |
+|---|---|---|
+| 1 | Resolved | SRS-014 content and T9 now say brush and eraser size in the contour bar plus dismiss-by-same-tool; SRS-014 is in `affected_items` and the requirements and test dimensions; RCM-005 text now names the contour bar; the notes move the ToolOptions tests to the bar tests. |
+| 2 | Resolved | RCM-019 is titled and written for both actions (own message for locked, names the structure, one undo step, never overwrites) and maps SRS-055 T1 to T4 and SRS-056 T1 to T8. It mitigates RISK-006 and RISK-007; RISK-001 is dropped with a recorded reason. RISK-006 and RISK-007 causes name the slice actions. RCM-015 and RISK-005 are in `reviewed_items` with reasons. |
+| 3 | Resolved | One source: the axial overlay publishes frame, series frames in image order and tolerance; `sliceActions` reads only that. SRS-055 T4 and SRS-056 T8 test it. (See 13 for a staleness gap.) |
+| 4 | Resolved | SRS-056 defines "before" as series image order, T7 covers feet-first and prone, T1 checks z equals the target position, "occupied" is "the overlay would find one". The engine's own occupied check (exact position or same SOP) is a subset of that rule, so it cannot refuse less than the action's pre-check. |
+| 5 | Resolved | Clear slice finds contours by the overlay rule, removes them with `replaceContours`, and has separate empty and locked messages; "as the Delete key does" is gone; the rounding case is in T1. The notes say what it adds over the Eraser (explicit, tool-independent, message). The Eraser size is shown only in sagittal and coronal. |
+| 6 | Resolved | SRS-053 says the two actions show their name only (T1 tests it) and T5 tests "Margin shows no shortcut". Interpolate I, Boolean O and Crosshairs C labels are declined as out of scope, with the decision recorded in `assumptions`. |
+| 7 | Resolved | SRS-054 now names the types (target is PTV, or the GTV or CTV the name says; OAR; external), colour source, TG-263 names, no card without an image, the set with no active structure (T8), the set rule (active set of the image set, else its first set, else a new one), image set change (T6), toggle, Esc not cancelling a draft (T4) and the typing guard (T7). |
+| 8 | Resolved, one leftover | SYS-004 T9 and T10 are now flows through the bar, card, overlay-published slice and stores; SYS-004 and UC-002 text trimmed. T10 is still vague; see 14. |
+| 9 | Resolved | SWDD-004 `implements` no longer lists SRS-053 to SRS-056; its stage-gating paragraph names the contour bar and card; SWDD-021 matches the built `copyContoursFromSlice(..., source: ContourSlice[], target)` and `createStructureForSeries` (first set of the image set rule, which the code does implement). |
+| 10 | Resolved | Notes name `Toolbar.test.tsx` as the home of the rail tests, say the rail's contour branch is deleted, fix the mount (WorkspaceLayout above ImageViewer) and state that a bar tool returns the view to axial. |
+| 11 | Resolved | `risk` and `test` dimensions list RCM-005, RISK-006, RISK-007 and SRS-014; RCM-019 stays Planned until built. |
+| 12 | Resolved | SRS-037 T5 says "Edit or Review stage"; SRS-005 and SRS-040 are reviewed with reasons; the notes state `role="toolbar"` and that Esc is stopped in the card. |
+
+### New issues
+- [ ] 13. **Defect (small, fix in build).** `axialSliceStore.current` is never cleared when the axial overlay unmounts or its series changes to one with no frame (the overlay effect only publishes while `orientation === 'AXIAL'`, and has no cleanup). A stale slice would let Clear slice or Copy previous slice act on a frame that is no longer on screen, which is the hazard RCM-019 controls. Add to SWDD-021 and the notes: the overlay publishes `null` and no frames on unmount; the actions refuse with "Show the axial view" when nothing is published (`sliceActions` already has that message); and add one test in SRS-055 T4 or SRS-056 T8 (unmount or series change leaves the actions refused). Also say that images with no finite z are left out of the published frames, so "earlier" skips them (current `imageFrames` filter does this).
+- [ ] 14. **Suggestion.** SYS-004 T10 ("leave the structure's contours as the user expects at each step") cannot fail. State the expected result: after Copy the next slice holds the copied contour; after Clear it holds none; one undo restores the state before each step. Also say how SRS-055 T4, SRS-056 T8 and SYS-004 T9 and T10 get "the slice the overlay draws": through a mounted `ContourOverlay` (`ContourOverlay.test.tsx` exists) or by setting `axialSliceStore` directly. The second tests the store, not the overlay's publishing; one test must use the real overlay.
+- [ ] 15. **Suggestion.** SRS-014 `verification_criteria` still says "the tool option bars behave as stated in T7 to T10"; reword to "the contour bar's size control" so it matches T9.
+- [ ] 16. **Suggestion.** RISK-006 and RISK-007 residual scores (S4 P1, S3 P2) are unchanged although the causes grew. They rest on RCM-019, which is Planned. Record in the build stage, when RCM-019 becomes Implemented, that the residual scores were re-read with the new causes.
+
+### Conclusion
+Approved for implementation. Take 13 to 16 in the build: 13 and 14 need a code and test change plus a sentence in SWDD-021 and the notes; 15 and 16 are wording and a record. If the build shows any answer to round 1 does not hold against the code, return to design as CLAUDE.md requires.

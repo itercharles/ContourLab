@@ -8,6 +8,7 @@ import ContourErrorBoundary from './ContourErrorBoundary';
 import ContourOverlay from './ContourOverlay';
 import OrientationMarkers from './OrientationMarkers';
 import ToolOptions from './ToolOptions';
+import StructureQuickCreate from './StructureQuickCreate';
 import ViewportContextMenu from './ViewportContextMenu';
 import ThreeDViewport from './ThreeDViewport';
 
@@ -327,10 +328,11 @@ export default function ImageViewer() {
   return (
     <div
       ref={containerRef}
-      className="relative h-full flex-1 bg-[var(--color-border)] focus:outline-none"
+      className="relative h-full min-h-0 flex-1 bg-[var(--color-border)] focus:outline-none"
       tabIndex={0}
     >
       <ToolOptions />
+      <StructureQuickCreate />
       <div className="grid h-full grid-cols-2 grid-rows-2 gap-[1px]">
         <ViewportPanel
           id={VIEWPORT_IDS.AXIAL}

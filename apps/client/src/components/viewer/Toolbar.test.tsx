@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Toolbar from './Toolbar';
 import ToolRail from './ToolRail';
+import ContourBar from './ContourBar';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
@@ -229,8 +230,7 @@ describe('Toolbar contour operations', () => {
     expect(useUIStore.getState().crosshairsEnabled).toBe(false);
     await waitFor(() => expect(mocks.disableCrosshairs).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit contour \(D\)/ }));
-    expect(useUIStore.getState().activeTool).toBe('edit');
+    expect(screen.queryByRole('button', { name: /Edit contour/ })).toBeNull();
   });
 
   it('deactivates the active image tool when clicked again', async () => {
@@ -268,7 +268,7 @@ describe('Toolbar contour operations', () => {
     fireEvent.click(screen.getByRole('button', { name: /Interpolate slices \(I\)/ }));
     expect(useUIStore.getState().activeStructureOperationPanel).toBe('interpolate');
 
-    fireEvent.click(screen.getByRole('button', { name: /Margin \(G\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Margin/ }));
     expect(useUIStore.getState().activeStructureOperationPanel).toBe('margin');
 
     fireEvent.click(screen.getByRole('button', { name: /Boolean ops \(O\)/ }));
@@ -664,13 +664,14 @@ describe('Toolbar Change Requests link', () => {
 });
 
 describe('QA stage contour gating', () => {
-  const editControls = ['Edit contour (D)', 'Freehand (F)', 'Polygon (G)', 'Brush (B)', 'Eraser (E)', 'Interpolate slices (I)', 'Margin (G)', 'Boolean ops (O)', 'Undo', 'Redo'];
+  const editControls = ['Edit contour (D)', 'Freehand (F)', 'Polygon (G)', 'Brush (B)', 'Eraser (E)', 'Interpolate slices (I)', 'Margin', 'Boolean ops (O)', 'Undo', 'Redo'];
 
   function renderBoth() {
     render(
       <MemoryRouter>
         <Toolbar />
         <ToolRail />
+        <ContourBar />
       </MemoryRouter>
     );
   }
@@ -691,6 +692,7 @@ describe('QA stage contour gating', () => {
         <MemoryRouter>
           <Toolbar />
           <ToolRail />
+          <ContourBar />
         </MemoryRouter>
       );
       for (const name of editControls) {

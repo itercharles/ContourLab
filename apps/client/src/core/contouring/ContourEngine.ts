@@ -9,6 +9,10 @@ export interface FreehandContourData {
   sopInstanceUID: string;
 }
 
+export type CopyContoursResult =
+  | { ok: true; copied: number }
+  | { ok: false; reason: 'no-structure' | 'locked' | 'no-source' | 'occupied' };
+
 export const ContourEngine = {
   /**
    * Add a completed freehand or polygon contour to the active structure.
@@ -167,5 +171,53 @@ export const ContourEngine = {
     });
 
     return true;
+  },
+  /**
+   * Copy the contours of one slice onto another slice of the same structure as one undoable step.
+   * The copy is placed on the target slice's own position and image; it never replaces a contour.
+   */
+  copyContoursFromSlice(
+    structureSetId: string,
+    structureId: string,
+    source: ContourSlice[],
+    target: { slicePosition: number; sopInstanceUID: string }
+  ): CopyContoursResult {
+    const store = useStructureStore.getState();
+    const ss = store.structureSets.find((s) => s.id === structureSetId);
+    const structure = ss?.structures.find((s) => s.id === structureId);
+    if (!structure) return { ok: false, reason: 'no-structure' };
+    if (structure.isLocked ?? false) return { ok: false, reason: 'locked' };
+    if (source.length === 0) return { ok: false, reason: 'no-source' };
+    const occupied = structure.contours.some(
+      (c) =>
+        c.slicePosition === target.slicePosition ||
+        c.referencedSOPInstanceUID === target.sopInstanceUID
+    );
+    if (occupied) return { ok: false, reason: 'occupied' };
+
+    const copies: ContourSlice[] = source.map((slice) => {
+      const points = new Float32Array(slice.points);
+      for (let i = 2; i < points.length; i += 3) points[i] = target.slicePosition;
+      return {
+        ...slice,
+        referencedSOPInstanceUID: target.sopInstanceUID,
+        slicePosition: target.slicePosition,
+        points,
+      };
+    });
+    const added = copies.length;
+    const before = structure.contours.map((c) => ({ ...c, points: new Float32Array(c.points) }));
+    const after = [...before.map((c) => ({ ...c, points: new Float32Array(c.points) })), ...copies].sort(
+      (a, b) => a.slicePosition - b.slicePosition
+    );
+
+    UndoRedoManager.push({
+      canApply: () => structureEditBlock(structureSetId, structureId),
+      description: `Copy contour to z=${target.slicePosition.toFixed(1)}`,
+      execute: () => store.updateStructure(structureSetId, structureId, { contours: after }),
+      undo: () => store.updateStructure(structureSetId, structureId, { contours: before }),
+    });
+
+    return { ok: true, copied: added };
   },
 };

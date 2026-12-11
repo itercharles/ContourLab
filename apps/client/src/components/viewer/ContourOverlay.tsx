@@ -13,6 +13,7 @@ import { buildMprMaskBoundaryPath } from '../../core/contouring/contourMaskResli
 import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { NO_MEASUREMENTS, useMeasurementStore } from '../../core/store/measurementStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useAxialSliceStore } from '../../core/store/axialSliceStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
@@ -268,6 +269,7 @@ export default function ContourOverlay({
 
   const currentSlicePosition = currentFrame?.sliceLocation ?? focalPointZ;
   const sliceTolerance = Math.max(activeSeries?.volume.spacing[2] ?? 1, 1) / 2;
+  const publishAxialSlice = useAxialSliceStore((state) => state.publish);
   const activeContourOnSlice = useMemo(
     () => activeStructure
       ? findContourOnFrame(
@@ -292,6 +294,20 @@ export default function ContourOverlay({
       }),
     [activeSeries]
   );
+  useEffect(() => {
+    if (orientation !== 'AXIAL') return;
+    publishAxialSlice(
+      currentFrame
+        ? { sopInstanceUID: currentFrame.sopInstanceUID, slicePosition: currentFrame.sliceLocation, tolerance: sliceTolerance }
+        : null,
+      imageFrames
+    );
+  }, [orientation, currentFrame, imageFrames, sliceTolerance, publishAxialSlice]);
+
+  useEffect(() => {
+    if (orientation !== 'AXIAL') return undefined;
+    return () => publishAxialSlice(null, []);
+  }, [orientation, publishAxialSlice]);
   const planeEdit = usePlaneEdit({
     orientation,
     toolActive: isContourEditTool,

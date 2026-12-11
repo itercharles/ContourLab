@@ -4,6 +4,7 @@ import RightSidebar from './RightSidebar';
 import Toolbar from '../viewer/Toolbar';
 import ImageViewer from '../viewer/ImageViewer';
 import ToolRail from '../viewer/ToolRail';
+import ContourBar from '../viewer/ContourBar';
 import StatusBar from './StatusBar';
 
 export default function WorkspaceLayout() {
@@ -29,7 +30,10 @@ export default function WorkspaceLayout() {
         {/* Center: tool rail + image viewer */}
         <div className="flex min-w-0 flex-1">
           <ToolRail />
-          <ImageViewer />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <ContourBar />
+            <ImageViewer />
+          </div>
         </div>
 
         {/* Right sidebar — collapsible */}

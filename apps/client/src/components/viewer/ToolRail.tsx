@@ -45,8 +45,6 @@ const CORNERSTONE_TOOL_NAME: Partial<Record<ViewerTool, string>> = {
   scroll: 'StackScroll',
 };
 
-const CONTOUR_TOOLS = new Set<ViewerTool>(['edit', 'freehand', 'polygon', 'brush', 'eraser']);
-
 const TOOL_GROUPS: Array<{ id: string; items: ToolRailItem[] }> = [
   {
     id: 'nav',
@@ -69,26 +67,16 @@ const TOOL_GROUPS: Array<{ id: string; items: ToolRailItem[] }> = [
     ],
   },
   {
-    id: 'contour',
-    items: [
-      { id: 'edit', name: 'Edit contour', icon: 'edit', shortcut: 'D', desc: 'Move and delete existing contour points', implemented: true },
-      { id: 'freehand', name: 'Freehand', icon: 'pen', shortcut: 'F', desc: 'Draw a closed contour freehand', implemented: true },
-      { id: 'polygon', name: 'Polygon', icon: 'polygon', shortcut: 'G', desc: 'Click vertices to form a polygon contour', implemented: true },
-      { id: 'brush', name: 'Brush', icon: 'brush', shortcut: 'B', desc: 'Paint contour with a circular brush', implemented: true },
-      { id: 'eraser', name: 'Eraser', icon: 'eraser', shortcut: 'E', desc: 'Erase parts of an existing contour', implemented: true },
-    ],
-  },
-  {
     id: 'structure',
     items: [
       { id: 'interpolate', name: 'Interpolate slices', icon: 'interpolate', shortcut: 'I', desc: 'Open slice interpolation controls for the active structure', implemented: true },
-      { id: 'margin', name: 'Margin', icon: 'margin', shortcut: 'G', desc: 'Open expand / contract controls for the active structure', implemented: true },
+      { id: 'margin', name: 'Margin', icon: 'margin', shortcut: '', desc: 'Open expand / contract controls for the active structure', implemented: true },
       { id: 'boolean', name: 'Boolean ops', icon: 'boolean', shortcut: 'O', desc: 'Open union / intersect / subtract controls', implemented: true },
     ],
   },
 ];
 
-function ToolIcon({ name }: { name: ToolIconName }) {
+export function ToolIcon({ name }: { name: ToolIconName }) {
   const props = {
     width: 15,
     height: 15,
@@ -215,22 +203,6 @@ export default function ToolRail() {
       return;
     }
 
-    if (CONTOUR_TOOLS.has(tool)) {
-      setActiveViewport('AXIAL');
-      if (!canUseContourTool) {
-        // Open the structure panel so the user can create or select a structure.
-        // The ContourOverlay will show a status message explaining what is needed.
-        setRightSidebarOpen(true);
-      }
-      try {
-        // Clear any active navigation binding so the viewport cursor resets.
-        await MPRController.clearPrimaryTool();
-      } catch {
-        // The tool group may not exist yet while the viewer is initializing.
-      }
-      return;
-    }
-
     if (cornerstoneTool) {
       try {
         await MPRController.setActiveTool(cornerstoneTool);
@@ -257,7 +229,7 @@ export default function ToolRail() {
 
   return (
     <nav className="flex w-10 flex-none flex-col items-center gap-1 border-r border-[var(--color-border)] bg-[var(--color-surface-alt)] py-1.5" aria-label="Tools">
-      {TOOL_GROUPS.filter((group) => canEditContours(workflowStage) || (group.id !== 'contour' && group.id !== 'structure')).map((group, groupIndex) => (
+      {TOOL_GROUPS.filter((group) => canEditContours(workflowStage) || group.id !== 'structure').map((group, groupIndex) => (
         <div key={group.id} className="flex flex-col items-center gap-0.5">
           {groupIndex > 0 && <div className="my-1 h-px w-5 bg-[var(--color-border)]" />}
           {group.items.map((tool) => {
@@ -271,7 +243,7 @@ export default function ToolRail() {
               <button
                 key={tool.id}
                 type="button"
-                aria-label={`${tool.name} (${tool.shortcut})`}
+                aria-label={tool.shortcut ? `${tool.name} (${tool.shortcut})` : tool.name}
                 disabled={!tool.implemented}
                 data-active={isActive}
                 onClick={() => {
@@ -290,9 +262,11 @@ export default function ToolRail() {
               >
                 {isActive && <span className="absolute -left-[7px] bottom-1.5 top-1.5 w-0.5 rounded bg-[#3b82f6]" />}
                 <ToolIcon name={tool.icon} />
-                <span className="pointer-events-none absolute bottom-0 right-0.5 font-mono text-[8px] leading-none text-[var(--color-text-muted)]">
-                  {tool.shortcut[0]}
-                </span>
+                {tool.shortcut && (
+                  <span className="pointer-events-none absolute bottom-0 right-0.5 font-mono text-[8px] leading-none text-[var(--color-text-muted)]">
+                    {tool.shortcut[0]}
+                  </span>
+                )}
                 {/* Rich tooltip */}
                 <span
                   className="tool-tooltip absolute left-full top-1/2 z-50 ml-2.5 w-max max-w-[220px] rounded border border-white/[0.08] bg-[var(--color-tooltip-bg)] px-2.5 py-1.5 text-left shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
@@ -302,7 +276,9 @@ export default function ToolRail() {
                   <span className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-white/[0.08] bg-[var(--color-tooltip-bg)]" />
                   <span className="flex items-start justify-between gap-2">
                     <span className="text-[13px] font-semibold leading-tight text-white">{tool.name}</span>
-                    <span className="mt-px rounded bg-white/10 px-1.5 py-px font-mono text-[11px] text-[var(--color-text-sec)]">{tool.shortcut}</span>
+                    {tool.shortcut && (
+                      <span className="mt-px rounded bg-white/10 px-1.5 py-px font-mono text-[11px] text-[var(--color-text-sec)]">{tool.shortcut}</span>
+                    )}
                   </span>
                   <span className="mt-1 block text-[12px] leading-snug text-[var(--color-text-sec)]">{tool.desc}</span>
                   {!tool.implemented && (

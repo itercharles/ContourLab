@@ -46,8 +46,6 @@ function Label({ children }: { children: ReactNode }) {
 
 export default function ToolOptions() {
   const activeTool = useUIStore((s) => s.activeTool);
-  const brushRadius = useUIStore((s) => s.brushRadius);
-  const setBrushRadius = useUIStore((s) => s.setBrushRadius);
   const windowLevelPreset = useUIStore((s) => s.windowLevelPreset);
   const setWindowLevelPreset = useUIStore((s) => s.setWindowLevelPreset);
 
@@ -69,47 +67,6 @@ export default function ToolOptions() {
         <span className="px-2 font-mono text-[11px] text-[var(--color-text-muted)]">
           W {activePreset.windowWidth} · L {activePreset.windowCenter}
         </span>
-      </div>
-    );
-  }
-
-  if (activeTool === 'brush' || activeTool === 'eraser') {
-    const label = activeTool === 'brush' ? 'Brush' : 'Eraser';
-    return (
-      <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded border border-[var(--color-border)] bg-[var(--color-surface-alt)] px-1 py-1 text-[12px] text-[var(--color-text-bright)] backdrop-blur" role="toolbar" aria-label={`${label} options`}>
-        <Label>{label}</Label>
-        <OptionButton active>Circle</OptionButton>
-        <OptionButton disabled>Square</OptionButton>
-        <Divider />
-        <div className="flex items-center gap-2 px-2">
-          <span className="text-[11px] text-[var(--color-text-muted)]">Size</span>
-          <input
-            aria-label={`${label} size`}
-            type="range"
-            min={1}
-            max={30}
-            value={brushRadius}
-            onChange={(event) => setBrushRadius(Number(event.target.value))}
-            className="w-24 accent-blue-500"
-          />
-          <span className="min-w-[34px] font-mono text-[11px] text-[var(--color-text-bright)]">{brushRadius}px</span>
-        </div>
-        <Divider />
-        <OptionButton disabled>3D mode</OptionButton>
-      </div>
-    );
-  }
-
-  if (activeTool === 'freehand' || activeTool === 'polygon') {
-    const label = activeTool === 'freehand' ? 'Freehand' : 'Polygon';
-    return (
-      <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded border border-[var(--color-border)] bg-[var(--color-surface-alt)] px-1 py-1 text-[12px] text-[var(--color-text-bright)] backdrop-blur" role="toolbar" aria-label={`${label} options`}>
-        <Label>{label}</Label>
-        <OptionButton active>New contour</OptionButton>
-        <OptionButton disabled>Add to</OptionButton>
-        <OptionButton disabled>Subtract</OptionButton>
-        <Divider />
-        <OptionButton active>Close on click start</OptionButton>
       </div>
     );
   }

@@ -13,6 +13,7 @@ vi.mock('./components/viewer/ImageViewer', () => ({
 
 vi.mock('./components/viewer/ToolRail', () => ({
   default: () => <div aria-label="Tool rail" />,
+  ToolIcon: () => null,
 }));
 
 vi.mock('./components/layout/LeftSidebar', () => ({
