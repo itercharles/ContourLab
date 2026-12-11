@@ -1,0 +1,103 @@
+id: CR-055
+title: Accept the linux-libc-dev kernel-header findings of the Orthanc image so the image scan passes
+description: The container image scan fails on 18 CRITICAL findings, all in the package linux-libc-dev (7.0.0-43.43, fixed in 7.0.0-48.48) of the pinned orthancteam/orthanc:26.11.1 image. The package holds only kernel header files; the vulnerabilities are in the Linux kernel, which a container does not run. Upstream has no newer image yet. Record the 18 findings as accepted under accepted_vulns of SOUP-038, each with its rationale, so the scan blocks only on findings that can reach the running system. No image, compose file, script or product code changes.
+status: design
+affected_items:
+- SOUP-038
+reviewed_items:
+- SOUP-050
+- SOUP-040
+- SOUP-041
+- RISK-010
+- RISK-011
+- RCM-016
+affected_risk_items:
+- RISK-010
+- RISK-011
+- RCM-016
+impact_analysis:
+  assumptions:
+  - |-
+    Decided with the owner on 2026-12-11: accept the 18 findings rather than build a derived Orthanc image, because no upstream image newer than 26.11.1 exists and a derived image would change deployment and leave the scan script blind to it.
+  - All 18 findings are in the package linux-libc-dev; this was checked inside the pinned image on 2026-12-11 (header files only, only libc6-dev depends on it).
+  - The acceptance covers only these ids for this image digest; a new finding in the same package after a later database update fails the scan again and is assessed then.
+  - The deployment host's kernel is not part of this repository; patching it is the owner's to arrange and is not a repository change.
+  anchors:
+  - id: SOUP-038
+    evidence: Its verification text says a finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item; scripts/ci/image_scan.py reads accepted_vulns of the SOUP item whose name and version equal the image reference.
+  unchanged:
+  - id: SOUP-050
+    reason: The scanner and its script are unchanged; the accepted ids are read from SOUP-038 by the mechanism CR-045 added.
+  - id: SOUP-040
+    reason: The dotnet image has no CRITICAL finding in the same scan, so its record needs no accepted entry.
+  - id: SOUP-041
+    reason: The nginx image has no CRITICAL finding in the same scan, so its record needs no accepted entry.
+  - id: RISK-010
+    reason: An accepted finding concerns kernel services (NVMe target, NFS, SMB, Ceph, KVM, Xen, netfilter) of the host kernel; the repository port is published on the loopback interface only and the container runs none of those services, so the hazard and its controls are as before.
+  - id: RISK-011
+    reason: |-
+      Repository data loss or damage is unchanged: the image stays pinned by digest and backed up before it is recreated, and nothing about the image or the data directory changes.
+  - id: RCM-016
+    reason: The pin and the backup before a redeploy still hold; this CR changes neither the image nor the deployment.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the change is a recorded risk assessment of a third-party image.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; the CI image scan is a maintenance control that CR-044 and CR-045 kept out of the requirements.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes; the image, the compose files and the scripts stay as they are.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: RISK-010 and RISK-011 and the control RCM-016 were assessed and are unchanged, because the accepted findings are kernel flaws that this image does not carry.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-038 gains the 18 accepted findings with a rationale each, and a sentence in its verification text saying so.
+    items:
+    - SOUP-038
+  - dimension: test
+    verdict: not_required
+    reason: The scan itself is the check, run with --enforce locally and in CI; no requirement or test point changes.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and instructions for use do not change.
+    items: []
+  - dimension: security
+    verdict: follow_up
+    reason: The kernel flaws remain in the deployment host's kernel until the host is updated; that is the owner's host patching, not a change in this repository.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing the user sees or does changes.
+    items: []
+implementation_notes: |-
+  ## Overview
+  The container image scan fails because the pinned orthancteam/orthanc:26.11.1 image carries 18 CRITICAL findings, all in the package linux-libc-dev 7.0.0-43.43 (fix 7.0.0-48.48). Upstream has no newer image. This CR records the 18 findings as accepted under accepted_vulns of SOUP-038, each with its rationale, so the scan keeps blocking on findings that can reach the running system.
+
+  ## Current State
+  scripts/ci/image_scan.py reads accepted_vulns of the SOUP item whose name and version equal the image reference and fails with --enforce on a CRITICAL finding that has a fix and is not accepted. SOUP-038 has no accepted_vulns today. The DHF text of SOUP-038 says an assessed finding is accepted by id with its rationale.
+
+  ## Changes Required
+  - **DHF/items/09_soup/SOUP-038.yaml** (modify, through medharness): add accepted_vulns with the 18 ids and their rationale; add a sentence to verification_method naming the acceptance. Already written at design time.
+  - No file under apps, scripts, docker or .github changes.
+
+  ## Implementation Steps
+  1. Run `PATH=.venv/bin:$PATH python scripts/ci/image_scan.py --enforce` locally (needs Docker); it must report no unaccepted CRITICAL finding with a fix for the Orthanc image and exit 0.
+  2. `medharness --dhf DHF verify dhf`, `verify impact --cr CR-055 --since-ref origin/main`.
+  3. Open the PR as feat/CR-055; after CI, the Container Image Scan check must pass.
+
+  ## Edge Cases & Constraints
+  - The ids are accepted for this digest only. When the image is upgraded, remove the entries that no longer appear and assess any new ones.
+  - Do not accept HIGH findings or findings of other packages; only the 18 listed.
+  - The rationale must not claim more than was checked: the header-only content and the reverse dependency were checked inside the pinned image.
+
+  ## Tests
+  No new test points. The check is the scan itself (`image_scan.py --enforce`, CI job Container Image Scan) and `verify dhf`.
