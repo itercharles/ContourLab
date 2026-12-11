@@ -77,7 +77,7 @@ beforeEach(() => {
 // addContour
 // ---------------------------------------------------------------------------
 
-describe('ContourEngine.addContour @links:SRS-008,SYS-004', () => {
+describe('ContourEngine.addContour @links:SRS-008 @links:SYS-004', () => {
   it('calls addContourSlice when no existing contour at that slicePosition @testing:T1', () => {
     const structure = makeStructure([]); // no existing contours
     const ss = makeStructureSet([structure]);
@@ -184,7 +184,7 @@ describe('ContourEngine.addContour @links:SRS-008,SYS-004', () => {
   });
 });
 
-describe('ContourEngine.addContours @links:SRS-014,SYS-004', () => {
+describe('ContourEngine.addContours @links:SRS-014 @links:SYS-004', () => {
   it('adds multiple interpolated contours as one undoable structure update @testing:T5', () => {
     const existingSlice: ContourSlice = {
       referencedSOPInstanceUID: 'sop-0',
