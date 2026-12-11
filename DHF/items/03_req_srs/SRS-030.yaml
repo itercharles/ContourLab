@@ -10,4 +10,4 @@ testing: |-
   T1: Given an active DICOM series, the context bar displays the formatted patient name (given followed by family), and falls back to MRN, then patient ID, then "Unknown patient".
   T2: Given an active series or none, the top bar row with the brand mark and the workflow stepper shows no patient name.
 type: SRS
-verification_criteria: The patient name appears once in the top bar, in the context bar, formatted as stated.
+verification_criteria: The top bar shows the active patient name in one place only, the context bar, formatted as stated.

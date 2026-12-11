@@ -27,6 +27,7 @@ affected_items:
 - SWDD-012
 - SWDD-013
 - MODULE-010
+- MODULE-008
 reviewed_items:
 - SYS-004
 - SYS-012
@@ -41,9 +42,11 @@ reviewed_items:
 - SWDD-021
 - UC-006
 - MODULE-004
-- MODULE-008
 - RISK-004
 - RCM-013
+- SWDD-010
+- SWDD-017
+- SWDD-019
 affected_risk_items:
 - RISK-004
 - RCM-013
@@ -51,7 +54,7 @@ impact_analysis:
   assumptions:
   - |-
     Design option A was chosen by the owner on the Claude Design canvas: one system menu at the right end of the top bar holds Settings, Release notes, About this prototype and the Dark/Light choice; Change Requests and DHF Artifacts stay as top-bar buttons.
-  - Navigation chrome that has no clinical, patient-data or safety effect (the system menu itself, the About dialog, the collaborator avatars, the disabled More operations button, the Select patient button of the Workspace Selector, the status bar REPO field) is kept out of the requirements; it is recorded in the SWDDs and MODULE-010 where those describe the code.
+  - The system menu is required only as the entry point to the release notes page (SRS-031 names it and T6 checks it). The rest of the chrome that has no clinical, patient-data or safety effect (the menu's Settings, About and theme items, the About dialog, the collaborator avatars, the disabled More operations button, the Select patient button of the Workspace Selector, the status bar REPO field) is kept out of the requirements and recorded in the SWDDs and MODULE-008/MODULE-010 where those describe the code.
   - |-
     Removing the structure panel's Structures, QA and Review tabs is not a requirement change: no requirement places stage switching in the panel, the panel already shows the view of the current stage, and the stage gate of SRS-037 is unchanged.
   - SRS has no lifecycle, so SRS-030 (patient name beside the brand mark) is rewritten in place to say where the patient name is shown now, keeping its formatting rule, instead of being retired.
@@ -94,13 +97,17 @@ impact_analysis:
     reason: The user still navigates to the release notes page from within the application; the step does not name the control.
   - id: MODULE-004
     reason: ContourEngine responsibilities are not touched by moving where structure operations are offered.
-  - id: MODULE-008
-    reason: ViewportUI keeps its responsibility; Toolbar, ToolRail and StructurePanel lose duplicate controls only.
   - id: RISK-004
     reason: |-
       Pushing under the wrong patient is not made more likely: the patient name stays visible at all times in the context bar, only its second copy beside the brand mark goes.
   - id: RCM-013
     reason: The identity checks on export are unchanged and do not depend on the toolbar patient name.
+  - id: SWDD-010
+    reason: The maximize/restore layout design in ViewportUI is unchanged; the system menu adds no layout state.
+  - id: SWDD-017
+    reason: Orientation markers drawn from the viewport camera are unchanged; only toolbar controls in the same module move.
+  - id: SWDD-019
+    reason: Structure picking for the Select tool is unchanged; the Select tool stays in the tool rail with its shortcut.
   created: []
   dimensions:
   - dimension: product

@@ -4,11 +4,10 @@ content: |-
   Standalone informational and administrative pages rendered outside the clinical workspace viewport.
 
   Responsibilities:
-
-  - No About page: About this prototype is a dialog opened from the system menu of the top bar
-  - No Change Requests page: the Change Requests entry point (toolbar) is an external link that open the GitHub new-issue form in a new browser tab
   - Settings page (/settings): user preferences and configuration
   - Release Notes page (/release-notes): version history and change summaries
 
   Settings and Release Notes are reached from the system menu at the right end of the top bar. Each page is a React route component registered in App.tsx (React Router 7). Pages share the application shell (navigation, routing) but are otherwise independent of the clinical workspace stores (volumeStore, structureStore). Pages may use uiStore only for global UI state (theme, sidebar). No DICOM or contouring logic belongs in this module.
+
+  Not pages: About this prototype is a dialog opened from the system menu of the top bar, and Change Requests is a toolbar link that opens the GitHub new-issue form in a new browser tab.
 type: MODULE
