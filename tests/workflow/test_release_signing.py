@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 import _support as s
 
@@ -358,48 +361,63 @@ class SignedRelease(s.Scratch):
 
     VERSION = "9.9.9"
 
-    def setUp(self) -> None:
-        super().setUp()
-        self.root = self.scratch_dhf()
-        (self.root / "DHF" / "sbom.cdx.json").unlink(missing_ok=True)
+    @classmethod
+    def setUpClass(cls) -> None:
+        # build release --write is about 32 s; the tests only read the result or edit their own copy of it
+        super().setUpClass()
+        cls._built = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(cls._built.cleanup)
+        cls.built = Path(cls._built.name) / "dhf-copy"
+        cls.build_fixture(cls.built)
+
+    @classmethod
+    def build_fixture(cls, root: Path) -> None:
+        shutil.copytree(s.REPO / "DHF", root / "DHF")
+        (root / "DHF" / "sbom.cdx.json").unlink(missing_ok=True)
         # The real approval log is signed with the real approver's key, which the test's approvers list replaces.
-        s.shutil.rmtree(self.root / "DHF" / "approvals", ignore_errors=True)
+        shutil.rmtree(root / "DHF" / "approvals", ignore_errors=True)
         # 0.99: build release refuses a release while a CR is unfinished and its items changed. The CR in flight
         # on the branch under test would break this fixture, so the scratch copy has none.
-        for path in (self.root / "DHF" / "items").rglob("CR-*.yaml"):
+        for path in (root / "DHF" / "items").rglob("CR-*.yaml"):
             text = path.read_text()
             path.write_text(re.sub(r"(?m)^status: (new|design|develop)$", "status: completed", text))
-        (self.root / ".gitignore").write_text("key\nkey.pub\njunit/\nout/\n")
-        self.junit()
-        s.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(self.root / "key")], cwd=self.root)
-        public = (self.root / "key.pub").read_text().strip()
-        (self.root / "DHF" / "config" / "approvers.yaml").write_text(
+        (root / ".gitignore").write_text("key\nkey.pub\njunit/\nout/\n")
+        cls.write_junit(root)
+        s.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(root / "key")], cwd=root)
+        public = (root / "key.pub").read_text().strip()
+        (root / "DHF" / "config" / "approvers.yaml").write_text(
             "- name: Test\n  principal: test\n"
             "  roles: [product-manager, system-architect, software-lead, risk-manager, quality-lead]\n"
             f"  keys: [{json.dumps(public)}]\n  no_touch_required: true\n")
-        s.git(self.root, "init", "-q", "-b", "main")
-        s.git(self.root, "add", "-A")
-        s.git(self.root, "commit", "-q", "-m", "base")
-        result = s.medharness(self.root, "build", "release", "--release", self.VERSION, "--out-dir", "out",
+        s.git(root, "init", "-q", "-b", "main")
+        s.git(root, "add", "-A")
+        s.git(root, "commit", "-q", "-m", "base")
+        result = s.medharness(root, "build", "release", "--release", cls.VERSION, "--out-dir", "out",
                               "--junit", "junit", "--write")
-        self.assertTrue(result["passed"], result)
-        self.rel = next(p.stem for p in (self.root / "DHF" / "items").rglob("REL-*.yaml")
-                        if s.medharness(self.root, "item", "get", p.stem).get("version") == self.VERSION)
-        s.git(self.root, "checkout", "-q", "-b", f"chore/release-{self.VERSION}")
-        s.git(self.root, "add", "-A")
-        s.git(self.root, "commit", "-q", "-m", "release")
+        assert result["passed"], result
+        cls.rel = next(p.stem for p in (root / "DHF" / "items").rglob("REL-*.yaml")
+                       if s.medharness(root, "item", "get", p.stem).get("version") == cls.VERSION)
+        s.git(root, "checkout", "-q", "-b", f"chore/release-{cls.VERSION}")
+        s.git(root, "add", "-A")
+        s.git(root, "commit", "-q", "-m", "release")
 
-    def junit(self) -> None:
+    def setUp(self) -> None:
+        super().setUp()
+        self.root = self.tmp / "dhf-copy"
+        shutil.copytree(self.built, self.root, symlinks=True)
+
+    @staticmethod
+    def write_junit(root: Path) -> None:
         cases = []
         for kind in ("CRS", "SYS", "SRS"):
-            for line in s.run(["medharness", "--dhf", "DHF", "item", "list", "--type", kind], cwd=self.root).stdout.splitlines():
+            for line in s.run(["medharness", "--dhf", "DHF", "item", "list", "--type", kind], cwd=root).stdout.splitlines():
                 item = json.loads(line)
                 testing = item.get("testing") or ""
                 points = re.findall(r"\bT(\d+):", testing if isinstance(testing, str) else "\n".join(testing))
                 names = [f"@links:{item['id']} @testing:T{p} ok" for p in points] or [f"@links:{item['id']} ok"]
                 cases += [f'<testcase classname="t" name="{n}"/>' for n in names]
-        (self.root / "junit").mkdir()
-        (self.root / "junit" / "all.xml").write_text(
+        (root / "junit").mkdir()
+        (root / "junit" / "all.xml").write_text(
             f'<testsuites><testsuite name="t" tests="{len(cases)}">{"".join(cases)}</testsuite></testsuites>')
 
     def approval(self) -> dict:
