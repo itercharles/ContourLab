@@ -16,10 +16,13 @@ affected_items:
 - SWDD-021
 - RCM-019
 - SOUP-002
+- SRS-014
+- RCM-005
+- RISK-006
+- RISK-007
 reviewed_items:
 - CRS-002
 - SYS-003
-- SRS-014
 - SRS-008
 - SRS-007
 - SRS-051
@@ -27,31 +30,39 @@ reviewed_items:
 - SRS-039
 - SWDD-016
 - SWDD-019
-- RCM-005
 - RCM-018
 - RCM-006
 - RISK-001
-- RISK-007
 - RCM-008
 - SRS-050
 - SYSARCH-001
+- SRS-005
+- SRS-040
+- RCM-015
+- RISK-005
+- RCM-009
 affected_risk_items:
-- RISK-001
-- RISK-007
 - RCM-005
 - RCM-006
+- RCM-008
+- RCM-015
 - RCM-018
 - RCM-019
-- RCM-008
+- RISK-001
+- RISK-005
 - RISK-006
+- RISK-007
+- RCM-009
 impact_analysis:
   assumptions:
   - |-
     The owner approved the design 'ContourLab: contour editing and new contour redesign' and asked for Clear slice and Copy previous slice to be included.
-  - Copy previous slice takes the nearest slice before the one shown, by image position, that has a contour of the active structure; it refuses when the slice shown already has one, so it never replaces work (decision for review; replacing would need a confirmation).
+  - Copy previous slice takes the nearest slice before the one shown in the image order of the series (the order the viewer scrolls through); it refuses when the slice shown already has a contour, so it never replaces work (decision for review; replacing would need a confirmation).
   - The design showed Undo and Redo in the bar and Polygon on P; the code keeps Undo and Redo in the application header (not duplicated) and Polygon on G, because P is Pan.
   - SWDD-004 and SRS-037 described Toolbar controls (Delete Slice, Fill Gaps, Interpolate, Previous/Next in the top bar) that Toolbar.tsx no longer has (Toolbar.test.tsx asserts Delete Slice is absent); the owner asked to delete that old content, so this CR removes it from both items.
   - Pinning MedHarness 0.99.11 rides on this CR (the next CR after its release, per the MedHarness session); SOUP-002 is the only DHF item it touches. Test tags in this CR stay space-separated.
+  - |-
+    Review round 1 (docs/reviews/CR-056-Design-Review.md) was answered in this record: SRS-014 and RCM-005 updated, RCM-019 widened to both slice actions and re-mapped to RISK-006 and RISK-007, one source for the slice shown, 'earlier' defined, Clear slice no longer 'as the Delete key does', SRS-054 specified, SYS-004 T9 to T10 made end to end, SWDD-004 and SWDD-021 split. The Interpolate, Boolean and Crosshairs rail labels that no key serves are left as they are (out of scope).
   anchors:
   - id: UC-002
     evidence: Its primary flow step 1 is 'User selects a contouring tool'; ToolRail.tsx and viewerShortcuts.ts show only a status message when no structure exists.
@@ -64,8 +75,6 @@ impact_analysis:
     reason: Clinicians draw and edit contours; the CR makes that easier and changes no need.
   - id: SYS-003
     reason: Creating structures in the structure panel is unchanged; the card is a second entry to the same creation (SRS-054).
-  - id: SRS-014
-    reason: It lists the tools and says visible toolbar controls with shortcuts; the bar still provides them and its other sentences hold.
   - id: SRS-008
     reason: Replace-on-draw and the lock refusal are unchanged; Copy previous slice refuses an occupied slice rather than replacing.
   - id: SRS-007
@@ -80,22 +89,28 @@ impact_analysis:
     reason: Mask geometry is not used by Clear slice or Copy previous slice, which work on whole slices.
   - id: SWDD-019
     reason: The Select tool and its tool rail entry stay.
-  - id: RCM-005
-    reason: The unit tests for micro-editing and interpolation are unchanged; the new engine and component tests are listed in SRS-053 to SRS-056.
   - id: RCM-018
     reason: Sagittal and coronal editing is unchanged.
   - id: RCM-006
     reason: Undo refuses stale commands and the lock is enforced in the store; the new commands use both unchanged.
   - id: RISK-001
-    reason: The hazard is a contour saved wrongly through the undo stack; the new commands go through it and RCM-019 is added as a control.
-  - id: RISK-007
-    reason: The hazard is edits overwritten without notice; Copy previous slice refuses an occupied slice, recorded in RCM-019.
+    reason: The hazard is a contour saved wrongly through undo/redo state corruption; the new commands go through the same stack and lock guard, and RCM-019 no longer lists this risk as one it mitigates, because a copy onto a wrong slice is a wrong contour (RISK-006), not stack corruption.
   - id: RCM-008
     reason: The shared voxel-space slice mask control is not used by the whole-slice actions.
   - id: SRS-050
     reason: How a sagittal or coronal edit lands on axial slices is unchanged.
   - id: SYSARCH-001
     reason: Contours stay stored per axial slice and no boundary, store or data flow changes, so its design list needs no new entry.
+  - id: SRS-005
+    reason: Type inferred from the name at creation is unchanged; the card sets the type explicitly and passes it, so inference is not used by the card.
+  - id: SRS-040
+    reason: Rename and its name comparison are unchanged; the card uses the same comparison through StructureSetManager.createStructure.
+  - id: RCM-015
+    reason: Delete asks before discarding contours is about deleting a structure; Clear slice removes one slice of one structure, controlled by RCM-019 and undoable.
+  - id: RISK-005
+    reason: Left/right and head/foot display is unchanged; the slice actions use series image order, so feet-first and prone series are tested (SRS-056 T7) without changing what is displayed.
+  - id: RCM-009
+    reason: Push path integrity controls pushing a structure set to the repository; the slice actions change only contours in memory and leave the push path and its checks as they are.
   created:
   - id: SRS-053
     reason: The contour bar (grouping, active structure, shortcuts) is a new behaviour no SRS states; SRS-014 only says toolbar controls with shortcuts.
@@ -118,23 +133,27 @@ impact_analysis:
     - UC-002
   - dimension: requirements
     verdict: required
-    reason: SYS-004 gains the contour bar, creation on the image and the two actions (T9 to T11); SRS-053 to SRS-056 are new and SRS-037 now also hides the bar and the card in the QA stage.
+    reason: SYS-004 gains the contour bar, creation on the image and the two actions (T9 and T10); SRS-053 to SRS-056 are new and SRS-037 now also hides the bar and the card in the QA stage. SRS-014 loses its freehand/polygon mode options and brush shape options, which were disabled placeholders; only the size remains, in the bar.
     items:
-    - SYS-004
+    - SRS-014
     - SRS-037
     - SRS-053
     - SRS-054
     - SRS-055
     - SRS-056
+    - SYS-004
   - dimension: architecture
     verdict: not_required
     reason: No boundary, store or data flow changes; contours stay stored per axial slice and the new pieces are client components and one engine function, described in SWDD-021 and SWDD-004.
     items: []
   - dimension: risk
     verdict: required
-    reason: Copy previous slice can put a contour on the wrong slice or over existing work; RCM-019 controls it, mitigating RISK-001 and RISK-007, and RCM-006 and RCM-005 were assessed unchanged.
+    reason: Copy previous slice and Clear slice can act on the wrong slice or remove or replace work; RCM-019 controls both, mitigating RISK-006 and RISK-007, whose causes now name the slice actions. RISK-001, RISK-005, RCM-006, RCM-015 and RCM-018 were assessed unchanged; RCM-005 now says the tools are exposed in the contour bar.
     items:
     - RCM-019
+    - RISK-006
+    - RISK-007
+    - RCM-005
   - dimension: soup
     verdict: required
     reason: MedHarness is pinned to 0.99.11 in the development tooling as the owners' delegated pin decision (the release adds only comma-separated test-name tags); SOUP-002 records the version. No product dependency changes.
@@ -142,13 +161,14 @@ impact_analysis:
     - SOUP-002
   - dimension: test
     verdict: required
-    reason: New engine tests (copy), component tests for the bar, the card and the two actions, and shortcut tests; they carry the test points of SRS-053 to SRS-056 and SYS-004 T9 to T11.
+    reason: New engine tests (copy), component tests for the bar, the card and the two actions, and shortcut tests; they carry the test points of SRS-053 to SRS-056 and SYS-004 T9 and T10. The options tests of ToolOptions.test.tsx (SRS-014 T9) move to the bar tests.
     items:
-    - SYS-004
+    - SRS-014
     - SRS-053
     - SRS-054
     - SRS-055
     - SRS-056
+    - SYS-004
   - dimension: regulatory
     verdict: not_required
     reason: Intended use, labelling and instructions for use do not change.
@@ -166,44 +186,45 @@ impact_analysis:
     - SRS-053
 implementation_notes: |-
   ## Overview
-  Make contour editing easy to start. One contour bar above the viewports holds the active structure, New structure and the tools grouped Add / Remove / Adjust with shortcuts. Choosing a drawing tool with no structure opens a card on the image to name the structure and start drawing. Two new slice actions: Clear slice and Copy previous slice. Design: the owner-approved canvas (see CR description).
+  Make contour editing easy to start. One contour bar above the viewports holds the active structure, New structure and the tools grouped Add / Remove / Adjust. Choosing Freehand, Polygon or Brush with no active structure opens a card on the image to name the structure and start drawing. Two slice actions: Clear slice and Copy previous slice. Design: the owner-approved canvas (see CR description). Review round 1 is in docs/reviews/CR-056-Design-Review.md; this record answers it.
 
   ## Current State
-  - apps/client/src/components/viewer/ToolRail.tsx: left rail with groups nav, measure, contour (Edit, Freehand, Polygon, Brush, Eraser) and structure (Interpolate, Margin, Boolean). Margin's shortcut label is 'G', the same as Polygon, though no key handler uses it.
-  - core/input/viewerShortcuts.ts: V W Z P(Pan) S F D G(Polygon) B E M A R H. With no usable structure a contour shortcut sets the tool and opens the right sidebar; ContourOverlay.tsx/usePlaneEdit.ts then show 'Create or select a structure to draw.'.
-  - components/viewer/ToolOptions.tsx: floating panels for window level, brush/eraser size, freehand/polygon.
-  - components/structures/StructurePanel.tsx: structure creation is handleAddClick/handleConfirmAdd (name + type, StructureSetManager.createStructureSet/createStructure), reached by a small '+' per group.
-  - core/contouring/ContourEngine.ts: addContour, addContours, deleteContourOnSlice (lock guard, one undo command each). The Delete key in ContourOverlay.tsx calls deleteContourOnSlice.
-  - Undo/Redo live in the application header (Toolbar.tsx).
+  - components/viewer/ToolRail.tsx: left rail with groups nav, measure, contour (Edit, Freehand, Polygon, Brush, Eraser) and structure (Interpolate, Margin, Boolean). Margin's shortcut label is 'G', the key of Polygon; no key handler serves Margin, Interpolate 'I', Boolean 'O' or Crosshairs 'C' (the last three stay as they are, out of scope).
+  - core/input/viewerShortcuts.ts: V W Z P(Pan) S F D G(Polygon) B E M A R H. With no usable structure a contour shortcut sets the tool and opens the right sidebar; the overlay then says 'Create or select a structure to draw.'. ToolRail.activateTool holds a duplicate of this contour branch.
+  - components/viewer/ToolOptions.tsx: panels for window level, brush/eraser (size slider, a Circle option, disabled Square and 3D mode) and freehand/polygon (New contour, disabled Add to and Subtract, Close on click start). ToolOptions.test.tsx tests them (tagged SRS-014 T9).
+  - components/structures/StructurePanel.tsx handleConfirmAdd: uses the active set when it belongs to the image set shown, else creates a set; then StructureSetManager.createStructure.
+  - core/contouring/ContourEngine.ts: addContour, addContours, replaceContours, deleteContourOnSlice (lock guard, one undo command each; deleteContourOnSlice matches an exact slicePosition and returns false for both locked and empty). The axial Eraser (ContourOverlay.tsx eraseCurrentSliceContour) already deletes the contour on the slice on click; the Delete key does the same unless the Edit tool is active. Clear slice is the explicit, tool-independent version with a message.
+  - ContourOverlay.tsx computes the frame shown (nearest image to the camera focal point, imagePositionZ else sliceLocation) and finds contours with findContourOnFrame (same image, else position within half a slice spacing). StructurePanel has a second such computation (slicePositionZ); not touched.
+  - Undo/Redo live in the application header (Toolbar.tsx). The rail tests live in Toolbar.test.tsx (control list near line 667, QA hide test near 678).
 
   ## Changes Required
-  - **components/viewer/ContourBar.tsx** (new): the bar, per SRS-053; mounted above the viewport grid (ImageViewer.tsx or WorkspaceLayout.tsx; confirm where the grid starts) only when canEditContours(workflowStage).
-  - **components/viewer/StructureQuickCreate.tsx** (new): the card, per SRS-054, over the active viewport; focus the name field; Enter creates, Esc closes.
-  - **core/structures/** createStructureForSeries(name, type) (new, extracted from StructurePanel.handleConfirmAdd); StructurePanel uses it too, behaviour unchanged.
-  - **core/input/viewerShortcuts.ts** and ToolRail.tsx: one shared activateContourTool(tool) (export it from viewerShortcuts.ts); when it finds no drawable structure for Freehand/Polygon/Brush it sets uiStore.structureQuickCreateOpen (new) and does not open the sidebar; Eraser and Edit contour keep the current message because they act on an existing contour. A locked active structure keeps 'Unlock the selected structure to draw.'.
-  - **core/store/uiStore.ts**: structureQuickCreateOpen + setter; setWorkflowStage('qa') closes it.
-  - **core/contouring/ContourEngine.ts**: copyContoursFromSlice(setId, structureId, sourceSlicePosition, target {slicePosition, sopInstanceUID}); returns ok/reason; refuses locked structure and occupied target; deep-copies Float32Arrays, rewrites the z of every point to the target slice position; one undo command; then StructureSetManager.refreshVolume as the other edits do.
-  - **ContourBar** Clear slice: ContourEngine.deleteContourOnSlice for the axial slice shown; Copy previous slice finds the source with the structure's contours on the nearest slice before the one shown (reuse the contour review helpers that map slice position to frame); both disabled outside the axial view with a title that says why.
-  - **ToolRail.tsx**: remove the contour group; remove the Margin shortcut label. **ToolOptions.tsx**: remove brush/eraser/freehand panels (size moves into the bar); keep window level.
-  - Pin MedHarness 0.99.11 (modify): requirements.txt, .github/actions/medharness-setup/action.yml, docs/medharness_integration.md line 11 (all say 0.99.10 now); install it in .venv and re-run the gates on it.
-  - DHF: written at design time (UC-002, SYS-004, SRS-037, SWDD-004, SOUP-002 updated; SRS-053..056, SWDD-021, RCM-019 created). RCM-019 becomes Implemented when its tests pass; update it in the build stage.
+  - **components/viewer/ContourBar.tsx** (new): the bar, role toolbar named Contour tools, mounted in WorkspaceLayout above ImageViewer (ToolRail beside both), in every stage but QA. Eraser size is shown only in the sagittal and coronal views.
+  - **components/viewer/StructureQuickCreate.tsx** (new, mounted in ImageViewer): the card, per SRS-054; names offered from the TG-263 list in NamingConventions; types: Target (PTV, or the GTV/CTV the name says), Organ at risk (OAR), External; colour DEFAULT_COLORS_BY_TYPE; Esc stops inside the card so the overlay's draft is not cancelled.
+  - **core/structures/createStructureForSeries.ts** (new, built): active set of the image set, else its first set, else a new set; the panel uses it.
+  - **core/store/uiStore.ts** (built): structureQuickCreateOpen, setStructureQuickCreateOpen, QUICK_CREATE_TOOLS; closes on a tool change and in QA. The card also closes when the active image set changes (component effect).
+  - **core/input/viewerShortcuts.ts** (built): export activateTool; opens the card instead of the sidebar for Freehand/Polygon/Brush with an image set and no active structure.
+  - **core/store/axialSliceStore.ts** (new, built) and **ContourOverlay.tsx** (axial instance publishes its frame, the series frames in image order and the tolerance): the single source of 'the slice shown'.
+  - **core/contouring/sliceActions.ts** (new, built): clearCurrentSlice and copyPreviousSlice. Clear must remove every contour findContourOnFrame's rule finds on the frame (use ContourEngine.replaceContours with the rest; replace the engine call used in the first draft), refuse locked and empty with separate messages. Copy refuses locked and occupied, finds the source with core/contouring/previousContourSlice.ts (built).
+  - **core/contouring/ContourEngine.ts** (built): copyContoursFromSlice(setId, structureId, source: ContourSlice[], target {slicePosition, sopInstanceUID}) returns CopyContoursResult {ok, copied} or {ok:false, reason}; rewrites every point's z.
+  - **ToolRail.tsx** (built): contour group, contour branch of activateTool and the Margin label removed. **ToolOptions.tsx**: remove the brush/eraser and freehand/polygon panels (size moves into the bar); keep window level. Move the tool-exposure and QA tests of the removed rail items from Toolbar.test.tsx to the bar tests (the QA hide test keeps its meaning with 'Contour tools').
+  - Pin MedHarness 0.99.11: done (requirements.txt, action.yml, docs line).
+  - DHF: written at design time; RCM-019 becomes Implemented when its tests pass; update it in the build stage.
 
   ## Implementation Steps
-  1. createStructureForSeries extracted, StructurePanel switched, its existing tests pass.
-  2. ContourEngine.copyContoursFromSlice with unit tests (SRS-056 T1..T6).
-  3. activateContourTool shared; uiStore flag; shortcut tests (SRS-054 T1, T5).
-  4. StructureQuickCreate with component tests (SRS-054 T2..T4).
-  5. ContourBar with component tests (SRS-053 T1..T5, SRS-055 T1..T3, SYS-004 T9..T11); remove rail group and options panels; update ToolRail, ToolOptions, Toolbar and viewerShortcuts tests that expected them.
+  1. createStructureForSeries extracted, StructurePanel switched (done, its tests pass).
+  2. ContourEngine.copyContoursFromSlice, previousContourSlice and sliceActions with tests (done for copy and previous; Clear to be switched to replaceContours and tested for the rounding case).
+  3. activateTool exported, uiStore flag, shortcut tests (SRS-054 T1, T5, T7).
+  4. StructureQuickCreate with component tests (SRS-054 T2..T4, T6, T8).
+  5. ContourBar with component tests (SRS-053 T1..T5, SRS-014 T9, SYS-004 T9 and T10 end to end); remove rail group and options panels; update the tests that expected them (ToolOptions.test.tsx, Toolbar.test.tsx, viewerShortcuts.test.ts).
   6. QA stage: bar and card absent (SRS-037 T1, T3).
-  7. Run the app against a scratch Orthanc: no structure, press F, name PTV, draw; Clear slice; Copy previous slice; undo each; sagittal view disables the two actions.
+  7. Run the app against a scratch Orthanc: no structure, press F, name PTV, draw; Clear slice; Copy previous slice; undo each; sagittal view disables the two actions; check a feet-first series if one is available.
 
   ## Edge Cases & Constraints
-  - Copy previous slice must write the target frame's slicePosition and referencedSOPInstanceUID, not the source's; patient positions HFS/HFP/FFS/FFP differ in slice order, so 'before' is by the frame order of the series (index), not by sign of z.
-  - An empty or duplicate name uses the same comparison as structure creation and rename (case and repeated spaces).
-  - The card must not appear in the QA stage, with a locked structure, or when the shortcut is pressed inside a text field (isEditableTarget).
-  - Tailwind only, no inline styles, no rounded-xl, text-xs in panels; every control has an aria-label; focus ring.
-  - Colour of the new structure comes from the type as the panel assigns it.
-  - The old text in SWDD-004 and SRS-037 about Toolbar controls that no longer exist is deleted by this CR (done at design time); SRS-037 T1 now names only Undo and Redo for the toolbar.
+  - 'Earlier' is the order of the series' images (frames in series.instances order), never the sign of z (SRS-056 T7).
+  - A tool chosen in the bar returns the active viewport to the axial one; Clear/Copy are disabled only when the user then selects a sagittal or coronal view.
+  - The shortcut keys typed in the card's name field do nothing (isEditableTarget covers inputs); a focused button would still pass keys, which is existing behaviour.
+  - Tailwind only except the dynamic structure colour swatch, no rounded-xl, text-[12px] in panels; every control has an aria-label; focus ring.
+  - The old Toolbar text in SWDD-004 and SRS-037 was deleted at design time.
 
   ## Tests
-  SRS-053 T1..T5 (component), SRS-054 T1..T5 (component + shortcut), SRS-055 T1..T3 (component + engine), SRS-056 T1..T6 (engine unit), SYS-004 T9..T11 (component flows), SRS-037 T1/T3 (updated). The pin needs no test; the CI gates running on 0.99.11 are its check. Tag with @links:SRS-0xx and @testing:Tn, space-separated.
+  SRS-053 T1..T5 (component), SRS-054 T1..T8 (component and shortcut), SRS-055 T1..T4 (action tests over the real stores), SRS-056 T1..T8 (engine and action tests, T7 on feet-first and prone image orders, T8 against the overlay's published frame), SRS-014 T9 (bar test replaces ToolOptions test), SYS-004 T9 and T10 (end to end: bar, card, overlay-published slice, stores), SRS-037 T1/T3 (updated). Tag with @links:SRS-0xx and @testing:Tn, space-separated.

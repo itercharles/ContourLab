@@ -25,8 +25,7 @@ content: |-
      an independent copy under a unique name, with a different colour, and makes it active
   9. User may rename a structure; system changes only its name, never its type, and
      rejects a name already used in the structure set
-  10. User may clear the contour of the active structure on the current slice, or copy it from
-     the nearest earlier slice that has one; each is one undoable step
+  10. User may clear the active structure's contour on the current slice, or copy it from the previous slice
 
   Postconditions:
   - Structure set contains valid contour data for the drawn structures

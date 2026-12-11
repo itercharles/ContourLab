@@ -79,9 +79,9 @@ content: |
   remain disabled so viewport pan, zoom, and scroll stay controlled by
   Cornerstone tools.
 
-  Stage gating (SRS-037): uiStore exports canEditContours(stage), false only for 'qa'. The ToolRail contour and structure groups, the Toolbar Undo and Redo controls, and the StructurePanel interpolate/margin/boolean apply controls render only when it is true. viewerShortcuts (apps/client/src/core/input/viewerShortcuts.ts) returns early for contour/structure shortcuts and Cmd/Ctrl+Z under the same predicate, and ToolOptions shows no contour option bars. setWorkflowStage('qa') sets uiStore.activeTool to 'none' only when it is a contour or structure-operation tool (a measurement tool stays active) and sets activeStructureOperationPanel to null; ContourOverlay discards any in-progress draft when the tool changes. This is a client UI rule; no stage check is added to ContourEngine, whose lock check stays the data guard, and structure management in StructurePanel is unchanged.
+  Stage gating (SRS-037): uiStore exports canEditContours(stage), false only for 'qa'. The contour bar and the structure creation card, the ToolRail structure group, the Toolbar Undo and Redo controls, and the StructurePanel interpolate/margin/boolean apply controls render only when it is true. viewerShortcuts (apps/client/src/core/input/viewerShortcuts.ts) returns early for contour/structure shortcuts and Cmd/Ctrl+Z under the same predicate, and ToolOptions shows only the window-level options. setWorkflowStage('qa') sets uiStore.activeTool to 'none' only when it is a contour or structure-operation tool (a measurement tool stays active) and sets activeStructureOperationPanel to null; ContourOverlay discards any in-progress draft when the tool changes. This is a client UI rule; no stage check is added to ContourEngine, whose lock check stays the data guard, and structure management in StructurePanel is unchanged.
 
-  ContourEngine.copyContoursFromSlice() copies the contours of one slice to another slice of the same structure as one undo command, through the same lock guard as addContour(); the contour bar (SWDD-021) is the entry point for it and for deleteContourOnSlice() as Clear slice.
+  ContourEngine.copyContoursFromSlice() copies the given contours onto a target slice of the same structure as one undo command through the same lock guard as addContour(); SWDD-021 describes how the contour bar uses it.
 implements:
 - SRS-007
 - SRS-008
@@ -89,8 +89,4 @@ implements:
 - SRS-012
 - SRS-014
 - SRS-037
-- SRS-053
-- SRS-054
-- SRS-055
-- SRS-056
 module: [MODULE-004]

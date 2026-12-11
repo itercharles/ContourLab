@@ -10,7 +10,7 @@ testing: |
   T2: Given the QA stage, the contour shortcuts and Cmd/Ctrl+Z do nothing.
   T3: Given an active contour or structure-operation tool, an open margin/interpolate/boolean panel and a draft in progress, entering the QA stage sets the active tool to none, closes the panel and discards the draft.
   T4: Given a measurement tool active, entering the QA stage leaves it active.
-  T5: Given the Edit or Auto stage, all the controls of T1 are displayed again.
+  T5: Given the Edit or Review stage, all the controls of T1 are displayed again.
   T6: Given any stage, pan, zoom, scroll, window/level, measurement and contour review tools are displayed.
 verification_criteria: In the QA stage none of the listed contour editing controls
   or Undo/Redo is displayed and the shortcuts do nothing; entering QA clears an active

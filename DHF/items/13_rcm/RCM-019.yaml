@@ -1,9 +1,9 @@
 id: RCM-019
-title: Copy previous slice lands on the slice shown and never overwrites a contour
+title: Slice actions act only on the structure and slice shown, never overwrite, and are one undoable step
 content: |-
-  The copy is placed on the target frame's own slice position and image reference (not the source's), only when the slice shown has no contour of the structure, so it cannot replace work without notice, and a locked structure is refused through the same guard as every edit. It is one undo command whose undo removes exactly what it added. Tests: the engine tests for position and image reference, refusal on an occupied slice and on a locked structure, independence of the point arrays, and undo (SRS-056 T1 to T6). This control is Planned until the code is verified; it becomes Implemented with CR-056.
+  Clear slice and Copy previous slice take the slice from the one place the axial overlay publishes it (the frame the overlay draws), not from a second computation, and act only on the active structure. Clear slice removes exactly the contours the overlay finds on that frame, says so when there are none and refuses a locked structure with its own message. Copy previous slice is placed on the target frame's own slice position and image reference (every point's z is that position), takes 'earlier' from the order of the series' images, and refuses a slice that already has a contour, so it cannot replace work without notice. Each is one undo command whose undo restores exactly what it changed, through the same lock guard as every edit, and the message names the structure it acted on. Tests: SRS-055 T1 to T4 and SRS-056 T1 to T8, including a feet-first and a prone series and a check that the contour appears on the frame the overlay renders. This control is Planned until the code is verified; it becomes Implemented with CR-056.
 mitigates:
-- RISK-001
+- RISK-006
 - RISK-007
 implements:
 - SYS-004
