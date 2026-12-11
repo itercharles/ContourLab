@@ -3,7 +3,8 @@ title: Make the coverage gate fail, not skip, when a job it needs fails
 description: |-
   The CI job 'Gate | Test Coverage (requirement → test · CR closure)' is a required check on main, but its condition `always() && !failure() && !cancelled()` makes it skip when any job it needs fails. GitHub counts a skipped required check as passing, so on PR #320 (CR-058) the MedHarness Contract check failed, the coverage gate and its CR closure check never ran, and the PR could merge without the closure check, which would have refused SRS-057 for its missing verification_method. Change the gate so that, whenever code changed, it runs and fails, naming the failed jobs, if any job it needs failed; the coverage and closure checks run only when all of them succeeded or were skipped. A PR that changes no code still skips the gate, as now. Add a workflow test that pins this condition.
 status: design
-affected_items: []
+affected_items:
+- SOUP-002
 reviewed_items:
 - MODULE-009
 - SWDD-007
@@ -43,9 +44,10 @@ impact_analysis:
     reason: No product hazard or control changes; the change strengthens the process check that a CR's requirements are verified before merge.
     items: []
   - dimension: soup
-    verdict: not_required
-    reason: No dependency added; jq or python3 already on the GitHub runner.
-    items: []
+    verdict: required
+    reason: MedHarness is pinned to 0.99.12 in the development tooling as the owners' delegated pin decision (the release only prefixes a failing verify summary with Failed:, exit codes unchanged); SOUP-002 records the version. No product dependency changes.
+    items:
+    - SOUP-002
   - dimension: test
     verdict: not_required
     reason: No requirement test point changes; a workflow test pins the new gate condition, as CR-057 did for its fixture.
@@ -99,6 +101,8 @@ implementation_notes: |-
   - The job's display name must stay exactly "Gate | Test Coverage (requirement → test · CR closure)", because branch protection matches it by name.
   - `toJSON(needs)` contains only results and outputs, no secrets.
   - After this change, a red upstream job also turns the gate red. That is intended: one root failure shows up as two red checks, and the gate's message names the root.
+
+  - **MedHarness pin (done in the design commit)**: requirements.txt, .github/actions/medharness-setup/action.yml and docs/medharness_integration.md pin medharness 0.99.12; SOUP-002 version 0.99.12.
 
   ## Tests
   - Workflow tests (`tests/workflow/test_coverage_gate.py`, run in the MedHarness Contract job) as listed in step 2. No requirement or test point changes; this is CI only, like CR-057.
