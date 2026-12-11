@@ -1,7 +1,7 @@
 id: CR-055
 title: Accept the linux-libc-dev kernel-header findings of the Orthanc image so the image scan passes
 description: The container image scan fails on 18 CRITICAL findings, all in the package linux-libc-dev (7.0.0-43.43, fixed in 7.0.0-48.48) of the pinned orthancteam/orthanc:26.11.1 image. The package holds only kernel header files; the vulnerabilities are in the Linux kernel, which a container does not run. Upstream has no newer image yet. Record the 18 findings as accepted under accepted_vulns of SOUP-038, each with its rationale, so the scan blocks only on findings that can reach the running system. No image, compose file, script or product code changes.
-status: develop
+status: completed
 affected_items:
 - SOUP-038
 reviewed_items:
