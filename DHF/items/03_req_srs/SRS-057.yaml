@@ -10,3 +10,5 @@ testing: |-
   T3: Given no series is loaded, the slice field shows a dash.
   T4: The status bar shows no HU, X,Y,Z, FPS or GPU field.
 verification_criteria: Each test point passes against the status bar with the axial slice published as the axial view displays it.
+verification_method:
+- Test

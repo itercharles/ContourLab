@@ -28,6 +28,7 @@ affected_items:
 - SWDD-013
 - MODULE-010
 - MODULE-008
+- SRS-057
 reviewed_items:
 - SYS-004
 - SYS-012
@@ -48,6 +49,7 @@ reviewed_items:
 - SWDD-017
 - SWDD-019
 - SRS-049
+- SYS-002
 affected_risk_items:
 - RISK-004
 - RCM-013
@@ -111,6 +113,8 @@ impact_analysis:
     reason: Structure picking for the Select tool is unchanged; the Select tool stays in the tool rail with its shortcut.
   - id: SRS-049
     reason: The patient context area of SRS-049 is the Workspace Selector, opened from the patient name in the context bar; it keeps the Refresh control and its change indication, so T4 holds.
+  - id: SYS-002
+    reason: Only the verification_method of its child SRS-057 is filled in; the slice indication it requires is unchanged.
   created: []
   dimensions:
   - dimension: product
@@ -119,12 +123,13 @@ impact_analysis:
     items: []
   - dimension: requirements
     verdict: required
-    reason: SRS-030 moves the patient name to the context bar only; SRS-031 names the system menu and the application theme; SRS-037 and SRS-053 drop the tool rail structure operations.
+    reason: SRS-030 moves the patient name to the context bar only; SRS-031 names the system menu and the application theme; SRS-037 and SRS-053 drop the tool rail structure operations. SRS-057 (added by CR-058, merged first) gets the verification_method Test it lacked, which build release requires; its content is unchanged.
     items:
     - SRS-030
     - SRS-031
     - SRS-037
     - SRS-053
+    - SRS-057
   - dimension: architecture
     verdict: not_required
     reason: All changes stay inside the browser client UI; no boundary, data flow or deployment changes.
