@@ -134,9 +134,7 @@ content: |-
   structure. Users can toggle locked/unlocked state from the row-level lock
   control.
 
-  LeftSidebar (the Workspace Selector) lists the image sets and structure sets of the active patient; its header holds only the Refresh and Close controls. The refresh icon is
-  colocated with this patient context and triggers DicomRepoPanel worklist
-  refresh through a parent refresh token. The patient browser opens from the patient name in the workspace context bar (DicomRepoPanel's patient browser modal), not from the Workspace Selector. The browser is a focused
+  LeftSidebar (the Workspace Selector) lists the image sets and structure sets of the active patient; its header holds only the Refresh and Close controls. The Refresh control in the header triggers DicomRepoPanel worklist refresh through a parent refresh token. The patient browser opens from the patient name in the workspace context bar (DicomRepoPanel's patient browser modal), not from the Workspace Selector. The browser is a focused
   repository selection surface with patient search, All/New/In
   progress/Awaiting review/Approved filter tabs, patient/MRN/treatment
   site/study/status/assignee/last-activity columns, active-patient indication,
@@ -158,9 +156,7 @@ content: |-
   workflow.
   Silent repository polling compares a compact series
   signature and enables the refresh affordance when worklist changes are
-  detected. Settings, Release notes and About are reached from the system menu of the top bar; the Workspace Selector has no system area. This keeps patient identity
-  visible in the same region used by common TPS layouts and lets DicomRepoPanel
-  focus its vertical space on image sets, RT Structure Sets, and future plan
+  detected. Settings, Release notes and About are reached from the system menu of the top bar; the Workspace Selector has no system area. This lets DicomRepoPanel focus its vertical space on image sets, RT Structure Sets, and future plan
   rows after patient selection.
 
   RTSTRUCT import is exposed directly under each selected patient study in the

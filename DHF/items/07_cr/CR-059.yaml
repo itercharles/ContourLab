@@ -47,6 +47,7 @@ reviewed_items:
 - SWDD-010
 - SWDD-017
 - SWDD-019
+- SRS-049
 affected_risk_items:
 - RISK-004
 - RCM-013
@@ -108,6 +109,8 @@ impact_analysis:
     reason: Orientation markers drawn from the viewport camera are unchanged; only toolbar controls in the same module move.
   - id: SWDD-019
     reason: Structure picking for the Select tool is unchanged; the Select tool stays in the tool rail with its shortcut.
+  - id: SRS-049
+    reason: The patient context area of SRS-049 is the Workspace Selector, opened from the patient name in the context bar; it keeps the Refresh control and its change indication, so T4 holds.
   created: []
   dimensions:
   - dimension: product
