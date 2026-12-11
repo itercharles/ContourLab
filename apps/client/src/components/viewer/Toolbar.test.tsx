@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import Toolbar from './Toolbar';
 import ToolRail from './ToolRail';
-import ContourBar from './ContourBar';
+import ActiveStructureLabel from './ActiveStructureLabel';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
@@ -230,8 +230,6 @@ describe('Toolbar contour operations', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crosshairs \(C\)/ }));
     expect(useUIStore.getState().crosshairsEnabled).toBe(false);
     await waitFor(() => expect(mocks.disableCrosshairs).toHaveBeenCalledTimes(1));
-
-    expect(screen.queryByRole('button', { name: /Edit contour/ })).toBeNull();
   });
 
   it('deactivates the active image tool when clicked again', async () => {
@@ -263,10 +261,11 @@ describe('Toolbar contour operations', () => {
     expect(mocks.setActiveTool).not.toHaveBeenCalledWith('measureDistance');
   });
 
-  it('@links:SRS-053 @testing:T5 the tool rail has no contour tools and no Interpolate, Margin or Boolean, and leaves no tool disabled', () => {
+  it('@links:SRS-053 @testing:T5 the tool rail has no Interpolate, Margin or Boolean, and in the axial view leaves no tool disabled', () => {
+    useUIStore.setState({ activeViewport: 'AXIAL' });
     render(<ToolRail />);
 
-    for (const name of [/Freehand/, /Polygon/, /Brush/, /Eraser/, /Edit contour/, /Interpolate/, /Margin/, /Boolean/]) {
+    for (const name of [/Interpolate/, /Margin/, /Boolean/]) {
       expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
     }
     const disabledLabels = screen.getAllByRole('button')
@@ -670,7 +669,7 @@ describe('QA stage contour gating', () => {
       <MemoryRouter>
         <Toolbar />
         <ToolRail />
-        <ContourBar />
+        <ActiveStructureLabel />
       </MemoryRouter>
     );
   }
@@ -691,7 +690,7 @@ describe('QA stage contour gating', () => {
         <MemoryRouter>
           <Toolbar />
           <ToolRail />
-          <ContourBar />
+          <ActiveStructureLabel />
         </MemoryRouter>
       );
       for (const name of editControls) {
