@@ -2,39 +2,19 @@ id: SWDD-016
 title: Slice mask geometry for boolean and margin operations
 implements:
 - SRS-014
+- SRS-050
+- SRS-051
+- SRS-052
 module:
 - MODULE-004
-content: 'BooleanContourEngine and MarginContourEngine share apps/client/src/core/contouring/sliceMask.ts.
-  For each image frame, the contours at that slice position (within half the slice
-  spacing) are rasterised into a mask on the volume''s voxel grid: each contour''s
-  world points are converted with worldToContinuousVoxel, so the direction cosines
-  are honoured and HFS, HFP, FFS and FFP volumes give the same result. Contours are
-  filled even-odd, so a contour inside another cuts a hole, matching how the 3D mask
-  and volume treat nested contours.
+content: |-
+  BooleanContourEngine and MarginContourEngine share apps/client/src/core/contouring/sliceMask.ts. For each image frame, the contours at that slice position (within half the slice spacing) are rasterised into a mask on the volume's voxel grid: each contour's world points are converted with worldToContinuousVoxel, so the direction cosines are honoured and HFS, HFP, FFS and FFP volumes give the same result. Contours are filled even-odd, so a contour inside another cuts a hole, matching how the 3D mask and volume treat nested contours.
 
+  The boolean engine combines the source and target masks (union, intersection, source minus target); the margin engine grows or shrinks the mask by a disc kernel in voxel units that respects the voxel spacing. maskToContourSlices then traces every boundary between filled and empty pixels into directed edges (filled pixel on the right), links them into loops choosing the right turn at a corner where two pieces only touch so they stay separate, drops collinear points and converts each loop back to world coordinates with voxelToWorld; every loop, outer outline or hole, becomes its own closed ContourSlice on that slice. The result for a structure is the computed contours plus the source's own contours on slices that match no image frame, which are kept rather than deleted.
 
-  The boolean engine combines the source and target masks (union, intersection, source
-  minus target); the margin engine grows or shrinks the mask by a disc kernel in voxel
-  units that respects the voxel spacing. maskToContourSlices then traces every boundary
-  between filled and empty pixels into directed edges (filled pixel on the right),
-  links them into loops choosing the right turn at a corner where two pieces only
-  touch so they stay separate, drops collinear points and converts each loop back
-  to world coordinates with voxelToWorld; every loop, outer outline or hole, becomes
-  its own closed ContourSlice on that slice. The result for a structure is the computed
-  contours plus the source''s own contours on slices that match no image frame, which
-  are kept rather than deleted.
+  Frames pass the slice position as ImagePositionPatient z through slicePositionZ (core/dicom/slicePosition.ts), the coordinate contours are stored in, instead of the SliceLocation tag, whose sign is flipped on some feet-first scans. Only axis-aligned (axial) volumes are supported; an oblique series is outside this design.
 
+  Interpolation (InterpolationEngine.ts) reuses the same module: the contours of each of the two bracketing drawn slices are rasterised, each mask becomes a signed distance field (exact Euclidean transform, in mm, negative inside), the field of a missing slice is their linear blend by position, and its zero line is traced back into contours, one per outline or hole. A frame within half a slice thickness of a drawn slice counts as that slice. The result is at the resolution of the image grid.
 
-  Frames pass the slice position as ImagePositionPatient z through slicePositionZ
-  (core/dicom/slicePosition.ts), the coordinate contours are stored in, instead of
-  the SliceLocation tag, whose sign is flipped on some feet-first scans. Only axis-aligned
-  (axial) volumes are supported; an oblique series is outside this design.
-
-
-  Interpolation (InterpolationEngine.ts) reuses the same module: the contours of each
-  of the two bracketing drawn slices are rasterised, each mask becomes a signed distance
-  field (exact Euclidean transform, in mm, negative inside), the field of a missing
-  slice is their linear blend by position, and its zero line is traced back into contours,
-  one per outline or hole. A frame within half a slice thickness of a drawn slice
-  counts as that slice. The result is at the resolution of the image grid.'
+  Plane edits (sagittal and coronal views). A new module, core/contouring/planeEdit.ts, applies an edit region made in a sagittal or coronal viewport to the structure's axial contours through the same slice mask. A region is either a sphere (centre and radius in world millimetres, for the brush and eraser) or a closed outline on the viewport's plane (freehand, polygon and edited-vertex outlines), with the operation add or subtract. The plane position is the viewport focal point along x (sagittal) or y (coronal), converted with worldToContinuousVoxel to the voxel layer that contourMaskReslice also draws its section from, so the edit and the drawn section use the same layer. For each volume slice K the region reaches, the cross-section is rasterised on that slice's grid: a sphere cuts a disc whose radius follows from the distance between the slice centre and the sphere centre; an outline is filled on the plane's (h, v) voxel grid, and each filled cell (h, K) sets the pixel of the plane layer at h on slice K, one voxel wide. The cross-section is added to or removed from the slice mask of the structure's contours at that slice position (rasterizeContoursToMask), and maskToContourSlices writes the result back, keeping every piece and hole, with the SOP instance of the image frame at that position. Slices the region does not reach are not rewritten and contours on slices that match no image frame are kept, as in the boolean engine. All rewritten slices are committed with ContourEngine.replaceContours as one undoable step, so the lock check and undo guard are the existing ones, and the structure volume is refreshed. The Edit contour tool in these views traces the section of the structure on the plane (the same mask section the overlay draws), simplifies it to vertices, and on release replaces the section by the edited outline: the old section layer is subtracted and the new outline added in one command. ContourOverlay maps pointer input in these viewports to regions with viewport.canvasToWorld and the brush radius in canvas pixels converted to millimetres through two canvasToWorld points; its pointer events are enabled in these views for the contour tools, and the status line names the plane.
 type: SWDD

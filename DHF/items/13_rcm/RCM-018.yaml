@@ -1,0 +1,10 @@
+id: RCM-018
+title: A sagittal or coronal edit lands on the plane shown and reaches only the slices it covers
+content: |-
+  The region of an edit in a sagittal or coronal view is taken from the viewport's own plane and camera, the same plane the section of the structure is drawn from, and is applied through the shared voxel-space slice mask (RCM-008), so it is right for every patient position. Slices the region does not reach are not rewritten, contours on slices that match no image slice are kept, and every piece and hole is kept. Tests: plane edit tests that compare a region with the axial slices it changed in HFS, HFP, FFS and FFP, a check that a changed section on the same plane shows the edit, byte-identical points on untouched slices (SRS-050 T1 to T6), and the tool tests in each view (SRS-051, SRS-052). The edit is also checked in the running application against real DICOM before this control is marked Implemented.
+mitigates:
+- RISK-006
+implements:
+- SYS-023
+control_type: Protective Measure
+implementation_status: Planned
