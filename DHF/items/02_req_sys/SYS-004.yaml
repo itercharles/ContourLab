@@ -1,19 +1,12 @@
 id: SYS-004
 title: System shall provide freehand, polygon, brush, and eraser contouring tools
 category: Functional
-content: 'The system shall provide contouring tools operating on the active viewport.
-
-  Freehand and polygon tools produce closed ContourSlice polygons. Brush and
-
-  eraser tools provide per-slice contour correction operations compatible with
-
+content: |-
+  The system shall provide contouring tools operating on the active viewport.
+  In the axial viewport, freehand and polygon tools produce closed ContourSlice polygons, and brush and eraser tools provide per-slice contour correction operations compatible with
   the stored ContourSlice representation. All edits shall be undoable up to 50
-
   levels via Cmd/Ctrl+Z.
-
-  In the QA workflow stage the system shall not display the contour editing tools,
-  interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts
-  shall do nothing; the user switches to another stage to modify contours.'
+  In the QA workflow stage the system shall not display the contour editing tools, interpolation, margin and boolean controls, or Undo and Redo, and the contour shortcuts shall do nothing; the user switches to another stage to modify contours.
 verification_method:
 - Test
 testing: 'T1: Given a new contour on a slice, ContourEngine.addContour adds the contour
