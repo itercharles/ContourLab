@@ -1,0 +1,140 @@
+id: CR-058
+title: Show the real slice in the status bar and drop readings it never measures
+description: The status bar's SLICE field always shows 1/N whatever slice the axial view shows, because the value is fixed in code. HU, X,Y,Z, FPS and GPU are fixed to n/a and never change. A wrong slice number is a misleading reading in a contouring workspace, and fields that never fill are noise. Show the slice the axial view actually displays (its number in the series and its position in mm), keep the tool and view fields, and remove the readings the software does not measure.
+status: design
+affected_items:
+- SYS-002
+- SRS-057
+- SWDD-021
+reviewed_items:
+- CRS-001
+- SRS-012
+- SRS-018
+- SRS-019
+- SRS-034
+- SYS-012
+- MODULE-004
+- RCM-011
+- RCM-012
+- RISK-005
+- RISK-008
+- SYSARCH-001
+affected_risk_items:
+- RISK-005
+- RISK-008
+- RCM-011
+- RCM-012
+impact_analysis:
+  assumptions:
+  - The status bar slice field reports the axial view, because the axial view is the one contours are drawn on slice by slice and the only view whose displayed slice the software already publishes (axialSliceStore since CR-056).
+  - Readings the software does not compute (HU under the cursor, cursor coordinates, frame rate, GPU) are removed rather than implemented; showing them later is a separate change.
+  - The REPO field of the status bar stays in this CR; removing it as a duplicate of the context bar's sync state belongs to the app-chrome CR that follows.
+  - Slice numbers count in the series' image order from 1, the same order Copy previous slice uses, not by the sign of z.
+  anchors:
+  - id: SYS-002
+    evidence: SYS-002 covers the three planar views and CRS-001 names slice navigation; no requirement yet says the displayed slice is indicated.
+  - id: SWDD-021
+    evidence: SWDD-021 describes core/store/axialSliceStore, published by the axial ContourOverlay with the current frame and series frames, which the status bar will read.
+  unchanged:
+  - id: CRS-001
+    reason: CRS-001 already asks for slice navigation in three planes; the need is unchanged, only its system behaviour gains a slice indication.
+  - id: SRS-012
+    reason: Overlay registration during viewport transforms is not touched; the overlay keeps publishing as before.
+  - id: SRS-018
+    reason: The right-click Maximize menu is unrelated to the status bar slice field.
+  - id: SRS-019
+    reason: Maximize and restore layout behaviour is unchanged; the slice field reads whatever the axial overlay publishes.
+  - id: SRS-034
+    reason: Orientation markers and patient position are drawn in the views and are not affected by the status bar.
+  - id: SYS-012
+    reason: SYS-012 governs the top context bar fields (patient, series, RTSS, sync); the status bar slice field is not one of them.
+  - id: MODULE-004
+    reason: SWDD-021 stays in MODULE-004; the module's responsibility does not change, only one more reader of its store.
+  - id: RCM-011
+    reason: Orientation markers and patient position in the 2D views remain the control for RISK-005; the slice field neither replaces nor weakens them.
+  - id: RCM-012
+    reason: The visible error state for an empty or failed view is unchanged; the slice field shows a dash when nothing is published, it does not hide a failed view.
+  - id: RISK-005
+    reason: Left/right or head/foot confusion is not made more likely; the slice field now reports the real slice instead of always 1, which removes a misleading cue.
+  - id: RISK-008
+    reason: A failing display still shows its own error state; the status bar adds no path that hides a failure.
+  - id: SYSARCH-001
+    reason: The browser client architecture is unchanged; the status bar reads a client-side store that already exists inside it.
+  created:
+  - id: SRS-057
+    reason: No SRS covers the status bar at all; the existing SYS-002 children cover maximize, overlay registration and orientation markers, none of which can carry the slice field.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The viewing workflow and the user need in CRS-001 stay as written; this fixes a wrong reading.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-002 gains a slice indication clause and T8; SRS-057 states the status bar format and removes unmeasured readings.
+    items:
+    - SYS-002
+    - SRS-057
+  - dimension: architecture
+    verdict: not_required
+    reason: The status bar reads an existing client store; no boundary, data flow across components or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard is added and no control is weakened; the fix replaces a fixed wrong slice number with the real one. RISK-005, RISK-008, RCM-011 and RCM-012 were assessed and hold.
+    items:
+    - RISK-005
+    - RISK-008
+    - RCM-011
+    - RCM-012
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party package is added or used differently; React and Zustand as before.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SYS-002 T8 and SRS-057 T1 to T4 need unit tests on the status bar with the axial slice store.
+    items:
+    - SYS-002
+    - SRS-057
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, users, labelling and device identification do not move.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface, data handling or parsing changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The user now sees the true slice number and position, and four fields that never filled disappear from the status bar.
+    items:
+    - SRS-057
+implementation_notes: |-
+  ## Overview
+  The status bar's SLICE field always shows 1/N (the value is fixed in code) and its HU, X,Y,Z, FPS and GPU fields are fixed to n/a. Show the slice the axial view really displays (number in series image order over the count, and its position in mm) and remove the fields the software never computes.
+
+  ## Current State
+  - apps/client/src/components/layout/StatusBar.tsx renders StatusItem entries: tool (TOOL_LABELS[activeTool]), view (activeViewport), slice (`1/${instanceCount}`, fixed), hu (n/a), x,y,z (n/a), brush (only for brush/eraser), fps (n/a), gpu (n/a), repo (synced/unsynced).
+  - core/store/axialSliceStore.ts (CR-056) holds { current: {sopInstanceUID, slicePosition, tolerance} | null, frames: SeriesFrame[] }, published by the axial ContourOverlay on every slice change and reset to (null, []) when it unmounts. frames are in series image order (series.instances order).
+  - StatusBar.test.tsx exists without @links tags.
+
+  ## Changes Required
+  - **StatusBar.tsx (modify)**: read useAxialSliceStore (current, frames). slice value = when current is set and found in frames by sopInstanceUID (fallback: nearest slicePosition within tolerance), `${index + 1}/${frames.length} · ${current.slicePosition.toFixed(1)} mm`; otherwise '—'. Remove the hu, x,y,z, fps and gpu StatusItems. Keep tool, view, brush and repo as they are (repo is handled by the app-chrome CR).
+  - **StatusBar.test.tsx (modify)**: tests below, tagged @links:SRS-057 / @links:SYS-002.
+
+  ## Implementation Steps
+  1. Add a small pure helper in StatusBar.tsx (or core/contouring next to findContourOnFrame if it is shared) that returns the 1-based index of current in frames: match by sopInstanceUID first, else by |position - slicePosition| <= tolerance, else null.
+  2. Use it for the slice item; show the dash when current is null or the index is null.
+  3. Delete the four fixed n/a items.
+  4. Write the tests; run client test, lint, typecheck.
+
+  ## Edge Cases & Constraints
+  - Feet-first or reversed series: number follows frames order, never the sign of z (SRS-057 T2).
+  - frames empty while current is set (should not happen): show the dash rather than 1/0.
+  - Position formatting uses toFixed(1); negative positions keep their sign (e.g. -45.5 mm).
+  - The axial overlay resets the store on unmount, so a patient switch or series unload falls back to the dash.
+
+  ## Tests
+  - Unit (StatusBar.test.tsx, @links:SRS-057): T1 set the store to frame 7 of 12 at 18.0 -> '7/12 · 18.0 mm'; update to frame 8 -> '8/12 · <pos> mm'. T2 frames in head-to-feet order with decreasing z -> index follows frames order. T3 store empty -> '—'. T4 no element with HU, X,Y,Z, FPS or GPU labels.
+  - Unit (@links:SYS-002 @testing:T8): publishing a new current to the store (as the axial overlay does on scroll) updates the shown number and position.
+  - Manual: load a phantom series, scroll the axial view, watch the slice field follow.
