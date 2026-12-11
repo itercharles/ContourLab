@@ -1,16 +1,17 @@
 id: SRS-050
 title: Software shall apply an edit made in a sagittal or coronal view to the axial contours of the structure
 content: |-
-  An edit shall be the addition or removal of a region taken on the plane the view shows: a sphere for the brush and eraser, and for a drawn or edited outline the area inside it, one voxel thick, the thickness of one scroll step of that view. The software shall add the region to, or remove it from, the structure's mask on each axial image slice the region reaches, keep every separate piece and hole, and write back the contours of those slices only. Contours on slices that match no image slice shall be kept. An edit that reaches no image slice shall change nothing and say so.
+  An edit shall be the addition or removal of a region taken on the plane the view shows: a sphere for the brush and eraser, and for a drawn or edited outline the area inside it, one voxel thick. What the user sees in the view's section of the structure is what the edit acts on: on a slice that has no contour of its own, the contour whose section the view draws there is the starting point, so the edit changes what is shown and the slice then carries its own contour. The software shall add the region to, or remove it from, the structure's mask on each axial image slice the region reaches, keep every separate piece and hole, and keep contours on slices that match no image slice. An edit that reaches no image slice shall change nothing and say so.
 derives_from:
 - SYS-023
 verification_method:
 - Test
 testing: |-
-  T1: Given a sphere region added on a plane, each axial slice it reaches gains the disc where the sphere cuts that slice and no other slice changes.
-  T2: Given an outline region added on a plane, each axial slice gains one voxel-wide strip where the outline crosses that slice, on the voxel layer the plane shows.
+  T1: Given a sphere region added on a plane, each axial slice it reaches gains the disc where the sphere cuts that slice, and no other slice changes.
+  T2: Given an outline region added on a plane, each axial slice gains one voxel-wide strip where the outline crosses that slice, on the voxel layer nearest the plane position.
   T3: Given a region removed from a structure with a ring and two separate pieces, the pieces and the hole that remain stay separate contours.
   T4: Given volumes whose columns, rows or slices run the other way (HFP, FFS, FFP), the same edit gives the same patient region.
   T5: Given an edit that reaches no slice, the structure is unchanged and the user is told.
-  T6: Given an edit followed by the section of the structure on the same plane, the section shows the region added or removed.
-verification_criteria: A region added or removed on a sagittal or coronal plane changes exactly the axial slices it reaches, by exactly that region, in any patient position.
+  T6: Given a structure drawn on every slice, an edit and then the section of the structure on the same plane shows the region added or removed.
+  T7: Given a structure drawn on every other slice, an eraser sphere on a row that has no contour of its own removes that part of the section shown there, and the slice then carries its own contour.
+verification_criteria: A region added or removed on a sagittal or coronal plane changes exactly the axial slices it reaches, by exactly that region, in any patient position, and the section shown on that plane afterwards matches it.
