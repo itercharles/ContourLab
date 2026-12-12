@@ -57,6 +57,8 @@ function patchCodecFiles() {
 patchCodecFiles();
 
 export default defineConfig({
+  // DICOM fixtures imported by tests (phantomDose.test.ts) as ?inline data URLs.
+  assetsInclude: ['**/*.dcm'],
   test: {
     environment: 'jsdom',
     globals: true,

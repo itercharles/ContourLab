@@ -6,4 +6,4 @@ mitigates:
 implements:
 - SYS-025
 control_type: Information for Safety
-implementation_status: Planned
+implementation_status: Implemented

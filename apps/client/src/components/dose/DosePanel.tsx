@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { partialSummationWarning } from '../../core/dose/rtdoseImport';
+import { unloadDose } from '../../core/dose/doseReview';
+import { volumeAtLeast } from '../../core/dose/dvh';
+import { formatDose, isDvhResult, useDoseStore } from '../../core/store/doseStore';
+import { rgb, useDoseStructures } from './useDoseStructures';
+
+const INPUT =
+  'w-16 border border-[var(--color-border)] bg-[var(--color-elevated)] px-1 py-0.5 text-xs text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+function parseOptional(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Settings of the loaded dose and the DVH statistics of the selected structures (SRS-060, SRS-061). */
+export default function DosePanel() {
+  const grid = useDoseStore((s) => s.grid);
+  const loading = useDoseStore((s) => s.loading);
+  const loadError = useDoseStore((s) => s.loadError);
+  const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
+  const opacity = useDoseStore((s) => s.opacity);
+  const thresholdFraction = useDoseStore((s) => s.thresholdFraction);
+  const isodoseLevels = useDoseStore((s) => s.isodoseLevels);
+  const selected = useDoseStore((s) => s.selectedStructureIds);
+  const dvh = useDoseStore((s) => s.dvh);
+  const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
+  const store = useDoseStore.getState();
+  const structures = useDoseStructures();
+  const [levelsText, setLevelsText] = useState<string | null>(null);
+
+  if (!grid && !loading && !loadError) return null;
+
+  const warning = grid ? partialSummationWarning(grid.summationType) : null;
+  const show = (gy: number) => formatDose(gy, referenceDoseGy);
+
+  return (
+    <section className="max-h-[55%] shrink-0 overflow-y-auto border-t border-[var(--color-border)] text-xs" aria-label="Dose" data-testid="dose-panel">
+      <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-header)] px-3 py-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">Dose</span>
+        {grid ? (
+          <button type="button" onClick={unloadDose} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            Unload
+          </button>
+        ) : null}
+      </div>
+      {loading ? <p className="px-3 py-2 text-blue-400">Loading dose…</p> : null}
+      {loadError ? <p role="alert" className="px-3 py-2 text-red-400" data-testid="dose-load-error">{loadError}</p> : null}
+      {grid ? (
+        <div className="space-y-2 px-3 py-2">
+          <div>
+            <div className="truncate text-[var(--color-text)]">{grid.description || grid.sopInstanceUID}</div>
+            <div className="text-[11px] text-[var(--color-text-muted)]" data-testid="dose-summary">
+              Gy · max {grid.maxDoseGy.toFixed(2)} Gy · {grid.doseType} · {grid.summationType || 'summation not given'}
+            </div>
+            {warning ? <p className="mt-1 text-yellow-400" data-testid="dose-summation-warning">{warning}</p> : null}
+          </div>
+
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
+            <label htmlFor="dose-reference" className="text-[var(--color-text-sec)]">Reference (Gy)</label>
+            <input
+              id="dose-reference"
+              className={INPUT}
+              inputMode="decimal"
+              placeholder="none"
+              defaultValue={referenceDoseGy ?? ''}
+              key={`ref-${grid.sopInstanceUID}`}
+              onBlur={(e) => store.setReferenceDoseGy(parseOptional(e.target.value))}
+              onKeyDown={(e) => { if (e.key === 'Enter') store.setReferenceDoseGy(parseOptional(e.currentTarget.value)); }}
+            />
+            <label htmlFor="dose-opacity" className="text-[var(--color-text-sec)]">Opacity</label>
+            <input id="dose-opacity" type="range" min={0} max={100} value={Math.round(opacity * 100)} onChange={(e) => store.setOpacity(Number(e.target.value) / 100)} aria-valuetext={`${Math.round(opacity * 100)}%`} />
+            <label htmlFor="dose-threshold" className="text-[var(--color-text-sec)]">Threshold (% max)</label>
+            <input
+              id="dose-threshold"
+              className={INPUT}
+              inputMode="decimal"
+              defaultValue={Math.round(thresholdFraction * 100)}
+              key={`thr-${grid.sopInstanceUID}`}
+              onBlur={(e) => { const v = parseOptional(e.target.value); if (v !== null) store.setThresholdFraction(v / 100); }}
+            />
+            <label htmlFor="dose-levels" className="text-[var(--color-text-sec)]">Isodose levels (%)</label>
+            <input
+              id="dose-levels"
+              className={`${INPUT} w-full`}
+              value={levelsText ?? isodoseLevels.join(', ')}
+              onChange={(e) => setLevelsText(e.target.value)}
+              onBlur={() => {
+                if (levelsText !== null) store.setIsodoseLevels(levelsText.split(/[,\s]+/).map(Number));
+                setLevelsText(null);
+              }}
+            />
+          </div>
+
+          <div>
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">DVH structures</div>
+            {structures.length === 0 ? <p className="text-[var(--color-text-muted)]">No structures on this image set.</p> : null}
+            <div className="max-h-32 overflow-y-auto">
+              {structures.map((structure) => (
+                <label key={structure.id} className="flex h-6 items-center gap-2 hover:bg-[var(--color-hover)]">
+                  <input type="checkbox" checked={selected.includes(structure.id)} onChange={() => store.toggleStructure(structure.id)} aria-label={`DVH for ${structure.name}`} />
+                  <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ backgroundColor: rgb(structure.color) }} />
+                  <span className="truncate">{structure.name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {selected.length > 0 ? (
+            <div>
+              <div className="mb-1 flex items-center gap-2">
+                <label htmlFor="dose-vd" className="text-[var(--color-text-sec)]">V at (Gy)</label>
+                <input id="dose-vd" className={INPUT} inputMode="decimal" placeholder="dose" defaultValue={vdQueryGy ?? ''} onBlur={(e) => store.setVdQueryGy(parseOptional(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') store.setVdQueryGy(parseOptional(e.currentTarget.value)); }} />
+              </div>
+              <table className="w-full table-fixed text-[11px]" data-testid="dvh-table">
+                <thead className="text-[var(--color-text-muted)]">
+                  <tr><th className="w-20 text-left font-normal">Structure</th><th className="text-left font-normal">Statistics</th></tr>
+                </thead>
+                <tbody>
+                  {selected.map((id) => {
+                    const structure = structures.find((s) => s.id === id);
+                    const entry = dvh[id];
+                    return (
+                      <tr key={id} className="border-t border-[var(--color-border)] align-top" data-testid="dvh-row" data-structure={structure?.name ?? id}>
+                        <td className="truncate py-1 pr-1">{structure?.name ?? id}</td>
+                        <td className="py-1">
+                          {!entry || ('status' in entry && entry.status === 'recomputing') ? (
+                            <span className="text-blue-400" data-testid="dvh-recomputing">Recomputing…</span>
+                          ) : 'status' in entry ? (
+                            <span className="text-red-400">{entry.message}</span>
+                          ) : isDvhResult(entry) && entry.stats ? (
+                            <div className="space-y-0.5 font-mono">
+                              <div>{entry.insideVolumeCc.toFixed(2)} cm³</div>
+                              <div>Min {show(entry.stats.min)}</div>
+                              <div>Max {show(entry.stats.max)}</div>
+                              <div>Mean {show(entry.stats.mean)}</div>
+                              <div>D98 {show(entry.stats.d98)}</div>
+                              <div>D95 {show(entry.stats.d95)}</div>
+                              <div>D50 {show(entry.stats.d50)}</div>
+                              <div>D2 {show(entry.stats.d2)}</div>
+                              {vdQueryGy !== null ? (
+                                <div data-testid="dvh-vd">V{vdQueryGy}Gy {volumeAtLeast(entry, vdQueryGy).toFixed(2)} cm³ ({((volumeAtLeast(entry, vdQueryGy) / entry.insideVolumeCc) * 100).toFixed(1)}%)</div>
+                              ) : null}
+                              {!entry.complete ? (
+                                <div className="font-sans text-yellow-400" data-testid="dvh-incomplete">
+                                  Incomplete: {(entry.outsideFraction * 100).toFixed(1)}% of the structure is outside the dose grid and left out.
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-yellow-400" data-testid="dvh-incomplete">No part of the structure is inside the dose grid.</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}

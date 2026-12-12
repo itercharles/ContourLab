@@ -276,7 +276,7 @@ impact_analysis:
     - SRS-060
     - SRS-061
     - SRS-062
-implementation_notes: |
+implementation_notes: |-
   ## Overview
   This CR starts Phase B (Review). A clinician loads an RT Dose, calculated elsewhere for the open image set, from the DICOM repository. They see it on the axial, sagittal and coronal views as a colour wash and isodose lines, in Gy or as a percentage of a reference dose. They read the dose at the cursor, a cumulative DVH and dose statistics per structure, and a DVH plot in the fourth viewport. Nothing is calculated or written. The dose is read and evaluated only (SYS-024, SYS-025; SRS-059 to SRS-062; SWDD-022, SWDD-023; RISK-012 with RCM-020 to RCM-022).
 
@@ -289,7 +289,7 @@ implementation_notes: |
 
   ## Changes Required
   - **packages/shared-types/src/index.ts (modify):** replace `DoseGrid` with the SWDD-022 shape: identity fields, dimensions, origin, row and column cosines, pixelSpacing, frameOffsets, doseGy, maxDoseGy. Add `DvhResult` (structureId, revision, insideVolumeCc, outsideFraction, complete, stats {min, max, mean, d98, d95, d50, d2}, curve [doseGy[], volumeFraction[]]). Keep `DoseStatistics` only if still used; otherwise remove it.
-  - **core/dicom/dicomWebClient.ts (modify):** add `queryRtdoseInstancesForStudy(studyUID)`. It returns sopInstanceUID, seriesInstanceUID, description, date, time, DoseType (3004,0004), DoseSummationType (3004,000A), FrameOfReferenceUID (0020,0052) and maximum dose when present. Retrieval reuses `retrieveDicomWebInstance`.
+  - **core/dicom/dicomWebClient.ts (modify):** add `queryRtdoseInstancesForStudy(studyUID)`. It returns sopInstanceUID, seriesInstanceUID, description, date, time, DoseType (3004,0004), DoseSummationType (3004,000A) and FrameOfReferenceUID (0020,0052). The list marks a dose whose frame of reference differs from the image set's. (Deviation found in implementation: RT Dose metadata carries no maximum dose, so the maximum is shown with the loaded dose, not in the list; SRS-059 was changed to match.) Retrieval reuses `retrieveDicomWebInstance`.
   - **core/dose/rtdoseImport.ts (new):** parse with dcmjs (`DicomMessage.readFile`, `DicomMetaDictionary.naturalizeDataset`) into `DoseGrid`.
     - Apply DoseGridScaling.
     - Refuse, with a reason string: DoseUnits other than GY; DoseType ERROR; missing DoseGridScaling; signed pixel data; a single-frame (2D) dose; FrameOfReferenceUID different from the active series' (or missing); missing or non-monotonic GridFrameOffsetVector (decreasing is allowed, mixed is not); offsets not matching NumberOfFrames; missing IOP, IPP or PixelSpacing; BitsAllocated other than 16 or 32; a pixel data length that does not match.
@@ -357,3 +357,12 @@ implementation_notes: |
   - **DvhPlot.test.tsx:** SRS-062 T1 to T4.
   - **e2e/crs/real-dicom.spec.ts (or a new dose spec):** CRS-016 T1 against the seeded phantom dose.
   - **Manual:** load the phantom dose in the real app on the uncompressed and FFS series. Check the wash and isodoses line up with the anatomy in all three views, the readout at the sphere centre reads 3 Gy, and the DVH of a drawn cube matches the expected values.
+
+
+  Deviations found in implementation (none changes the reviewed behaviour; SWDD-022 and SWDD-023 were updated to match):
+  - The RT Dose list is its own component (components/dose/RtdoseList.tsx) inside DicomRepoPanel.
+  - Loading and DVH orchestration live in core/dose/doseReview.ts (loadRtdose, installDoseReview) and the worker client in core/dose/dvhClient.ts.
+  - samplePlane maps three canvas points (the mapping is affine), not four corners.
+  - DoseGrid has no referencedSeriesUID; the frame of reference ties the dose to the image set.
+  - The fourth quadrant is components/viewer/FourthViewport.tsx.
+  - The phantom doses are also read by a unit test (core/dose/phantomDose.test.ts, via a Vite ?inline import, so vite.config.ts lists .dcm as an asset), and the e2e test opens the Workspace Selector to load the dose.

@@ -49,7 +49,7 @@ function sliceArea(contours: ContourSlice[]): number {
  * whose spacing changes (2.5 mm in one region, 5 mm in another) each count for their own slab.
  * Falls back to the average thickness when the positions are not known or do not include the slice.
  */
-function slabThickness(position: number, positions: number[], fallback: number): number {
+export function slabThickness(position: number, positions: number[], fallback: number): number {
   if (positions.length < 2) return fallback;
   let nearest = 0;
   for (let i = 1; i < positions.length; i += 1) {

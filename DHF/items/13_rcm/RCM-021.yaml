@@ -8,4 +8,4 @@ implements:
 - SYS-024
 - SYS-025
 control_type: Protective Measure
-implementation_status: Planned
+implementation_status: Implemented

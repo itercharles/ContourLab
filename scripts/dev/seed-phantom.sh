@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upload the synthetic phantom series (apps/client/e2e/fixtures/dicom) to an Orthanc.
+# Upload the synthetic phantom series and their RT Doses (apps/client/e2e/fixtures/dicom) to an Orthanc.
 # Idempotent: the UIDs are fixed, so a second run replaces nothing and adds nothing.
 #   ORTHANC_URL  default http://127.0.0.1:8042
 set -euo pipefail

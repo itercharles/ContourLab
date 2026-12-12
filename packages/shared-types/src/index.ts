@@ -141,13 +141,47 @@ export interface Beam {
   weight: number;                             // beam weight / MU
 }
 
+/** An RT Dose read for review (SWDD-022). Dose is in Gy, already multiplied by DoseGridScaling. */
 export interface DoseGrid {
-  dimensions: [number, number, number];
-  spacing: [number, number, number];
-  origin: [number, number, number];
-  doseData: Float32Array;                     // dose values in cGy
-  doseUnit: 'cGy' | 'Gy';
-  maxDose: number;
+  sopInstanceUID: string;
+  seriesInstanceUID: string;
+  frameOfReferenceUID: string;
+  description: string;
+  doseType: string;                           // DICOM (3004,0004): PHYSICAL, EFFECTIVE
+  summationType: string;                      // DICOM (3004,000A): PLAN, MULTI_PLAN, BEAM, FRACTION, ...
+  dimensions: [number, number, number];       // [columns, rows, frames]
+  origin: [number, number, number];           // ImagePositionPatient of the first frame, mm
+  rowDirection: [number, number, number];     // direction of increasing column index
+  columnDirection: [number, number, number];  // direction of increasing row index
+  pixelSpacing: [number, number];             // [between rows, between columns], mm
+  frameOffsets: number[];                     // along rowDirection x columnDirection, first is 0, mm
+  doseGy: Float32Array;                       // column fastest, then row, then frame
+  maxDoseGy: number;
+}
+
+export interface DoseStatisticsGy {
+  min: number;
+  max: number;
+  mean: number;
+  d98: number;
+  d95: number;
+  d50: number;
+  d2: number;
+}
+
+/** A structure's cumulative DVH and statistics for the loaded dose (SWDD-023). */
+export interface DvhResult {
+  structureId: string;
+  revision: number;
+  insideVolumeCc: number;                     // voxel volume inside the dose grid
+  outsideFraction: number;                    // share of the structure's voxel volume outside the grid
+  complete: boolean;
+  stats: DoseStatisticsGy | null;             // null when no voxel lies inside the grid
+  curveDoseGy: number[];
+  curveVolumeFraction: number[];              // of the inside volume, 1 at dose 0
+  /** Voxel doses sorted descending with cumulative weights, for Vd queries. */
+  sortedDoseGy: number[];
+  cumulativeVolumeCc: number[];
 }
 
 export interface OptimizationConfig {
@@ -187,18 +221,6 @@ export interface DVHCurve {
   structureId: string;
   type: 'cumulative' | 'differential';
   points: DVHPoint[];
-}
-
-export interface DoseStatistics {
-  structureId: string;
-  minDose: number;
-  maxDose: number;
-  meanDose: number;
-  D95: number;            // dose covering 95% of volume
-  D2: number;             // near-max dose (dose covering 2% of volume)
-  V100: number;           // volume receiving 100% of prescription
-  conformityIndex: number;
-  homogeneityIndex: number;
 }
 
 export type MeasurementKind = 'distance' | 'angle' | 'area' | 'hu';

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import RtdoseList from '../dose/RtdoseList';
 import {
   queryDicomWebSeries,
   getOrthancUiUrl,
@@ -1550,6 +1551,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                                 })}
                               </div>
                             )}
+                            {isActive ? <RtdoseList studyInstanceUID={study.studyInstanceUID} seriesInstanceUID={entry.seriesInstanceUID} /> : null}
                           </div>
                         ) : null}
                       </div>
