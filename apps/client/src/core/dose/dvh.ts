@@ -94,14 +94,7 @@ export function computeDvh(grid: DoseGrid, input: DvhInput): DvhResult {
 
   let weighted = 0;
   for (let i = 0; i < doses.length; i += 1) weighted += doses[i] * weights[i];
-  // Dx: the lowest dose received by the hottest x% of the inside volume.
-  const doseAt = (percent: number) => {
-    const target = (percent / 100) * inside;
-    for (let i = 0; i < cumulativeMm3.length; i += 1) {
-      if (cumulativeMm3[i] >= target - 1e-9) return sortedDoseGy[i];
-    }
-    return sortedDoseGy[sortedDoseGy.length - 1];
-  };
+  const doseAt = (percent: number) => doseAtVolume(result, (percent / 100) * result.insideVolumeCc);
   result.stats = {
     min: sortedDoseGy[sortedDoseGy.length - 1],
     max: sortedDoseGy[0],
@@ -127,6 +120,22 @@ export function computeDvh(grid: DoseGrid, input: DvhInput): DvhResult {
     result.curveVolumeFraction.push(Math.max(0, (inside - below) / inside));
   }
   return result;
+}
+
+// 1e-9 mm3, the slack the statistics have always used, so D98, D95, D50 and D2 do not move.
+const VOLUME_TOLERANCE_CC = 1e-12;
+
+/**
+ * The lowest dose received by the hottest `cc` of the structure's inside volume (Dxcc; Dx% with
+ * cc = x% of the inside volume): the dose of the first sorted sample whose cumulative volume
+ * reaches it. The one definition of Dx, used by the statistics and the clinical goals (SWDD-024).
+ */
+export function doseAtVolume(result: DvhResult, cc: number): number {
+  const { sortedDoseGy, cumulativeVolumeCc } = result;
+  for (let i = 0; i < cumulativeVolumeCc.length; i += 1) {
+    if (cumulativeVolumeCc[i] >= cc - VOLUME_TOLERANCE_CC) return sortedDoseGy[i];
+  }
+  return sortedDoseGy[sortedDoseGy.length - 1];
 }
 
 /** Volume in cm3 receiving at least `doseGy` (Vd). */

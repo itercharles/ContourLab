@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
-import type { DoseGrid, DvhResult } from '@contourlab/shared-types';
+import type { ClinicalGoal, DoseGrid, DvhResult } from '@contourlab/shared-types';
 
 export type DvhEntry = DvhResult | { status: 'recomputing' } | { status: 'error'; message: string };
 
@@ -22,6 +22,8 @@ interface DoseState {
   vdQueryGy: number | null;
   fourthViewMode: '3d' | 'dvh';
   volumeUnit: 'percent' | 'cc';
+  /** Clinical goals of the review; kept across doses and image sets until the user changes them (SRS-064). */
+  goals: ClinicalGoal[];
   setLoading: (loading: boolean) => void;
   setGrid: (grid: DoseGrid) => void;
   setLoadError: (message: string | null) => void;
@@ -36,6 +38,10 @@ interface DoseState {
   setVdQueryGy: (gy: number | null) => void;
   setFourthViewMode: (mode: '3d' | 'dvh') => void;
   setVolumeUnit: (unit: 'percent' | 'cc') => void;
+  addGoal: (goal: ClinicalGoal) => void;
+  updateGoal: (goal: ClinicalGoal) => void;
+  removeGoal: (goalId: string) => void;
+  replaceGoals: (goals: ClinicalGoal[]) => void;
 }
 
 const settingsDefaults = {
@@ -57,6 +63,7 @@ export const useDoseStore = create<DoseState>()(
     vdQueryGy: null,
     fourthViewMode: '3d',
     volumeUnit: 'percent',
+    goals: [],
     setLoading: (loading) => set((s) => { s.loading = loading; }),
     // A newly loaded dose starts from the default settings (SRS-060 T6) and replaces the previous one.
     setGrid: (grid) =>
@@ -99,6 +106,10 @@ export const useDoseStore = create<DoseState>()(
     setVdQueryGy: (gy) => set((s) => { s.vdQueryGy = gy !== null && gy >= 0 ? gy : null; }),
     setFourthViewMode: (mode) => set((s) => { s.fourthViewMode = mode; }),
     setVolumeUnit: (unit) => set((s) => { s.volumeUnit = unit; }),
+    addGoal: (goal) => set((s) => { s.goals.push(goal); }),
+    updateGoal: (goal) => set((s) => { s.goals = s.goals.map((g) => (g.id === goal.id ? goal : g)); }),
+    removeGoal: (goalId) => set((s) => { s.goals = s.goals.filter((g) => g.id !== goalId); }),
+    replaceGoals: (goals) => set((s) => { s.goals = goals; }),
   }))
 );
 

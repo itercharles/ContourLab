@@ -11,7 +11,7 @@ description: |-
   Out of scope, for later Phase B CRs: RT Plan import (prescription from the plan), plan comparison and summation, and protocol import from other systems.
 requested_by: Charles Chen
 priority: High
-status: design
+status: develop
 affected_items:
 - UC-007
 - CRS-016
@@ -168,7 +168,7 @@ impact_analysis:
     items:
     - SRS-063
     - SRS-064
-implementation_notes: |
+implementation_notes: |-
   ## Overview
   Phase B step 2. A reviewer defines clinical goals per structure (Dx%, Dxcc, Dmean, Dmax, Dmin, Vd with at-least or at-most limits) for the loaded RT Dose and reads each goal's achieved value and verdict (Pass, Fail, Not evaluated with the reason, or Evaluating). Goals are evaluated only from the DVH results CR-064 already computes. Goal sets are saved as named protocols in browser-local storage and applied to other patients by structure name. Nothing is calculated or written to the repository (SYS-026; SRS-063, SRS-064; SWDD-024; RISK-012 with RCM-023).
 
@@ -217,3 +217,11 @@ implementation_notes: |
   - `core/dose/doseReview.test.ts`: `@links:SRS-063` T5 part (goal structure computed without selection), `@links:SYS-026` T4 (edit → Evaluating then verdict), `@links:SRS-064` T5 (goals survive `setGrid` and `clear` on an image set change); goals exist, a dose loads, and an unselected goal structure gets a verdict without being selected; a test that renaming a goal's structure, or switching the structure set, schedules its DVH so the goal leaves Evaluating (SWDD-024).
   - `components/dose/ClinicalGoalsSection.test.tsx`: `@links:SRS-063` T5 (verdict words), `@links:SRS-064` T1 (save, reload via fresh read, apply replaces), T2 (confirmations and cancel), `@links:SYS-026` T3 (protocol applied to a second structure set with differently cased names gives the hand-entered verdicts).
   - `e2e/crs/real-dicom.spec.ts`: `@links:CRS-016 @testing:T2`.
+
+  ## Implementation record
+  Built as planned. Small points beyond the notes:
+  - `core/dose/testMemoryStorage.ts` (test helper): Node's own `localStorage` global hides jsdom's in this test environment, so storage tests stub it with an in-memory Storage.
+  - A protocol applied gets fresh goal ids; a store that is not valid JSON is never overwritten (save and delete report it instead), while a single damaged protocol can still be deleted.
+  - `GoalForm` keeps the limit unit when switching between dose goal types and resets it when switching between a dose goal and Vd.
+  - e2e: the CR-064 dose setup moved into `loadPhantomPlanDose(page)`, shared by CRS-016 T1 and T2; T2 seeds the protocol through `addInitScript` and asserts that no structure needs to be selected for the plot.
+  - Verified: vitest 744/744; real-dicom e2e 13/13 against a scratch Orthanc; in the real app HOT D95% ≥ 95% read "Not evaluated: Set a reference dose" until a 3 Gy reference was set, then 100.0% Pass; "mid" Dmax ≤ 1.5 Gy matched MID and read 2.26 Gy Fail, both without selecting the structures for the plot.
