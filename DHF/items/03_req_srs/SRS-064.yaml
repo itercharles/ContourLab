@@ -1,0 +1,14 @@
+id: SRS-064
+title: Software shall save, apply and delete named clinical-goal protocols in browser-local storage
+derives_from:
+- SYS-026
+content: The dose panel shall save the current goals under a name as a protocol in browser-local storage, list the saved protocols, apply one by replacing the current goals with its goals, and delete one. Saving under the name of an existing protocol, and deleting a protocol, shall happen only after the user confirms. A protocol shall hold structure names, goal forms and limits only, and no patient data. A stored protocol that cannot be read in full shall be refused with a message, and none of its goals applied. The current goals shall stay when another dose or image set is loaded, until the user changes them.
+verification_method:
+- Test
+testing: |-
+  T1: A saved protocol is listed after a page reload, and applying it replaces the current goals with its own.
+  T2: Saving under an existing name asks before replacing the protocol, and deleting asks before removing it; cancelling leaves it unchanged.
+  T3: A damaged stored protocol is refused with a message and the current goals are left unchanged.
+  T4: The stored protocol holds no patient name, patient ID or DICOM UID.
+  T5: The current goals stay when another dose is loaded and when another image set is opened.
+verification_criteria: Each test point passes against the dose panel and the protocol storage with browser-local storage.

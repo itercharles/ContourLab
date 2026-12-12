@@ -1,0 +1,9 @@
+id: RCM-023
+title: Clinical goal verdicts verified against independent values and withheld when the evaluation is not sound
+content: Goal values of every goal form are verified against values computed independently from analytic doses (SYS-026 T1, SRS-063 T1), and the verdict is decided on the value shown, equality passing (SRS-063 T2). A goal never passes when its structure is missing or matched more than once, its histogram is incomplete, its limit needs a reference dose that is not set, or its volume exceeds the structure, and says why instead; while its histogram is computed it shows as being evaluated (SYS-026 T2, T4, SRS-063 T4). Structures are matched by exact name, ignoring only case and surrounding spaces, so a goal is not applied to a similarly named structure (SRS-063 T3). A damaged stored protocol is refused rather than partly applied (SRS-064 T3).
+mitigates:
+- RISK-012
+implements:
+- SYS-026
+control_type: Protective Measure
+implementation_status: Implemented
