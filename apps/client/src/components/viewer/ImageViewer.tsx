@@ -9,6 +9,8 @@ import ContourOverlay from './ContourOverlay';
 import OrientationMarkers from './OrientationMarkers';
 import ToolOptions from './ToolOptions';
 import StructureQuickCreate from './StructureQuickCreate';
+import ActiveStructureLabel from './ActiveStructureLabel';
+import ContourToolOptions from './ContourToolOptions';
 import ViewportContextMenu from './ViewportContextMenu';
 import ThreeDViewport from './ThreeDViewport';
 
@@ -116,6 +118,8 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
       <span className="absolute top-1 left-1 text-[11px] font-mono text-[#f97316] bg-black/50 px-1 py-0.5 pointer-events-none select-none z-10">
         {label}
       </span>
+      {orientation === 'AXIAL' && <ActiveStructureLabel />}
+      <ContourToolOptions orientation={orientation} />
       {contextMenu && (
         <ViewportContextMenu
           orientation={orientation}

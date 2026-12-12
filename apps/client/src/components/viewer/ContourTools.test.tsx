@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
-import ContourBar from './ContourBar';
+import ToolRail from './ToolRail';
+import ActiveStructureLabel from './ActiveStructureLabel';
+import ContourToolOptions from './ContourToolOptions';
 import StructureQuickCreate from './StructureQuickCreate';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { useAxialSliceStore } from '../../core/store/axialSliceStore';
@@ -51,46 +53,93 @@ const contoursNow = () => useStructureStore.getState().structureSets[0].structur
 beforeEach(() => {
   cleanup();
   UndoRedoManager.clear();
-  useUIStore.setState({ workflowStage: 'edit', activeTool: 'none', activeViewport: 'AXIAL', structureQuickCreateOpen: false, brushRadius: 10 });
+  useUIStore.setState({ workflowStage: 'edit', activeTool: 'none', activeViewport: 'AXIAL', maximizedViewport: null, structureQuickCreateOpen: false, sliceActionMessage: null, brushRadius: 10 });
 });
 
-describe('ContourBar @links:SRS-053', () => {
-  it('@testing:T1 shows the structure, New structure and the three groups, tools with shortcuts, actions without', () => {
+function Views() {
+  return (
+    <>
+      <ContourToolOptions orientation="AXIAL" />
+      <ContourToolOptions orientation="SAGITTAL" />
+      <ContourToolOptions orientation="CORONAL" />
+    </>
+  );
+}
+
+describe('Contour tools in the tool rail @links:SRS-053', () => {
+  it('@testing:T1 the rail shows the five tools with shortcuts and the two actions, and no Contour tools bar exists', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
-    render(<ContourBar />);
+    render(<ToolRail />);
 
-    expect(screen.getByRole('toolbar', { name: 'Contour tools' })).toBeTruthy();
-    expect((screen.getByLabelText('Active structure') as HTMLSelectElement).value).toBe('s1');
-    expect(screen.getByRole('button', { name: 'New structure' })).toBeTruthy();
+    const rail = screen.getByRole('navigation', { name: 'Tools' });
     for (const name of ['Freehand (F)', 'Polygon (G)', 'Brush (B)', 'Eraser (E)', 'Edit contour (D)']) {
-      expect(screen.getByRole('button', { name }), name).toBeTruthy();
+      expect(within(rail).getByRole('button', { name }), name).toBeTruthy();
     }
-    for (const group of ['Add', 'Remove', 'Adjust']) expect(screen.getByRole('group', { name: group })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Clear slice' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy previous slice' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Clear slice' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Copy previous slice' })).toBeTruthy();
+    expect(screen.queryByRole('toolbar', { name: 'Contour tools' })).toBeNull();
   });
 
-  it('@testing:T2 switches the active structure from the menu', () => {
+  it('@testing:T2 the axial view names the active structure, switches it from its menu, and New structure opens the card', () => {
     loadSeries([structure('s1', 'PTV'), structure('s2', 'Heart')], 's1');
-    render(<ContourBar />);
+    render(<ActiveStructureLabel />);
 
-    fireEvent.change(screen.getByLabelText('Active structure'), { target: { value: 's2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Active structure PTV, change' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Heart' }));
     expect(useStructureStore.getState().activeStructureId).toBe('s2');
+    expect(screen.getByRole('button', { name: 'Active structure Heart, change' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Active structure Heart, change' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /New structure/ }));
+    expect(useUIStore.getState().structureQuickCreateOpen).toBe(true);
   });
 
-  it('@testing:T3 sizes the brush in the bar', () => {
+  it('@testing:T2 says when no structure is active and still offers New structure', () => {
+    loadSeries([structure('s1', 'PTV')], null);
+    render(<ActiveStructureLabel />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'No active structure, choose one' }));
+    expect(screen.getByRole('menuitem', { name: /New structure/ })).toBeTruthy();
+  });
+
+  it('@testing:T3 the brush size is on every shown view, the eraser size only on sagittal and coronal, before any stroke', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
     useUIStore.setState({ activeTool: 'brush' });
-    render(<ContourBar />);
+    const { unmount } = render(<Views />);
 
-    fireEvent.change(screen.getByLabelText('Brush size'), { target: { value: '18' } });
+    const sliders = screen.getAllByLabelText('Brush size');
+    expect(sliders).toHaveLength(3);
+    fireEvent.change(sliders[1], { target: { value: '18' } });
     expect(useUIStore.getState().brushRadius).toBe(18);
+    unmount();
+
+    act(() => useUIStore.setState({ activeTool: 'eraser', activeViewport: 'AXIAL' }));
+    const eraser = render(<Views />);
+    expect(screen.getAllByLabelText('Eraser size')).toHaveLength(2);
+    expect(screen.queryByLabelText('Brush size')).toBeNull();
+    eraser.unmount();
+
+    act(() => useUIStore.setState({ activeTool: 'polygon' }));
+    render(<Views />);
+    expect(screen.queryByRole('slider')).toBeNull();
   });
 
-  it('@testing:T4 disables Clear slice and Copy previous slice in the sagittal view and says why', () => {
+  it('@testing:T3 follows a maximised view: the brush size on that view only, and no eraser size on a maximised axial view', () => {
+    loadSeries([structure('s1', 'PTV')], 's1');
+    useUIStore.setState({ activeTool: 'brush', maximizedViewport: 'CORONAL' });
+    const { unmount } = render(<Views />);
+    expect(screen.getAllByLabelText('Brush size')).toHaveLength(1);
+    unmount();
+
+    act(() => useUIStore.setState({ activeTool: 'eraser', maximizedViewport: 'AXIAL' }));
+    render(<Views />);
+    expect(screen.queryByLabelText('Eraser size')).toBeNull();
+  });
+
+  it('@testing:T4 disables Clear slice and Copy previous slice in the sagittal view and with the coronal view maximised, and says why', () => {
     loadSeries([structure('s1', 'PTV', [piece(1)])], 's1');
     useUIStore.setState({ activeViewport: 'SAGITTAL' });
-    render(<ContourBar />);
+    const { unmount } = render(<ToolRail />);
 
     const clear = screen.getByRole('button', { name: 'Clear slice' }) as HTMLButtonElement;
     const copy = screen.getByRole('button', { name: 'Copy previous slice' }) as HTMLButtonElement;
@@ -98,29 +147,77 @@ describe('ContourBar @links:SRS-053', () => {
     expect(copy.disabled).toBe(true);
     expect(clear.title).toMatch(/axial/i);
     expect((screen.getByRole('button', { name: 'Freehand (F)' }) as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+
+    act(() => useUIStore.setState({ activeViewport: 'AXIAL', maximizedViewport: 'CORONAL' }));
+    render(<ToolRail />);
+    expect((screen.getByRole('button', { name: 'Clear slice' }) as HTMLButtonElement).title).toMatch(/Show the axial view/);
   });
 
-  it('@testing:T5 has no contour tools in the tool rail keys, and F, G, B choose the drawing tools', async () => {
+  it('@testing:T5 the rail has no Interpolate, Margin or Boolean, and its Polygon button chooses the tool as G does', async () => {
     loadSeries([structure('s1', 'PTV')], 's1');
-    render(<ContourBar />);
+    render(<ToolRail />);
 
+    for (const name of [/Interpolate/, /Margin/, /Boolean/]) expect(screen.queryByRole('button', { name })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Polygon (G)' }));
     await vi.waitFor(() => expect(useUIStore.getState().activeTool).toBe('polygon'));
   });
 
-  it('@links:SRS-037 @testing:T1 renders nothing in the QA stage', () => {
+  it('@testing:T6 clicks on the label, its menu and the size control reach nothing beneath and edit no contour', () => {
+    loadSeries([structure('s1', 'PTV', [piece(2)]), structure('s2', 'Heart')], 's1');
+    useUIStore.setState({ activeTool: 'brush' });
+    const beneath = vi.fn();
+    render(
+      <div onPointerDown={beneath} onMouseDown={beneath} onClick={beneath} onDoubleClick={beneath}>
+        <ActiveStructureLabel />
+        <ContourToolOptions orientation="AXIAL" />
+      </div>
+    );
+
+    const label = screen.getByRole('button', { name: 'Active structure PTV, change' });
+    fireEvent.pointerDown(label);
+    fireEvent.mouseDown(label);
+    fireEvent.click(label);
+    const item = screen.getByRole('menuitemradio', { name: 'PTV' });
+    fireEvent.pointerDown(item);
+    fireEvent.click(item);
+    const slider = screen.getByLabelText('Brush size');
+    fireEvent.pointerDown(slider);
+    fireEvent.mouseDown(slider);
+    fireEvent.click(slider);
+    fireEvent.doubleClick(slider);
+
+    expect(beneath).not.toHaveBeenCalled();
+    expect(contoursNow().map((c) => c.slicePosition)).toEqual([2]);
+  });
+
+  it('@links:SRS-037 @testing:T1 shows no contour tools, label or size control in the QA stage', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
-    useUIStore.setState({ workflowStage: 'qa' });
-    const { container } = render(<ContourBar />);
-    expect(container.firstChild).toBeNull();
+    useUIStore.setState({ workflowStage: 'qa', activeTool: 'brush' });
+    const { container } = render(
+      <>
+        <ToolRail />
+        <ActiveStructureLabel />
+        <Views />
+      </>
+    );
+    expect(screen.queryByRole('button', { name: 'Freehand (F)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear slice' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Active structure/ })).toBeNull();
+    expect(container.querySelector('input[type="range"]')).toBeNull();
   });
 });
 
-describe('Options in the bar @links:SRS-014', () => {
-  it('@testing:T9 shows the brush size and the same tool again returns to no tool', () => {
+describe('Tool options @links:SRS-014', () => {
+  it('@testing:T9 choosing the Brush again returns to no tool and hides its size', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
     useUIStore.setState({ activeTool: 'brush' });
-    render(<ContourBar />);
+    render(
+      <>
+        <ToolRail />
+        <ContourToolOptions orientation="AXIAL" />
+      </>
+    );
 
     expect(screen.getByLabelText('Brush size')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Brush (B)' }));
@@ -129,10 +226,10 @@ describe('Options in the bar @links:SRS-014', () => {
   });
 });
 
-describe('Slice actions in the bar @links:SYS-004', () => {
+describe('Slice actions in the rail @links:SYS-004', () => {
   it('@testing:T10 Copy previous slice, Clear slice and undo of each leave the contours as expected', () => {
     loadSeries([structure('s1', 'PTV', [piece(1)])], 's1', 2);
-    render(<ContourBar />);
+    render(<ToolRail />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy previous slice' }));
     expect(contoursNow().map((c) => c.slicePosition)).toEqual([1, 2]);
@@ -146,13 +243,21 @@ describe('Slice actions in the bar @links:SYS-004', () => {
     expect(contoursNow().map((c) => c.slicePosition)).toEqual([1]);
   });
 
-  it('shows the refusal when Copy previous slice meets an occupied slice', () => {
-    loadSeries([structure('s1', 'PTV', [piece(1), piece(2)])], 's1', 2);
-    render(<ContourBar />);
+  it('shows the refusal on the axial view when Copy previous slice meets an occupied slice, and clears it on a structure switch', () => {
+    loadSeries([structure('s1', 'PTV', [piece(1), piece(2)]), structure('s2', 'Heart')], 's1', 2);
+    render(
+      <>
+        <ToolRail />
+        <ContourToolOptions orientation="AXIAL" />
+      </>
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy previous slice' }));
     expect(screen.getByRole('status').textContent).toMatch(/Clear the slice first/);
     expect(contoursNow()).toHaveLength(2);
+
+    act(() => useStructureStore.getState().setActiveStructure('s2'));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
@@ -238,7 +343,7 @@ describe('Creation on the image @links:SYS-004', () => {
     useUIStore.setState({ activeTool: 'freehand', structureQuickCreateOpen: true });
     render(
       <>
-        <ContourBar />
+        <ActiveStructureLabel />
         <StructureQuickCreate />
       </>
     );
@@ -246,7 +351,7 @@ describe('Creation on the image @links:SYS-004', () => {
     fireEvent.change(screen.getByPlaceholderText(/PTV/), { target: { value: 'Brain' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create and draw' }));
 
-    expect((screen.getByLabelText('Active structure') as HTMLSelectElement).selectedOptions[0].textContent).toBe('Brain');
+    expect(screen.getByRole('button', { name: 'Active structure Brain, change' })).toBeTruthy();
     expect(useUIStore.getState().activeTool).toBe('freehand');
   });
 });

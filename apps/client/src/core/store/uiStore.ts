@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+import type { SliceActionResult } from '../contouring/sliceActions';
 
 export type ViewerTool =
   | 'none'
@@ -46,6 +47,8 @@ interface UIState {
   activeViewport: ViewportOrientation | null;
   activeStructureOperationPanel: StructureOperationPanel;
   structureQuickCreateOpen: boolean;
+  /** Result of the last Clear slice or Copy previous slice, shown on the axial view until the next action. */
+  sliceActionMessage: SliceActionResult | null;
   theme: Theme;
   maximizedViewport: ViewportOrientation | null;
   workflowStage: WorkflowStage;
@@ -53,6 +56,7 @@ interface UIState {
   setActiveTool: (tool: ViewerTool) => void;
   setActiveStructureOperationPanel: (panel: StructureOperationPanel) => void;
   setStructureQuickCreateOpen: (open: boolean) => void;
+  setSliceActionMessage: (message: SliceActionResult | null) => void;
   setWindowLevelPreset: (preset: WLPreset) => void;
   setBrushRadius: (r: number) => void;
   toggleRightSidebar: () => void;
@@ -99,6 +103,7 @@ export const useUIStore = create<UIState>()(
     activeViewport: null,
     activeStructureOperationPanel: null,
     structureQuickCreateOpen: false,
+    sliceActionMessage: null,
     theme: initTheme(),
     maximizedViewport: null,
     workflowStage: 'edit',
@@ -107,11 +112,16 @@ export const useUIStore = create<UIState>()(
     setActiveTool: (tool) =>
       set((state) => {
         state.activeTool = tool;
+        state.sliceActionMessage = null;
         if (!QUICK_CREATE_TOOLS.has(tool)) state.structureQuickCreateOpen = false;
       }),
     setStructureQuickCreateOpen: (open) =>
       set((state) => {
         state.structureQuickCreateOpen = open;
+      }),
+    setSliceActionMessage: (message) =>
+      set((state) => {
+        state.sliceActionMessage = message;
       }),
     setActiveStructureOperationPanel: (panel) =>
       set((state) => {
@@ -176,6 +186,7 @@ export const useUIStore = create<UIState>()(
           if (CONTOUR_EDIT_TOOLS.has(state.activeTool)) state.activeTool = 'none';
           state.activeStructureOperationPanel = null;
           state.structureQuickCreateOpen = false;
+          state.sliceActionMessage = null;
         }
         state.sidePanelTab =
           stage === 'edit' ? 'structures' :

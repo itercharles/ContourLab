@@ -12,7 +12,7 @@ content: |-
   - An active structure set is available
 
   Primary Flow:
-  1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the contour bar; if no structure
+  1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the tool rail; if no structure
      is active, system offers to create one on the image (name and type) and the user continues drawing
   2. User draws a contour on the current axial slice
   3. System stores contour points and updates the structure set

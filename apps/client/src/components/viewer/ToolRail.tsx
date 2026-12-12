@@ -1,5 +1,7 @@
 import { MPRController } from '../../core/rendering/MPRController';
-import { useUIStore, type ViewerTool } from '../../core/store/uiStore';
+import { canEditContours, useUIStore, type ViewerTool } from '../../core/store/uiStore';
+import { activateTool as activateContourTool } from '../../core/input/viewerShortcuts';
+import { clearCurrentSlice, copyPreviousSlice } from '../../core/contouring/sliceActions';
 
 type ToolIconName =
   | 'pointer'
@@ -16,7 +18,9 @@ type ToolIconName =
   | 'brush'
   | 'pen'
   | 'polygon'
-  | 'eraser';
+  | 'eraser'
+  | 'clear-slice'
+  | 'copy-slice';
 
 interface ToolRailItem {
   id: ViewerTool | string;
@@ -47,6 +51,23 @@ const TOOL_GROUPS: Array<{ id: string; items: ToolRailItem[] }> = [
     ],
   },
   {
+    id: 'contour',
+    items: [
+      { id: 'freehand', name: 'Freehand', icon: 'pen', shortcut: 'F', desc: 'Draw a closed outline by dragging', implemented: true },
+      { id: 'polygon', name: 'Polygon', icon: 'polygon', shortcut: 'G', desc: 'Click points; Enter or double-click closes', implemented: true },
+      { id: 'brush', name: 'Brush', icon: 'brush', shortcut: 'B', desc: 'Paint into the active structure', implemented: true },
+      { id: 'eraser', name: 'Eraser', icon: 'eraser', shortcut: 'E', desc: 'Remove contour from the active structure', implemented: true },
+      { id: 'edit', name: 'Edit contour', icon: 'edit', shortcut: 'D', desc: 'Move, insert or delete outline points', implemented: true },
+    ],
+  },
+  {
+    id: 'slice',
+    items: [
+      { id: 'clearSlice', name: 'Clear slice', icon: 'clear-slice', shortcut: '', desc: "Remove the active structure's contour on this axial slice", implemented: true },
+      { id: 'copySlice', name: 'Copy previous slice', icon: 'copy-slice', shortcut: '', desc: 'Copy the contour of the previous slice onto this one', implemented: true },
+    ],
+  },
+  {
     id: 'measure',
     items: [
       { id: 'measureDistance', name: 'Distance', icon: 'measure', shortcut: 'M', desc: 'Measure a linear distance in mm', implemented: true },
@@ -56,6 +77,8 @@ const TOOL_GROUPS: Array<{ id: string; items: ToolRailItem[] }> = [
     ],
   },
 ];
+
+const CONTOUR_TOOL_IDS = new Set(['freehand', 'polygon', 'brush', 'eraser', 'edit']);
 
 export function ToolIcon({ name }: { name: ToolIconName }) {
   const props = {
@@ -100,6 +123,10 @@ export function ToolIcon({ name }: { name: ToolIconName }) {
       return <svg {...props}><path d="M8 2l5 3v6l-5 3-5-3V5z" /><circle cx="8" cy="2" r="1" fill="currentColor" /><circle cx="13" cy="5" r="1" fill="currentColor" /><circle cx="3" cy="11" r="1" fill="currentColor" /></svg>;
     case 'eraser':
       return <svg {...props}><path d="M3 11l5-5 4 4-5 5H4z" /><path d="M8 6l4 4M2 14h10" /></svg>;
+    case 'clear-slice':
+      return <svg {...props}><rect x="2.5" y="4" width="11" height="9" rx="1" /><path d="M5.5 6.5l5 4M10.5 6.5l-5 4" /></svg>;
+    case 'copy-slice':
+      return <svg {...props}><rect x="5" y="5" width="8.5" height="8.5" rx="1" /><path d="M3 10.5V3h7.5" /></svg>;
     default:
       return <svg {...props}><circle cx="8" cy="8" r="6" /><path d="M8 7v4M8 5v.01" /></svg>;
   }
@@ -111,6 +138,25 @@ export default function ToolRail() {
   const setActiveViewport = useUIStore((s) => s.setActiveViewport);
   const crosshairsEnabled = useUIStore((s) => s.crosshairsEnabled);
   const setCrosshairsEnabled = useUIStore((s) => s.setCrosshairsEnabled);
+  const workflowStage = useUIStore((s) => s.workflowStage);
+  const activeViewport = useUIStore((s) => s.activeViewport);
+  const maximizedViewport = useUIStore((s) => s.maximizedViewport);
+  const setSliceActionMessage = useUIStore((s) => s.setSliceActionMessage);
+  const editable = canEditContours(workflowStage);
+
+  const sliceActionBlocked =
+    maximizedViewport !== null && maximizedViewport !== 'AXIAL'
+      ? 'Show the axial view'
+      : activeViewport === 'SAGITTAL' || activeViewport === 'CORONAL'
+        ? 'Acts on the axial slice: make the axial view active'
+        : null;
+
+  const runItem = (id: string) => {
+    if (id === 'clearSlice') setSliceActionMessage(clearCurrentSlice());
+    else if (id === 'copySlice') setSliceActionMessage(copyPreviousSlice());
+    else if (CONTOUR_TOOL_IDS.has(id)) void activateContourTool(id as ViewerTool);
+    else void activateTool(id as ViewerTool);
+  };
 
   const activateTool = async (tool: ViewerTool) => {
     if (tool === 'crosshairs') {
@@ -164,22 +210,24 @@ export default function ToolRail() {
 
   return (
     <nav className="flex w-10 flex-none flex-col items-center gap-1 border-r border-[var(--color-border)] bg-[var(--color-surface-alt)] py-1.5" aria-label="Tools">
-      {TOOL_GROUPS.map((group, groupIndex) => (
+      {TOOL_GROUPS.filter((group) => editable || (group.id !== 'contour' && group.id !== 'slice')).map((group, groupIndex) => (
         <div key={group.id} className="flex flex-col items-center gap-0.5">
           {groupIndex > 0 && <div className="my-1 h-px w-5 bg-[var(--color-border)]" />}
           {group.items.map((tool) => {
             const isActive =
               tool.id === 'crosshairs' ? crosshairsEnabled : tool.id === activeTool;
+            const blockedReason = group.id === 'slice' ? sliceActionBlocked : null;
             return (
               <button
                 key={tool.id}
                 type="button"
                 aria-label={tool.shortcut ? `${tool.name} (${tool.shortcut})` : tool.name}
-                disabled={!tool.implemented}
+                disabled={!tool.implemented || !!blockedReason}
+                title={blockedReason ? `${tool.name}: ${blockedReason}` : undefined}
                 data-active={isActive}
                 onClick={() => {
-                  if (!tool.implemented) return;
-                  void activateTool(tool.id as ViewerTool);
+                  if (!tool.implemented || blockedReason) return;
+                  runItem(tool.id);
                 }}
                 className={`tool-btn relative flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-sec)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   isActive
@@ -208,8 +256,8 @@ export default function ToolRail() {
                     )}
                   </span>
                   <span className="mt-1 block text-[12px] leading-snug text-[var(--color-text-sec)]">{tool.desc}</span>
-                  {!tool.implemented && (
-                    <span className="mt-1 block text-[11px] text-[var(--color-text-muted)]">Not yet implemented</span>
+                  {(!tool.implemented || blockedReason) && (
+                    <span className="mt-1 block text-[11px] text-[var(--color-text-muted)]">{blockedReason ?? 'Not yet implemented'}</span>
                   )}
                 </span>
               </button>
