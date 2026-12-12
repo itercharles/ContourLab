@@ -2,7 +2,7 @@ id: CR-061
 title: Move the contour tools out of the bar above the viewports into the tool rail
 description: |-
   The contour bar added by CR-056 sits above all four viewports in two rows (Structure, Add, Remove, Adjust) and takes height from every view; no common TPS (Eclipse, RayStation, MIM) places its contouring tools that way. The owner chose design option A on the Claude Design canvas 'Contour tools redesign': remove the bar; put Freehand, Polygon, Brush, Eraser and Edit contour, then Clear slice and Copy previous slice, as a group in the left tool rail, shown only where contour editing is available; name the active structure on the axial view (colour and name, with a menu that switches structure and offers New structure, which opens the existing creation card); show the Brush size (and the Eraser size in the sagittal and coronal views) as a small control on the active view only while that tool is active. Shortcuts, slice actions, the creation card and the QA stage gate keep their behaviour.
-status: develop
+status: completed
 affected_items:
 - UC-002
 - SYS-004
