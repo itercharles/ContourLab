@@ -11,7 +11,7 @@ description: |-
   Out of scope, for later Phase B CRs: RT Plan import, clinical goals and protocol compliance, plan comparison and summation.
 requested_by: Charles Chen
 priority: High
-status: design
+status: develop
 affected_items:
 - UC-007
 - CRS-016
