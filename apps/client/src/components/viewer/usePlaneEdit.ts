@@ -402,10 +402,10 @@ export function usePlaneEdit(args: Args) {
     const reason = refusal();
     if (reason) return reason;
     const byTool: Record<string, string> = {
-      freehand: `Drag on the ${planeName} view to draw a contour. Hold Shift to remove the shape.`,
+      freehand: `Drag on the ${planeName} view to draw · Shift removes`,
       polygon: `Click vertices on the ${planeName} view. Enter or double-click saves.`,
-      brush: `Drag to paint on the ${planeName} view. Starting outside the edge pushes it in. Shift erases. Shift+wheel or [ ] sizes.`,
-      eraser: `Drag to erase on the ${planeName} view. Shift+wheel or [ ] sizes.`,
+      brush: `Drag to paint on the ${planeName} view · Shift erases`,
+      eraser: `Drag to erase on the ${planeName} view`,
       edit: outlines.length > 0
         ? 'Drag vertices. Double-click edge inserts. Shift-click vertex deletes.'
         : `No contour of this structure on this ${planeName} plane to edit.`,

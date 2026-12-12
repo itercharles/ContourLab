@@ -747,13 +747,13 @@ export default function ContourOverlay({
       setStatusMessage('Unlock the selected structure to draw.');
     } else {
       const messageByTool: Partial<Record<typeof activeTool, string>> = {
-        freehand: 'Drag on the axial view to draw a contour. Hold Shift to remove the shape.',
+        freehand: 'Drag to draw · Shift removes',
         edit: activeContourOnSlice
           ? 'Drag vertices. Double-click edge inserts. Shift-click vertex deletes.'
           : 'No active contour on this slice to edit.',
-        polygon: 'Click vertices on the axial view. Enter or double-click saves; with Shift it removes the shape.',
-        brush: 'Drag to paint. Starting outside the edge pushes it in. Shift erases. Shift+wheel or [ ] sizes.',
-        eraser: 'Drag to erase. Shift+wheel or [ ] sizes.',
+        polygon: 'Click vertices · Enter saves · Shift+Enter removes',
+        brush: 'Drag to paint · Shift erases · Shift+wheel sizes',
+        eraser: 'Drag to erase · Shift+wheel sizes',
       };
       setStatusMessage(messageByTool[activeTool] ?? 'Edit contour on the axial view.');
     }

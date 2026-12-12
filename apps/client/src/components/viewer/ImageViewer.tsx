@@ -38,6 +38,9 @@ interface InteractiveViewportLike {
 
 function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) {
   const elRef = useRef<HTMLDivElement>(null);
+  // The wheel is taken on the whole panel, so it also works over the contour overlay while a
+  // contour tool is active (the overlay sits beside the image element, not inside it).
+  const panelRef = useRef<HTMLDivElement>(null);
   const [viewportElement, setViewportElement] = useState<HTMLDivElement | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const activeViewport = useUIStore((s) => s.activeViewport);
@@ -59,7 +62,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
   }, [id, onReady]);
 
   useEffect(() => {
-    const element = elRef.current;
+    const element = panelRef.current;
     if (!element) return;
 
     const handleWheel = (event: WheelEvent) => {
@@ -103,6 +106,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
 
   return (
     <div
+      ref={panelRef}
       className={`relative bg-black overflow-hidden ${layoutClass(maximizedViewport, orientation)} ${isActive ? 'ring-1 ring-blue-500' : ''}`}
       onClick={() => setActiveViewport(orientation)}
       onContextMenu={handleContextMenu}
