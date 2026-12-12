@@ -688,7 +688,9 @@ jobs:
     name: Release | DHF Artifacts (evidence bundle, main only)
     runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
     needs: [compliance]
-    if: github.ref == 'refs/heads/main' && needs.compliance.result == 'success'
+    # always(): CR Validation is skipped on main by design and sits upstream of every job, so the
+    # implicit success() check would skip this job even when the coverage gate passed.
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.compliance.result == 'success'
     steps:
       - name: Check out repo
         uses: actions/checkout@v5
