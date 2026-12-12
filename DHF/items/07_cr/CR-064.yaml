@@ -320,8 +320,8 @@ implementation_notes: |
   - **components/viewer/DvhPlot.tsx (new) and ThreeDViewport.tsx or its quadrant wrapper in ImageViewer.tsx (modify):** a 3D | DVH switch, shown only while a dose is loaded. SVG plot with axes in the display unit and % or cm3, curves in structure colours (dashed when incomplete), and a nearest-point readout.
   - **scripts/dev/make_phantom_dose.py (new) and seed (modify):** pydicom writes an analytic RT Dose for the uncompressed and ffs phantom series:
     - same frame of reference and study;
-    - dose = 2 Gy × (1 + x/100) inside the body, plus a 3 Gy sphere at a known position;
-    - 2 mm grid, uneven frame offsets in one copy, and one copy whose rows are flipped relative to the CT with decreasing frame offsets (SYS-024 T3);
+    - dose = 2 Gy × (1 + x/30 + y/40 + z/50) with x, y, z in mm from the grid centre, clamped to at least 0.2 Gy, so each grid axis has its own gradient of at least 1% per mm near the centre where T3 samples; plus a uniform 3 Gy sphere at a known position for the readout and DVH checks;
+    - 2 mm grid, uneven frame offsets in one copy, and one copy whose ImageOrientationPatient direction cosines are reversed relative to the CT (pixel order reversed to match) and whose frame offsets decrease (SYS-024 T3); T3 samples at points within 10 mm of the grid centre along each axis;
     - also unit-test fixtures for an ERROR dose and a BEAM summation dose (SRS-059 T5).
     - Commit the output under `apps/client/e2e/fixtures/dicom/rtdose/`. Have `seed-phantom.sh` upload it.
   - **DHF/documents/plans/development_plan.md:** already updated by the design (Phase B current).
