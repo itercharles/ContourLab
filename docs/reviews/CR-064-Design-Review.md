@@ -1,63 +1,51 @@
 # Design Review: CR-064
 
-**Verdict:** Needs Revision
+**Verdict:** Approved
 
 ## Summary
-Round 2 of 3. The answer commit fa9f226 resolves four of the five round-1 blocking issues in full.
-- **SYS-024 T3 and T5** are now measurable. T3 requires 0.5% in a gradient of at least 1% per mm, so a 1 mm misplacement fails. T5 sets the displayed precision at 0.01 Gy or 0.1%.
-- **SYS-025 T1 and T2** have unambiguous tolerances: 1% of the structure's maximum dose for dose statistics and 1% of its volume for volumes. Both are measured against an independent computation over the same voxel centres.
-- **Isodose levels** are anchored to the reference dose, or to the maximum when no reference is set, so a new reference moves the lines. SRS-060 S2 and T3, SWDD-022 State and the doseStore note now agree.
-- **A dose that is not the plan dose** is covered. RISK-012 has the new cause. SRS-059 and SWDD-022 refuse ERROR grids. The dose panel shows the dose type and summation type and warns on a non-plan summation (SRS-059 T5). RCM-020 names the control.
+This is round 3 of 3. Commit 67bb6be resolves the one blocking issue left from round 2: the analytic dose could not detect a frame-order or column error.
+- **SYS-024 T3** now asks for a different gradient of at least 1% per mm along each of the dose grid's row, column and frame axes at the sampled positions. It also names a grid whose direction cosines are reversed and whose frame offsets decrease.
+- **RCM-021** says the same.
+- **The generator** in the implementation notes is now `2 Gy × (1 + x/30 + y/40 + z/50)`, with x, y and z in mm from the grid centre. The slopes differ, so swapping any two axes changes the values.
+- **The flipped fixture** now reverses the ImageOrientationPatient cosines, with the pixel order to match, and its frame offsets decrease.
 
-The fifth issue, dose-grid orientation, is answered in the requirement text: SYS-024 T3 and RCM-021 now name a differently oriented grid with decreasing frame offsets. But the analytic dose that T3 and the fixtures rely on varies along one patient axis only. As written, the test cannot detect a reversed frame order or a column flip, so this issue is only partly resolved. That is the one remaining blocking issue.
+I checked that the formula meets T3:
+- At the grid centre the relative gradients are 3.3, 2.5 and 2.0% per mm.
+- At the far corner of the ±10 mm sampling box the dose is about 3.57 Gy, and the smallest gradient (z) is still about 1.1% per mm.
+- The dose is linear, so trilinear interpolation reproduces it exactly. Any error the test sees comes from misplacement, not from interpolation.
+- A sampler that reverses the frame order, or takes the column cosine from the image set, mirrors points about the grid centre or swaps axes. Either change moves the value by far more than 0.5% at points away from the centre, so T3 now catches the error round 1 asked about. The `unchanged` reason for RISK-005 now holds.
 
-Most round-1 advisories were taken up:
-- the grid edge (no extrapolation) and single-frame refusal;
-- the refusal list now matches the notes;
-- the UC-007 wording;
-- the revision counter, slice positions and the worker pattern;
-- the generic `retrieveDicomWebInstance`;
-- the SOUP-011 verification text;
-- the SYSARCH-001 content;
-- the SYS-012 decision;
-- IEC 62083 in the regulatory follow-up;
-- the grid-edge outline (SRS-060 T7).
+Two round-2 advisories were also taken up:
+- SRS-060 now says once that isodose levels follow the reference dose.
+- SWDD-022 now refuses a missing FrameOfReferenceUID as well as a different one.
 
-`verify dhf` exits 0 (only the repo-wide MODULE `paths` warning). `verify impact --cr CR-064 --since-ref origin/main` exits 0.
+The gates pass:
+- `verify dhf` exits 0. Its only warning is the repo-wide one about MODULE `paths`.
+- `verify impact --cr CR-064 --since-ref origin/main` exits 0.
+
+The CR is in `develop`. Uncommitted code in the working tree (`packages/shared-types`, `apps/client/src/core/dose/`) is outside this review.
 
 ## Repetition
-This table covers only the sentences and test points added or rewritten in round 1's answer. Every other sentence and test point is unchanged from round 1 and was assessed there: all *adds*. None of the new ones repeats its parent.
+This table covers only the sentences and test points that round 2's answer changed. Rounds 1 and 2 assessed everything else, and all of it *adds*. None of the changed sentences or test points repeats its parent.
 
 | Item | Sentence or test point | adds / repeats |
 |------|----------|----------------|
-| `UC-007` | Alt flow "another frame of reference than the image set: the system refuses … and says why" | adds: scenario of the refusal (wording now matches SYS-024) |
-| `SYS-024` | T3 (0.5% in ≥1%/mm gradient; HFS, FFS, differently oriented grid, decreasing offsets) | adds vs CRS-016 T1: positional accuracy and orientation cases |
-| `SYS-024` | T5 (cursor value to 0.01 Gy or 0.1%) | adds: readout precision |
-| `SYS-025` | T1 (statistics within 1% of max dose, volumes within 1% of structure volume, vs independent voxel-centre computation) | adds vs CRS-016 T1: accuracy and reference |
-| `SYS-025` | T2 (Vd within 1% of structure volume) | adds: Vd tolerance |
-| `SRS-059` | S2 extension "named … with its unit, dose type and summation type" | adds vs SYS-024 S1/S3: dose type and summation type (the unit part restates SYS-024 S3, as noted in round 1) |
-| `SRS-059` | S3 "A dose whose summation type is not the whole plan … shall carry a warning" | adds: SYS-024 says nothing about summation |
-| `SRS-059` | S4 extension "that is an uncertainty (ERROR) grid" | adds: refusal beyond SYS-024's FoR refusal |
-| `SRS-059` | T5 | adds: none in SYS-024 |
-| `SRS-060` | S3 "Isodose levels are percentages of the reference dose, or of the maximum … so changing the reference dose moves them" | adds vs SYS-024 S3: how isodoses follow the reference (repeats S2 of the same item in part; see advisory) |
-| `SRS-060` | S4 extension "the edge of the dose grid shall be outlined on the view" | adds |
-| `SRS-060` | T3 (rewritten: lines move to the new reference, legend and readout relabel) | adds vs SYS-024 T4: line movement |
-| `SRS-060` | T7 | adds |
+| `SYS-024` | T3 (rewritten: a different gradient of at least 1%/mm along each of the grid's row, column and frame axes; HFS, FFS, reversed direction cosines, decreasing offsets) | adds vs CRS-016 T1: positional accuracy on every grid axis and the orientation cases. CRS-016 has no accuracy or orientation test point |
+| `RCM-021` | Content clause "a different gradient of at least 1% per mm along each grid axis … direction cosines are reversed and whose frame offsets decrease" | adds: names the verification behind SYS-024 T3. RCM-021 has no parent requirement text to repeat |
+| `SRS-060` | S3 "Isodose levels are percentages of the reference dose, or of the maximum dose when none is set, so changing the reference dose moves them" (now said once; the duplicate clause in S2 is gone) | adds vs SYS-024 S3: SYS-024 says isodoses are shown and dose may be relative. It does not say that the levels follow the reference |
+| `SWDD-022` | Refusal list "a missing FrameOfReferenceUID or one different from the active series'" | design item; no repetition check applies. It now matches the implementation notes |
 
 ## Issues
 
 ### Blocking
-- [ ] `SYS-024` T3, `RCM-021`, implementation notes (phantom generator, doseSampling tests): **the analytic dose cannot detect a frame-order or column error.** T3 asks for "a gradient of at least 1% per mm" but does not say in which direction. The planned phantom dose is `2 Gy × (1 + x/100)` plus a uniform 3 Gy sphere, so it varies only along patient x. On an HFS axial set, frames run along z and columns along y. The dose is constant along both, except inside the sphere, and the sphere is uniform, so a reading at its centre does not move if z is mirrored. So a sampler that treats decreasing GridFrameOffsetVector as increasing, or that takes the column cosine from the image set, gives the right value and passes T3. That is exactly the error round 1 asked this test to catch, and the CR's `unchanged` reason for RISK-005 rests on it. The fix is small:
-  - Say in T3 that the analytic dose has a gradient along each of the dose grid's row, column and frame axes.
-  - Change the generator formula so it varies along all three patient axes, with distinct slopes so that no axis swap preserves the values. For example `2 Gy × (1 + x/100 + y/150 + z/200)`, sampled where the relative gradient is still at least 1% per mm on each axis.
-  - In the notes, make the "flipped" fixture reverse the row and column direction cosines in ImageOrientationPatient, with the pixel order to match, not only the pixel order.
-  - RCM-021's text then needs no change beyond "along each grid axis".
+No issues found.
 
 ### Advisory
-- `SRS-060` S2/S3: the new sentence repeats S2's "of the reference dose or of the maximum dose when none is set". Fold "so changing the reference dose moves them" into S2 and drop the duplicate clause.
-- `SRS-061` T4 vs `SYS-025` T4 (carried from round 1): the notes still tag one DosePanel test for both, and SRS-061 T4 still ends "and then shows new values", which is SYS-025 T4. Keep SRS-061 T4 about the recomputing marker only.
-- `SRS-059` S1: the list is scoped by study, but loading refuses a different frame of reference. A study with two CT series will list doses that then fail to load. The query already returns FrameOfReferenceUID, so consider marking or hiding non-matching doses in the list. Optional.
-- `SWDD-022`: the notes refuse a *missing* FrameOfReferenceUID, but the SWDD refusal list says only "different from the active series'". Add "or missing" to the SWDD.
-- `SWDD-022` / `SRS-061`: with no extrapolation past the outermost voxel centres, a BODY/External structure that reaches the grid edge will often read "incomplete" with a small outside share. This is correct and safe. Consider saying in the dose panel that the share is relative to the grid's voxel-centre extent, so users are not surprised.
-- Round 1 suggested a prone (HFP) case for the orientation test. It is still only mentioned in Edge Cases. Covering it in the fixtures is optional once the gradient is fixed.
-- SYS-024 T3's relative gradient: with `2 Gy × (1 + x/100)` the relative gradient drops below 1%/mm for x > 0, so the test positions must be chosen accordingly. This is resolved automatically if the blocking fix states where T3 samples.
+These do not block approval. Take them up during implementation or in a later CR.
+- [ ] Implementation notes (phantom generator, T3 sample points): a reversed frame order or a column flip mirrors points about the grid centre. The analytic dose is measured from that same centre, so a sample point that lies on the centre along an axis cannot detect a flip of that axis. Choose T3 points that are off the centre on all three axes, for example by at least 3 mm, while staying within the ±10 mm box.
+- [ ] Implementation notes (phantom generator): the uniform 3 Gy sphere has no gradient. Make sure it lies outside the region where T3 samples, or say whether it is added to the linear dose or replaces it. Inside the sphere, T3's 1% per mm condition does not hold.
+- [ ] Implementation notes, "Implementation Steps" step 2 and "Tests", doseSampling.test.ts: both still say "a 1%/mm gradient" and "a dose grid oriented differently" without "along each axis" and "reversed direction cosines". Align them with the generator text and SYS-024 T3 so that the unit test, not only the e2e fixture, uses the three-axis dose.
+- [ ] `SRS-061` T4 vs `SYS-025` T4 (carried from rounds 1 and 2): SRS-061 T4 still ends "and then shows new values", which is SYS-025 T4, and the notes tag one DosePanel test for both. Keep SRS-061 T4 about the recomputing marker only.
+- [ ] `SRS-059` S1 (optional, carried from round 2): the list is scoped by study, but a dose with a different frame of reference is refused at load time. Consider marking those doses in the list.
+- [ ] Dose panel (optional, carried from round 2): a structure that reaches the grid edge, such as BODY or External, will often read "incomplete" because nothing is extrapolated past the outermost voxel centres. Consider stating that the outside share is measured against the grid's voxel-centre extent.
+- [ ] HFP fixture (optional, carried from round 2): a prone case is still listed only under Edge Cases.
