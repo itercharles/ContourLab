@@ -17,7 +17,7 @@ content: |-
   5. User judges whether the dose covers the targets and spares the organs at risk
 
   Alternative Flows:
-  - The RT Dose belongs to another image set or frame of reference: the system refuses to show it and says why
+  - The RT Dose has another frame of reference than the image set: the system refuses to show it and says why
   - A structure lies partly outside the dose grid: the system marks its statistics as incomplete
 
   Postconditions:

@@ -2,7 +2,7 @@ id: SRS-059
 title: Software shall list the RT Dose objects of the active image set in the repository panel and load the one chosen
 derives_from:
 - SYS-024
-content: The repository panel shall list, under the active image set, the RT Dose objects of its study, each with its description, date, dose type, summation type and maximum dose. Loading one shall replace any dose already loaded, and the loaded dose shall be named in the dose panel with its unit. A dose that cannot be read, that does not give its dose in Gy, or that has no usable grid geometry shall not be shown, and the dose panel shall say why. Unloading the dose, or opening another image set, shall remove it from every view.
+content: The repository panel shall list, under the active image set, the RT Dose objects of its study, each with its description, date, dose type, summation type and maximum dose. Loading one shall replace any dose already loaded, and the loaded dose shall be named in the dose panel with its unit, dose type and summation type. A dose whose summation type is not the whole plan, such as one beam or one fraction, shall carry a warning saying what it covers. A dose that cannot be read, that does not give its dose in Gy, that is an uncertainty (ERROR) grid, or that has no usable grid geometry shall not be shown, and the dose panel shall say why. Unloading the dose, or opening another image set, shall remove it from every view.
 verification_method:
 - Test
 testing: |-
@@ -10,4 +10,5 @@ testing: |-
   T2: Loading a second dose replaces the first in every view and in the dose panel.
   T3: A dose in relative units, without grid frame offsets, or that fails to parse is refused with its reason.
   T4: Unloading the dose, or opening another image set, removes it from every view.
+  T5: An ERROR dose is refused with its reason, and a BEAM or FRACTION dose is shown with its dose type, summation type and the warning.
 verification_criteria: Each test point passes against the repository panel, the dose panel and the dose store with mocked DICOMweb responses.

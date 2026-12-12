@@ -7,8 +7,8 @@ satisfies:
 verification_method:
 - Test
 testing: |-
-  T1: For a structure in a known analytic dose, the histogram and every statistic match the analytic values within 1% of the maximum dose or 1% of the volume.
-  T2: The volume receiving at least an entered dose matches the analytic value.
+  T1: For a structure in a known analytic dose, every dose statistic is within 1% of the structure's maximum dose, and every histogram volume within 1% of the structure's volume, of the values computed independently from the analytic dose at the centres of the structure's voxels.
+  T2: The volume receiving at least an entered dose is within 1% of the structure's volume of the independently computed value.
   T3: A structure partly outside the dose grid is marked incomplete with the share of its volume outside.
   T4: After a contour edit, the histogram and statistics are recomputed for the edited structure.
 verification_criteria: Each test point passes against analytic dose distributions and structures whose expected histograms are computed independently.
