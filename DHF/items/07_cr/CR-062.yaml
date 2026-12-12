@@ -1,0 +1,11 @@
+id: CR-062
+title: Brush and Eraser paint by dragging, like mainstream TPS brushes
+description: |-
+  The Brush is hard to use. On the axial view each click stamps a separate circle as a new contour piece; dragging does nothing, overlapping circles are not merged, and the axial Eraser deletes the whole slice contour. On the sagittal and coronal views each click adds or removes one sphere. The size is in screen pixels, so it changes with zoom, and no circle follows the mouse on the axial view.
+
+  Owner decisions (2026-12-12):
+  - Drag paints continuously into one outline of the active structure; a circle cursor shows the size; size in mm; Ctrl+wheel resizes.
+  - Add or erase is decided by where the stroke starts: inside the structure it adds (paints outward), outside it erases (pushes the edge in). Shift forces erase. The Eraser tool is an always-erase brush.
+  - Sagittal and coronal views: the stroke sweeps a sphere, applied on release as one undo step.
+  - Each stroke is one undo step; locked structures and the QA stage are refused as today.
+status: design
