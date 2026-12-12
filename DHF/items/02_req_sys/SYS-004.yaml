@@ -12,7 +12,7 @@ verification_method:
 - Test
 testing: |-
   T1: Given a new contour on a slice, ContourEngine.addContour adds the contour via the undo stack.
-  T2: Given a slice that already has a contour of the structure, a shape drawn beside it adds a second contour and a shape drawn across it gives one contour covering both; the existing contour is never removed.
+  T2: Given a slice that already has a contour of the structure, drawing another shape there leaves the structure covering both the first contour's area and the new shape's.
   T3: Given a locked structure, ContourEngine.addContour rejects the operation.
   T4: Given a delete command, ContourEngine.deleteContourOnSlice removes the contour and its undo restores it.
   T5: Given multiple interpolated slices, ContourEngine.addContours wraps all in one undoable command.
@@ -21,6 +21,7 @@ testing: |-
   T8: Given an edit in the sagittal or coronal view, a slice it does not reach keeps its contours, point for point.
   T9: Given a loaded image set with no structure, choosing a drawing tool, naming a structure in the card and drawing on the image leaves the structure active with the tool selected and the contour on the slice.
   T10: Given contours of the structure on slice 40 and none on 42, Copy previous slice on 42 gives 42 the contours of 40; Clear slice on 42 then removes them and leaves 40 unchanged; one undo restores the copy on 42 and a second undo removes it, leaving only slice 40.
+  T11: Given Shift held, a shape drawn across a contour's edge removes only the part it covers, and one drawn around a whole contour removes it; other slices are unchanged.
 satisfies:
   - CRS-002
 verification_criteria: |-

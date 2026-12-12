@@ -1,7 +1,6 @@
 id: SRS-008
 title: Software shall add a drawn contour to the contours on the slice, never replacing those it does not cover
-content: |-
-  When a closed contour is drawn with the freehand or polygon tool in the axial view on a slice that already has contours of the structure, the drawn area shall be added to them: one contour where they overlap, a separate contour where they do not. With Shift held while drawing, the drawn area shall be removed from them instead. Contour outside the drawn area shall not change, and a shape drawn on a slice with no contour of the structure, or apart from its contours, is stored with the points as drawn. The change shall be wrapped in an undo command that restores the previous contours on undo. If the selected structure is locked, the software shall reject contour add, replace, and delete operations before creating an undo command or mutating contour data.
+content: When a closed contour is drawn with the freehand or polygon tool in the axial view on a slice that already has contours of the structure, it shall be stored as one contour merged with every contour it overlaps or encloses or lies within, and as a separate contour when it touches none, so a shape drawn around a contour never turns that contour into a hole. A shape that touches no contour of the structure on the slice is stored with the points as drawn. The change shall be wrapped in an undo command that restores the previous contours on undo. If the selected structure is locked, the software shall reject contour add, replace, and delete operations before creating an undo command or mutating contour data.
 derives_from: [SYS-004]
 verification_method: [Test]
 testing: |-
@@ -9,6 +8,7 @@ testing: |-
   T2: Given a slice with a contour, a contour drawn apart from it adds a second contour and one drawn across it gives one contour covering both; one undo restores the single original contour.
   T3: Given an undo of an add-new-slice command, the added slice is removed from the structure.
   T4: Given a locked structure, addContour returns false without mutating contour data or pushing a command.
-  T5: Given Shift held, a drawn shape removes the area it covers from the contours on the slice and leaves the rest; drawn across a contour's edge it trims it, drawn around a whole contour it removes it.
+  T5: Given a ring (a contour with a hole), a shape drawn inside the hole touching neither outline is stored as drawn and becomes a piece inside the ring.
   T6: Given a shape drawn on a slice with no contour of the structure, its points are stored as drawn, not resampled to the image grid.
-verification_criteria: A drawn contour adds to, or with Shift removes from, the contours on the slice without touching contour outside it, as one undoable step, and a locked structure is not changed and records no command.
+  T7: Given a contour on the slice, a shape drawn around it without Shift gives one contour covering the shape, with no hole where the first contour was.
+verification_criteria: A drawn contour is merged with the contours it overlaps or encloses and stored apart from those it does not touch, as one undoable step, and a locked structure is not changed and records no command.

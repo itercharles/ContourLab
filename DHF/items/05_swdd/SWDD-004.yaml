@@ -1,6 +1,6 @@
 id: SWDD-004
 title: ContourEngine and UndoRedoManager command pattern
-content: |
+content: |-
   UndoRedoManager: Singleton command stack (MAX_DEPTH = 50). Each command
   implements { execute(), undo(), description }. push() calls execute()
   immediately, appends to undoStack, clears redoStack. undo() pops undoStack,
@@ -8,7 +8,7 @@ content: |
   pushes to undoStack. installUndoRedoKeyHandler() attaches a global keydown
   listener for Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
-  ContourEngine: Stateless facade. addContour() adds a new contour to a slice and wraps the add in an undo command whose undo filters that contour out; it no longer replaces a slice's contour (CR-062). Drawing on an occupied slice goes through the slice edit (SWDD-016) and ContourEngine.replaceContours(), which swaps the structure's contour list in one undo command.
+  ContourEngine: Stateless facade. addContour() adds a new contour to a slice and wraps the add in an undo command whose undo filters that contour out; it no longer replaces a slice's contour (CR-062). The axial Edit contour tool saves through ContourEngine.replaceContour(), which swaps exactly the contour object being edited (the one findContourOnFrame picks for the slice, as before) and keeps the slice's other contours, in one undo command. Drawing on an occupied slice goes through the slice edit (SWDD-016) and ContourEngine.replaceContours(), which swaps the structure's contour list in one undo command.
   addContour() and deleteContourOnSlice() return false without creating an undo
   command when the target structure is missing or locked, so toolbar,
   keyboard, overlay, and future tool entry points share the same editability
@@ -77,6 +77,7 @@ content: |
   Stage gating (SRS-037): uiStore exports canEditContours(stage), false only for 'qa'. The tool rail's contour group and slice actions, the axial view's active structure label and the structure creation card, the Toolbar Undo and Redo controls, and the StructurePanel interpolate/margin/boolean apply controls render only when it is true. viewerShortcuts (apps/client/src/core/input/viewerShortcuts.ts) returns early for contour/structure shortcuts and Cmd/Ctrl+Z under the same predicate, and ToolOptions shows only the window-level options. setWorkflowStage('qa') sets uiStore.activeTool to 'none' only when it is a contour or structure-operation tool (a measurement tool stays active) and sets activeStructureOperationPanel to null; ContourOverlay discards any in-progress draft when the tool changes. This is a client UI rule; no stage check is added to ContourEngine, whose lock check stays the data guard, and structure management in StructurePanel is unchanged.
 
   ContourEngine.copyContoursFromSlice() copies the given contours onto a target slice of the same structure as one undo command through the same lock guard as addContour(); SWDD-021 describes how the Copy previous slice action uses it.
+  Keys: while the Brush or Eraser is active and contour editing is allowed, a capture-phase keydown handler takes [ and ] for the brush size and calls preventDefault, and StructurePanel's review navigation, which ignores defaultPrevented events, keeps the keys otherwise. Shift with the wheel over a view changes the size in ImageViewer's wheel handler instead of scrolling.
 implements:
 - SRS-007
 - SRS-008
