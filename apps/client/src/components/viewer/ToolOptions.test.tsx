@@ -7,7 +7,7 @@ beforeEach(() => {
   useUIStore.setState({
     activeTool: 'windowLevel',
     windowLevelPreset: 'softTissue',
-    brushRadius: 10,
+    brushSizeMm: 10,
   });
 });
 

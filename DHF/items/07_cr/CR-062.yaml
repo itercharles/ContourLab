@@ -1,0 +1,233 @@
+id: CR-062
+title: Brush and Eraser paint by dragging, like mainstream TPS brushes
+description: |-
+  The Brush is hard to use. On the axial view each click stamps a separate circle as a new contour piece; dragging does nothing, overlapping circles are not merged, and the axial Eraser deletes the whole slice contour. On the sagittal and coronal views each click adds or removes one sphere. The size is in screen pixels, so it changes with zoom, and no circle follows the mouse on the axial view.
+
+  Owner decisions (2026-12-12):
+  - Drag paints continuously into one outline of the active structure; a circle cursor shows the size; size in mm; Ctrl+wheel resizes.
+  - Add or erase is decided by where the stroke starts: inside the structure it adds (paints outward), outside it erases (pushes the edge in). Shift forces erase. The Eraser tool is an always-erase brush.
+  - Sagittal and coronal views: the stroke sweeps a sphere, applied on release as one undo step.
+  - Each stroke is one undo step; locked structures and the QA stage are refused as today.
+status: develop
+affected_items:
+- UC-002
+- SYS-004
+- SRS-008
+- SRS-014
+- SRS-050
+- SRS-051
+- SRS-053
+- SRS-058
+- SWDD-004
+- SWDD-016
+- SWDD-021
+- RCM-008
+- RISK-006
+reviewed_items:
+- CRS-002
+- SRS-007
+- SRS-037
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- RCM-005
+- RCM-018
+- RCM-019
+- MODULE-004
+- SYSARCH-001
+- RISK-001
+- RISK-007
+- SWDD-001
+- SRS-011
+- SYS-009
+affected_risk_items:
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+impact_analysis:
+  assumptions:
+  - Owner decided on 2026-12-12 that the Brush decides add or remove from where the stroke starts, with Shift forcing erase and the Eraser always erasing.
+  - |-
+    Where the stroke starts is read with the brush circle: centre inside adds, centre outside with the circle touching the structure removes, and a circle touching nothing adds, so a first stroke on an empty slice and a new separate piece both paint.
+  - |-
+    Owner asked on 2026-12-12 to align the other editing tools with mainstream TPS too; read as: Freehand and Polygon add to the slice contours and Shift removes, the Eraser drag-erases with a size, and Edit contour stays because it already matches.
+  - Brush resize uses Shift with the mouse wheel and the bracket keys because Ctrl with the wheel already zooms the view and plain wheel scrolls slices.
+  - The brush size becomes a diameter in millimetres, 1 to 50 mm with 10 mm default, so its real size no longer depends on zoom; the old pixel radius setting is not migrated.
+  - A shape drawn on an empty slice or apart from existing contours keeps its drawn points, so the common first outline is not resampled to the image grid.
+  - |-
+    Review round 1: the axial Edit contour tool keeps editing the contour findContourOnFrame picks for the slice, now saved by replacing exactly that contour so other contours on the slice survive.
+  anchors:
+  - id: SRS-008
+    evidence: ContourEngine.addContour replaces the slice contour on an occupied slice; ContourEngine tests @links:SRS-008 T2 assert the replace.
+  - id: SYS-004
+    evidence: SYS-004 says brush and eraser provide per-slice correction; ContourOverlay stampBrushContour and eraseCurrentSliceContour implement stamp and whole-slice delete.
+  - id: SRS-051
+    evidence: usePlaneEdit applies one sphere per click for brush and eraser; tests @links:SRS-051 T1 T2 click once.
+  - id: SRS-053
+    evidence: SRS-053 and ContourToolOptions hide the Eraser size on the axial view because the axial Eraser has no size today.
+  unchanged:
+  - id: CRS-002
+    reason: The need to draw and edit contours on image slices still holds word for word; the CR changes how the tools behave, not the need.
+  - id: SRS-007
+    reason: The 50-level undo stack is unchanged; each stroke or drawn shape is one more command on it through replaceContours or addContour.
+  - id: SRS-037
+    reason: |-
+      QA-stage withholding is unchanged: the tools, their size control and the new Shift and bracket keys are inactive while canEditContours is false.
+  - id: SRS-052
+    reason: Edit contour already moves, inserts and deletes vertices as mainstream vertex-edit tools do; the owner asked to align tools with mainstream TPS and this one already is.
+  - id: SRS-054
+    reason: Structure creation on the image when a drawing tool has no structure is unchanged and applies to the Brush as before.
+  - id: SRS-055
+    reason: Clear slice still removes all of the structure's contours on the slice shown; it is the whole-slice removal the axial Eraser used to do.
+  - id: SRS-056
+    reason: Copy previous slice still refuses an occupied slice and copies onto an empty one; additive drawing does not change it.
+  - id: SRS-057
+    reason: The status bar requirement names no brush field; the brush reading there changes from px to mm as an implementation detail of the size unit.
+  - id: RCM-005
+    reason: Its tests of interpolation, tool exposure in the rail and lock refusal still apply unchanged; the new stroke tests sit under RCM-008.
+  - id: RCM-018
+    reason: A sagittal or coronal edit still lands on the plane shown through the same applyCells path; a sweep is one more region kind on it.
+  - id: RCM-019
+    reason: Slice actions are unchanged and still never overwrite; the drawing tools now also never overwrite, which supports this control.
+  - id: MODULE-004
+    reason: ContourEngine module still owns contour geometry; sliceEdit.ts is a new file inside it, not a new module.
+  - id: SYSARCH-001
+    reason: |-
+      Browser client architecture is unchanged: all work stays in the client, no new data flow, interface or dependency.
+  - id: RISK-001
+    reason: |-
+      Undo corruption risk is unchanged: every stroke is one replaceContours command with deep-copied old contours, as plane edits already are.
+  - id: RISK-007
+    reason: |-
+      Edits lost or overwritten risk is reduced: drawing no longer silently replaces a slice's existing contour; the estimate is kept unchanged conservatively.
+  - id: SWDD-001
+    reason: SWDD-001 only says ContourSlice objects are replaced whole, not patched in place; replaceContours and addContour still do that.
+  - id: SRS-011
+    reason: Review navigation by structure keeps the [ and ] keys whenever Brush and Eraser are not active; the brush handler takes them only while one of those tools is active and prevents the default.
+  - id: SYS-009
+    reason: Contour review navigation is unchanged as a system behaviour; only its keys are shared with brush sizing while the Brush or Eraser is active.
+  created:
+  - id: SRS-058
+    reason: No existing SRS describes drag painting, the start-point rule or a size in millimetres; SRS-014 lists tools and SRS-051 is limited to the sagittal and coronal views, so one new SRS holds the brush capability for every view.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: UC-002 step 2 now says a drawn shape adds or removes and the brush pushes the edge, which changes how the user draws.
+    items:
+    - UC-002
+  - dimension: requirements
+    verdict: required
+    reason: SYS-004 and SRS-008 change from replace to add; SRS-058 adds drag painting; SRS-051, SRS-050, SRS-053 and SRS-014 follow it. SRS-014 only points its brush and eraser wording to SRS-058; its test points stay right, so verify impact warns without a needed change.
+    items:
+    - SYS-004
+    - SRS-008
+    - SRS-014
+    - SRS-050
+    - SRS-051
+    - SRS-053
+    - SRS-058
+  - dimension: architecture
+    verdict: not_required
+    reason: All changes stay inside the client ContourEngine module and viewer components; no boundary, interface or data flow moves.
+    items:
+    - SYSARCH-001
+  - dimension: risk
+    verdict: required
+    reason: RISK-006 now names brush strokes and drawn shapes, including a stroke that removes when the user meant to add; SRS-058 makes the preview show add or remove before release, and RCM-008 extends the shared slice mask tests to them. RISK-007 is reduced because drawing no longer overwrites.
+    items:
+    - RCM-008
+    - RCM-005
+    - RCM-018
+    - RCM-019
+    - RISK-001
+    - RISK-006
+    - RISK-007
+  - dimension: soup
+    verdict: not_required
+    reason: |-
+      No new library: the sweep, the slice edit and the preview use existing sliceMask code and SVG.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points SRS-058 T1-T6 (T5 is the add or remove preview), SRS-008 T5 (shape inside a ring hole), T6, T7 (shape around a contour), SRS-050 T10 and SYS-004 T11 (Shift removes); changed SYS-004 T2, SRS-008 T2, SRS-051 T1-T2 and SRS-053 T3. Unit tests in sliceEdit and planeEdit, component tests in the overlay and the tool options.
+    items:
+    - SRS-008
+    - SRS-050
+    - SRS-051
+    - SRS-053
+    - SRS-058
+    - SYS-004
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, users and labelling stay the same; contouring remains a manual clinician task.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network, data handling or parsing change; edits stay in the browser store.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The brush, eraser, freehand and polygon interactions change, with a new size unit, start-point rule, Shift modifier and resize keys.
+    items:
+    - SRS-058
+    - SRS-008
+    - SRS-053
+implementation_notes: |
+  ## Overview
+  Make the contour tools behave like mainstream TPS tools. Brush and Eraser paint by dragging: the swept circle (axial) or swept sphere (sagittal, coronal) is added or removed on release as one undo step, with a circle cursor and a size in millimetres. The Brush decides add or remove from where the stroke starts (owner decision); Shift forces remove; the Eraser always removes. Freehand and Polygon no longer replace a slice's contour: the drawn shape is added to it, or removed with Shift held. Edit contour is unchanged.
+
+  ## Current State
+  - `components/viewer/ContourOverlay.tsx` (axial): `stampBrushContour` builds a 48-point circle of `uiStore.brushRadius` canvas px and commits it through `finishDrawing` → `ContourEngine.addContour`, which replaces the first contour at that slice position (`existing` → `updateContourSlice`). `eraseCurrentSliceContour` calls `ContourEngine.deleteContourOnSlice`. Freehand and polygon also commit through `addContour`, so a second shape wipes the first. No circle cursor on axial; cursor is `cell`.
+  - `components/viewer/usePlaneEdit.ts` (sagittal, coronal): brush/eraser apply `applyPlaneEdit(..., {kind:'sphere'}, 'add'|'subtract')` once per click; `brushCircle` draws the hover circle at `brushRadius` px; radius px → mm via two canvasToWorld points.
+  - `core/contouring/planeEdit.ts`: `applyPlaneEdit` (sphere, outline, change regions) → `applyCells` (slab starting mask, maskToContourSlices). `core/contouring/sliceMask.ts`: `rasterizeContoursToMask`, `maskToContourSlices`, `sliceContoursAtPosition`.
+  - `ContourEngine.replaceContours(setId, structureId, slices, description)` swaps the contour list in one undo command with deep copies and the lock guard.
+  - `uiStore.brushRadius` (px, 1–30, default 10), shown by `ContourToolOptions` ("10 px") and `StatusBar` ("brush 10px").
+  - `ImageViewer` wheel: Ctrl/Meta+wheel zooms, plain wheel scrolls slices.
+
+  ## Changes Required
+  - **core/store/uiStore.ts (modify)**: replace `brushRadius`/`setBrushRadius` with `brushSizeMm` (diameter, default 10) and `setBrushSizeMm` clamped to 1–50, integer mm. Update all readers.
+  - **core/contouring/planeEdit.ts (modify)**: add `PlaneRegion` kind `{ kind: 'sweep'; path: WorldPoint[]; radiusMm: number }`. In `applyPlaneEdit`, box = path bounds ± radius in voxels per axis; cell op = `distanceToPolyline(world, path) <= radiusMm` (point-to-segment, a 1-point path is a sphere). Export a pure `distanceToPolyline` helper (or put it in sliceEdit and import).
+  - **core/contouring/sliceEdit.ts (new)**: `applySliceEdit(contours, frame, volume, region, operation): ContourSlice[] | null` where region is `{kind:'sweep', path, radiusMm}` (in-plane distance, z ignored) or `{kind:'outline', points}` (even-odd fill on the slice grid, pixel centres). Start mask = `rasterizeContoursToMask(sliceContoursAtPosition(contours, frame.sliceLocation, tol), volume)` restricted to that slice; apply; if unchanged return null; else return contours of other slices + `maskToContourSlices(next, volume, frame.sliceLocation, frame.sopInstanceUID)`. Also `strokeOperation(startMask|sectionMask, centrePx, radiusPx, forceSubtract): 'add'|'subtract'` implementing: forceSubtract → subtract; centre pixel filled → add; any filled pixel within the circle → subtract; else add. And `outlineTouchesSlice(contours, volume, slicePosition, outline)`: true when the outline's filled mask and the slice mask share any pixel, which covers crossing, enclosing and lying within a contour; a shape that touches nothing (including one inside a ring's hole) is stored as drawn. Never compare edges only: a shape drawn around a contour and stored beside it would turn the contour into a hole under the even-odd fill.
+  - **components/viewer/ContourOverlay.tsx (modify, axial)**:
+    - Brush/Eraser: on pointerdown capture the pointer, compute the operation (Eraser → subtract; Brush → strokeOperation with Shift), start a world path; on pointermove append points (skip when < 0.5 px from the last); render the preview as an SVG `path` through the projected points with `stroke-width` = 2 × canvas radius, `stroke-linecap/linejoin: round`: an adding stroke in the structure's colour at ~35% opacity, a removing stroke as a dashed outline with a dark translucent fill (SRS-058 T5), with `data-stroke-operation` set to add or subtract for tests. The operation is fixed at press time and does not change during the drag. On pointerup run `applySliceEdit` with `{kind:'sweep'}` and commit via `ContourEngine.replaceContours(..., 'Brushed'|'Erased')`; null → status "Nothing changed." Pointercancel/Escape discards.
+    - Hover circle on axial at the canvas radius (as usePlaneEdit's `brushCircle`), cursor `none` while it shows.
+    - Freehand/Polygon finish: if Shift is held (at release for freehand, at Enter/double-click for polygon) or the shape overlaps a contour of the structure on the slice → `applySliceEdit({kind:'outline'}, add|subtract)` + `replaceContours`; else `ContourEngine.addContour` with the drawn points.
+    - Remove `stampBrushContour` and `eraseCurrentSliceContour`; update the hint texts ("Drag to paint; starting outside pushes the edge in. Shift erases. Shift+wheel or [ ] sizes." / "Drag to erase." / freehand and polygon add "Shift removes").
+  - **core/contouring/ContourEngine.ts (modify)**: `addContour` always adds a new `ContourSlice` (no replace branch); undo removes exactly that contour object (filter by its points reference, not by slicePosition, so other contours on the slice survive undo). New `replaceContour(setId, structureId, original, data)` swaps exactly the `original` object (indexOf) for the edited contour in one undo command, refusing a locked structure or a contour no longer present. **ContourOverlay.commitEditedContour (axial Edit contour) must call `replaceContour` with `activeContourOnSlice`** (findContourOnFrame's pick, unchanged); it relied on addContour's replace branch, so without this an edit would keep the old contour and add the new one.
+  - **components/viewer/usePlaneEdit.ts (modify, sagittal/coronal)**: brush/eraser collect a drag path and preview it like the axial view; on release `applyPlaneEdit(..., {kind:'sweep', path, radiusMm}, op)`; op for the brush from `strokeOperation` on the section mask under the pointer at press time. Freehand/polygon outline with Shift → 'subtract'. Radius mm = brushSizeMm / 2; circle px from mm via two canvasToWorld points.
+  - **Size controls**: `ContourToolOptions` shows the size for the Brush and the Eraser on every shown view ("Brush 10 mm" / "Eraser 10 mm", range 1–50); ImageViewer wheel handler: when Shift is held and the active tool is brush or eraser, change size by ±1 mm and do not scroll. `[` / `]` change the size by 1 mm (2 mm above 20 mm) while Brush or Eraser is active and contour editing is allowed: register the handler on window in the capture phase and call `preventDefault()`; StructurePanel's review navigation (SRS-011) returns early on `event.defaultPrevented`, so it keeps `[` `]` whenever Brush and Eraser are not active. StatusBar shows "brush 10 mm".
+
+  ## Implementation Steps
+  1. uiStore size in mm; update readers; typecheck.
+  2. sliceEdit.ts + sweep region in planeEdit.ts with unit tests (pure).
+  3. ContourEngine.addContour add-only + identity undo; update its tests.
+  4. Axial overlay: brush/eraser drag, preview, hover circle; freehand/polygon add/subtract.
+  5. usePlaneEdit drag sweep and Shift outline.
+  6. Size controls, Shift+wheel, [ ] keys, StatusBar.
+  7. Run client tests, lint, typecheck; real-app check on the phantom (axial and sagittal strokes, push in/out, separate piece, Shift, undo, zoom-independent size).
+
+  ## Edge Cases & Constraints
+  - A stroke must never change another slice (axial) or a slice the sphere does not reach (SRS-050 T8); compare points byte for byte in tests.
+  - Locked structure or QA stage: no stroke starts (status message as today); `replaceContours` also refuses locked.
+  - A stroke ending outside the canvas still applies the points collected; a stroke with no movement is a one-point path (one circle).
+  - Holes: a hole is outside the structure. A Brush stroke whose centre starts in a hole with the circle touching the ring removes, which pushes the ring's inner edge back and grows the hole; one starting in the middle of a large hole, touching nothing, adds a piece there. Test both.
+  - Performance: before applying, thin the path to points at least max(radius/4, one voxel) apart (keep the first and last), and visit only voxels in the path's bounding box ± radius (sliceEdit.regionMask and the planeEdit sweep already do the box). The preview is SVG only, so dragging stays at frame rate.
+  - Undo of `addContour` must not remove other contours at the same slice position (today it filters by slicePosition).
+  - Store the swept result at the image-grid resolution; this is the same half-voxel tolerance as boolean and margin.
+
+  ## Tests
+  - sliceEdit.test.ts `@links:SRS-058 @testing:T1`, `T2`, `T3` (push out, push in, separate piece, Eraser/Shift remove, split into two, ring), `@links:SRS-008 @testing:T2`, `T5`, `T6`; untouched slices byte-identical.
+  - planeEdit sweep test `@links:SRS-050 @testing:T10` (swept sphere reaches every slice along the path, no gaps, untouched slices point for point) in HFS and FFS.
+  - Preview test `@links:SRS-058 @testing:T5`: `data-stroke-operation` add for a stroke started inside, subtract for one started outside touching and for Shift.
+  - ContourEngine tests: SRS-008 T1, T3, T4 adjusted (add-only, identity undo); replaceContour keeps the other contour on the slice and undoes (Edit contour regression).
+  - ContourOverlay component test `@links:SYS-004 @testing:T2` and `@links:SRS-008 @testing:T2`: draw a freehand shape across an existing contour → one merged contour; draw one apart → two; one undo restores the original single contour. `@links:SYS-004 @testing:T11` with Shift. `@links:SRS-008 @testing:T7` (shape around a contour, no hole) and `T5` (shape inside a ring's hole) in sliceEdit tests. Axial Edit contour on a slice with two contours keeps the other one.
+  - ContourOverlay component test `@links:SRS-058 @testing:T6` (nothing changes before release; one undo restores; click paints a circle) and `@testing:T4` (circle size in mm at two zooms, Shift+wheel and [ ] change it, clamped).
+  - usePlaneEdit/overlay tests `@links:SRS-051 @testing:T1`, `T2` (drag eraser), `T6` (Shift outline removes).
+  - ContourTools.test.tsx `@links:SRS-053 @testing:T3` updated (Eraser size on every shown view).
+  - Real-app check per step 7.

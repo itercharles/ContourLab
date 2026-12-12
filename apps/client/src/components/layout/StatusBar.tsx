@@ -43,7 +43,7 @@ function StatusItem({ label, value }: { label: string; value: string }) {
 
 export default function StatusBar() {
   const activeTool = useUIStore((s) => s.activeTool);
-  const brushRadius = useUIStore((s) => s.brushRadius);
+  const brushSizeMm = useUIStore((s) => s.brushSizeMm);
   const activeViewport = useUIStore((s) => s.activeViewport);
   const axialSlice = useAxialSliceStore((s) => s.current);
   const axialFrames = useAxialSliceStore((s) => s.frames);
@@ -54,7 +54,7 @@ export default function StatusBar() {
       <StatusItem label="view" value={activeViewport ?? 'n/a'} />
       <StatusItem label="slice" value={formatAxialSlice(axialSlice, axialFrames)} />
       {(activeTool === 'brush' || activeTool === 'eraser') && (
-        <StatusItem label="brush" value={`${brushRadius}px`} />
+        <StatusItem label="brush" value={`${brushSizeMm} mm`} />
       )}
       <div className="flex-1" />
     </footer>

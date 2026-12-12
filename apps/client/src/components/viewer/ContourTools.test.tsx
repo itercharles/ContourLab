@@ -53,7 +53,7 @@ const contoursNow = () => useStructureStore.getState().structureSets[0].structur
 beforeEach(() => {
   cleanup();
   UndoRedoManager.clear();
-  useUIStore.setState({ workflowStage: 'edit', activeTool: 'none', activeViewport: 'AXIAL', maximizedViewport: null, structureQuickCreateOpen: false, sliceActionMessage: null, brushRadius: 10 });
+  useUIStore.setState({ workflowStage: 'edit', activeTool: 'none', activeViewport: 'AXIAL', maximizedViewport: null, structureQuickCreateOpen: false, sliceActionMessage: null, brushSizeMm: 10 });
 });
 
 function Views() {
@@ -102,7 +102,7 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     expect(screen.getByRole('menuitem', { name: /New structure/ })).toBeTruthy();
   });
 
-  it('@testing:T3 the brush size is on every shown view, the eraser size only on sagittal and coronal, before any stroke', () => {
+  it('@testing:T3 the brush and eraser size is on every shown view, in mm, before any stroke', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
     useUIStore.setState({ activeTool: 'brush' });
     const { unmount } = render(<Views />);
@@ -110,12 +110,13 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     const sliders = screen.getAllByLabelText('Brush size');
     expect(sliders).toHaveLength(3);
     fireEvent.change(sliders[1], { target: { value: '18' } });
-    expect(useUIStore.getState().brushRadius).toBe(18);
+    expect(useUIStore.getState().brushSizeMm).toBe(18);
     unmount();
 
     act(() => useUIStore.setState({ activeTool: 'eraser', activeViewport: 'AXIAL' }));
     const eraser = render(<Views />);
-    expect(screen.getAllByLabelText('Eraser size')).toHaveLength(2);
+    expect(screen.getAllByLabelText('Eraser size')).toHaveLength(3);
+    expect(screen.getAllByText('18 mm')).toHaveLength(3);
     expect(screen.queryByLabelText('Brush size')).toBeNull();
     eraser.unmount();
 
@@ -124,7 +125,7 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     expect(screen.queryByRole('slider')).toBeNull();
   });
 
-  it('@testing:T3 follows a maximised view: the brush size on that view only, and no eraser size on a maximised axial view', () => {
+  it('@testing:T3 follows a maximised view: the size control is on that view only', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
     useUIStore.setState({ activeTool: 'brush', maximizedViewport: 'CORONAL' });
     const { unmount } = render(<Views />);
@@ -133,7 +134,7 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
 
     act(() => useUIStore.setState({ activeTool: 'eraser', maximizedViewport: 'AXIAL' }));
     render(<Views />);
-    expect(screen.queryByLabelText('Eraser size')).toBeNull();
+    expect(screen.getAllByLabelText('Eraser size')).toHaveLength(1);
   });
 
   it('@testing:T4 disables Clear slice and Copy previous slice in the sagittal view and with the coronal view maximised, and says why', () => {

@@ -1,20 +1,14 @@
 id: SRS-008
-title: Software shall replace existing contour on a slice when a new contour is drawn
-content: |-
-  When a contour is added to a slice that already has a contour, the existing
-  contour shall be replaced (not appended). The replacement shall be wrapped in
-  an undo command that restores the previous contour on undo. The previous
-  contour's Float32Array points shall be deep-copied before being captured in
-  the undo closure. If the selected structure is locked, the software shall
-  reject contour add, replace, and delete operations before creating an undo
-  command or mutating contour data.
+title: Software shall add a drawn contour to the contours on the slice, never replacing those it does not cover
+content: When a closed contour is drawn with the freehand or polygon tool in the axial view on a slice that already has contours of the structure, it shall be stored as one contour merged with every contour whose area it overlaps or encloses, and as a separate contour when it touches none, so a shape drawn around a contour never turns that contour into a hole. A shape that touches no contour of the structure on the slice is stored with the points as drawn. The change shall be wrapped in an undo command that restores the previous contours on undo. If the selected structure is locked, the software shall reject contour add, replace, and delete operations before creating an undo command or mutating contour data.
 derives_from: [SYS-004]
 verification_method: [Test]
-testing: |
+testing: |-
   T1: Given a slice with no existing contour, addContour calls addContourSlice via the undo stack.
-  T2: Given a slice with an existing contour, addContour calls updateContourSlice (replace, not append).
+  T2: Given a slice with a contour, a contour drawn apart from it adds a second contour and one drawn across it gives one contour covering both; one undo restores the single original contour.
   T3: Given an undo of an add-new-slice command, the added slice is removed from the structure.
   T4: Given a locked structure, addContour returns false without mutating contour data or pushing a command.
-verification_criteria: Drawing on an empty slice adds a contour, drawing on an occupied
-  slice replaces the existing contour, undoing an add removes the slice, and a locked
-  structure is not changed and records no command.
+  T5: Given a ring (a contour with a hole), a shape drawn inside the hole touching neither outline is stored as drawn and becomes a piece inside the ring.
+  T6: Given a shape drawn on a slice with no contour of the structure, its points are stored as drawn, not resampled to the image grid.
+  T7: Given a contour on the slice, a shape drawn around it without Shift gives one contour covering the shape, with no hole where the first contour was.
+verification_criteria: A drawn contour is merged with the contours it overlaps or encloses and stored apart from those it does not touch, as one undoable step, and a locked structure is not changed and records no command.

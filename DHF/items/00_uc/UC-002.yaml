@@ -14,7 +14,7 @@ content: |-
   Primary Flow:
   1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the tool rail; if no structure
      is active, system offers to create one on the image (name and type) and the user continues drawing
-  2. User draws a contour on the current axial slice
+  2. User draws or paints on the current slice; the shape is added to the structure's contour there, or removed from it with Shift held or the eraser, and the brush pushes the contour's edge out or in depending on where the stroke starts
   3. System stores contour points and updates the structure set
   4. User repeats on additional slices
   5. System automatically preserves an editable local draft after each edit

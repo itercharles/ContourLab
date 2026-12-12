@@ -3,6 +3,7 @@ import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { MPRController, VIEWPORT_IDS } from '../../core/rendering/MPRController';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { useUIStore } from '../../core/store/uiStore';
+import { brushSizingActive, stepBrushSize } from '../../core/input/viewerShortcuts';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import ContourErrorBoundary from './ContourErrorBoundary';
 import ContourOverlay from './ContourOverlay';
@@ -37,6 +38,9 @@ interface InteractiveViewportLike {
 
 function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) {
   const elRef = useRef<HTMLDivElement>(null);
+  // The wheel is taken on the whole panel, so it also works over the contour overlay while a
+  // contour tool is active (the overlay sits beside the image element, not inside it).
+  const panelRef = useRef<HTMLDivElement>(null);
   const [viewportElement, setViewportElement] = useState<HTMLDivElement | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const activeViewport = useUIStore((s) => s.activeViewport);
@@ -58,7 +62,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
   }, [id, onReady]);
 
   useEffect(() => {
-    const element = elRef.current;
+    const element = panelRef.current;
     if (!element) return;
 
     const handleWheel = (event: WheelEvent) => {
@@ -68,6 +72,14 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
       if (!viewport) return;
 
       event.preventDefault();
+
+      // Shift with the wheel sizes the Brush or Eraser instead of scrolling (some systems turn a
+      // Shift+wheel into a horizontal scroll, so deltaX counts too).
+      if (event.shiftKey && brushSizingActive()) {
+        const delta = event.deltaY || event.deltaX;
+        if (delta !== 0) stepBrushSize(delta < 0 ? 1 : -1);
+        return;
+      }
 
       if (event.ctrlKey || event.metaKey) {
         const currentZoom = viewport.getZoom?.();
@@ -94,6 +106,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
 
   return (
     <div
+      ref={panelRef}
       className={`relative bg-black overflow-hidden ${layoutClass(maximizedViewport, orientation)} ${isActive ? 'ring-1 ring-blue-500' : ''}`}
       onClick={() => setActiveViewport(orientation)}
       onContextMenu={handleContextMenu}

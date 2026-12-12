@@ -16,6 +16,10 @@ import {
   type PlaneRegion,
 } from '../../core/contouring/planeEdit';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
+import { buildPlaneSection } from '../../core/contouring/contourMaskReslice';
+import { strokeOperation } from '../../core/contouring/sliceEdit';
+import { worldToContinuousVoxel } from '../../core/rendering/threeDGeometry';
+import { useBrushStroke } from './useBrushStroke';
 
 // Contour tools in the sagittal and coronal views. Pointer input becomes a region on the plane the
 // view shows (core/contouring/planeEdit.ts applies it to the axial contours); this hook only turns
@@ -33,7 +37,7 @@ interface Args {
   // A contour tool is selected and may be used (not the QA stage).
   toolActive: boolean;
   tool: string;
-  brushRadius: number;
+  brushSizeMm: number;
   viewport: PlaneViewport | undefined;
   canvasOffset: [number, number];
   volume: Volume | undefined;
@@ -70,7 +74,7 @@ function distanceToSegment(point: [number, number], start: [number, number], end
 
 export function usePlaneEdit(args: Args) {
   const {
-    orientation, toolActive, tool, brushRadius, viewport, canvasOffset, volume, frames,
+    orientation, toolActive, tool, brushSizeMm, viewport, canvasOffset, volume, frames,
     planePosition, structureSetId, structure, getCanvasPoint, setStatus,
   } = args;
   const active = toolActive && orientation !== 'AXIAL';
@@ -80,7 +84,6 @@ export function usePlaneEdit(args: Args) {
 
   const [draftPoints, setDraftPoints] = useState<WorldPoint[]>([]);
   const [drag, setDrag] = useState<DragState | null>(null);
-  const [hover, setHover] = useState<[number, number] | null>(null);
   const drawingRef = useRef(false);
   const draftRef = useRef<WorldPoint[]>([]);
   const lastCanvasRef = useRef<[number, number] | null>(null);
@@ -155,6 +158,36 @@ export function usePlaneEdit(args: Args) {
     return true;
   };
 
+  // Brush and Eraser: the stroke sweeps a sphere, applied on release; add or remove is decided on the
+  // section the view shows where the stroke starts (SRS-058).
+  const stroke = useBrushStroke({
+    enabled: drawable && (tool === 'brush' || tool === 'eraser'),
+    tool,
+    brushSizeMm,
+    viewport,
+    canvasOffset,
+    toWorld,
+    decide: (centre, radiusMm) => {
+      if (!volume || !structure) return 'add';
+      const section = buildPlaneSection(volume, structure.contours, planeOrientation, planePosition);
+      if (!section) return 'add';
+      const voxel = worldToContinuousVoxel(centre, volume);
+      const horizontal = section.axes.horizontalVoxelAxis;
+      const vertical = section.axes.verticalVoxelAxis;
+      return strokeOperation(
+        section.mask,
+        section.horizontalSize,
+        section.verticalSize,
+        [voxel[horizontal], voxel[vertical]],
+        [radiusMm / Math.abs(volume.spacing[horizontal]), radiusMm / Math.abs(volume.spacing[vertical])],
+        false
+      );
+    },
+    commit: (path, radiusMm, operation) => {
+      commit({ kind: 'sweep', path, radiusMm }, operation, operation === 'add' ? 'Brushed' : 'Erased');
+    },
+  });
+
   const handles = useMemo<Handle[][]>(() => {
     void canvasOffset;
     return outlines.map((outline, loopIndex) => {
@@ -211,13 +244,13 @@ export function usePlaneEdit(args: Args) {
     commit({ kind: 'change', before: original.points, after, isHole: original.isHole }, 'add', label);
   };
 
-  const finishOutline = (points: WorldPoint[]) => {
+  const finishOutline = (points: WorldPoint[], subtract = false) => {
     reset();
     if (points.length < 3) {
       setStatus('Contour too short. Drag a larger closed shape.');
       return;
     }
-    commit({ kind: 'outline', points }, 'add', 'Added outline');
+    commit({ kind: 'outline', points }, subtract ? 'subtract' : 'add', subtract ? 'Removed outline' : 'Added outline');
   };
 
   const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -232,21 +265,13 @@ export function usePlaneEdit(args: Args) {
     if (!world || !viewport) return;
 
     if (tool === 'brush' || tool === 'eraser') {
-      // The sphere has the radius of the circle drawn on the screen.
-      const radiusPx = Math.max(3, brushRadius);
-      const edge = viewport.canvasToWorld([canvasPoint[0] + radiusPx, canvasPoint[1]]);
-      const radiusMm = Math.hypot(edge[0] - world[0], edge[1] - world[1], edge[2] - world[2]);
-      commit(
-        { kind: 'sphere', center: world, radiusMm },
-        tool === 'brush' ? 'add' : 'subtract',
-        tool === 'brush' ? 'Brushed' : 'Erased'
-      );
+      stroke.onPointerDown(event, canvasPoint);
       return;
     }
 
     if (tool === 'polygon') {
       if (draftRef.current.length >= 3 && event.detail >= 2) {
-        finishOutline(draftRef.current);
+        finishOutline(draftRef.current, event.shiftKey);
         return;
       }
       draftRef.current = [...draftRef.current, world];
@@ -296,7 +321,7 @@ export function usePlaneEdit(args: Args) {
   const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     const canvasPoint = getCanvasPoint(event);
     if (!canvasPoint) return;
-    setHover(canvasPoint);
+    stroke.onPointerMove(canvasPoint);
     if (!drawingRef.current) return;
     const world = toWorld(canvasPoint);
     if (!world) return;
@@ -319,6 +344,7 @@ export function usePlaneEdit(args: Args) {
   };
 
   const onPointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (stroke.onPointerUp()) return;
     if (!drawingRef.current) return;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
     const state = dragRef.current;
@@ -328,7 +354,7 @@ export function usePlaneEdit(args: Args) {
       commitOutlineChange(state.loopIndex, state.points, `Moved vertex ${state.vertex + 1}`);
       return;
     }
-    if (tool === 'freehand') finishOutline(points);
+    if (tool === 'freehand') finishOutline(points, event.shiftKey);
   };
 
   const onEdgeDoubleClick = (event: { clientX: number; clientY: number }, toCanvas: (x: number, y: number) => [number, number] | null) => {
@@ -350,14 +376,14 @@ export function usePlaneEdit(args: Args) {
     return true;
   };
 
-  const finishPolygon = (): boolean => {
+  const finishPolygon = (subtract = false): boolean => {
     if (!active || tool !== 'polygon' || draftRef.current.length < 3) return false;
-    finishOutline(draftRef.current);
+    finishOutline(draftRef.current, subtract);
     return true;
   };
 
   const cancel = (): boolean => {
-    const had = drawingRef.current || draftRef.current.length > 0;
+    const had = stroke.cancel() || drawingRef.current || draftRef.current.length > 0;
     if (had) reset();
     return had;
   };
@@ -372,19 +398,14 @@ export function usePlaneEdit(args: Args) {
     }
   }, [active, drag, draftPoints, viewport, canvasOffset[0], canvasOffset[1]]);
 
-  const brushCircle =
-    active && drawable && (tool === 'brush' || tool === 'eraser') && hover
-      ? { cx: hover[0] + canvasOffset[0], cy: hover[1] + canvasOffset[1], r: Math.max(3, brushRadius) }
-      : null;
-
   const hint = (): string | null => {
     const reason = refusal();
     if (reason) return reason;
     const byTool: Record<string, string> = {
-      freehand: `Drag on the ${planeName} view to draw a contour.`,
+      freehand: `Drag on the ${planeName} view to draw · Shift removes`,
       polygon: `Click vertices on the ${planeName} view. Enter or double-click saves.`,
-      brush: `Click to add a sphere on the ${planeName} view.`,
-      eraser: `Click to remove a sphere on the ${planeName} view.`,
+      brush: `Drag to paint on the ${planeName} view · Shift erases`,
+      eraser: `Drag to erase on the ${planeName} view`,
       edit: outlines.length > 0
         ? 'Drag vertices. Double-click edge inserts. Shift-click vertex deletes.'
         : `No contour of this structure on this ${planeName} plane to edit.`,
@@ -396,9 +417,10 @@ export function usePlaneEdit(args: Args) {
     active,
     handles: tool === 'edit' && active && drawable ? handles.flat() : [],
     draftPath,
-    brushCircle,
+    brushCircle: stroke.circle,
+    strokePreview: stroke.preview,
     hint,
-    clearHover: () => setHover(null),
+    clearHover: stroke.clearHover,
     onPointerDown,
     onPointerMove,
     onPointerUp,

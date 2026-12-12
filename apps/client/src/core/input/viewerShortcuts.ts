@@ -106,7 +106,31 @@ export async function activateTool(tool: ViewerTool): Promise<void> {
   }
 }
 
+/** Grow (+1) or shrink (-1) the Brush and Eraser size: 1 mm steps, 2 mm above 20 mm. */
+export function stepBrushSize(direction: 1 | -1): void {
+  const uiStore = useUIStore.getState();
+  const size = uiStore.brushSizeMm;
+  const step = size > 20 || (size === 20 && direction > 0) ? 2 : 1;
+  uiStore.setBrushSizeMm(size + direction * step);
+}
+
+/** Whether the brush size keys and Shift+wheel are live: Brush or Eraser active where contours can be edited. */
+export function brushSizingActive(): boolean {
+  const { activeTool, workflowStage } = useUIStore.getState();
+  return (activeTool === 'brush' || activeTool === 'eraser') && canEditContours(workflowStage);
+}
+
 export function installViewerShortcutHandler(): () => void {
+  // [ and ] size the brush while the Brush or Eraser is active. Capture phase and preventDefault, so
+  // the structure panel's review navigation, which ignores prevented events, keeps them otherwise.
+  const sizeHandler = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== '[' && event.key !== ']') return;
+    if (isEditableTarget(event.target) || !brushSizingActive()) return;
+    event.preventDefault();
+    stepBrushSize(event.key === ']' ? 1 : -1);
+  };
+
   const handler = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -158,6 +182,10 @@ export function installViewerShortcutHandler(): () => void {
     }
   };
 
+  window.addEventListener('keydown', sizeHandler, true);
   window.addEventListener('keydown', handler);
-  return () => window.removeEventListener('keydown', handler);
+  return () => {
+    window.removeEventListener('keydown', sizeHandler, true);
+    window.removeEventListener('keydown', handler);
+  };
 }

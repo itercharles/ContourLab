@@ -27,6 +27,16 @@ import {
 } from '../../core/measurement/measurementUtils';
 import { isEditableTarget } from '../../core/input/isEditableTarget';
 import { usePlaneEdit } from './usePlaneEdit';
+import { useBrushStroke } from './useBrushStroke';
+import BrushStrokeLayer from './BrushStrokeLayer';
+import {
+  applySliceEdit,
+  outlineTouchesSlice,
+  sliceMaskAt,
+  strokeOperation,
+  type SliceOperation,
+} from '../../core/contouring/sliceEdit';
+import { worldToContinuousVoxel } from '../../core/rendering/threeDGeometry';
 
 interface VolumeViewportLike {
   canvasToWorld: (canvasPoint: [number, number]) => [number, number, number];
@@ -96,7 +106,7 @@ export default function ContourOverlay({
   const structureSets = useStructureStore((state) => state.structureSets);
   const activeStructureSetId = useStructureStore((state) => state.activeStructureSetId);
   const activeStructureId = useStructureStore((state) => state.activeStructureId);
-  const brushRadius = useUIStore((state) => state.brushRadius);
+  const brushSizeMm = useUIStore((state) => state.brushSizeMm);
   const workflowStage = useUIStore((state) => state.workflowStage);
 
   const [revision, setRevision] = useState(0);
@@ -312,7 +322,7 @@ export default function ContourOverlay({
     orientation,
     toolActive: isContourEditTool,
     tool: activeTool,
-    brushRadius,
+    brushSizeMm,
     viewport,
     canvasOffset: [canvasMetrics.offsetX, canvasMetrics.offsetY],
     volume: activeSeries?.volume,
@@ -322,6 +332,47 @@ export default function ContourOverlay({
     structure: activeStructure,
     getCanvasPoint: (event) => getCanvasPointFromClient(event.clientX, event.clientY),
     setStatus: setStatusMessage,
+  });
+
+  // Brush and Eraser on the axial view: the stroke sweeps a circle over the slice shown.
+  const axialStroke = useBrushStroke({
+    enabled:
+      orientation === 'AXIAL' &&
+      canEditContours(workflowStage) &&
+      (activeTool === 'brush' || activeTool === 'eraser') &&
+      !!viewport &&
+      !!activeSeries &&
+      !!currentFrame &&
+      !!activeStructureSet &&
+      !!activeStructure &&
+      !(activeStructure.isLocked ?? false),
+    tool: activeTool,
+    brushSizeMm,
+    viewport,
+    canvasOffset: [canvasMetrics.offsetX, canvasMetrics.offsetY],
+    toWorld: (canvasPoint) => {
+      if (!viewport) return null;
+      try {
+        const world = viewport.canvasToWorld(canvasPoint);
+        return [world[0], world[1], currentSlicePosition];
+      } catch {
+        return null;
+      }
+    },
+    decide: (centre, radiusMm) => {
+      if (!activeSeries || !activeStructure) return 'add';
+      const volume = activeSeries.volume;
+      const voxel = worldToContinuousVoxel(centre, volume);
+      return strokeOperation(
+        sliceMaskAt(activeStructure.contours, volume, currentSlicePosition),
+        volume.dimensions[0],
+        volume.dimensions[1],
+        [voxel[0], voxel[1]],
+        [radiusMm / Math.abs(volume.spacing[0]), radiusMm / Math.abs(volume.spacing[1])],
+        false
+      );
+    },
+    commit: (path, radiusMm, operation) => commitSliceRegion({ kind: 'sweep', path, radiusMm }, operation, operation === 'add' ? 'Brushed' : 'Erased'),
   });
 
   useEffect(() => {
@@ -338,13 +389,19 @@ export default function ContourOverlay({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isEditableTarget(event.target)) return;
 
+      if (event.key === 'Escape' && axialStroke.cancel()) {
+        event.preventDefault();
+        setStatusMessage('Stroke cancelled.');
+        return;
+      }
+
       if (event.key === 'Escape' && planeEdit.cancel()) {
         event.preventDefault();
         setStatusMessage('Contour cancelled.');
         return;
       }
 
-      if (event.key === 'Enter' && planeEdit.finishPolygon()) {
+      if (event.key === 'Enter' && planeEdit.finishPolygon(event.shiftKey)) {
         event.preventDefault();
         return;
       }
@@ -376,7 +433,7 @@ export default function ContourOverlay({
 
       if (event.key === 'Enter' && activeTool === 'polygon' && draftPointsRef.current.length >= 3) {
         event.preventDefault();
-        finishDrawing();
+        finishDrawing(undefined, event.shiftKey);
         return;
       }
 
@@ -690,13 +747,13 @@ export default function ContourOverlay({
       setStatusMessage('Unlock the selected structure to draw.');
     } else {
       const messageByTool: Partial<Record<typeof activeTool, string>> = {
-        freehand: 'Drag on the axial view to draw a contour.',
+        freehand: 'Drag to draw · Shift removes',
         edit: activeContourOnSlice
           ? 'Drag vertices. Double-click edge inserts. Shift-click vertex deletes.'
           : 'No active contour on this slice to edit.',
-        polygon: 'Click vertices on the axial view. Enter or double-click saves.',
-        brush: 'Click to stamp a circular contour on this slice.',
-        eraser: 'Click to delete this structure contour on the current slice.',
+        polygon: 'Click vertices · Enter saves · Shift+Enter removes',
+        brush: 'Drag to paint · Shift erases · Shift+wheel sizes',
+        eraser: 'Drag to erase · Shift+wheel sizes',
       };
       setStatusMessage(messageByTool[activeTool] ?? 'Edit contour on the axial view.');
     }
@@ -935,10 +992,14 @@ export default function ContourOverlay({
       return;
     }
 
-    const saved = ContourEngine.addContour(activeStructureSet.id, activeStructure.id, {
+    if (!activeContourOnSlice) {
+      setStatusMessage('No active contour on this slice to edit.');
+      return;
+    }
+    const saved = ContourEngine.replaceContour(activeStructureSet.id, activeStructure.id, activeContourOnSlice, {
       points: flattenWorldPoints(editPointsRef.current),
-      slicePosition: activeContourOnSlice?.slicePosition ?? currentSlicePosition,
-      sopInstanceUID: activeContourOnSlice?.referencedSOPInstanceUID ?? currentFrame.sopInstanceUID,
+      slicePosition: activeContourOnSlice.slicePosition,
+      sopInstanceUID: activeContourOnSlice.referencedSOPInstanceUID,
     });
     if (!saved) {
       setStatusMessage('Unlock the selected structure before editing contours.');
@@ -1112,19 +1173,11 @@ export default function ContourOverlay({
       return;
     }
 
-    if (activeTool === 'eraser') {
-      eraseCurrentSliceContour();
-      return;
-    }
-
-    if (activeTool === 'brush') {
-      stampBrushContour(canvasPoint);
-      return;
-    }
+    if (axialStroke.onPointerDown(event, canvasPoint)) return;
 
     if (activeTool === 'polygon') {
       if (draftPointsRef.current.length >= 3 && event.detail >= 2) {
-        finishDrawing(canvasPoint);
+        finishDrawing(canvasPoint, event.shiftKey);
         return;
       }
       appendPoint(canvasPoint);
@@ -1144,6 +1197,11 @@ export default function ContourOverlay({
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     if (planeEdit.active) {
       planeEdit.onPointerMove(event);
+      return;
+    }
+    if (activeTool === 'brush' || activeTool === 'eraser') {
+      const hoverPoint = getCanvasPoint(event);
+      if (hoverPoint) axialStroke.onPointerMove(hoverPoint);
       return;
     }
     if (!drawingRef.current || !isDrawable) return;
@@ -1173,7 +1231,33 @@ export default function ContourOverlay({
     lastCanvasPointRef.current = canvasPoint;
   };
 
-  const finishDrawing = (canvasPoint?: [number, number]) => {
+  // A region added to, or removed from, the axial slice shown, as one undoable step (SRS-008, SRS-058).
+  const commitSliceRegion = (
+    region: Parameters<typeof applySliceEdit>[3],
+    operation: SliceOperation,
+    label: string
+  ) => {
+    if (!activeStructureSet || !activeStructure || !activeSeries || !currentFrame) return;
+    const next = applySliceEdit(
+      activeStructure.contours,
+      { slicePosition: currentSlicePosition, sopInstanceUID: currentFrame.sopInstanceUID },
+      activeSeries.volume,
+      region,
+      operation
+    );
+    if (!next) {
+      clearDraft('Nothing changed on this slice.');
+      return;
+    }
+    if (!ContourEngine.replaceContours(activeStructureSet.id, activeStructure.id, next, `${label} at z=${currentSlicePosition.toFixed(1)}`)) {
+      clearDraft('Unlock the selected structure before editing contours.');
+      return;
+    }
+    StructureSetManager.refreshVolume(activeStructureSet.id, activeStructure.id, activeSeries.volume.spacing[2] || 1);
+    clearDraft(`${label} ${activeStructure.name}.`);
+  };
+
+  const finishDrawing = (canvasPoint?: [number, number], subtract = false) => {
     if (activeTool === 'edit') {
       drawingRef.current = false;
       lastCanvasPointRef.current = null;
@@ -1209,6 +1293,12 @@ export default function ContourOverlay({
       'ContourOverlay',
       `pointerup:commit viewport=${viewportId} points=${draftPointsRef.current.length} slice=${currentSlicePosition.toFixed(2)}`
     );
+    // Merged with the contours it touches (or removed from them with Shift); stored as drawn otherwise.
+    const drawn = draftPointsRef.current.map((point) => [point[0], point[1], currentSlicePosition] as WorldPoint);
+    if (subtract || outlineTouchesSlice(activeStructure.contours, activeSeries.volume, currentSlicePosition, drawn)) {
+      commitSliceRegion({ kind: 'outline', points: drawn }, subtract ? 'subtract' : 'add', subtract ? 'Removed shape from' : 'Added shape to');
+      return;
+    }
     const saved = ContourEngine.addContour(activeStructureSet.id, activeStructure.id, {
       points: flattenWorldPoints(draftPointsRef.current),
       slicePosition: currentSlicePosition,
@@ -1226,67 +1316,21 @@ export default function ContourOverlay({
     clearDraft(`Saved contour on ${activeStructure.name}.`);
   };
 
-  const stampBrushContour = (canvasPoint: [number, number]) => {
-    if (!viewport) return;
-
-    const samples = 48;
-    const radius = Math.max(3, brushRadius);
-    const points: WorldPoint[] = [];
-    for (let index = 0; index < samples; index += 1) {
-      const angle = (Math.PI * 2 * index) / samples;
-      const samplePoint: [number, number] = [
-        canvasPoint[0] + Math.cos(angle) * radius,
-        canvasPoint[1] + Math.sin(angle) * radius,
-      ];
-      try {
-        const worldPoint = viewport.canvasToWorld(samplePoint);
-        points.push([worldPoint[0], worldPoint[1], currentSlicePosition]);
-      } catch {
-        // Ignore samples outside the drawable canvas.
-      }
-    }
-
-    draftPointsRef.current = points;
-    setDraftPoints(points);
-    finishDrawing();
-  };
-
-  const eraseCurrentSliceContour = () => {
-    if (!activeStructureSet || !activeStructure || !activeSeries || !activeContourOnSlice) {
-      setStatusMessage('No contour on this slice to erase.');
-      return;
-    }
-
-    const deleted = ContourEngine.deleteContourOnSlice(
-      activeStructureSet.id,
-      activeStructure.id,
-      activeContourOnSlice.slicePosition
-    );
-    if (!deleted) {
-      setStatusMessage('Unlock the selected structure before erasing contours.');
-      return;
-    }
-    StructureSetManager.refreshVolume(
-      activeStructureSet.id,
-      activeStructure.id,
-      activeSeries.volume.spacing[2] || 1
-    );
-    clearDraft(`Erased contour on ${activeStructure.name}.`);
-  };
-
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
     if (planeEdit.active) {
       planeEdit.onPointerUp(event);
       return;
     }
+    if (axialStroke.onPointerUp()) return;
     if (!drawingRef.current) return;
     const canvasPoint = getCanvasPoint(event);
     event.currentTarget.releasePointerCapture(event.pointerId);
-    finishDrawing(canvasPoint ?? undefined);
+    finishDrawing(canvasPoint ?? undefined, event.shiftKey);
   };
 
   const handlePointerCancel = () => {
     if (planeEdit.active) planeEdit.cancel();
+    axialStroke.cancel();
     clearDraft('Contour cancelled.');
   };
 
@@ -1306,14 +1350,17 @@ export default function ContourOverlay({
         pointerEvents: isContourEditTool || isMeasurementTool || isSelectTool ? 'auto' : 'none',
         touchAction: 'none',
         cursor: isContourEditTool
-          ? (activeTool === 'brush' || activeTool === 'eraser' ? 'cell' : 'crosshair')
+          ? (activeTool === 'brush' || activeTool === 'eraser' ? (axialStroke.circle || planeEdit.brushCircle ? 'none' : 'cell') : 'crosshair')
           : (isMeasurementTool && !!activeSeries ? 'crosshair' : undefined),
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      onPointerLeave={planeEdit.clearHover}
+      onPointerLeave={() => {
+        planeEdit.clearHover();
+        axialStroke.clearHover();
+      }}
       onDoubleClick={handleDoubleClick}
     >
       {renderableContours.map((contour, index) => (
@@ -1352,19 +1399,17 @@ export default function ContourOverlay({
         />
       )}
 
-      {planeEdit.brushCircle && (
-        <circle
-          data-testid="plane-brush-circle"
-          cx={planeEdit.brushCircle.cx}
-          cy={planeEdit.brushCircle.cy}
-          r={planeEdit.brushCircle.r}
-          fill="none"
-          stroke="#e5e5e5"
-          strokeWidth="1"
-          strokeDasharray="3 2"
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
+      <BrushStrokeLayer
+        preview={axialStroke.preview}
+        circle={axialStroke.circle}
+        color={activeStructure ? `rgb(${activeStructure.color.join(', ')})` : '#3b82f6'}
+      />
+
+      <BrushStrokeLayer
+        preview={planeEdit.strokePreview}
+        circle={planeEdit.brushCircle}
+        color={activeStructure ? `rgb(${activeStructure.color.join(', ')})` : '#3b82f6'}
+      />
 
       {planeEdit.handles.map((handle) => (
         <circle
