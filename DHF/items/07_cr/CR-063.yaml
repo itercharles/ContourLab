@@ -1,0 +1,24 @@
+id: CR-063
+title: got error when download the dhf
+description: |-
+  ### Requested change
+
+  got error message when down the dhf, error message "GITHUB_TOKEN environment variable is not configured. Set it before starting the API."
+
+  ### User value / justification
+
+  this is a bug.
+
+  ### Acceptance criteria
+
+  _No response_
+
+  ### Change category
+
+  Feature
+
+  Source issue: https://github.com/itercharles/ContourLab/issues/330
+requested_by: itercharles
+priority: Medium
+status: new
+target_version: 2026-W41
