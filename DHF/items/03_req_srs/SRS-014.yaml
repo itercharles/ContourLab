@@ -4,7 +4,7 @@ content: |-
   The client software shall provide contour review correction tools for the
   active axial image set and active unlocked structure. At minimum, the software
   shall support freehand drawing, polygon vertex-click drawing, polygon point
-  editing for existing current-slice contours, brush and eraser painting by dragging (SRS-058), visible toolbar controls
+  editing for existing current-slice contours, brush and eraser (SRS-058), visible toolbar controls
   with shortcuts, single-slice interpolation between adjacent closed contours
   when the current slice has no contour, and batch interpolation that fills
   missing image slices between adjacent contour-bearing slices, and slice-level

@@ -9,7 +9,7 @@ content: |-
   listener for Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
   ContourEngine: Stateless facade. addContour() adds a new contour to a slice and wraps the add in an undo command whose undo filters that contour out; it no longer replaces a slice's contour (CR-062). The axial Edit contour tool saves through ContourEngine.replaceContour(), which swaps exactly the contour object being edited (the one findContourOnFrame picks for the slice, as before) and keeps the slice's other contours, in one undo command. Drawing on an occupied slice goes through the slice edit (SWDD-016) and ContourEngine.replaceContours(), which swaps the structure's contour list in one undo command.
-  addContour() and deleteContourOnSlice() return false without creating an undo
+  addContour(), replaceContour() and deleteContourOnSlice() return false without creating an undo
   command when the target structure is missing or locked, so toolbar,
   keyboard, overlay, and future tool entry points share the same editability
   guard. deleteContourOnSlice() captures removed slices and wraps delete in

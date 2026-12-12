@@ -155,13 +155,13 @@ impact_analysis:
     items: []
   - dimension: test
     verdict: required
-    reason: New test points SRS-058 T1-T6, SRS-008 T5-T6, SRS-050 T10, SRS-051 T6 and changed SYS-004 T2, SRS-008 T2, SRS-051 T1-T2, SRS-053 T3 need unit and component tests.
+    reason: New test points SRS-058 T1-T6 (T5 is the add or remove preview), SRS-008 T5 (shape inside a ring hole), T6, T7 (shape around a contour), SRS-050 T10 and SYS-004 T11 (Shift removes); changed SYS-004 T2, SRS-008 T2, SRS-051 T1-T2 and SRS-053 T3. Unit tests in sliceEdit and planeEdit, component tests in the overlay and the tool options.
     items:
-    - SRS-058
     - SRS-008
     - SRS-050
     - SRS-051
     - SRS-053
+    - SRS-058
     - SYS-004
   - dimension: regulatory
     verdict: not_required
