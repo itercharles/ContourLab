@@ -1,6 +1,6 @@
 id: CRS-016
 title: Clinicians shall review a dose distribution calculated elsewhere on the planning images
-content: As a physician, physicist or dosimetrist, I need to see a dose distribution calculated by a treatment planning system on the planning images, and the dose-volume histogram and dose statistics of each structure, so that I can judge whether the targets are covered and the organs at risk are spared before the plan is accepted.
+content: As a physician, physicist or dosimetrist, I need to see a dose distribution calculated by a treatment planning system on the planning images, the dose-volume histogram and dose statistics of each structure, and whether the dose meets the clinical goals I enter or reuse from a saved protocol, so that I can judge whether the targets are covered and the organs at risk are spared before the plan is accepted.
 user_group: Physician / Physicist / Dosimetrist
 derives_from:
 - UC-007
@@ -9,4 +9,5 @@ verification_method:
 - Test
 testing: |-
   T1: With an RT Dose for the open image set in the repository, the clinician can show it on the images and read the DVH and dose statistics of each structure.
-verification_criteria: A clinician can review an RT Dose from the repository on the planning images and read each structure's DVH and dose statistics.
+  T2: The clinician applies a saved protocol to an RT Dose and reads which clinical goals pass and which fail.
+verification_criteria: A clinician can review an RT Dose from the repository on the planning images, read each structure's DVH and dose statistics, and check them against clinical goals.

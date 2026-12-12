@@ -1,0 +1,219 @@
+id: CR-065
+title: |-
+  Phase B step 2: clinical goals with pass/fail on the dose review
+description: |-
+  Continue Phase B (Review). The owner chose clinical goals as the next step after CR-064 (2026-12-12).
+
+  A clinician reviewing a loaded RT Dose defines clinical goals per structure, such as PTV D95% >= 95% of the reference dose, SpinalCord D0.03cc < 45 Gy, or Lung V20Gy < 30%. Each goal is evaluated against that structure's DVH and dose statistics from CR-064 and shows its achieved value and pass, fail or cannot evaluate (structure missing, dose incomplete over the structure, no reference dose for a percentage goal). Goals can be saved as a named protocol and applied to another patient, matching structures by name.
+
+  ContourLab still does not calculate dose or send anything to treatment equipment; goals are evaluated for review only and never change the dose or the contours.
+
+  Out of scope, for later Phase B CRs: RT Plan import (prescription from the plan), plan comparison and summation, and protocol import from other systems.
+requested_by: Charles Chen
+priority: High
+status: design
+affected_items:
+- UC-007
+- CRS-016
+- SYS-026
+- SRS-063
+- SRS-064
+- SWDD-024
+- MODULE-011
+- SYSARCH-001
+- RISK-012
+- RCM-023
+reviewed_items:
+- SYS-025
+- SRS-061
+- SRS-062
+- SWDD-023
+- SYS-024
+- SRS-060
+- SRS-059
+- SWDD-022
+- RCM-020
+- RCM-021
+- RCM-022
+- SYS-019
+- SYS-018
+- RCM-014
+- RISK-010
+affected_risk_items:
+- RISK-012
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RISK-010
+- RCM-014
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: today the dose panel shows each selected structure's DVH statistics and the reviewer compares them with goals by hand (A); the CR asks for goals the system evaluates with pass or fail, and saved protocols applied by structure name (B).
+  - Goal forms are Dx% and Dxcc, Dmean, Dmax, Dmin and Vd with at-least or at-most limits; a second acceptable-variation level, goal priorities and DVH plot markers are left to a later CR.
+  - Structure names match exactly after trimming and ignoring case; no TG-263 alias or fuzzy matching, to avoid applying a goal to the wrong organ.
+  - A goal on a structure partly outside the dose grid is not evaluated rather than judged on the inside part, the conservative reading for RISK-012.
+  - The verdict is decided on the achieved value as displayed, so the shown value and verdict always agree; equality passes.
+  - Protocols live in browser-local storage on the workstation like measurement annotations (SYS-019); import or export of protocol files from other systems is out of scope.
+  - A percent goal uses only the reference dose the user set and never falls back to the maximum dose used for isodoses.
+  anchors:
+  - id: SYS-025
+    evidence: DVH statistics the goals evaluate come from SYS-025; DosePanel.test.tsx and dvh.test.ts carry @links:SYS-025 and SRS-061.
+  - id: CRS-016
+    evidence: CRS-016 states the need to judge target coverage and organ sparing, which clinical goals serve; real-dicom.spec.ts carries @links:CRS-016.
+  - id: UC-007
+    evidence: UC-007 primary flow step 5 (judge coverage and sparing) is where goal checking enters the workflow.
+  - id: MODULE-011
+    evidence: core/dose and doseStore (MODULE-011 DoseReview) hold the DVH results and settings the goals read.
+  unchanged:
+  - id: SYS-025
+    reason: Its histogram and statistics are unchanged; goals only read the DVH results it already requires, so no sentence or test point moves.
+  - id: SRS-061
+    reason: DVH computation and the statistics table keep their behaviour; the goal evaluation reuses its results and its Dx definition without changing them.
+  - id: SRS-062
+    reason: The DVH plot is unchanged; goals are shown in the dose panel and add no marker to the plot in this CR.
+  - id: SWDD-023
+    reason: Worker, revision and debounce design stay as written; SWDD-024 records that the target set widens to goal-matched structures.
+  - id: SYS-024
+    reason: Dose display, units and frame-of-reference refusals are untouched by goal evaluation.
+  - id: SRS-060
+    reason: Colour wash, isodoses and the reference dose control are unchanged; goals only read the reference dose value.
+  - id: SRS-059
+    reason: RT Dose listing and loading are unchanged; goals stay across loads but loading itself does not change.
+  - id: SWDD-022
+    reason: Grid model and sampling are unchanged; goals never sample the dose directly.
+  - id: RCM-020
+    reason: Identity, unit and frame checks still gate any dose before goals can be evaluated on it.
+  - id: RCM-021
+    reason: Analytic verification of sampling and DVH still holds; RCM-023 adds the analytic verification of goal values.
+  - id: RCM-022
+    reason: Incomplete and stale DVH marking still holds; goals build on it by refusing a verdict for those results.
+  - id: SYS-019
+    reason: Precedent for browser-local storage of workstation data; read for consistency and left unchanged.
+  - id: SYS-018
+    reason: Loopback-only deployment is unaffected because protocols stay in the browser and add no network surface.
+  - id: RCM-014
+    reason: Loopback-only deployment control is unaffected since no new endpoint or port is added.
+  - id: RISK-010
+    reason: Unauthorised access risk is unaffected because protocols hold no patient data and add no interface.
+  created:
+  - id: SYS-026
+    reason: SYS-025 covers histogram and statistics; adding goal evaluation and protocols there would make it a list of features, so goals get their own SYS.
+  - id: SRS-063
+    reason: No existing SRS covers goal forms, matching, verdict rounding or goal-driven DVH computation; SRS-061 is the statistics table.
+  - id: SRS-064
+    reason: No existing SRS covers storing named goal sets; measurement storage (SRS-041) is a different data set keyed by series.
+  - id: SWDD-024
+    reason: Goal evaluation order, single Dx definition, rounding rule and protocol validation are new design decisions; SWDD-023 is the DVH worker design.
+  - id: RCM-023
+    reason: Existing RISK-012 controls cover dose display and DVH; none covers false goal verdicts, name matching or damaged protocols.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: The review workflow gains a goal-checking step and the user need now names clinical goals and protocols.
+    items:
+    - UC-007
+    - CRS-016
+  - dimension: requirements
+    verdict: required
+    reason: New system behaviour for goal evaluation and protocols, refined into two software requirements.
+    items:
+    - SYS-026
+    - SRS-063
+    - SRS-064
+  - dimension: architecture
+    verdict: required
+    reason: The browser client now keeps goal protocols in browser-local storage; SYSARCH-001 records it and designs SYS-026.
+    items:
+    - SYSARCH-001
+    - MODULE-011
+    - SWDD-024
+  - dimension: risk
+    verdict: required
+    reason: A wrong goal verdict can lead a reviewer to accept a bad plan; RISK-012 cause extended and RCM-023 added; RCM-020, RCM-021, RCM-022 and RISK-010 with RCM-014 assessed unchanged.
+    items:
+    - RISK-012
+    - RCM-023
+    - RCM-020
+    - RCM-021
+    - RCM-022
+    - RISK-010
+    - RCM-014
+  - dimension: soup
+    verdict: not_required
+    reason: Built with React, Zustand and the browser storage API already in use; the protocol validator is hand-written without a new library.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points SYS-026 T1 to T4, SRS-063 T1 to T5, SRS-064 T1 to T5 and CRS-016 T2 at unit, component and e2e level.
+    items:
+    - CRS-016
+    - SYS-026
+    - SRS-063
+    - SRS-064
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use already covers dose review since CR-064; goals are an evaluation aid within it and change no indication or user population.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: Stored protocols are parsed input from browser storage, validated field by field and refused when damaged; they hold no patient data and add no network surface.
+    items:
+    - SRS-064
+    - SWDD-024
+  - dimension: usability
+    verdict: required
+    reason: The dose panel gains a goals table, verdicts in words and inline confirmations for protocol replace and delete.
+    items:
+    - SRS-063
+    - SRS-064
+implementation_notes: |
+  ## Overview
+  Phase B step 2. A reviewer defines clinical goals per structure (Dx%, Dxcc, Dmean, Dmax, Dmin, Vd with at-least or at-most limits) for the loaded RT Dose and reads each goal's achieved value and verdict (Pass, Fail, Not evaluated with the reason, or Evaluating). Goals are evaluated only from the DVH results CR-064 already computes. Goal sets are saved as named protocols in browser-local storage and applied to other patients by structure name. Nothing is calculated or written to the repository (SYS-026; SRS-063, SRS-064; SWDD-024; RISK-012 with RCM-023).
+
+  ## Current State
+  - `apps/client/src/core/dose/dvh.ts`: `computeDvh(grid, input)` returns a `DvhResult` (shared-types) with `stats` (min, max, mean, d98, d95, d50, d2), `insideVolumeCc`, `outsideFraction`, `complete`, `sortedDoseGy` (descending) and `cumulativeVolumeCc`. Dx is a local closure `doseAt(percent)` inside computeDvh (first sorted sample whose cumulative volume reaches the target, 1e-9 slack). `volumeAtLeast(result, doseGy)` gives Vd in cc with `DOSE_TOLERANCE_GY` = 1e-5.
+  - `apps/client/src/core/store/doseStore.ts`: grid, settings (referenceDoseGy, opacity, threshold, isodose levels; `setGrid` and `clear` reset them), `selectedStructureIds`, `dvh: Record<structureId, DvhEntry>` where `DvhEntry = DvhResult | {status:'recomputing'} | {status:'error', message}`, `revisions`, `vdQueryGy`. Helpers `formatDose`, `percentBase` (falls back to the max dose for isodoses; goals must NOT use this fallback), `isDvhResult`.
+  - `apps/client/src/core/dose/doseReview.ts`: `activeStructures()`; `installDoseReview()` schedules DVH computation only for `selectedStructureIds` (on grid change, selection change, and contour identity change with a 300 ms debounce, marking the row recomputing).
+  - `apps/client/src/components/dose/DosePanel.tsx`: dose summary, settings, DVH structure checkboxes, statistics table. `useDoseStructures()` gives the active structures with colours.
+  - Browser-local storage precedent: `core/qa/qaRuleConfig.ts` (key `contourlab.qa.ruleConfig`), measurement annotations (SYS-019).
+
+  ## Changes Required
+  - **packages/shared-types/src/index.ts** (modify): add `ClinicalGoal`, `ClinicalGoalKind`, `ClinicalProtocol`, `GoalEvaluation` as in SWDD-024. Remove nothing (the unused `OptimizationConfig` stays).
+  - **core/dose/dvh.ts** (modify): export `doseAtVolume(result, cc)`; make the stats' Dx call the same logic (one definition), comparing in cm3 with a 1e-12 cm3 slack (today's 1e-9 mm3) so D98/D95/D50/D2 do not move at exact boundaries. Behaviour of existing stats must not change (existing dvh tests stay green).
+  - **core/dose/clinicalGoals.ts** (new): `normaliseName`, `matchStructure(goal, structures)` → `{structure} | {reason}`, `evaluateGoal(goal, structures, dvh, referenceDoseGy): GoalEvaluation`, `goalLabel(goal)` (e.g. `D95% ≥ 95%`, `D0.03cc ≤ 45 Gy`, `V20Gy ≤ 30%`), `validateGoal(goal)`, the one validation rule for the form and the protocol reader (kind-fitting units, see SWDD-024). Check order and rounding per SWDD-024.
+  - **core/dose/protocolStorage.ts** (new): `readProtocols(): { protocols: Array<{protocol} | {name, damaged: reason}>, error?: string }`, `saveProtocol(protocol)`, `deleteProtocol(name)`; key `contourlab.dose.protocols`, `{version:1, protocols}`; hand-written shape check that validates each goal with `validateGoal`, so a goal the form accepts is never listed as damaged after a reload.
+  - **core/store/doseStore.ts** (modify): `goals: ClinicalGoal[]` plus `addGoal`, `updateGoal`, `removeGoal`, `replaceGoals`; untouched by `setGrid`/`clear`.
+  - **core/dose/doseReview.ts** (modify): DVH targets = selected ∪ goal-matched structure ids (helper `dvhTargetIds()`); when a dose loads, schedule every id in `dvhTargetIds()` (today only `selectedStructureIds`); re-derive the target set on every `goals` change and every structure-store change (rename, add, delete, another RTSTRUCT, another active set) and schedule each target without a DVH entry; the contour-change path uses the same target set.
+  - **components/dose/ClinicalGoalsSection.tsx** (new) and **DosePanel.tsx** (modify, render the section below the statistics table, shown whenever a dose is loaded even with no structure selected). Goal row: structure, goal text, achieved value (unit stated), verdict word (`Pass` green-400, `Fail` red-400, `Not evaluated: <reason>` yellow-400, `Evaluating…` blue-400), edit and remove buttons with aria-labels. Add/edit row: structure input with a datalist of active names, kind select, parameter input and unit, comparison select (≥/≤), limit and unit. Protocol row: select of saved protocols (damaged ones disabled with "(damaged)"), Apply, Save as (name input), Delete; confirmations inline ("Replace protocol X?" / "Delete protocol X?" with Confirm/Cancel). Tailwind only, text-xs, no modals, invoke `/ux-design` first.
+
+  ## Implementation Steps
+  1. Shared types; `pnpm -r typecheck`.
+  2. `doseAtVolume` refactor in dvh.ts; existing dvh tests pass.
+  3. clinicalGoals.ts with unit tests (SRS-063 T1–T4, SYS-026 T1, T2).
+  4. protocolStorage.ts with unit tests (SRS-064 T1 storage part, T3, T4).
+  5. doseStore goals and doseReview target set; tests (SRS-063 T5 computation part, SYS-026 T4, SRS-064 T5).
+  6. ClinicalGoalsSection UI and DosePanel wiring; component tests (SRS-063 T5, SRS-064 T1, T2, SYS-026 T3).
+  7. e2e: extend the CR-064 phantom describe in `e2e/crs/real-dicom.spec.ts` with CRS-016 T2 (apply a protocol with a HOT goal that passes and one that fails).
+  8. Real-app check on the phantom; then mark RCM-023 Implemented and record deviations in these notes.
+
+  ## Edge Cases & Constraints
+  - A percent goal never falls back to the maximum dose; no reference dose → Not evaluated "Set a reference dose".
+  - Incomplete DVH → Not evaluated even when the inside part already fails or passes (conservative, RISK-012).
+  - `stats === null` (no voxel inside the grid) → Not evaluated.
+  - Dxcc where x > insideVolumeCc → Not evaluated; x equal to the volume is evaluated (gives Dmin).
+  - Name matching: trim + lower-case only; `PTV ` matches `ptv`; `PTV_60` does not match `PTV`. Two structures normalising equal → Not evaluated "2 structures named …".
+  - Rounding: Gy 0.01, percent 0.1, cc 0.01, the same as the panel shows; compare rounded value with the limit; equality passes. Store limits as entered (no rounding of the limit).
+  - Goal validation (`validateGoal`, shared by form and protocol reader): x in (0,100] for percent volume, > 0 for cc and dose; limit ≥ 0 and finite; percent volume limit ≤ 100; limit unit must fit the kind (Gy/percent for dose goals, percent/cc for Vd); `volume` only on dose-at-volume, `dose` only on volume-at-dose. Invalid → inline error, not added.
+  - Goals persist across dose and image set changes (in memory only; reload loses unsaved goals — protocols are the persistence).
+  - localStorage unavailable or quota exceeded → inline message, nothing lost from the store in memory.
+  - Protocol names: trimmed, non-empty, unique ignoring case.
+  - No patient data in protocols: only `name`, `savedAt`, `goals` (goal ids may be regenerated on apply).
+
+  ## Tests
+  - `core/dose/clinicalGoals.test.ts`: `@links:SRS-063` T1 (hand-computed DvhResult: Dxcc, Vd%, Dx% = stats), T2 (boundaries for at-least and at-most in Gy, %, cc), T3 (name matching), T4 (Dxcc > volume); `@links:SYS-026` T1 (analytic dose via `makeTestGrid` + `computeDvh`, each form within 1% of an independent computation, verdict as implied), T2 (missing, ambiguous, incomplete, no reference).
+  - `core/dose/protocolStorage.test.ts`: `@links:SRS-064` T3 (damaged protocol and invalid JSON refused, others usable; a goal with limit 0 round-trips), T4 (stored JSON has no patient fields/UIDs), plus round-trip.
+  - `core/dose/doseReview.test.ts`: `@links:SRS-063` T5 part (goal structure computed without selection), `@links:SYS-026` T4 (edit → Evaluating then verdict), `@links:SRS-064` T5 (goals survive `setGrid` and `clear` on an image set change); goals exist, a dose loads, and an unselected goal structure gets a verdict without being selected; a test that renaming a goal's structure, or switching the structure set, schedules its DVH so the goal leaves Evaluating (SWDD-024).
+  - `components/dose/ClinicalGoalsSection.test.tsx`: `@links:SRS-063` T5 (verdict words), `@links:SRS-064` T1 (save, reload via fresh read, apply replaces), T2 (confirmations and cancel), `@links:SYS-026` T3 (protocol applied to a second structure set with differently cased names gives the hand-entered verdicts).
+  - `e2e/crs/real-dicom.spec.ts`: `@links:CRS-016 @testing:T2`.
