@@ -8,7 +8,7 @@ description: |-
   - Add or erase is decided by where the stroke starts: inside the structure it adds (paints outward), outside it erases (pushes the edge in). Shift forces erase. The Eraser tool is an always-erase brush.
   - Sagittal and coronal views: the stroke sweeps a sphere, applied on release as one undo step.
   - Each stroke is one undo step; locked structures and the QA stage are refused as today.
-status: develop
+status: completed
 affected_items:
 - UC-002
 - SYS-004
