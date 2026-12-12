@@ -1,5 +1,5 @@
 id: RCM-008
-title: Shared voxel-space slice mask for boolean and margin operations
+title: Shared voxel-space slice mask for boolean, margin, plane edit, brush and drawing operations
 content: |-
   Boolean and margin operations, brush and eraser strokes and a drawn shape combined with a slice's contours (CR-062) rasterise and trace on the volume grid through the direction cosines, keep every outline and hole as its own contour, keep contours on slices that match no image frame, and match slices by image position. Tests: sliceMask, BooleanContourEngine, MarginContourEngine and slicePosition tests including prone, feet-first, islands, rings and unmatched slices (SRS-014 T7, T8, T10). Interpolation between drawn slices uses the same grid and tracing, blending signed-distance fields of the slices on either side, so it keeps pieces and holes and cannot twist an outline (SRS-014 T11). Brush, eraser and drawing tests: sliceEdit and planeEdit sweep tests with rings, pieces that split, prone and feet-first volumes, and untouched slices compared point for point (SRS-058 T1 to T6, SRS-008 T2, T5, T7, SYS-004 T11, SRS-050 T10). A stroke that removes when the user meant to add is caught before it lands, because the preview shows add or remove from the start (SRS-058 T5), and is undone in one step (SRS-058 T6).
 mitigates:
