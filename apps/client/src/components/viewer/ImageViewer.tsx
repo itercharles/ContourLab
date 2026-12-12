@@ -13,7 +13,8 @@ import StructureQuickCreate from './StructureQuickCreate';
 import ActiveStructureLabel from './ActiveStructureLabel';
 import ContourToolOptions from './ContourToolOptions';
 import ViewportContextMenu from './ViewportContextMenu';
-import ThreeDViewport from './ThreeDViewport';
+import FourthViewport from './FourthViewport';
+import DoseLayer from './DoseLayer';
 
 interface ViewportPanelProps {
   id: string;
@@ -116,6 +117,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
         data-viewport-id={id}
         className="w-full h-full"
       />
+      <DoseLayer viewportId={id} viewportElement={viewportElement} label={label} />
       <ContourErrorBoundary label={label}>
         <ContourOverlay
           viewportId={id}
@@ -369,9 +371,7 @@ export default function ImageViewer() {
           orientation="CORONAL"
           onReady={onReady}
         />
-        <div className={maximizedViewport ? 'hidden' : 'contents'}>
-          <ThreeDViewport />
-        </div>
+        <FourthViewport className={maximizedViewport ? 'hidden' : ''} />
       </div>
     </div>
   );

@@ -1,0 +1,154 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
+import { useDoseStore, isDvhResult, DEFAULT_ISODOSE_LEVELS } from '../store/doseStore';
+import { useStructureStore } from '../store/structureStore';
+import { useVolumeStore, type LoadedSeries } from '../store/volumeStore';
+import { computeDvh } from './dvh';
+import { DvhClient, type WorkerLike } from './dvhClient';
+import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
+import { installDoseReview, loadRtdose } from './doseReview';
+import { makeTestGrid } from './testDoseGrid';
+
+const retrieve = vi.fn();
+const importDose = vi.fn();
+vi.mock('../dicom/dicomWebClient', () => ({ retrieveDicomWebInstance: (...args: unknown[]) => retrieve(...args) }));
+vi.mock('./rtdoseImport', () => ({ importRtdoseArrayBuffer: (...args: unknown[]) => importDose(...args) }));
+vi.mock('../dicom/DicomMetadataStore', () => ({
+  DicomMetadataStore: { getFirstImageMetadataForSeries: () => ({ frameOfReferenceUID: '1.2.3.for' }) },
+}));
+
+/** Runs computeDvh in-process, as the real worker would. */
+class FakeWorker implements WorkerLike {
+  onmessage: ((event: MessageEvent<DvhWorkerResponse>) => void) | null = null;
+  grid: Parameters<typeof computeDvh>[0] | null = null;
+  posted: DvhWorkerRequest[] = [];
+  transfers: Transferable[][] = [];
+  postMessage(message: DvhWorkerRequest, transfer: Transferable[] = []) {
+    this.posted.push(message);
+    this.transfers.push(transfer);
+    if (message.type === 'grid') this.grid = message.grid;
+    else if (this.grid) this.onmessage?.({ data: { type: 'result', result: computeDvh(this.grid, message.input) } } as MessageEvent<DvhWorkerResponse>);
+  }
+  terminate() {}
+}
+
+function square(z: number, size: number): ContourSlice {
+  return { slicePosition: z, isClosed: true, points: new Float32Array([1, 1, z, 1 + size, 1, z, 1 + size, 1 + size, z, 1, 1 + size, z]) } as ContourSlice;
+}
+
+function setupWorkspace() {
+  const structure: Structure = { id: 'ptv', name: 'PTV', type: 'PTV', color: [255, 0, 0], contours: [1, 2].map((z) => square(z, 2)), isVisible: true };
+  const set: StructureSet = { id: 'ss', label: 'Set', referencedSeriesUID: 'series-a', structures: [structure], version: 1 } as StructureSet;
+  useStructureStore.setState({ structureSets: [set], activeStructureSetId: 'ss', activeStructureId: null });
+  useVolumeStore.setState({
+    loadedSeries: [{
+      seriesUID: 'series-a',
+      volume: { dimensions: [8, 8, 4], spacing: [1, 1, 1], origin: [0, 0, 0], directionCosines: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      series: { instances: [0, 1, 2, 3].map((z) => ({ sopInstanceUID: `i${z}`, imagePositionZ: z, sliceLocation: z })) },
+    } as unknown as LoadedSeries],
+    activeSeriesUID: 'series-a',
+  });
+}
+
+let uninstall: () => void = () => {};
+let worker: FakeWorker;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  useDoseStore.getState().clear();
+  useDoseStore.setState({ selectedStructureIds: [], revisions: {} });
+  setupWorkspace();
+  worker = new FakeWorker();
+  uninstall = installDoseReview(() => worker);
+});
+
+afterEach(() => {
+  uninstall();
+  vi.useRealTimers();
+});
+
+describe('dose loading', () => {
+  it('a newly loaded dose uses the default settings @links:SRS-060 @testing:T6', () => {
+    useDoseStore.getState().setGrid(makeTestGrid());
+    useDoseStore.setState({ referenceDoseGy: 60, opacity: 0.9, thresholdFraction: 0.3, isodoseLevels: [50] });
+    useDoseStore.getState().setGrid(makeTestGrid({ sopInstanceUID: 'second' }));
+    const state = useDoseStore.getState();
+    expect(state.referenceDoseGy).toBeNull();
+    expect(state.opacity).toBe(0.5);
+    expect(state.thresholdFraction).toBe(0.1);
+    expect(state.isodoseLevels).toEqual(DEFAULT_ISODOSE_LEVELS);
+    expect(DEFAULT_ISODOSE_LEVELS).toEqual([95, 80, 50, 30]);
+  });
+
+  it('loading a second dose replaces the first @links:SRS-059 @testing:T2', async () => {
+    retrieve.mockResolvedValue(new ArrayBuffer(8));
+    importDose.mockResolvedValueOnce({ ok: true, grid: makeTestGrid({ sopInstanceUID: 'first' }) });
+    await loadRtdose({ studyInstanceUID: 's', seriesInstanceUID: 'd', sopInstanceUID: 'first' });
+    expect(useDoseStore.getState().grid?.sopInstanceUID).toBe('first');
+    importDose.mockResolvedValueOnce({ ok: true, grid: makeTestGrid({ sopInstanceUID: 'second' }) });
+    await loadRtdose({ studyInstanceUID: 's', seriesInstanceUID: 'd', sopInstanceUID: 'second' });
+    expect(useDoseStore.getState().grid?.sopInstanceUID).toBe('second');
+    expect(importDose).toHaveBeenLastCalledWith(expect.any(ArrayBuffer), '1.2.3.for');
+    // The worker was given the second grid too.
+    const lastGrid = worker.posted.filter((m) => m.type === 'grid').at(-1);
+    expect(lastGrid?.type === 'grid' && lastGrid.grid?.sopInstanceUID).toBe('second');
+  });
+
+  it('records the refusal reason', async () => {
+    retrieve.mockResolvedValue(new ArrayBuffer(8));
+    importDose.mockResolvedValueOnce({ ok: false, reason: 'The dose has a different frame of reference.' });
+    await loadRtdose({ studyInstanceUID: 's', seriesInstanceUID: 'd', sopInstanceUID: 'x' });
+    expect(useDoseStore.getState().grid).toBeNull();
+    expect(useDoseStore.getState().loadError).toMatch(/different frame of reference/);
+  });
+
+  it('unloading, or opening another image set, removes the dose @links:SRS-059 @testing:T4', () => {
+    useDoseStore.getState().setGrid(makeTestGrid());
+    useDoseStore.getState().clear();
+    expect(useDoseStore.getState().grid).toBeNull();
+    useDoseStore.getState().setGrid(makeTestGrid());
+    useVolumeStore.setState({ activeSeriesUID: 'series-b' });
+    expect(useDoseStore.getState().grid).toBeNull();
+  });
+});
+
+describe('DVH recomputation', () => {
+  it('recomputes the edited structure after a contour edit @links:SYS-025 @testing:T4', () => {
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    useDoseStore.getState().toggleStructure('ptv');
+    vi.advanceTimersByTime(0);
+    const before = useDoseStore.getState().dvh.ptv;
+    expect(isDvhResult(before) && before.insideVolumeCc).toBeCloseTo(8 / 1000, 9);
+
+    useStructureStore.getState().updateStructure('ss', 'ptv', { contours: [1, 2].map((z) => square(z, 4)) });
+    expect(useDoseStore.getState().dvh.ptv).toEqual({ status: 'recomputing' });
+    vi.advanceTimersByTime(300);
+    const after = useDoseStore.getState().dvh.ptv;
+    expect(isDvhResult(after) && after.insideVolumeCc).toBeCloseTo(32 / 1000, 9);
+    expect(isDvhResult(after) && after.revision).toBeGreaterThan(isDvhResult(before) ? before.revision : 0);
+  });
+});
+
+describe('DvhClient', () => {
+  it('drops a result for a revision that is no longer current and transfers a copy of the grid', () => {
+    const posted: DvhWorkerRequest[] = [];
+    const transfers: Transferable[][] = [];
+    const fake: WorkerLike = { onmessage: null, postMessage: (m, t = []) => { posted.push(m); transfers.push(t); }, terminate: () => {} };
+    const onResult = vi.fn();
+    const client = new DvhClient(fake, { onResult, onError: vi.fn() });
+    const grid = makeTestGrid();
+    client.setGrid(grid);
+    const sent = posted[0];
+    expect(sent.type === 'grid' && sent.grid?.doseGy).not.toBe(grid.doseGy);
+    expect(transfers[0]).toHaveLength(1);
+
+    const input = { structureId: 'a', contours: [], volume: { dimensions: [1, 1, 1], spacing: [1, 1, 1], origin: [0, 0, 0], directionCosines: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, slicePositions: [] } as never as Parameters<DvhClient['compute']>[0];
+    client.compute({ ...input, revision: 1 });
+    client.compute({ ...input, revision: 2 });
+    const reply = (revision: number) => fake.onmessage?.({ data: { type: 'result', result: { structureId: 'a', revision } } } as MessageEvent<DvhWorkerResponse>);
+    reply(1);
+    expect(onResult).not.toHaveBeenCalled();
+    reply(2);
+    expect(onResult).toHaveBeenCalledTimes(1);
+  });
+});

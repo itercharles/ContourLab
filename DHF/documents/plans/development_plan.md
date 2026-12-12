@@ -8,9 +8,12 @@
 This document defines the development approach for ContourLab — a web-based contouring
 workspace for radiation therapy. Clinicians view DICOM images, draw and edit contours, review
 structure sets and exchange them (RTSTRUCT) with the clinic's DICOM repository. The structure
-sets are the geometric input to treatment planning, which is done in other systems. ContourLab
-does not calculate dose and does not send plans to treatment equipment; the dose and planning
-phases below (B, C) are future scope.
+sets are the geometric input to treatment planning, which is done in other systems. From Phase B
+(CR-064) clinicians also review, on the planning images, a dose that a treatment planning system
+calculated: dose display, dose-volume histograms and dose statistics. ContourLab does not calculate
+dose and does not send plans to treatment equipment; planning (Phase C) is future scope. When it
+comes, it will integrate an existing dose calculation engine rather than build one (owner decision,
+2026-12-12).
 
 ### 1.1 Software Safety Classification
 
@@ -27,7 +30,7 @@ read it.
 
 ## 2. Development Phases
 
-### Phase A: Contouring (current)
+### Phase A: Contouring (done)
 - **Goal**: Clinical DICOM viewer, contour tools, structure management
 - **Activities**:
   - Define Use Cases (UC) and Customer Requirements (CRS)
@@ -35,7 +38,7 @@ read it.
   - Implement DICOM loading, Cornerstone3D viewport, contour editing
   - Verification tests linked to SRS items via `@links` annotations
 
-### Phase B: Review (future scope)
+### Phase B: Review (current, from CR-064)
 - **Goal**: Dose visualization, DVH, plan comparison, protocol compliance
 - **Activities**:
   - Extend SYS/SRS for dose and review workflows
@@ -46,7 +49,7 @@ read it.
 - **Goal**: Beam geometry, dose calculation, optimization, DICOM-RT export
 - **Activities**:
   - Full SRS for planning engine
-  - Integration with external dose calculation components
+  - Integration of an existing dose calculation engine (not built in-house)
   - Validation testing via clinical workflow Playwright tests (Test-CRS)
 
 ### Phase D: Release

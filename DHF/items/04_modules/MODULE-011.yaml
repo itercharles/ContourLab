@@ -1,0 +1,6 @@
+id: MODULE-011
+title: DoseReview
+content: |-
+  Reads RT Dose objects for review and evaluates them: parses an RT Dose into a dose grid in patient coordinates, samples dose at any patient position, produces the colour wash and isodose lines of a view plane, and computes each structure's cumulative DVH and dose statistics. It holds the loaded dose and the review settings (reference dose, opacity, threshold, isodose levels) in a dose store. It never calculates or writes dose.
+
+  Interfaces: retrieves RT Dose objects through DicomLoader (DICOMweb); reads the active volume from StateStore and structure contours through the slice mask of ContourEngine; hands sampled planes to ViewportUI for drawing; runs DVH computation in a Web Worker.

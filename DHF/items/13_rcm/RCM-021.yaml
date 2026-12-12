@@ -1,0 +1,11 @@
+id: RCM-021
+title: Dose sampling, isodoses and DVH verified against analytic dose distributions
+content: |-
+  Unit and system tests use RT Dose objects with known analytic dose distributions: the dose at known patient positions within 0.5% in a dose with a different gradient of at least 1% per mm along each grid axis, in head-first and feet-first image sets and with a dose grid whose direction cosines are reversed and whose frame offsets decrease (SYS-024 T3), sampling and scaling at and between grid points (SRS-060 T1), isodose positions (SRS-060 T2), DVH statistics for cubes and spheres within 1% of independently computed values (SYS-025 T1, T2), and voxel weighting and the definitions of Dx and Vd (SRS-061 T1, T2).
+mitigates:
+- RISK-012
+implements:
+- SYS-024
+- SYS-025
+control_type: Protective Measure
+implementation_status: Implemented

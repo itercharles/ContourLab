@@ -50,6 +50,22 @@ export interface DicomWebRtstructInstance {
   referencedSeriesInstanceUIDs: string[];
 }
 
+/** The UIDs that address one instance in the repository. */
+export interface DicomWebInstanceRef {
+  studyInstanceUID: string;
+  seriesInstanceUID: string;
+  sopInstanceUID: string;
+}
+
+export interface DicomWebRtdoseInstance extends DicomWebInstanceRef {
+  description: string;
+  date: string;
+  time: string;
+  doseType: string;
+  summationType: string;
+  frameOfReferenceUID: string;
+}
+
 const DICOMWEB_BASE_URL_STORAGE_KEY = 'contourlab.dicomweb.baseUrl';
 
 const DEFAULT_DICOMWEB_BASE_URL =
@@ -353,6 +369,53 @@ export async function queryRtstructInstancesForStudy(
     .sort((a, b) => `${b.seriesDate}${b.seriesTime}`.localeCompare(`${a.seriesDate}${a.seriesTime}`));
 }
 
+/** RT Dose objects of a study, newest first, with the fields the repository panel lists (SRS-059). */
+export async function queryRtdoseInstancesForStudy(studyInstanceUID: string): Promise<DicomWebRtdoseInstance[]> {
+  const seriesUrl = new URL(`${getDicomWebBaseUrl()}/series`, window.location.origin);
+  seriesUrl.searchParams.append('StudyInstanceUID', studyInstanceUID);
+  seriesUrl.searchParams.append('Modality', 'RTDOSE');
+  for (const field of ['StudyInstanceUID', 'SeriesInstanceUID', 'SeriesDescription', 'SeriesDate', 'SeriesTime', 'Modality']) {
+    seriesUrl.searchParams.append('includefield', field);
+  }
+  const seriesResponse = await fetch(seriesUrl, { headers: { Accept: 'application/dicom+json' } });
+  if (!seriesResponse.ok) {
+    throw new Error(`Failed to query RT Dose series (${seriesResponse.status})`);
+  }
+  const seriesPayload = (await seriesResponse.json()) as DicomWebDataset[];
+  const doseSeries = buildSeriesSummaries(seriesPayload).filter(
+    (series) => series.studyInstanceUID === studyInstanceUID && series.modality === 'RTDOSE'
+  );
+
+  const instances = await Promise.all(
+    doseSeries.map(async (series) => {
+      const metadataUrl = `${getDicomWebBaseUrl()}/studies/${encodeURIComponent(
+        studyInstanceUID
+      )}/series/${encodeURIComponent(series.seriesInstanceUID)}/metadata`;
+      const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/dicom+json' } });
+      if (!metadataResponse.ok) {
+        throw new Error(`Failed to query RT Dose metadata (${metadataResponse.status})`);
+      }
+      const metadataPayload = (await metadataResponse.json()) as DicomWebDataset[];
+      return metadataPayload.flatMap((dataset): DicomWebRtdoseInstance[] => {
+        const sopInstanceUID = getStringValue(dataset, '00080018');
+        if (!sopInstanceUID) return [];
+        return [{
+          studyInstanceUID,
+          seriesInstanceUID: series.seriesInstanceUID,
+          sopInstanceUID,
+          description: series.seriesDescription || getStringValue(dataset, '0008103E'),
+          date: getStringValue(dataset, '00080021', getStringValue(dataset, '00080023', getStringValue(dataset, '00080012'))),
+          time: getStringValue(dataset, '00080031', getStringValue(dataset, '00080033', getStringValue(dataset, '00080013'))),
+          doseType: getStringValue(dataset, '30040004'),
+          summationType: getStringValue(dataset, '3004000A'),
+          frameOfReferenceUID: getStringValue(dataset, '00200052'),
+        }];
+      });
+    })
+  );
+  return instances.flat().sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+}
+
 function getSequenceLength(dataset: DicomWebDataset, tag: string): number | undefined {
   const value = dataset[tag]?.Value;
   return Array.isArray(value) ? value.length : undefined;
@@ -401,7 +464,7 @@ function getRtstructPredecessorReference(dataset: DicomWebDataset): {
   return { sopClassUID, sopInstanceUID };
 }
 
-export async function retrieveDicomWebInstance(instance: DicomWebRtstructInstance): Promise<ArrayBuffer> {
+export async function retrieveDicomWebInstance(instance: DicomWebInstanceRef): Promise<ArrayBuffer> {
   const response = await fetch(
     `${getDicomWebBaseUrl()}/studies/${encodeURIComponent(instance.studyInstanceUID)}` +
       `/series/${encodeURIComponent(instance.seriesInstanceUID)}` +

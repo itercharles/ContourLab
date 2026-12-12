@@ -1,0 +1,9 @@
+id: RCM-020
+title: Dose identity, unit and frame-of-reference checks before a dose is shown
+content: An RT Dose is shown only when its frame of reference matches the active image set, its unit is Gy, it is not an uncertainty (ERROR) grid and its grid geometry is complete; otherwise it is refused with the reason (SYS-024 T2, SRS-059 T3, T5). The loaded dose is named in the dose panel with its dose type and summation type, a dose that covers less than the whole plan carries a warning (SRS-059 T5), and the unit in use, Gy or percent of a stated reference, is always shown with the values (SYS-024 T4). The dose is removed when another image set is opened (SRS-059 T4).
+mitigates:
+- RISK-012
+implements:
+- SYS-024
+control_type: Protective Measure
+implementation_status: Implemented

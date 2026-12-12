@@ -1,0 +1,16 @@
+id: SRS-060
+title: Software shall draw the loaded dose on each planar view as a colour wash and isodose lines
+derives_from:
+- SYS-024
+content: Each planar view shall draw the dose of its current plane, sampled from the dose grid by trilinear interpolation, as a colour wash under the contours and as isodose lines in fixed colours. The dose panel shall set the reference dose, the colour wash opacity and lower threshold, and the isodose levels, with defaults of no reference dose, 50% opacity, a threshold of 10% of the maximum dose and levels at 95, 80, 50 and 30%. Isodose levels are percentages of the reference dose, or of the maximum dose when none is set, so changing the reference dose moves them. The legend shall give each isodose colour with its value and unit, and the edge of the dose grid shall be outlined on the view. Outside the dose grid nothing shall be drawn and the cursor readout shall say the point is outside the dose. If drawing the dose fails, the view shall say the dose cannot be shown instead of showing no dose.
+verification_method:
+- Test
+testing: |-
+  T1: The sampled dose at grid points equals the stored value times the dose grid scaling, and between grid points equals the trilinear interpolation.
+  T2: Isodose lines lie at the requested levels within half a sample step on an analytic dose.
+  T3: Changing the reference dose moves each isodose line to its percentage of the new reference and relabels the legend and the readout.
+  T4: Beyond the dose grid nothing is drawn and the cursor readout says the point is outside the dose.
+  T5: A failure while drawing the dose shows the message in that view.
+  T6: A newly loaded dose uses the defaults: no reference dose, 50% opacity, a 10% threshold and levels at 95, 80, 50 and 30% of the maximum dose.
+  T7: Where the view extends beyond the dose grid, the grid's edge is outlined.
+verification_criteria: Each test point passes against the dose sampling and isodose functions and the dose layer rendered over a mocked viewport.

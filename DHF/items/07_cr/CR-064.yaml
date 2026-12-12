@@ -1,0 +1,368 @@
+id: CR-064
+title: |-
+  Phase B step 1: review an RT Dose on the images, with isodoses, DVH and dose statistics
+description: |-
+  Start Phase B (Review) of the development plan. The owner decided (2026-12-12) to do Phase B before planning, and that the later dose engine will integrate an existing engine rather than build one (benchmark: docs/analysis/forward-planning-benchmark.md).
+
+  This first step lets a clinician review a dose calculated elsewhere. They load an RT Dose (DICOM RTDOSE) that belongs to the open CT series from the repository. They see it on the axial, sagittal and coronal views as a colour wash and as isodose lines, in Gy or as a percentage of a reference dose they set. They also see a cumulative DVH and dose statistics (min, max, mean, D95, D2 and Vx) for each structure.
+
+  ContourLab still does not calculate dose and does not send anything to treatment equipment; the dose is displayed and evaluated only. The intended use and the development plan change from contouring to contouring and plan review.
+
+  Out of scope, for later Phase B CRs: RT Plan import, clinical goals and protocol compliance, plan comparison and summation.
+requested_by: Charles Chen
+priority: High
+status: develop
+affected_items:
+- UC-007
+- CRS-016
+- SYS-024
+- SYS-025
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SYSARCH-001
+- SYSARCH-002
+- MODULE-011
+- SWDD-022
+- SWDD-023
+- SOUP-011
+- RISK-012
+- RCM-020
+- RCM-021
+- RCM-022
+reviewed_items:
+- UC-003
+- UC-004
+- SYS-001
+- SYS-002
+- SYS-007
+- SYS-014
+- SYS-018
+- SRS-012
+- SRS-028
+- SRS-047
+- SRS-006
+- MODULE-002
+- MODULE-004
+- MODULE-008
+- MODULE-001
+- SWDD-001
+- SWDD-003
+- SWDD-011
+- SWDD-016
+- SWDD-009
+- RISK-002
+- RCM-007
+- RISK-003
+- RISK-005
+- RCM-011
+- RISK-006
+- RCM-008
+- RISK-008
+- RCM-012
+- RISK-010
+- RCM-014
+- SYS-012
+affected_risk_items:
+- RISK-012
+- RCM-020
+- RCM-021
+- RCM-022
+- RISK-002
+- RCM-007
+- RISK-003
+- RISK-005
+- RCM-011
+- RISK-006
+- RCM-008
+- RISK-008
+- RCM-012
+- RISK-010
+- RCM-014
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: today ContourLab shows only images and contours and cannot read an RT Dose (A); the CR asks that a clinician load an RT Dose for the open image set from the repository, see it as a colour wash and isodose lines on the three planar views, and read DVH and dose statistics per structure (B).
+  - |-
+    Category: new capability. It starts Phase B (Review) of the development plan, which the owner chose to do before planning; the development plan text is updated from contouring only to contouring and plan review.
+  - An RT Dose belongs to the image set when its frame of reference matches; RT Plan import, prescription from a plan, clinical goals, plan comparison and summation are left to later Phase B CRs, as the CR says.
+  - |-
+    The intended-use statements are not consistent today: the development plan says contouring only, while the risk management and validation plans already describe planning, dose calculation and export. This CR moves the development plan to contouring and review; aligning the other two plans with the phased scope is a follow-up, recorded under regulatory.
+  - Without an RT Plan there is no prescription, so relative dose uses a reference dose the user sets; when none is set the display stays in Gy and relative isodose levels are taken from the maximum dose with that stated in the legend.
+  anchors:
+  - id: SYSARCH-002
+    evidence: SYSARCH-002 lists WADO-RS retrieval and calls the repository the system of record; the RT Dose comes from it by the same path.
+  - id: SYSARCH-001
+    evidence: SYSARCH-001 designs every planar-view and repository system requirement of the browser client, so the two new SYS items join its design list.
+  - id: SOUP-011
+    evidence: git grep dcmjs shows rtstructImport and rtstructExport use it; RT Dose parsing reuses it for a new object type.
+  - id: SYS-002
+    evidence: ContourOverlay.test.tsx and the planar view tests tag SYS-002; the dose layer is drawn in those views.
+  - id: SYS-014
+    evidence: ThreeDViewport.test.tsx tags SYS-014; the DVH plot shares that quadrant through a switch.
+  unchanged:
+  - id: UC-003
+    reason: Structure quality review stays a contour-only workflow; dose review is its own use case UC-007 rather than a new flow inside it.
+  - id: UC-004
+    reason: Exchanging RTSTRUCT with the repository is unchanged; RT Dose objects are only read, never pushed, so no push or compare step moves.
+  - id: SYS-001
+    reason: Loading the CT series from DICOMweb is unchanged; the RT Dose is retrieved by the separate path SYS-024 describes.
+  - id: SYS-002
+    reason: The three planar views still render as before; the dose layer is drawn inside them and is covered by SYS-024, not by a change here.
+  - id: SYS-007
+    reason: RTSTRUCT retrieval and its list in the repository panel are unchanged; RT Dose entries are listed beside them under SRS-059.
+  - id: SYS-014
+    reason: The fourth viewport still renders the 3D view by default; the DVH plot is an optional switch while a dose is loaded (SRS-062).
+  - id: SYS-018
+    reason: Services stay on loopback; the RT Dose comes through the same /dicom-web path as the images, so no new port or endpoint.
+  - id: SRS-012
+    reason: Overlays stay registered through viewport transforms; the dose layer uses the same canvasToWorld mapping, so the requirement holds unchanged.
+  - id: SRS-028
+    reason: The 3D quadrant content is unchanged when no dose is loaded and when the 3D side of the switch is chosen.
+  - id: SRS-047
+    reason: RTSTRUCT objects are still listed only under the image set they reference; RT Dose listing is a separate rule in SRS-059.
+  - id: SRS-006
+    reason: The shoelace volume is unchanged; the DVH reports its own voxel volume, and its slab weighting follows the same convention.
+  - id: MODULE-002
+    reason: DicomLoader keeps its responsibility; it gains one more query and retrieval for RT Dose, which its DICOMweb role already covers.
+  - id: MODULE-004
+    reason: ContourEngine is unchanged; DoseReview only calls its slice mask rasterisation, the same function boolean and brush use.
+  - id: MODULE-008
+    reason: ViewportUI keeps its role; the dose layer and DVH plot are new components inside it, described by SWDD-022 and SWDD-023.
+  - id: MODULE-001
+    reason: StateStore pattern is unchanged; the new dose store follows the existing Zustand and Immer convention of SWDD-001.
+  - id: SWDD-001
+    reason: The store convention is reused as written for doseStore; no rule of the state design changes.
+  - id: SWDD-003
+    reason: Cornerstone viewport management is unchanged; the dose is drawn in an overlay layer, not as a Cornerstone volume.
+  - id: SWDD-011
+    reason: 3D rendering is unchanged; only its quadrant gains a switch to the DVH plot, described in SWDD-023.
+  - id: SWDD-016
+    reason: The slice mask geometry is reused unchanged as the voxel source of the DVH.
+  - id: SWDD-009
+    reason: The volume calculator is unchanged; the DVH copies its slab-thickness convention rather than altering it.
+  - id: RISK-002
+    reason: DICOM metadata parsing of the CT is unchanged; RT Dose parsing hazards are covered by the new RISK-012 and RCM-020.
+  - id: RCM-007
+    reason: The series geometry gate still guards CT volume creation; the dose grid checks are a separate control, RCM-020.
+  - id: RISK-003
+    reason: Structure volume calculation is unchanged; the DVH volume is new and its errors fall under RISK-012.
+  - id: RISK-005
+    reason: |-
+      Orientation of the dose is tested independently of the image set: RCM-021 covers head-first and feet-first image sets and a dose grid oriented differently from its image set with decreasing frame offsets (SYS-024 T3); the existing markers still apply.
+  - id: RCM-011
+    reason: Orientation markers are unchanged and continue to show patient directions over the dose as over the image.
+  - id: RISK-006
+    reason: Contour operations are unchanged; the DVH depends on the same slice mask, whose control RCM-008 stays valid.
+  - id: RCM-008
+    reason: The shared slice mask is unchanged and is now also the voxel source of the DVH, which strengthens consistency.
+  - id: RISK-008
+    reason: Silent display failure of contours and images is unchanged; the dose layer's own failure message is part of RCM-022.
+  - id: RCM-012
+    reason: The contour overlay error state is unchanged; the dose layer has its own boundary under RCM-022.
+  - id: RISK-010
+    reason: Access control and exposure are unchanged; dose data is patient data reached through the same loopback-only repository path.
+  - id: RCM-014
+    reason: Loopback-only deployment is unchanged and continues to cover the RT Dose path.
+  - id: SYS-012
+    reason: The persistent context bar keeps patient, image set, structure source and sync state; the loaded dose is named, with its type and summation, in the dose panel beside the values it labels, so the context bar does not change.
+  created:
+  - id: UC-007
+    reason: No use case covers reviewing a dose; UC-001 to UC-006 cover images, contouring, structure quality, RTSTRUCT exchange, patient selection and release history.
+  - id: CRS-016
+    reason: No customer requirement mentions dose; the need to evaluate a calculated dose is new to the product.
+  - id: SYS-024
+    reason: No system requirement reads or displays dose; SYS-002 covers image views only, and adding dose display there would make it a feature list.
+  - id: SYS-025
+    reason: DVH and dose statistics are a separate observable capability from dose display, so one capability per SYS gives a second item.
+  - id: SRS-059
+    reason: Listing and loading RT Dose objects is new software behaviour with its own refusals; SRS-047 governs RTSTRUCT listing only.
+  - id: SRS-060
+    reason: Drawing a dose as wash and isodoses with its settings and failure state is new; no SRS covers any dose drawing.
+  - id: SRS-061
+    reason: Computing a DVH and statistics from voxels is a new calculation with definitions and tolerances; SRS-006 covers only shoelace volume.
+  - id: SRS-062
+    reason: The DVH plot is a new display with its own interaction; the 3D quadrant SRS-028 says nothing about plots.
+  - id: MODULE-011
+    reason: Dose parsing, sampling and DVH form a new unit; none of the ten existing modules owns dose, and StructureUtilities is stateless structure geometry only.
+  - id: SWDD-022
+    reason: The dose grid model, frame-offset handling and sampling registration are design decisions a developer could get wrong from the SRS alone.
+  - id: SWDD-023
+    reason: The DVH algorithm, voxel weighting, unbinned statistics and worker execution are non-obvious design decisions with accuracy consequences.
+  - id: RISK-012
+    reason: No existing hazard covers wrong dose display or evaluation; RISK-003 covers structure volume only.
+  - id: RCM-020
+    reason: No existing control checks a dose's identity, unit or frame of reference; RCM-007 guards the CT geometry only.
+  - id: RCM-021
+    reason: Analytic dose testing is a new control specific to dose sampling and DVH accuracy.
+  - id: RCM-022
+    reason: Marking incomplete and stale DVH results is a new information-for-safety control; RCM-012 covers the contour overlay only.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: A new workflow, reviewing a calculated dose, is added for physicians, physicists and dosimetrists.
+    items:
+    - UC-007
+    - CRS-016
+  - dimension: requirements
+    verdict: required
+    reason: Two new system requirements and four software requirements define dose display, DVH and statistics with measurable tolerances.
+    items:
+    - SYS-024
+    - SYS-025
+    - SRS-059
+    - SRS-060
+    - SRS-061
+    - SRS-062
+  - dimension: architecture
+    verdict: required
+    reason: The client now reads a new object type from the repository and gains a dose module and worker; SYSARCH-001 and SYSARCH-002 record it.
+    items:
+    - SYSARCH-001
+    - SYSARCH-002
+    - MODULE-011
+    - SWDD-022
+    - SWDD-023
+  - dimension: risk
+    verdict: required
+    reason: A new hazard, wrong dose shown or evaluated, is added with three controls; orientation, parsing, display-failure and access risks were assessed and stay valid.
+    items:
+    - RISK-012
+    - RCM-020
+    - RCM-021
+    - RCM-022
+    - RISK-002
+    - RCM-007
+    - RISK-003
+    - RISK-005
+    - RCM-011
+    - RISK-006
+    - RCM-008
+    - RISK-008
+    - RCM-012
+    - RISK-010
+    - RCM-014
+  - dimension: soup
+    verdict: required
+    reason: dcmjs is re-purposed to parse RT Dose objects as well as RTSTRUCT, so its purpose and safety class text are updated; no new dependency is added.
+    items:
+    - SOUP-011
+  - dimension: test
+    verdict: required
+    reason: Every new SYS and SRS carries test points; analytic RT Dose fixtures and a seeded phantom dose are needed for unit, component and real-DICOM tests.
+    items:
+    - SYS-024
+    - SYS-025
+    - SRS-059
+    - SRS-060
+    - SRS-061
+    - SRS-062
+    - CRS-016
+  - dimension: regulatory
+    verdict: follow_up
+    reason: Intended use moves from contouring to contouring and plan review; the development plan is updated here. Aligning the risk management and validation plan statements with the phased scope, and adding IEC 62083 (safety of treatment planning systems) to the applicable standards, belong in a follow-up documentation CR.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: |-
+      A new input is parsed: RT Dose objects from the repository. The import validates units, geometry and sizes and refuses malformed objects; the network path and exposure stay the same.
+    items:
+    - SRS-059
+  - dimension: usability
+    verdict: required
+    reason: New panels, a colour wash, legend, isodose controls, cursor readout and a DVH plot are added; units, incomplete and recomputing states are safety-relevant information shown to the user.
+    items:
+    - SRS-060
+    - SRS-061
+    - SRS-062
+implementation_notes: |-
+  ## Overview
+  This CR starts Phase B (Review). A clinician loads an RT Dose, calculated elsewhere for the open image set, from the DICOM repository. They see it on the axial, sagittal and coronal views as a colour wash and isodose lines, in Gy or as a percentage of a reference dose. They read the dose at the cursor, a cumulative DVH and dose statistics per structure, and a DVH plot in the fourth viewport. Nothing is calculated or written. The dose is read and evaluated only (SYS-024, SYS-025; SRS-059 to SRS-062; SWDD-022, SWDD-023; RISK-012 with RCM-020 to RCM-022).
+
+  ## Current State
+  - **Shared types:** `packages/shared-types/src/index.ts` has an unused `DoseGrid`, `DoseStatistics` and `TreatmentPlan` (lines ~115-200). Nothing imports them.
+  - **Repository panel:** `core/dicom/dicomWebClient.ts` has `queryRtstructInstancesForStudy` (QIDO-RS series by study, then per-series `/metadata`) and `retrieveDicomWebInstance`. `components/dicom/DicomRepoPanel.tsx` lists RTSTRUCT versions under the active image set.
+  - **Planar views:** `components/viewer/ImageViewer.tsx` (`ViewportPanel`) stacks the Cornerstone element, then `ContourOverlay` (SVG, z-10) inside `ContourErrorBoundary`, then `OrientationMarkers`. `ContourOverlay` redraws on `CORNERSTONE_CAMERA_MODIFIED` and `CORNERSTONE_IMAGE_RENDERED`, and maps with `viewport.canvasToWorld` and `worldToCanvas`.
+  - **Voxel masks:** `core/contouring/sliceMask.ts` has `rasterizeContoursToMask(contours, volume)` and `sliceContoursAtPosition`. Slab thickness follows `core/structures/VolumeCalculator.ts`. Volume refresh after edits runs in `core/structures/volumeRefresh.ts`.
+  - **Other pieces:** `components/layout/RightSidebar.tsx` holds only `StructurePanel`. `components/viewer/ThreeDViewport.tsx` fills the fourth quadrant. dcmjs (SOUP-011) is used in `core/structures/rtstructImport.ts`.
+
+  ## Changes Required
+  - **packages/shared-types/src/index.ts (modify):** replace `DoseGrid` with the SWDD-022 shape: identity fields, dimensions, origin, row and column cosines, pixelSpacing, frameOffsets, doseGy, maxDoseGy. Add `DvhResult` (structureId, revision, insideVolumeCc, outsideFraction, complete, stats {min, max, mean, d98, d95, d50, d2}, curve [doseGy[], volumeFraction[]]). Keep `DoseStatistics` only if still used; otherwise remove it.
+  - **core/dicom/dicomWebClient.ts (modify):** add `queryRtdoseInstancesForStudy(studyUID)`. It returns sopInstanceUID, seriesInstanceUID, description, date, time, DoseType (3004,0004), DoseSummationType (3004,000A) and FrameOfReferenceUID (0020,0052). The list marks a dose whose frame of reference differs from the image set's. (Deviation found in implementation: RT Dose metadata carries no maximum dose, so the maximum is shown with the loaded dose, not in the list; SRS-059 was changed to match.) Retrieval reuses `retrieveDicomWebInstance`.
+  - **core/dose/rtdoseImport.ts (new):** parse with dcmjs (`DicomMessage.readFile`, `DicomMetaDictionary.naturalizeDataset`) into `DoseGrid`.
+    - Apply DoseGridScaling.
+    - Refuse, with a reason string: DoseUnits other than GY; DoseType ERROR; missing DoseGridScaling; signed pixel data; a single-frame (2D) dose; FrameOfReferenceUID different from the active series' (or missing); missing or non-monotonic GridFrameOffsetVector (decreasing is allowed, mixed is not); offsets not matching NumberOfFrames; missing IOP, IPP or PixelSpacing; BitsAllocated other than 16 or 32; a pixel data length that does not match.
+    - Keep DoseType and DoseSummationType on the grid; the dose panel shows both, with a warning when the summation is not PLAN or MULTI_PLAN.
+    - Normalise frame offsets by subtracting the first. Return `{ok: true, grid} | {ok: false, reason}`.
+  - **core/dose/doseSampling.ts (new):**
+    - `sampleDose(grid, worldPoint): number | null`: inverse affine, binary search on frame offsets, trilinear interpolation; null outside the grid.
+    - `samplePlane(grid, viewport, width, height, step = 2)`: returns a lattice Float32Array with NaN outside; the grid ends at the outermost voxel centres (no extrapolation), and frame order comes from the offsets, never from the image set.
+    - `isodoseLines(lattice, w, h, levelsGy)`: marching squares, returning polylines in canvas pixels per level.
+  - **core/dicom/dicomWebClient.ts:** also change `retrieveDicomWebInstance` to take a generic instance reference (study, series, SOP UIDs) instead of the RTSTRUCT type.
+  - **core/dose/dvh.ts (new, pure) and core/dose/dvhWorker.ts (new):**
+    - `computeDvh(grid, volume, contours)` follows SWDD-023: mask per slice, sample at voxel centres, slab-thickness weights, outside weight, sorted cumulative statistics, plot curve on a 0.01 Gy grid.
+    - The worker wraps it, created with Vite's `new Worker(new URL('./dvhWorker.ts', import.meta.url), { type: 'module' })`. Post contours, slice positions and volume geometry without pixel data. The per-structure revision counter lives in doseStore and increments when the structure's contours array changes identity. The main thread keeps a request map keyed by structure id and revision, and drops stale results. Test computeDvh directly and the client with a fake Worker.
+  - **core/store/doseStore.ts (new):** grid, loadError, loading, referenceDoseGy (null), opacity (0.5), thresholdFraction (0.1), isodoseLevels ([95, 80, 50, 30]), selectedStructureIds, dvhByStructure (result or `'recomputing'`), and fourthViewMode ('3d' | 'dvh'). Clear on active series change (subscribe in the same place volumeStore changes are handled). Also add `displayUnit()` helpers: Gy, % of reference, or % of maximum.
+  - **components/dicom/DicomRepoPanel.tsx (modify):** add an "RT Dose" group under the active image set, listing `queryRtdoseInstancesForStudy` results with a Load button and the loaded marker. Refresh with the existing repository refresh.
+  - **components/viewer/DoseLayer.tsx (new) and its use in ImageViewer.tsx (modify):** canvas wash plus SVG isodose paths, rendered between the Cornerstone element and ContourOverlay, with `pointer-events-none`.
+    - Give it its own error boundary with the message "Dose cannot be shown in this view" (RCM-022).
+    - Show the cursor readout in the view's bottom overlay: the dose and unit to 0.01 Gy or 0.1%, or "outside dose".
+    - Outline the dose grid's edge where it falls inside the view (SRS-060 T7).
+    - Isodose levels are percentages of the reference dose, or of the maximum when none is set; a new reference moves the lines (SRS-060 T3).
+  - **components/dose/DosePanel.tsx (new) and RightSidebar.tsx (modify):** a DOSE section below the structures. It contains:
+    - the loaded dose's name, unit, maximum and an Unload control;
+    - the load error;
+    - reference dose input (Gy, empty for none), opacity, threshold and isodose level editor;
+    - a legend;
+    - the statistics table for the selected structures (per-row checkbox from the structure list; incomplete and recomputing markers; Vd input).
+    - Use text-xs and the existing panel styles; invoke /ux-design.
+  - **components/viewer/DvhPlot.tsx (new) and ThreeDViewport.tsx or its quadrant wrapper in ImageViewer.tsx (modify):** a 3D | DVH switch, shown only while a dose is loaded. SVG plot with axes in the display unit and % or cm3, curves in structure colours (dashed when incomplete), and a nearest-point readout.
+  - **scripts/dev/make_phantom_dose.py (new) and seed (modify):** pydicom writes an analytic RT Dose for the uncompressed and ffs phantom series:
+    - same frame of reference and study;
+    - dose = 2 Gy × (1 + x/30 + y/40 + z/50) with x, y, z in mm from the grid centre, clamped to at least 0.2 Gy, so each grid axis has its own gradient of at least 1% per mm near the centre where T3 samples; plus, replacing the linear dose inside it, a uniform 3 Gy sphere well outside the ±10 mm T3 sample region, for the readout and DVH checks;
+    - 2 mm grid, uneven frame offsets in one copy, and one copy whose ImageOrientationPatient direction cosines are reversed relative to the CT (pixel order reversed to match) and whose frame offsets decrease (SYS-024 T3); T3 samples at points within 10 mm of the grid centre and at least 3 mm off it on every axis, so a flip of any axis moves the sample;
+    - also unit-test fixtures for an ERROR dose and a BEAM summation dose (SRS-059 T5).
+    - Commit the output under `apps/client/e2e/fixtures/dicom/rtdose/`. Have `seed-phantom.sh` upload it.
+  - **DHF/documents/plans/development_plan.md:** already updated by the design (Phase B current).
+
+  ## Implementation Steps
+  1. Shared types; then rtdoseImport with unit tests on dcmjs-built datasets (refusals, scaling, offsets). Run vitest.
+  2. doseSampling with unit tests: grid points, between points, outside, HFS and FFS orientation, uneven offsets, and the three-axis linear dose on a grid with reversed direction cosines and decreasing offsets. Isodose unit tests on an analytic plane.
+  3. dvh.ts with analytic tests (cube in a linear dose, sphere in a uniform dose, half outside, uneven slices); then the worker wrapper and store wiring with the debounced recompute.
+  4. dicomWebClient query plus the DicomRepoPanel group, with mocked fetch tests.
+  5. DoseLayer in ImageViewer, with component tests over a mocked viewport (wash present, isodose paths, readout, error boundary).
+  6. DosePanel and DvhPlot, with component tests.
+  7. Phantom RT Dose generator, fixture and seed; a real-DICOM Playwright check that loads the dose on the FFS phantom, reads a known value at a known point, and reads a known structure statistic (CRS-016 T1).
+  8. Lint, typecheck, full vitest with JUnit, `pnpm -r typecheck`, `verify tests --cr CR-064`, `verify impact`, `verify dhf`. Then a real-app check on the scratch Orthanc.
+
+  ## Edge Cases & Constraints
+  - Outside the grid: nothing is drawn, the readout says "outside dose", and DVH voxels are counted as outside, never as 0 Gy (RCM-022).
+  - A frame-of-reference mismatch or a non-Gy dose is refused with its reason and never drawn (RCM-020). A dose without FrameOfReferenceUID is refused too.
+  - Units must always be visible next to every value: legend, readout, table, plot axes. Percent always says "% of X Gy" or "% of max (X Gy)".
+  - Frame offsets can be relative or absolute, and uneven. The image orientation can be non-axial-aligned (FFS, HFP); use the cosines, never assume identity.
+  - A large dose grid (for example 200×200×150 float32 ≈ 24 MB): transfer it to the worker once. Do not copy it per structure.
+  - The DVH must use the same mask as the contours (RCM-008); do not re-rasterise with a different rule.
+  - Clearing on series change, and on unload, must remove the layer from all three views and empty the plot.
+  - No write path: never STOW the dose, never modify doseGy.
+  - QA and Review workflow stages: dose review stays available (read-only).
+
+  ## Tests
+  - **rtdoseImport.test.ts:** SRS-059 T3, T5. Scaling and offset normalisation as untagged unit tests.
+  - **DicomRepoPanel.test.tsx:** SRS-059 T1, T2. Store and series-change tests: SRS-059 T4.
+  - **doseSampling.test.ts:** SRS-060 T1, T2. SYS-024 T3 (known values within 0.5% in the three-axis linear dose, sampled at points at least 3 mm off the grid centre on every axis: HFS, FFS, a dose grid with reversed direction cosines and decreasing offsets).
+  - **DoseLayer.test.tsx:** SYS-024 T1 (three views, legend, isodoses). SRS-060 T3, T4, T5, T6, T7. SYS-024 T5 (readout).
+  - **doseStore / DicomRepoPanel:** SYS-024 T2 (frame-of-reference refusal shown). DosePanel tests: SYS-024 T4 (units with and without reference).
+  - **dvh.test.ts:** SYS-025 T1, T2 (expected values from an independent brute-force over the same voxel centres); SRS-061 T1, T2, T3. **DosePanel.test.tsx:** SYS-025 T3 (incomplete with share), SYS-025 T4 and SRS-061 T4 (recompute after edit, recomputing marker).
+  - **DvhPlot.test.tsx:** SRS-062 T1 to T4.
+  - **e2e/crs/real-dicom.spec.ts (or a new dose spec):** CRS-016 T1 against the seeded phantom dose.
+  - **Manual:** load the phantom dose in the real app on the uncompressed and FFS series. Check the wash and isodoses line up with the anatomy in all three views, the readout at the sphere centre reads 3 Gy, and the DVH of a drawn cube matches the expected values.
+
+
+  Deviations found in implementation (none changes the reviewed behaviour; SWDD-022 and SWDD-023 were updated to match):
+  - The RT Dose list is its own component (components/dose/RtdoseList.tsx) inside DicomRepoPanel.
+  - Loading and DVH orchestration live in core/dose/doseReview.ts (loadRtdose, installDoseReview) and the worker client in core/dose/dvhClient.ts.
+  - samplePlane maps three canvas points (the mapping is affine), not four corners.
+  - DoseGrid has no referencedSeriesUID; the frame of reference ties the dose to the image set.
+  - The fourth quadrant is components/viewer/FourthViewport.tsx.
+  - The phantom doses are also read by a unit test (core/dose/phantomDose.test.ts, via a Vite ?inline import, so vite.config.ts lists .dcm as an asset), and the e2e test opens the Workspace Selector to load the dose.
