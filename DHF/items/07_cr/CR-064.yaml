@@ -320,15 +320,15 @@ implementation_notes: |
   - **components/viewer/DvhPlot.tsx (new) and ThreeDViewport.tsx or its quadrant wrapper in ImageViewer.tsx (modify):** a 3D | DVH switch, shown only while a dose is loaded. SVG plot with axes in the display unit and % or cm3, curves in structure colours (dashed when incomplete), and a nearest-point readout.
   - **scripts/dev/make_phantom_dose.py (new) and seed (modify):** pydicom writes an analytic RT Dose for the uncompressed and ffs phantom series:
     - same frame of reference and study;
-    - dose = 2 Gy × (1 + x/30 + y/40 + z/50) with x, y, z in mm from the grid centre, clamped to at least 0.2 Gy, so each grid axis has its own gradient of at least 1% per mm near the centre where T3 samples; plus a uniform 3 Gy sphere at a known position for the readout and DVH checks;
-    - 2 mm grid, uneven frame offsets in one copy, and one copy whose ImageOrientationPatient direction cosines are reversed relative to the CT (pixel order reversed to match) and whose frame offsets decrease (SYS-024 T3); T3 samples at points within 10 mm of the grid centre along each axis;
+    - dose = 2 Gy × (1 + x/30 + y/40 + z/50) with x, y, z in mm from the grid centre, clamped to at least 0.2 Gy, so each grid axis has its own gradient of at least 1% per mm near the centre where T3 samples; plus, replacing the linear dose inside it, a uniform 3 Gy sphere well outside the ±10 mm T3 sample region, for the readout and DVH checks;
+    - 2 mm grid, uneven frame offsets in one copy, and one copy whose ImageOrientationPatient direction cosines are reversed relative to the CT (pixel order reversed to match) and whose frame offsets decrease (SYS-024 T3); T3 samples at points within 10 mm of the grid centre and at least 3 mm off it on every axis, so a flip of any axis moves the sample;
     - also unit-test fixtures for an ERROR dose and a BEAM summation dose (SRS-059 T5).
     - Commit the output under `apps/client/e2e/fixtures/dicom/rtdose/`. Have `seed-phantom.sh` upload it.
   - **DHF/documents/plans/development_plan.md:** already updated by the design (Phase B current).
 
   ## Implementation Steps
   1. Shared types; then rtdoseImport with unit tests on dcmjs-built datasets (refusals, scaling, offsets). Run vitest.
-  2. doseSampling with unit tests: grid points, between points, outside, HFS and FFS orientation, uneven offsets. Isodose unit tests on an analytic plane.
+  2. doseSampling with unit tests: grid points, between points, outside, HFS and FFS orientation, uneven offsets, and the three-axis linear dose on a grid with reversed direction cosines and decreasing offsets. Isodose unit tests on an analytic plane.
   3. dvh.ts with analytic tests (cube in a linear dose, sphere in a uniform dose, half outside, uneven slices); then the worker wrapper and store wiring with the debounced recompute.
   4. dicomWebClient query plus the DicomRepoPanel group, with mocked fetch tests.
   5. DoseLayer in ImageViewer, with component tests over a mocked viewport (wash present, isodose paths, readout, error boundary).
@@ -350,7 +350,7 @@ implementation_notes: |
   ## Tests
   - **rtdoseImport.test.ts:** SRS-059 T3, T5. Scaling and offset normalisation as untagged unit tests.
   - **DicomRepoPanel.test.tsx:** SRS-059 T1, T2. Store and series-change tests: SRS-059 T4.
-  - **doseSampling.test.ts:** SRS-060 T1, T2. SYS-024 T3 (known value within 0.5% in a 1%/mm gradient: HFS, FFS, a dose grid oriented differently from the CT, decreasing offsets).
+  - **doseSampling.test.ts:** SRS-060 T1, T2. SYS-024 T3 (known values within 0.5% in the three-axis linear dose, sampled at points at least 3 mm off the grid centre on every axis: HFS, FFS, a dose grid with reversed direction cosines and decreasing offsets).
   - **DoseLayer.test.tsx:** SYS-024 T1 (three views, legend, isodoses). SRS-060 T3, T4, T5, T6, T7. SYS-024 T5 (readout).
   - **doseStore / DicomRepoPanel:** SYS-024 T2 (frame-of-reference refusal shown). DosePanel tests: SYS-024 T4 (units with and without reference).
   - **dvh.test.ts:** SYS-025 T1, T2 (expected values from an independent brute-force over the same voxel centres); SRS-061 T1, T2, T3. **DosePanel.test.tsx:** SYS-025 T3 (incomplete with share), SYS-025 T4 and SRS-061 T4 (recompute after edit, recomputing marker).

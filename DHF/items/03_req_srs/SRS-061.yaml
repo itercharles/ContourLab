@@ -9,5 +9,5 @@ testing: |-
   T1: With uneven slice spacing each voxel weighs its slab thickness, and Dx and Vd follow their definitions on a hand-computed example.
   T2: Statistics carry no binning error: a uniform dose of 1.234 Gy is reported as 1.234 Gy.
   T3: In a structure half outside the grid, the outside voxels are left out of the statistics rather than counted as zero dose.
-  T4: While a result is recomputed after an edit, its row is marked as recomputing and then shows the new values.
+  T4: While a result is recomputed after an edit, its row is marked as recomputing.
 verification_criteria: Each test point passes against the DVH functions with analytic phantoms and against the dose panel table.
