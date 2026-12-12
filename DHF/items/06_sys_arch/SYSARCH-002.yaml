@@ -11,7 +11,8 @@ content: |-
 
   Exposed DICOMweb services:
   - QIDO-RS: query studies, series, and instances by DICOM attributes
-  - WADO-RS: retrieve DICOM objects (bulk data, metadata, rendered frames)
+  - WADO-RS: retrieve DICOM objects (bulk data, metadata, rendered frames), including the RT Dose
+    objects a planning system stored for an image set, which the client reads and never writes
   - STOW-RS: store DICOM objects (CT series metadata, RTSTRUCT uploads)
 
   Configuration:
@@ -19,10 +20,11 @@ content: |-
   - Prod: reverse proxy to hospital PACS/VNA (auth configured per deployment)
 
   The repository is the system of record for all patient imaging data and
-  finalized structure sets. It is not owned or operated by ContourLab.
+  finalized structure sets, and the source of the RT Dose objects the client reviews. It is not owned or operated by ContourLab.
 design:
 - SYS-001
 - SYS-006
 - SYS-007
 - SYS-011
 - SYS-018
+- SYS-024

@@ -1,0 +1,24 @@
+id: UC-007
+title: Review a Dose Distribution
+content: |-
+  A physician, physicist or dosimetrist reviews a dose distribution that a treatment planning system calculated for the patient, before the plan is accepted.
+
+  Actor: Physician / Physicist / Dosimetrist
+
+  Preconditions:
+  - The planning image set is loaded and its structures are shown
+  - An RT Dose calculated on that image set is in the DICOM repository
+
+  Primary Flow:
+  1. User chooses the RT Dose from those the repository holds for the image set
+  2. System shows the dose over the images in the axial, sagittal and coronal views
+  3. User sets the reference dose and reads the dose in Gy or as a percentage of it
+  4. User reads the dose-volume histogram and dose statistics of the targets and organs at risk
+  5. User judges whether the dose covers the targets and spares the organs at risk
+
+  Alternative Flows:
+  - The RT Dose belongs to another image set or frame of reference: the system refuses to show it and says why
+  - A structure lies partly outside the dose grid: the system marks its statistics as incomplete
+
+  Postconditions:
+  - The user has evaluated the dose; nothing is changed in the repository

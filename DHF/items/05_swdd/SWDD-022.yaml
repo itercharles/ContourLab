@@ -1,0 +1,16 @@
+id: SWDD-022
+title: RT Dose grid model, loading, sampling and the dose layer of the planar views
+module: MODULE-011
+implements:
+- SRS-059
+- SRS-060
+content: |-
+  Data model: DoseGrid in @contourlab/shared-types is reworked to what review needs: sopInstanceUID, seriesInstanceUID, frameOfReferenceUID, referencedSeriesUID (optional), description, doseType, summationType, dimensions [columns, rows, frames], origin (ImagePositionPatient of the first frame), row and column direction cosines, pixelSpacing [row, column], frameOffsets (GridFrameOffsetVector, relative to the origin along the frame normal), doseGy (Float32Array of stored value times DoseGridScaling) and maxDoseGy.
+
+  Listing and loading: dicomWebClient gains queryRtdoseInstancesForStudy (QIDO-RS for modality RTDOSE in the active study, then series metadata for the identity fields), shown by DicomRepoPanel under the active image set next to the RTSTRUCT versions. Loading retrieves the instance with retrieveDicomWebInstance and parses it with dcmjs in core/dose/rtdoseImport.ts. The import refuses, with a reason string: DoseUnits other than GY; a FrameOfReferenceUID different from the active series'; missing or non-monotonic GridFrameOffsetVector; frame count not matching the offsets; missing ImageOrientationPatient, ImagePositionPatient or PixelSpacing; BitsAllocated other than 16 or 32. Frame offsets are accepted in both DICOM conventions (first offset 0 relative, or absolute positions) by subtracting the first offset.
+
+  Sampling: core/dose/doseSampling.ts maps a patient position to continuous grid indices with the inverse of the grid's affine (column, row and frame-normal axes; the frame axis uses the offset table, so uneven frame spacing is exact) and interpolates trilinearly; outside the grid it returns null, never 0. samplePlane(view) takes the four canvas corners through viewport.canvasToWorld and samples a lattice every 2 canvas pixels, so the layer is registered with the image by the same transform as the contours (SRS-012).
+
+  Drawing: components/viewer/DoseLayer.tsx sits between the image canvas and the contour SVG in each planar viewport. It draws the colour wash on a canvas (a fixed perceptual colour map scaled from the threshold to the maximum, at the chosen opacity, transparent below the threshold and outside the grid) and the isodose lines as SVG paths from marching squares on the sampled lattice. It redraws on CORNERSTONE_CAMERA_MODIFIED and CORNERSTONE_IMAGE_RENDERED like ContourOverlay and is wrapped in its own error boundary that shows the cannot-show message. The cursor readout is computed from the exact patient position under the pointer, not the lattice.
+
+  State: core/store/doseStore.ts (Zustand + Immer) holds the loaded DoseGrid, the load error, and the settings: referenceDoseGy (null by default), opacity, thresholdFraction and isodoseLevels (percent). It is cleared when the active series changes. Percent display divides by the reference dose, or by maxDoseGy with the label naming the maximum, so the unit in use is always stated.

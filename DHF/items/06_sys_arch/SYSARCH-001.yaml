@@ -19,6 +19,8 @@ design:
 - SYS-020
 - SYS-021
 - SYS-022
+- SYS-024
+- SYS-025
 title: Browser Client
 status: approved
 content: "The primary software item running in the clinical user's browser. Responsible\

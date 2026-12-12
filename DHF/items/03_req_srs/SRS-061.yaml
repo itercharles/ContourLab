@@ -1,0 +1,13 @@
+id: SRS-061
+title: Software shall compute each structure's cumulative DVH and dose statistics from the structure's voxels
+derives_from:
+- SYS-025
+content: The software shall compute a structure's cumulative DVH and statistics from the dose sampled at the centre of every image voxel inside the structure, using the same voxel mask as the structure's other geometric operations. Dx shall be the lowest dose received by the hottest x% of the structure's voxel volume, and Vd the volume receiving at least d. The dose panel shall list the statistics of every selected structure in a table, in Gy or as a percentage of the reference dose, with its voxel volume in cm3. Voxels outside the dose grid shall count as outside and make the result incomplete; they shall not count as zero dose. Computing shall not block the views, and a result being recomputed shall be marked as such until it is ready.
+verification_method:
+- Test
+testing: |-
+  T1: With uneven slice spacing each voxel weighs its slab thickness, and Dx and Vd follow their definitions on a hand-computed example.
+  T2: Statistics carry no binning error: a uniform dose of 1.234 Gy is reported as 1.234 Gy.
+  T3: In a structure half outside the grid, the outside voxels are left out of the statistics rather than counted as zero dose.
+  T4: While a result is recomputed after an edit, its row is marked as recomputing and then shows the new values.
+verification_criteria: Each test point passes against the DVH functions with analytic phantoms and against the dose panel table.

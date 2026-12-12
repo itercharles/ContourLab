@@ -1,0 +1,10 @@
+id: RISK-012
+title: Dose shown or evaluated wrongly during plan review
+hazard: The dose, its position on the anatomy, its unit, or a structure's DVH or statistics are shown wrongly while a plan is reviewed, and the reviewer accepts a plan that under-doses a target or over-doses an organ at risk.
+cause: The dose grid scaling, orientation, frame offsets or frame of reference are misread; a dose for another image set is shown; values are read as Gy when they are relative, or as percentages of the wrong reference; interpolation or isodose errors; voxels outside the dose grid counted as zero dose; a DVH not recomputed after a contour edit; the dose layer failing silently.
+effect: A plan with a target under-dosed or an organ at risk over-dosed is accepted for treatment.
+severity_pre: S4
+probability_pre: P3
+severity_post: S4
+probability_post: P2
+risk_acceptability: ALARP

@@ -1,0 +1,13 @@
+id: SRS-062
+title: Software shall plot the cumulative DVH of the selected structures in the fourth viewport
+derives_from:
+- SYS-025
+content: When a dose is loaded, the fourth viewport shall offer a choice between the 3D view and a DVH plot. The plot shall draw one curve per selected structure in the structure's colour, with dose on the horizontal axis in the unit in use and volume on the vertical axis in percent or cm3 as the user chooses. Pointing at a curve shall show the structure name, dose and volume at that point. An incomplete structure's curve shall be drawn dashed and named as incomplete in the legend.
+verification_method:
+- Test
+testing: |-
+  T1: With a dose loaded, the fourth viewport switches between the 3D view and the DVH plot; without a dose, only the 3D view is offered.
+  T2: Each selected structure has a curve in its colour, and the axes follow the chosen dose unit and volume unit.
+  T3: Pointing at a curve shows the structure, dose and volume of the nearest point.
+  T4: An incomplete structure's curve is dashed and its legend entry says incomplete.
+verification_criteria: Each test point passes against the DVH plot component with computed histograms.

@@ -1,0 +1,14 @@
+id: SYS-025
+title: System shall show the dose-volume histogram and dose statistics of each structure for the loaded dose
+category: Functional
+content: For the loaded RT Dose, the system shall show a cumulative dose-volume histogram for each structure the user selects, with volume as a percentage of the structure and in cm3. For each structure it shall show the minimum, maximum and mean dose, D98, D95, D50 and D2, and the volume receiving at least a dose the user enters. A structure that lies partly outside the dose grid shall have its histogram and statistics marked as incomplete, with the share of its volume outside. The histogram and statistics shall follow the structure when its contours change.
+satisfies:
+- CRS-016
+verification_method:
+- Test
+testing: |-
+  T1: For a structure in a known analytic dose, the histogram and every statistic match the analytic values within 1% of the maximum dose or 1% of the volume.
+  T2: The volume receiving at least an entered dose matches the analytic value.
+  T3: A structure partly outside the dose grid is marked incomplete with the share of its volume outside.
+  T4: After a contour edit, the histogram and statistics are recomputed for the edited structure.
+verification_criteria: Each test point passes against analytic dose distributions and structures whose expected histograms are computed independently.

@@ -1,0 +1,9 @@
+id: RCM-022
+title: Incomplete and stale DVH results are marked, and a failed dose layer says so
+content: A structure partly outside the dose grid has its DVH and statistics marked incomplete with the share outside, and outside voxels are never counted as zero dose (SYS-025 T3, SRS-061 T3, SRS-062 T4). A result being recomputed after a contour edit is marked until the new one is ready (SYS-025 T4, SRS-061 T4). A view whose dose layer fails says the dose cannot be shown, and a point beyond the dose grid reads as outside the dose (SRS-060 T4, T5).
+mitigates:
+- RISK-012
+implements:
+- SYS-025
+control_type: Information for Safety
+implementation_status: Planned
