@@ -8,9 +8,7 @@ content: |
   pushes to undoStack. installUndoRedoKeyHandler() attaches a global keydown
   listener for Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
-  ContourEngine: Stateless facade. addContour() checks for existing contour
-  at slicePosition — if found, wraps replace in undo command; if not found,
-  wraps add in undo command with undo that filters the slice out.
+  ContourEngine: Stateless facade. addContour() adds a new contour to a slice and wraps the add in an undo command whose undo filters that contour out; it no longer replaces a slice's contour (CR-062). Drawing on an occupied slice goes through the slice edit (SWDD-016) and ContourEngine.replaceContours(), which swaps the structure's contour list in one undo command.
   addContour() and deleteContourOnSlice() return false without creating an undo
   command when the target structure is missing or locked, so toolbar,
   keyboard, overlay, and future tool entry points share the same editability
@@ -59,10 +57,7 @@ content: |
   freehand drag appends interpolated pointer samples, polygon click appends
   vertices and commits with Enter or double-click, edit mode projects the active
   current-slice contour vertices as draggable handles, supports vertex move,
-  double-click edge insertion, and Shift-click vertex deletion, brush stamps a
-  circular closed contour at the clicked canvas location using the configured
-  brush radius, and eraser deletes the active structure contour on the current
-  slice. All committed edits use ContourEngine and refresh derived volume
+  double-click edge insertion, and Shift-click vertex deletion, a finished freehand or polygon shape is added on its own through addContour() when the slice has no contour of the structure it overlaps and Shift is not held, and otherwise combined with the slice's contours through sliceEdit (add, or subtract with Shift) and written with replaceContours(); the brush and eraser collect the drag path, draw the swept band (the path stroked with the circle's diameter, round caps) as a preview, and on release apply a sweep region through sliceEdit (SWDD-016). All committed edits use ContourEngine and refresh derived volume
   statistics.
   The same overlay also draws measurement annotations for HU probe, distance, angle, and area tools. They are held in measurementStore and kept in browser-local storage by series, as SWDD-020 describes, so they survive a reload. Measurement annotations are
   selectable directly on the overlay, highlight when selected, and can be
@@ -89,4 +84,5 @@ implements:
 - SRS-012
 - SRS-014
 - SRS-037
+- SRS-058
 module: [MODULE-004]

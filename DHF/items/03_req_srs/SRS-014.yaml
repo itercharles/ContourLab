@@ -4,8 +4,7 @@ content: |-
   The client software shall provide contour review correction tools for the
   active axial image set and active unlocked structure. At minimum, the software
   shall support freehand drawing, polygon vertex-click drawing, polygon point
-  editing for existing current-slice contours, brush-style per-slice contour
-  creation and eraser-style current-slice contour removal in the axial view, visible toolbar controls
+  editing for existing current-slice contours, brush and eraser painting by dragging (SRS-058), visible toolbar controls
   with shortcuts, single-slice interpolation between adjacent closed contours
   when the current slice has no contour, and batch interpolation that fills
   missing image slices between adjacent contour-bearing slices, and slice-level
@@ -14,7 +13,7 @@ content: |-
   expansion/contraction on the active image grid. Corrections shall use the
   shared contour command path so contour changes remain undoable and update
   derived structure volume. Active contour tools
-  shall expose contextual secondary controls where relevant, namely the brush size, and the eraser size where the eraser has one, on the image views while that tool is active (SRS-053 says where).
+  shall expose contextual secondary controls where relevant, namely the brush and eraser size, on the image views while that tool is active (SRS-053 says where).
   Active viewport tools with contextual secondary controls shall be dismissible
   by activating the same tool again, returning the workspace to a no-active-tool
   state without changing the selected image, structure set, or structure. Interpolation shall blend the shapes drawn on the slices on either side of a missing slice on the image grid (a signed-distance blend), not their outlines point by point, so the result does not depend on where an outline starts or which way it is drawn, and it shall keep separate pieces and holes and cope with a piece that splits, merges, appears or vanishes.
