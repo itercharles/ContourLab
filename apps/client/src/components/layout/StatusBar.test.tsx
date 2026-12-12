@@ -48,7 +48,7 @@ function makeLoadedSeries(): LoadedSeries {
 beforeEach(() => {
   useUIStore.setState({
     activeTool: 'none',
-    brushRadius: 10,
+    brushSizeMm: 10,
     activeViewport: null,
   });
   useVolumeStore.setState({
@@ -160,17 +160,17 @@ describe('StatusBar', () => {
     expect(screen.queryByText('unsynced')).toBeNull();
   });
 
-  it('shows brush radius only for brush-like tools', () => {
+  it('shows the brush size in mm only for brush-like tools', () => {
     useUIStore.setState({
       activeTool: 'brush',
-      brushRadius: 12,
+      brushSizeMm: 12,
       activeViewport: 'AXIAL',
     });
 
     render(<StatusBar />);
 
     expect(screen.getByText('Brush')).toBeTruthy();
-    expect(screen.getByText('12px')).toBeTruthy();
+    expect(screen.getByText('12 mm')).toBeTruthy();
     expect(screen.getByText('AXIAL')).toBeTruthy();
   });
 });

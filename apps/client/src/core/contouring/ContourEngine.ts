@@ -27,8 +27,8 @@ export const ContourEngine = {
     const structure = ss?.structures.find((s) => s.id === structureId);
     if (!structure || (structure.isLocked ?? false)) return false;
 
-    const existing = structure.contours.find((c) => c.slicePosition === data.slicePosition);
-
+    // A drawn contour is added beside the slice's other contours, never in place of them (SRS-008);
+    // combining it with contours it overlaps is the caller's, through sliceEdit and replaceContours.
     const newSlice: ContourSlice = {
       referencedSOPInstanceUID: data.sopInstanceUID,
       slicePosition: data.slicePosition,
@@ -36,32 +36,59 @@ export const ContourEngine = {
       isClosed: true,
     };
 
-    if (existing) {
-      // Replace — wrap in undo/redo command
-      const oldSlice = { ...existing, points: new Float32Array(existing.points) };
-      UndoRedoManager.push({
-        canApply: () => structureEditBlock(structureSetId, structureId),
-        description: `Edit contour at z=${data.slicePosition.toFixed(1)}`,
-        execute: () =>
-          store.updateContourSlice(structureSetId, structureId, data.slicePosition, newSlice),
-        undo: () =>
-          store.updateContourSlice(structureSetId, structureId, data.slicePosition, oldSlice),
-      });
-    } else {
-      UndoRedoManager.push({
-        canApply: () => structureEditBlock(structureSetId, structureId),
-        description: `Add contour at z=${data.slicePosition.toFixed(1)}`,
-        execute: () =>
-          store.addContourSlice(structureSetId, structureId, newSlice),
-        undo: () =>
-          store.updateStructure(structureSetId, structureId, {
-            contours: ss!.structures
-              .find((s) => s.id === structureId)!
-              .contours.filter((c) => c.slicePosition !== data.slicePosition),
-          }),
-      });
-    }
+    UndoRedoManager.push({
+      canApply: () => structureEditBlock(structureSetId, structureId),
+      description: `Add contour at z=${data.slicePosition.toFixed(1)}`,
+      execute: () => store.addContourSlice(structureSetId, structureId, newSlice),
+      undo: () => {
+        const current = useStructureStore
+          .getState()
+          .structureSets.find((s) => s.id === structureSetId)
+          ?.structures.find((s) => s.id === structureId);
+        if (!current) return;
+        // Remove only the contour this command added; others on the same slice stay.
+        store.updateStructure(structureSetId, structureId, {
+          contours: current.contours.filter((c) => c.points !== newSlice.points),
+        });
+      },
+    });
 
+    return true;
+  },
+
+  /**
+   * Replace one contour, the very object given, with an edited one (the Edit contour tool). Other
+   * contours on the same slice are not touched. Undo puts the original back.
+   */
+  replaceContour(
+    structureSetId: string,
+    structureId: string,
+    original: ContourSlice,
+    data: FreehandContourData
+  ): boolean {
+    const store = useStructureStore.getState();
+    const structure = store.structureSets
+      .find((s) => s.id === structureSetId)
+      ?.structures.find((s) => s.id === structureId);
+    if (!structure || (structure.isLocked ?? false)) return false;
+    const index = structure.contours.indexOf(original);
+    if (index < 0) return false;
+
+    const before = structure.contours.map((c) => ({ ...c, points: new Float32Array(c.points) }));
+    const edited: ContourSlice = {
+      referencedSOPInstanceUID: data.sopInstanceUID,
+      slicePosition: data.slicePosition,
+      points: data.points,
+      isClosed: true,
+    };
+    const after = structure.contours.map((c, i) => (i === index ? edited : { ...c, points: new Float32Array(c.points) }));
+
+    UndoRedoManager.push({
+      canApply: () => structureEditBlock(structureSetId, structureId),
+      description: `Edit contour at z=${data.slicePosition.toFixed(1)}`,
+      execute: () => store.updateStructure(structureSetId, structureId, { contours: after }),
+      undo: () => store.updateStructure(structureSetId, structureId, { contours: before }),
+    });
     return true;
   },
 

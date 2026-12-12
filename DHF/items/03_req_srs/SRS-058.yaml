@@ -13,3 +13,5 @@ testing: |-
   T6: Given a stroke, nothing changes until release and one undo restores the contours as before the stroke; a click without moving paints one circle.
 verification_criteria: |-
   T1 to T6: a Brush or Eraser drag adds or removes exactly the area the circle sweeps, decides and shows add or remove from where it starts as stated, keeps its size in millimetres, and is one undoable step.
+verification_method:
+- Test

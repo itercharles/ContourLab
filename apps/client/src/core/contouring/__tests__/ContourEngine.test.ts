@@ -102,7 +102,7 @@ describe('ContourEngine.addContour @links:SRS-008 @links:SYS-004', () => {
     expect(mockStore.updateContourSlice).not.toHaveBeenCalled();
   });
 
-  it('calls updateContourSlice when a contour already exists at that slicePosition @testing:T2', () => {
+  it('adds a second contour beside one already on the slice instead of replacing it @testing:T2', () => {
     const existingSlice: ContourSlice = {
       referencedSOPInstanceUID: '9.9.9',
       slicePosition: 5,
@@ -110,25 +110,19 @@ describe('ContourEngine.addContour @links:SRS-008 @links:SYS-004', () => {
       isClosed: true,
     };
     const structure = makeStructure([existingSlice]);
-    const ss = makeStructureSet([structure]);
-    mockStore.structureSets = [ss];
+    mockStore.structureSets = [makeStructureSet([structure])];
 
-    const newPoints = new Float32Array([0,0,5, 3,0,5, 3,3,5, 0,3,5]);
-    ContourEngine.addContour('ss-1', 'struct-1', {
-      points: newPoints,
-      slicePosition: 5,
-      sopInstanceUID: '1.2.3.4',
-    });
+    const newPoints = new Float32Array([10,0,5, 13,0,5, 13,3,5, 10,3,5]);
+    ContourEngine.addContour('ss-1', 'struct-1', { points: newPoints, slicePosition: 5, sopInstanceUID: '1.2.3.4' });
 
-    expect(mockStore.updateContourSlice).toHaveBeenCalledOnce();
-    const [calledSetId, calledStructId, calledPos, calledSlice] = mockStore.updateContourSlice.mock.calls[0] as [
-      string, string, number, ContourSlice
-    ];
-    expect(calledSetId).toBe('ss-1');
-    expect(calledStructId).toBe('struct-1');
-    expect(calledPos).toBe(5);
-    expect(calledSlice.points).toEqual(newPoints);
-    expect(mockStore.addContourSlice).not.toHaveBeenCalled();
+    expect(mockStore.addContourSlice).toHaveBeenCalledOnce();
+    expect(mockStore.updateContourSlice).not.toHaveBeenCalled();
+
+    // Undo removes only the added contour; the one that was there stays.
+    structure.contours = [existingSlice, (mockStore.addContourSlice.mock.calls[0] as [string, string, ContourSlice])[2]];
+    capturedCommands[0].undo();
+    const patch = mockStore.updateStructure.mock.calls[0][2] as Partial<Structure>;
+    expect(patch.contours).toEqual([existingSlice]);
   });
 
   it('undo of add-new-slice calls updateStructure to filter out the slice @testing:T3', () => {
@@ -181,6 +175,32 @@ describe('ContourEngine.addContour @links:SRS-008 @links:SYS-004', () => {
     expect(UndoRedoManager.push).not.toHaveBeenCalled();
     expect(mockStore.addContourSlice).not.toHaveBeenCalled();
     expect(mockStore.updateContourSlice).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContourEngine.replaceContour (Edit contour) @links:SRS-014', () => {
+  it('replaces only the edited contour, keeps the other contour on the slice, and undo restores it', () => {
+    const edited: ContourSlice = { referencedSOPInstanceUID: 's', slicePosition: 5, points: new Float32Array([0,0,5, 2,0,5, 2,2,5]), isClosed: true };
+    const other: ContourSlice = { referencedSOPInstanceUID: 's', slicePosition: 5, points: new Float32Array([10,0,5, 12,0,5, 12,2,5]), isClosed: true };
+    mockStore.structureSets = [makeStructureSet([makeStructure([edited, other])])];
+
+    const moved = new Float32Array([0,0,5, 3,0,5, 3,3,5]);
+    expect(ContourEngine.replaceContour('ss-1', 'struct-1', edited, { points: moved, slicePosition: 5, sopInstanceUID: 's' })).toBe(true);
+    const after = (mockStore.updateStructure.mock.calls[0][2] as Partial<Structure>).contours!;
+    expect(after).toHaveLength(2);
+    expect(after[0].points).toBe(moved);
+    expect(Array.from(after[1].points)).toEqual(Array.from(other.points));
+
+    capturedCommands[0].undo();
+    const restored = (mockStore.updateStructure.mock.calls[1][2] as Partial<Structure>).contours!;
+    expect(restored.map((c) => Array.from(c.points))).toEqual([Array.from(edited.points), Array.from(other.points)]);
+  });
+
+  it('refuses a locked structure', () => {
+    const edited: ContourSlice = { referencedSOPInstanceUID: 's', slicePosition: 5, points: new Float32Array([0,0,5, 2,0,5, 2,2,5]), isClosed: true };
+    mockStore.structureSets = [makeStructureSet([makeStructure([edited], { isLocked: true })])];
+    expect(ContourEngine.replaceContour('ss-1', 'struct-1', edited, { points: edited.points, slicePosition: 5, sopInstanceUID: 's' })).toBe(false);
+    expect(UndoRedoManager.push).not.toHaveBeenCalled();
   });
 });
 

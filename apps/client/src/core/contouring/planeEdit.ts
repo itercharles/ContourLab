@@ -16,6 +16,7 @@ import {
   sliceTolerance,
   traceMaskLoops,
 } from './sliceMask';
+import { isWithinPath } from './sliceEdit';
 
 // Edits made in the sagittal and coronal views. Contours stay stored per axial slice, so an edit is
 // a region that is added to, or removed from, the structure's mask on each axial slice it reaches.
@@ -26,6 +27,8 @@ export type PlaneOperation = 'add' | 'subtract';
 
 export type PlaneRegion =
   | { kind: 'sphere'; center: WorldPoint; radiusMm: number }
+  // The volume a sphere sweeps along a drag path (a brush or eraser stroke).
+  | { kind: 'sweep'; path: WorldPoint[]; radiusMm: number }
   // The area inside a closed outline drawn on the plane, one voxel thick.
   | { kind: 'outline'; points: WorldPoint[] }
   // The area between an outline as shown and as edited, one voxel thick. For a hole the enclosed
@@ -183,6 +186,21 @@ export function applyPlaneEdit(
         const dz = world[2] - region.center[2];
         return dx * dx + dy * dy + dz * dz <= radiusSquared ? change : 0;
       }
+    );
+  }
+
+  if (region.kind === 'sweep') {
+    if (region.path.length === 0 || region.radiusMm <= 0) return unchanged;
+    const voxels = region.path.map((point) => worldToContinuousVoxel(point, volume));
+    const reach = [0, 1, 2].map((axis) => region.radiusMm / Math.abs(volume.spacing[axis]));
+    const range = (axis: number): Range => [
+      Math.min(...voxels.map((voxel) => voxel[axis])) - reach[axis],
+      Math.max(...voxels.map((voxel) => voxel[axis])) + reach[axis],
+    ];
+    const path = region.path.map((point) => [point[0], point[1], point[2]]);
+    const change = operation === 'add' ? 1 : -1;
+    return applyCells(contours, frames, volume, { i: range(0), j: range(1), k: range(2) }, (i, j, k) =>
+      isWithinPath(voxelToWorld([i, j, k], volume), path, region.radiusMm) ? change : 0
     );
   }
 

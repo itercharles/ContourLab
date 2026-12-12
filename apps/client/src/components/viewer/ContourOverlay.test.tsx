@@ -93,7 +93,7 @@ describe('ContourOverlay measurements', () => {
       activeTool: 'huProbe',
       activeStructureOperationPanel: null,
       windowLevelPreset: 'softTissue',
-      brushRadius: 10,
+      brushSizeMm: 10,
       rightSidebarOpen: true,
       leftSidebarOpen: false,
       crosshairsEnabled: true,

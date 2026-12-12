@@ -79,7 +79,7 @@ function seed(options: { locked?: boolean; stage?: 'edit' | 'qa'; tool: string; 
     dirtySeriesUIDs: [],
     repositoryDirtySeriesUIDs: [],
   });
-  useUIStore.setState({ activeTool: options.tool as never, workflowStage: options.stage ?? 'edit', brushRadius: 10 });
+  useUIStore.setState({ activeTool: options.tool as never, workflowStage: options.stage ?? 'edit', brushSizeMm: 3 });
 }
 
 const rect = () =>
@@ -131,33 +131,56 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     useVolumeStore.setState({ loadedSeries: [makeSeries()], activeSeriesUID: 'series-1', isLoading: false, loadError: null });
   });
 
-  it('@links:SRS-051 @testing:T1 the brush adds a sphere with the radius of the circle shown, and shows that circle', () => {
+  it('@links:SRS-051 @testing:T1 a brush click adds on the plane the view shows, centred at the click, with the circle of the brush size shown', () => {
     seed({ tool: 'brush' });
     const { svg } = renderSagittal();
     pointer(svg, 'pointerMove', 224, 96);
-    expect(screen.getByTestId('plane-brush-circle').getAttribute('r')).toBe('10');
+    // 3 mm across is a 1.5 mm radius, 12 px at 8 px per mm.
+    expect(screen.getByTestId('brush-circle').getAttribute('r')).toBe('12');
 
     pointer(svg, 'pointerDown', 224, 96);
+    pointer(svg, 'pointerUp', 224, 96);
 
     const added = onSlice(12).find((c) => extent(c, 1)[0] > 20 && extent(c, 0)[1] < 20)!;
     expect(added).toBeDefined();
-    // 10 px is 1.25 mm: the sphere cuts a plus of three pixels across.
+    // A 1.5 mm sphere cuts three pixels across on the slice through its centre.
     expect(extent(added, 0)).toEqual([8.5, 11.5]);
     expect(extent(added, 1)).toEqual([26.5, 29.5]);
     expect(onSlice(10)).toHaveLength(1);
   });
 
-  it('@links:SRS-051 @testing:T2 the eraser removes the sphere only and keeps the rest of the contour', () => {
+  it('@links:SRS-051 @testing:T2 an eraser drag removes the swept sphere only and keeps the rest of the contour', () => {
     seed({ tool: 'eraser' });
     const { svg } = renderSagittal();
 
     pointer(svg, 'pointerDown', 120, 96);
+    pointer(svg, 'pointerUp', 120, 96);
 
     expect(onSlice(12)).toHaveLength(2);
     expect(onSlice(10)).toHaveLength(1);
     expect(onSlice(14)).toHaveLength(1);
     const outer = onSlice(12).find((c) => extent(c, 0)[1] - extent(c, 0)[0] > 15)!;
     expect(extent(outer, 0)).toEqual([4.5, 25.5]);
+  });
+
+  it('@links:SRS-051 @testing:T6 a freehand outline drawn with Shift removes its area on the plane shown', () => {
+    seed({ tool: 'freehand' });
+    const { svg } = renderSagittal();
+    const before = contoursOf();
+
+    pointer(svg, 'pointerDown', 104, 88, { shiftKey: true });
+    pointer(svg, 'pointerMove', 136, 88, { shiftKey: true });
+    pointer(svg, 'pointerMove', 136, 104, { shiftKey: true });
+    pointer(svg, 'pointerMove', 104, 104, { shiftKey: true });
+    pointer(svg, 'pointerUp', 104, 104, { shiftKey: true });
+
+    // The plane layer loses the outlined strip: the slice it crosses now has a hole.
+    expect(onSlice(12)).toHaveLength(2);
+    for (const z of [14, 16]) {
+      expect(onSlice(z).map((c) => Array.from(c.points))).toEqual(
+        before.filter((c) => c.slicePosition === z).map((c) => Array.from(c.points))
+      );
+    }
   });
 
   it('@links:SRS-051 @testing:T3 a freehand outline adds its area on the plane shown', () => {
@@ -192,6 +215,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     seed({ tool: 'brush', withStructure: false });
     const first = renderSagittal();
     pointer(first.svg, 'pointerDown', 224, 96);
+    pointer(first.svg, 'pointerUp', 224, 96);
     expect(screen.getByText('Create or select a structure to draw.')).toBeTruthy();
     expect(contoursOf()).toHaveLength(4);
     first.unmount();
@@ -200,6 +224,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     const second = renderSagittal();
     const before = contoursOf();
     pointer(second.svg, 'pointerDown', 224, 96);
+    pointer(second.svg, 'pointerUp', 224, 96);
     expect(screen.getByText('Unlock the selected structure to draw.')).toBeTruthy();
     expect(contoursOf()).toBe(before);
   });
@@ -209,6 +234,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     useVolumeStore.setState({ loadedSeries: [], activeSeriesUID: null });
     const { svg } = renderSagittal();
     pointer(svg, 'pointerDown', 224, 96);
+    pointer(svg, 'pointerUp', 224, 96);
     expect(screen.getByText('Load a series to draw.')).toBeTruthy();
   });
 
@@ -217,6 +243,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     const { svg } = renderSagittal();
     const before = contoursOf();
     pointer(svg, 'pointerDown', 224, 96);
+    pointer(svg, 'pointerUp', 224, 96);
     expect(contoursOf()).toBe(before);
   });
 
@@ -226,6 +253,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     const before = contoursOf();
 
     pointer(svg, 'pointerDown', 224, 96);
+    pointer(svg, 'pointerUp', 224, 96);
 
     expect(contoursOf()).not.toBe(before);
     expect(onSlice(12)).toHaveLength(2);
@@ -241,6 +269,7 @@ describe('ContourOverlay contour tools in the sagittal view', () => {
     const before = contoursOf();
 
     pointer(svg, 'pointerDown', 224, 96);
+    pointer(svg, 'pointerUp', 224, 96);
 
     for (const z of [10, 14, 16]) {
       expect(onSlice(z).map((c) => Array.from(c.points))).toEqual(

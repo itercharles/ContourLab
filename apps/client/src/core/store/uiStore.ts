@@ -20,6 +20,9 @@ export type ViewerTool =
   | 'brush'
   | 'eraser';
 
+export const BRUSH_SIZE_MIN_MM = 1;
+export const BRUSH_SIZE_MAX_MM = 50;
+
 export type StructureOperationPanel = 'margin' | 'interpolate' | 'boolean' | null;
 export type Theme = 'dark' | 'light';
 export type WorkflowStage = 'edit' | 'qa' | 'review';
@@ -40,7 +43,7 @@ export type ViewportOrientation = 'AXIAL' | 'SAGITTAL' | 'CORONAL';
 interface UIState {
   activeTool: ViewerTool;
   windowLevelPreset: WLPreset;
-  brushRadius: number;
+  brushSizeMm: number;
   rightSidebarOpen: boolean;
   leftSidebarOpen: boolean;
   crosshairsEnabled: boolean;
@@ -58,7 +61,8 @@ interface UIState {
   setStructureQuickCreateOpen: (open: boolean) => void;
   setSliceActionMessage: (message: SliceActionResult | null) => void;
   setWindowLevelPreset: (preset: WLPreset) => void;
-  setBrushRadius: (r: number) => void;
+  /** Brush and eraser diameter in millimetres, clamped to 1–50. */
+  setBrushSizeMm: (mm: number) => void;
   toggleRightSidebar: () => void;
   setRightSidebarOpen: (open: boolean) => void;
   toggleLeftSidebar: () => void;
@@ -96,7 +100,7 @@ export const useUIStore = create<UIState>()(
   immer((set) => ({
     activeTool: 'none',
     windowLevelPreset: 'softTissue',
-    brushRadius: 10,
+    brushSizeMm: 10,
     rightSidebarOpen: true,
     leftSidebarOpen: false,
     crosshairsEnabled: false,
@@ -131,9 +135,9 @@ export const useUIStore = create<UIState>()(
       set((state) => {
         state.windowLevelPreset = preset;
       }),
-    setBrushRadius: (r) =>
+    setBrushSizeMm: (mm) =>
       set((state) => {
-        state.brushRadius = r;
+        state.brushSizeMm = Math.min(BRUSH_SIZE_MAX_MM, Math.max(BRUSH_SIZE_MIN_MM, Math.round(mm)));
       }),
     toggleRightSidebar: () =>
       set((state) => {

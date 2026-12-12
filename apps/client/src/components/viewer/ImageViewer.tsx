@@ -3,6 +3,7 @@ import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { MPRController, VIEWPORT_IDS } from '../../core/rendering/MPRController';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { useUIStore } from '../../core/store/uiStore';
+import { brushSizingActive, stepBrushSize } from '../../core/input/viewerShortcuts';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import ContourErrorBoundary from './ContourErrorBoundary';
 import ContourOverlay from './ContourOverlay';
@@ -68,6 +69,14 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
       if (!viewport) return;
 
       event.preventDefault();
+
+      // Shift with the wheel sizes the Brush or Eraser instead of scrolling (some systems turn a
+      // Shift+wheel into a horizontal scroll, so deltaX counts too).
+      if (event.shiftKey && brushSizingActive()) {
+        const delta = event.deltaY || event.deltaX;
+        if (delta !== 0) stepBrushSize(delta < 0 ? 1 : -1);
+        return;
+      }
 
       if (event.ctrlKey || event.metaKey) {
         const currentZoom = viewport.getZoom?.();

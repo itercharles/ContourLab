@@ -162,7 +162,7 @@ beforeEach(() => {
     activeTool: 'none',
     activeStructureOperationPanel: null,
     windowLevelPreset: 'softTissue',
-    brushRadius: 10,
+    brushSizeMm: 10,
     rightSidebarOpen: true,
     leftSidebarOpen: false,
     crosshairsEnabled: true,
