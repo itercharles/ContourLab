@@ -10,3 +10,14 @@ content: |-
   from structureStore; renders into React-owned canvas elements; exposes viewport
   event callbacks (right-click, crosshair sync) to ViewportUI.
 type: MODULE
+paths:
+- apps/client/src/core/rendering/ViewportManager*
+- apps/client/src/core/rendering/MPRController*
+- apps/client/src/core/rendering/WindowLevelPresets*
+- apps/client/src/core/rendering/cornerstoneInit*
+- apps/client/src/core/rendering/orientationGizmo*
+- apps/client/src/core/rendering/threeD*
+- apps/client/src/core/rendering/viewDirections*
+- apps/client/src/components/viewer/ThreeD*
+- apps/client/src/components/viewer/FourthViewport*
+- apps/client/src/core/rendering/ctSurface*

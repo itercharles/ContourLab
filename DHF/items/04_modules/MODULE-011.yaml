@@ -4,3 +4,10 @@ content: |-
   Reads RT Dose objects for review and evaluates them: parses an RT Dose into a dose grid in patient coordinates, samples dose at any patient position, produces the colour wash and isodose lines of a view plane, and computes each structure's cumulative DVH and dose statistics. It holds the loaded dose and the review settings (reference dose, opacity, threshold, isodose levels) in a dose store. It reads the RT Plan a loaded dose names and summarises its prescription and beams, read-only. It evaluates clinical goals against the DVH results and keeps named goal protocols in browser-local storage. It never calculates or writes dose.
 
   Interfaces: retrieves RT Dose objects and RT Plan metadata through DicomLoader (DICOMweb); reads the active volume from StateStore and structure contours through the slice mask of ContourEngine; hands sampled planes to ViewportUI for drawing; runs DVH computation in a Web Worker.
+paths:
+- apps/client/src/core/dose/
+- apps/client/src/components/dose/
+- apps/client/src/core/store/doseStore*
+- apps/client/src/components/viewer/DoseLayer*
+- apps/client/src/components/viewer/DvhPlot*
+- apps/client/src/components/viewer/BeamLayer*
