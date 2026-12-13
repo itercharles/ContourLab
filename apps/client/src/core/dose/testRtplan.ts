@@ -17,6 +17,10 @@ export interface TestBeam {
   rotation?: string;
   collimator?: Value;
   couch?: Value;
+  couchPerPoint?: Value[];   // couch angle of each later control point (arcs)
+  isocenter?: Value[];
+  setup?: number;            // ReferencedPatientSetupNumber
+  tableTop?: { eccentric?: Value; pitch?: Value; roll?: Value; atPoint?: number };
 }
 
 export function beamItem(beam: TestBeam): DicomWebSequenceItem {
@@ -28,6 +32,14 @@ export function beamItem(beam: TestBeam): DicomWebSequenceItem {
       if (beam.rotation !== undefined) point['300A011F'] = s('CS', beam.rotation) as never;
       if (beam.collimator !== undefined) point['300A0120'] = s('DS', beam.collimator) as never;
       if (beam.couch !== undefined) point['300A0122'] = s('DS', beam.couch) as never;
+      if (beam.isocenter !== undefined) point['300A012C'] = s('DS', ...beam.isocenter) as never;
+    } else if (beam.couchPerPoint?.[index - 1] !== undefined) {
+      point['300A0122'] = s('DS', beam.couchPerPoint[index - 1]) as never;
+    }
+    if (beam.tableTop && (beam.tableTop.atPoint ?? 0) === index) {
+      if (beam.tableTop.eccentric !== undefined) point['300A0125'] = s('DS', beam.tableTop.eccentric) as never;
+      if (beam.tableTop.pitch !== undefined) point['300A0140'] = s('FL', beam.tableTop.pitch) as never;
+      if (beam.tableTop.roll !== undefined) point['300A0144'] = s('FL', beam.tableTop.roll) as never;
     }
     return point;
   });
@@ -39,6 +51,7 @@ export function beamItem(beam: TestBeam): DicomWebSequenceItem {
     '300A0111': seq(...controlPoints),
   };
   if (beam.deliveryType !== undefined) item['300A00CE'] = s('CS', beam.deliveryType);
+  if (beam.setup !== undefined) item['300C006A'] = s('IS', beam.setup);
   return item as DicomWebSequenceItem;
 }
 
@@ -51,6 +64,7 @@ export interface TestPlanOptions {
   targets?: { number: number; description: string; doseGy?: Value; type?: string }[];
   groups?: { number: number; fractions?: Value; beams: { number: number; mu?: Value }[] }[];
   beams?: TestBeam[];
+  setups?: { number: number; position: string }[];
   extra?: Record<string, unknown>;
 }
 
@@ -100,5 +114,8 @@ export function makeTestPlanMetadata(options: TestPlanOptions = {}): DicomWebDat
     { number: 2, name: 'G90', energy: 10, gantry: [90], collimator: 10, couch: 0, deliveryType: 'TREATMENT' },
   ];
   dataset['300A00B0'] = seq(...beams.map(beamItem));
+  if (options.setups) {
+    dataset['300A0180'] = seq(...options.setups.map((setup) => ({ '300A0182': s('IS', setup.number), '00185100': s('CS', setup.position) }) as DicomWebSequenceItem));
+  }
   return { ...dataset, ...(options.extra ?? {}) } as DicomWebDataset;
 }

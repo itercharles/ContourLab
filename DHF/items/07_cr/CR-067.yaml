@@ -2,7 +2,7 @@ id: CR-067
 title: Draw the beams of the reviewed plan on the planar views
 description: |-
   Phase B (Review), follows CR-066. The plan of the loaded dose is listed in the dose panel but its beams are not shown on the images. Draw each treatment beam of the plan on the axial, sagittal and coronal views: its isocenter and its central axis, at the position the gantry angle, couch angle, isocenter and the plan's patient position give in patient coordinates, labelled with the beam name on the side the beam enters; for an arc, its start and stop axes. The user can hide and show the beams. A beam whose isocenter or patient position is missing, or whose patient position differs from the image set's, is not drawn and the reason is shown. Read-only: no beam editing, field shapes (jaws, MLC) or beam's-eye view; those belong to later work.
-status: design
+status: develop
 affected_items:
 - UC-007
 - SYS-028
@@ -190,3 +190,9 @@ implementation_notes: |-
   - PlanSummary.test.tsx: `@links:SRS-066 @testing:T5` reason shown under a refused beam.
   - e2e real-dicom.spec.ts: `@links:SYS-028 @testing:T6` on the HFS phantom with the plan dose loaded, the `beam-label` "G90" in the axial view lies on the half of the view whose `data-orientation` marker reads L, and "G0"'s label lies on the half marked A.
   - Manual: a real HFS and an FFS plan from the TPS, compare beam directions with the TPS beam view.
+
+  ## Implementation record
+  - Built as planned: RtPlanBeam isocenter, patientPosition, tableTopRotated (any control point), couchMoves; core/dose/beamGeometry.ts (sourceDirection, beamAxes, projectAxis, clipLineToBox); doseStore.showBeams; components/viewer/BeamLayer.tsx (reuses DoseErrorBoundary with a subject, so a failure reads "Beams cannot be shown in the ... view"); ImageViewer renders it after DoseLayer; PlanSummary gains the "Beams on views" toggle and per-beam "Not drawn:" reasons; make_phantom_plan.py adds isocenters and an HFS patient setup.
+  - Fixture deviation: the phantom isocenter is on the middle CT slice (z 18 mm) rather than the phantom centre (16.5 mm, halfway between two slices), so the in-plane check is not borderline.
+  - Display details found in the running app: labels are inset 22 px from the view edge and anchored inward so they never cover the orientation markers; labels of beams that project onto the same line are stacked.
+  - Verified: client vitest 783/783 (90 files), tsc, eslint, shared-types typecheck, vite build; e2e real-dicom 15/15 on a scratch Orthanc seeded with the new fixture (SYS-028 T6: G90 on the L half, G0 on the A half, the arc on the P half of the axial view); the sagittal and coronal views show G90 and G0 as points at the isocenter, as expected for beams perpendicular to them; verify tests --cr CR-067 passed (SYS-028 6/6, SRS-066 5/5).

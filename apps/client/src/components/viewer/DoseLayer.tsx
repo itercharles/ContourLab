@@ -180,7 +180,7 @@ interface BoundaryState {
 }
 
 /** A failed dose layer says so, instead of looking like a view with no dose (SRS-060 T5, RCM-022). */
-export class DoseErrorBoundary extends Component<{ children: ReactNode; label: string }, BoundaryState> {
+export class DoseErrorBoundary extends Component<{ children: ReactNode; label: string; subject?: string }, BoundaryState> {
   state: BoundaryState = { failed: false };
 
   static getDerivedStateFromError(): BoundaryState {
@@ -188,14 +188,14 @@ export class DoseErrorBoundary extends Component<{ children: ReactNode; label: s
   }
 
   componentDidCatch(err: unknown) {
-    logClientDebug('dose-layer', `${this.props.label}: ${err instanceof Error ? err.message : String(err)}`);
+    logClientDebug(this.props.subject ? 'beam-layer' : 'dose-layer', `${this.props.label}: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <div role="alert" className="absolute inset-x-1 top-8 z-20 flex items-center justify-between gap-2 border border-red-700 bg-red-950/90 px-2 py-1 text-xs text-red-200">
-        <span>Dose cannot be shown in the {this.props.label.toLowerCase()} view.</span>
+        <span>{this.props.subject ?? 'Dose'} cannot be shown in the {this.props.label.toLowerCase()} view.</span>
         <button
           type="button"
           className="shrink-0 border border-red-500 px-2 py-0.5 text-red-100 hover:bg-red-900"
