@@ -5,6 +5,7 @@ import { slicePositionZ } from '../dicom/slicePosition';
 import { useDoseStore } from '../store/doseStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
+import { matchStructure } from './clinicalGoals';
 import { createDvhWorker, DvhClient, type WorkerLike } from './dvhClient';
 import { importRtdoseArrayBuffer } from './rtdoseImport';
 
@@ -46,9 +47,24 @@ export function activeStructures(): Structure[] {
 }
 
 /**
+ * The structures whose DVH is needed: those selected for the plot and those a clinical goal
+ * matches by name (SWDD-024), so a goal is evaluated whether or not its structure is selected.
+ */
+export function dvhTargetIds(): string[] {
+  const { selectedStructureIds, goals } = useDoseStore.getState();
+  const structures = activeStructures();
+  const ids = new Set(selectedStructureIds);
+  for (const goal of goals) {
+    const match = matchStructure(goal.structureName, structures);
+    if ('structure' in match) ids.add(match.structure.id);
+  }
+  return [...ids];
+}
+
+/**
  * Keeps the dose and its DVHs in step with the workspace: clears the dose when the image set
- * changes, posts the grid to the worker, and recomputes a selected structure's DVH when its
- * contours change (SWDD-023). Call once at startup; returns the uninstaller.
+ * changes, posts the grid to the worker, and recomputes a target structure's DVH when its
+ * contours change (SWDD-023, SWDD-024). Call once at startup; returns the uninstaller.
  */
 export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker): () => void {
   let client: DvhClient | null = null;
@@ -94,30 +110,38 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     if (state.activeSeriesUID !== previous.activeSeriesUID && useDoseStore.getState().grid) unloadDose();
   });
 
+  // A target with no DVH entry yet (newly selected, newly matched by a goal after a rename, an added
+  // structure, another RTSTRUCT or structure set) is computed now, so no goal is left evaluating.
+  const scheduleMissing = () => {
+    const { grid, dvh } = useDoseStore.getState();
+    if (!grid) return;
+    dvhTargetIds().filter((id) => !dvh[id]).forEach((id) => schedule(id, 0));
+  };
+
   const unsubscribeDose = useDoseStore.subscribe((state, previous) => {
     if (state.grid !== previous.grid) {
       ensureClient().setGrid(state.grid);
-      if (state.grid) state.selectedStructureIds.forEach((id) => schedule(id, 0));
-    } else if (state.selectedStructureIds !== previous.selectedStructureIds) {
-      state.selectedStructureIds
-        .filter((id) => !previous.selectedStructureIds.includes(id))
-        .forEach((id) => schedule(id, 0));
+      if (state.grid) dvhTargetIds().forEach((id) => schedule(id, 0));
+    } else if (state.selectedStructureIds !== previous.selectedStructureIds || state.goals !== previous.goals) {
+      scheduleMissing();
     }
   });
 
   const unsubscribeStructures = useStructureStore.subscribe((state, previous) => {
-    if (state.structureSets === previous.structureSets) return;
-    const { selectedStructureIds, grid } = useDoseStore.getState();
-    if (!grid) return;
+    if (state.structureSets === previous.structureSets && state.activeStructureSetId === previous.activeStructureSetId) return;
+    if (!useDoseStore.getState().grid) return;
+    const targets = new Set(dvhTargetIds());
     const before = new Map<string, Structure>();
     previous.structureSets.forEach((set) => set.structures.forEach((s) => before.set(s.id, s)));
     for (const set of state.structureSets) {
       for (const structure of set.structures) {
-        if (!selectedStructureIds.includes(structure.id)) continue;
-        if (before.get(structure.id)?.contours === structure.contours) continue;
+        if (!targets.has(structure.id)) continue;
+        const prior = before.get(structure.id);
+        if (!prior || prior.contours === structure.contours) continue;
         schedule(structure.id, RECOMPUTE_DEBOUNCE_MS);
       }
     }
+    scheduleMissing();
   });
 
   return () => {

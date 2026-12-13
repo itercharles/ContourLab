@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
+import type { ClinicalGoal, ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
 import { useDoseStore, isDvhResult, DEFAULT_ISODOSE_LEVELS } from '../store/doseStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../store/volumeStore';
 import { computeDvh } from './dvh';
 import { DvhClient, type WorkerLike } from './dvhClient';
 import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
-import { installDoseReview, loadRtdose } from './doseReview';
+import { evaluateGoal } from './clinicalGoals';
+import { activeStructures, installDoseReview, loadRtdose } from './doseReview';
 import { makeTestGrid } from './testDoseGrid';
 
 const retrieve = vi.fn();
@@ -56,7 +57,7 @@ let worker: FakeWorker;
 beforeEach(() => {
   vi.useFakeTimers();
   useDoseStore.getState().clear();
-  useDoseStore.setState({ selectedStructureIds: [], revisions: {} });
+  useDoseStore.setState({ selectedStructureIds: [], revisions: {}, goals: [] });
   setupWorkspace();
   worker = new FakeWorker();
   uninstall = installDoseReview(() => worker);
@@ -126,6 +127,61 @@ describe('DVH recomputation', () => {
     const after = useDoseStore.getState().dvh.ptv;
     expect(isDvhResult(after) && after.insideVolumeCc).toBeCloseTo(32 / 1000, 9);
     expect(isDvhResult(after) && after.revision).toBeGreaterThan(isDvhResult(before) ? before.revision : 0);
+  });
+});
+
+describe('clinical goals', () => {
+  // PTV is 2×2 voxels on two slices with dose = x: four voxels at 1 Gy and four at 2 Gy.
+  const maxGoal: ClinicalGoal = { id: 'g', structureName: 'ptv', kind: 'max', comparison: 'at-most', limit: { value: 2.5, unit: 'Gy' } };
+  const verdict = () => {
+    const { goals, dvh, referenceDoseGy } = useDoseStore.getState();
+    return evaluateGoal(goals[0], activeStructures(), dvh, referenceDoseGy);
+  };
+
+  it('computes the DVH of a goal structure that is not selected for the plot @links:SRS-063 @testing:T5', () => {
+    useDoseStore.getState().addGoal(maxGoal);
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    expect(useDoseStore.getState().selectedStructureIds).toEqual([]);
+    vi.advanceTimersByTime(0);
+    expect(verdict()).toEqual({ status: 'pass', achieved: { value: 2, unit: 'Gy' } });
+  });
+
+  it('shows the goal as evaluating after a contour edit until the new verdict @links:SYS-026 @testing:T4', () => {
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    useDoseStore.getState().addGoal(maxGoal);
+    vi.advanceTimersByTime(0);
+    expect(verdict().status).toBe('pass');
+    useStructureStore.getState().updateStructure('ss', 'ptv', { contours: [1, 2].map((z) => square(z, 4)) });
+    expect(verdict().status).toBe('evaluating');
+    vi.advanceTimersByTime(300);
+    expect(verdict()).toEqual({ status: 'fail', achieved: { value: 4, unit: 'Gy' } });
+  });
+
+  it('keeps the goals when another dose is loaded and when another image set is opened @links:SRS-064 @testing:T5', () => {
+    useDoseStore.getState().addGoal(maxGoal);
+    useDoseStore.getState().setGrid(makeTestGrid());
+    useDoseStore.getState().setGrid(makeTestGrid({ sopInstanceUID: 'second' }));
+    expect(useDoseStore.getState().goals).toEqual([maxGoal]);
+    useVolumeStore.setState({ activeSeriesUID: 'series-b' });
+    expect(useDoseStore.getState().grid).toBeNull();
+    expect(useDoseStore.getState().goals).toEqual([maxGoal]);
+  });
+
+  it('computes a structure a goal comes to match after a rename or a structure set switch, so no goal stays evaluating', () => {
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    useDoseStore.getState().addGoal({ ...maxGoal, structureName: 'CTV' });
+    vi.advanceTimersByTime(0);
+    expect(verdict().status).toBe('not-evaluated');
+    useStructureStore.getState().updateStructure('ss', 'ptv', { name: 'CTV' });
+    vi.advanceTimersByTime(0);
+    expect(verdict().status).toBe('pass');
+
+    const other: Structure = { id: 'ctv2', name: 'ctv', type: 'CTV', color: [0, 0, 255], contours: [1, 2].map((z) => square(z, 4)), isVisible: true };
+    const set2 = { id: 'ss2', label: 'Other', referencedSeriesUID: 'series-a', structures: [other], version: 1 } as StructureSet;
+    useStructureStore.setState((state) => ({ structureSets: [...state.structureSets, set2] }));
+    useStructureStore.setState({ activeStructureSetId: 'ss2' });
+    vi.advanceTimersByTime(0);
+    expect(verdict()).toEqual({ status: 'fail', achieved: { value: 4, unit: 'Gy' } });
   });
 });
 

@@ -184,6 +184,33 @@ export interface DvhResult {
   cumulativeVolumeCc: number[];
 }
 
+export type ClinicalGoalKind = 'dose-at-volume' | 'mean' | 'max' | 'min' | 'volume-at-dose';
+
+/** A limit on one dose or volume statistic of a named structure (SWDD-024). */
+export interface ClinicalGoal {
+  id: string;
+  structureName: string;
+  kind: ClinicalGoalKind;
+  volume?: { value: number; unit: 'percent' | 'cc' };   // dose-at-volume only: Dx% or Dxcc
+  dose?: { value: number; unit: 'Gy' | 'percent' };      // volume-at-dose only: Vd, percent of the reference dose
+  comparison: 'at-least' | 'at-most';
+  /** Gy or percent of the reference dose for a dose goal; percent of the structure or cc for a volume goal. */
+  limit: { value: number; unit: 'Gy' | 'percent' | 'cc' };
+}
+
+/** A named set of goals kept on the workstation; it holds no patient data. */
+export interface ClinicalProtocol {
+  name: string;
+  savedAt: string;
+  goals: ClinicalGoal[];
+}
+
+export interface GoalEvaluation {
+  status: 'pass' | 'fail' | 'not-evaluated' | 'evaluating';
+  achieved?: { value: number; unit: 'Gy' | 'percent' | 'cc' };
+  reason?: string;
+}
+
 export interface OptimizationConfig {
   algorithm: 'fluence' | 'dao';
   objectives: Array<{

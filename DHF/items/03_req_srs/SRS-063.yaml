@@ -1,0 +1,14 @@
+id: SRS-063
+title: Software shall evaluate each clinical goal from its structure's DVH and show the achieved value and the verdict in the dose panel
+derives_from:
+- SYS-026
+content: The dose panel shall let the user add, edit and remove goals of the forms Dx% and Dxcc (the lowest dose received by the hottest x% or x cm3 of the structure), Dmean, Dmax, Dmin and Vd (the volume receiving at least d, with d in Gy or percent of the reference dose), each with an at-least or at-most limit in Gy or percent of the reference dose for a dose goal, or in percent of the structure or cm3 for a volume goal. A goal shall apply to the one structure of the active structure set whose name equals the goal's, ignoring case and leading and trailing spaces. The verdict shall be decided on the achieved value as shown, a value equal to the limit passing, so the value and the verdict cannot disagree. A Dxcc goal larger than the structure's volume shall not be evaluated. A structure with goals shall have its DVH computed whether or not it is selected for the DVH plot, and each verdict shall be stated in words, not by colour alone.
+verification_method:
+- Test
+testing: |-
+  T1: Dxcc and Vd in percent follow their definitions on a hand-computed example, and Dx% equals the dose statistic of the same percentage.
+  T2: For at-least and at-most limits, a value equal to the limit as shown passes and a value one display step beyond it fails.
+  T3: A goal matches a structure whose name differs only in case or surrounding spaces, and does not match one whose name differs otherwise.
+  T4: A Dxcc goal larger than the structure's volume is not evaluated, with the reason.
+  T5: A goal on a structure not selected for the DVH plot is evaluated, and its verdict reads Pass, Fail or Not evaluated in words.
+verification_criteria: Each test point passes against the goal evaluation functions with hand-computed DVH results and against the dose panel.

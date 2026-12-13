@@ -21,6 +21,7 @@ design:
 - SYS-022
 - SYS-024
 - SYS-025
+- SYS-026
 title: Browser Client
 status: approved
 content: |-
@@ -54,3 +55,5 @@ content: |-
   - Structure upload: active RTSTRUCT → STOW-RS to DICOM repository
 
   Dose review (from CR-064): the DoseReview module (core/dose) reads RT Dose objects from the repository through the DICOMweb client, keeps the loaded dose and review settings in a doseStore, draws the dose in a layer of each planar view, and computes DVHs in a Web Worker so the views stay responsive. It never calculates or writes dose.
+
+  Clinical goals (from CR-065) are evaluated in the client from the DVH results. Goal protocols are kept in browser-local storage; they hold no patient data and are not sent to the repository or the API.

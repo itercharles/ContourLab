@@ -227,42 +227,48 @@ test.describe('Orientation markers agree with the image for every patient positi
 });
 
 
+/** Adds a HOT structure inside the 3 Gy sphere and a MID one at the 2 Gy centre, then loads the phantom plan dose. */
+async function loadPhantomPlanDose(page: Page) {
+  // Two structures on the loaded phantom: one inside the uniform 3 Gy sphere of the phantom dose
+  // (scripts/dev/make_phantom_dose.py), and one at the grid centre, where the dose is 2 Gy.
+  await page.waitForFunction(() => !!(window as unknown as Record<string, unknown>)['__contourlab_stores']);
+  await page.evaluate(() => {
+    const stores = (window as unknown as Record<string, unknown>)['__contourlab_stores'] as {
+      structureStore: { getState: () => { addStructureSet: (s: unknown) => void; setActiveStructureSet: (id: string) => void } };
+      volumeStore: { getState: () => { activeSeriesUID: string } };
+    };
+    const seriesUID = stores.volumeStore.getState().activeSeriesUID;
+    const circle = (cx: number, cy: number, r: number, z: number) => {
+      const points: number[] = [];
+      for (let a = 0; a < 32; a += 1) points.push(cx + r * Math.cos((a / 32) * 2 * Math.PI), cy + r * Math.sin((a / 32) * 2 * Math.PI), z);
+      return { slicePosition: z, isClosed: true, points: new Float32Array(points) };
+    };
+    const structure = (id: string, name: string, color: number[], cx: number, cy: number, r: number) => ({
+      id, name, type: 'OAR', color, isVisible: true, contours: [15, 18].map((z) => circle(cx, cy, r, z)),
+    });
+    stores.structureStore.getState().addStructureSet({
+      id: 'dose-e2e', label: 'Dose e2e', referencedSeriesUID: seriesUID, version: 1,
+      structures: [structure('hot', 'HOT', [255, 0, 0], 30, -25, 4), structure('mid', 'MID', [0, 200, 0], 0, 0, 4)],
+    });
+    stores.structureStore.getState().setActiveStructureSet('dose-e2e');
+  });
+
+  await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
+  const doseList = page.getByTestId('rtdose-list');
+  await expect(doseList.getByTestId('rtdose-entry')).toHaveCount(3, { timeout: 30_000 });
+  await doseList.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
+
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('LOADED', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Close selector' }).click();
+
+}
+
 test.describe('Dose review on the phantom (CR-064)', () => {
   test('@links:CRS-016 @testing:T1 a plan dose from the repository is shown on the images with the DVH and statistics of each structure', async ({ page }) => {
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);
 
-    // Two structures on the loaded phantom: one inside the uniform 3 Gy sphere of the phantom dose
-    // (scripts/dev/make_phantom_dose.py), and one at the grid centre, where the dose is 2 Gy.
-    await page.waitForFunction(() => !!(window as unknown as Record<string, unknown>)['__contourlab_stores']);
-    await page.evaluate(() => {
-      const stores = (window as unknown as Record<string, unknown>)['__contourlab_stores'] as {
-        structureStore: { getState: () => { addStructureSet: (s: unknown) => void; setActiveStructureSet: (id: string) => void } };
-        volumeStore: { getState: () => { activeSeriesUID: string } };
-      };
-      const seriesUID = stores.volumeStore.getState().activeSeriesUID;
-      const circle = (cx: number, cy: number, r: number, z: number) => {
-        const points: number[] = [];
-        for (let a = 0; a < 32; a += 1) points.push(cx + r * Math.cos((a / 32) * 2 * Math.PI), cy + r * Math.sin((a / 32) * 2 * Math.PI), z);
-        return { slicePosition: z, isClosed: true, points: new Float32Array(points) };
-      };
-      const structure = (id: string, name: string, color: number[], cx: number, cy: number, r: number) => ({
-        id, name, type: 'OAR', color, isVisible: true, contours: [15, 18].map((z) => circle(cx, cy, r, z)),
-      });
-      stores.structureStore.getState().addStructureSet({
-        id: 'dose-e2e', label: 'Dose e2e', referencedSeriesUID: seriesUID, version: 1,
-        structures: [structure('hot', 'HOT', [255, 0, 0], 30, -25, 4), structure('mid', 'MID', [0, 200, 0], 0, 0, 4)],
-      });
-      stores.structureStore.getState().setActiveStructureSet('dose-e2e');
-    });
-
-    await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
-    const doseList = page.getByTestId('rtdose-list');
-    await expect(doseList.getByTestId('rtdose-entry')).toHaveCount(3, { timeout: 30_000 });
-    await doseList.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
-
-    await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('LOADED', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Close selector' }).click();
+    await loadPhantomPlanDose(page);
 
     const panel = page.getByTestId('dose-panel');
     await expect(panel.getByTestId('dose-summary')).toContainText('PLAN', { timeout: 30_000 });
@@ -292,5 +298,29 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await page.getByRole('button', { name: 'DVH', exact: true }).click();
     await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
     await expect(page.getByTestId('dvh-legend')).toContainText('HOT');
+  });
+
+  test('@links:CRS-016 @testing:T2 a saved protocol applied to the plan dose shows which goals pass and which fail', async ({ page }) => {
+    await page.addInitScript(() => {
+      const goal = (id: string, structureName: string, kind: string, comparison: string, value: number) =>
+        ({ id, structureName, kind, comparison, limit: { value, unit: 'Gy' } });
+      localStorage.setItem('contourlab.dose.protocols', JSON.stringify({
+        version: 1,
+        protocols: [{ name: 'Phantom check', savedAt: '2026-12-12T00:00:00Z', goals: [goal('a', 'hot', 'mean', 'at-least', 2.9), goal('b', 'MID', 'max', 'at-most', 1.5)] }],
+      }));
+    });
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+
+    const goals = page.getByTestId('clinical-goals');
+    await goals.getByLabel('Protocol', { exact: true }).selectOption('Phantom check');
+    await goals.getByRole('button', { name: 'Apply' }).click();
+    // No structure is selected for the DVH plot: the goals have their DVHs computed themselves.
+    const hot = goals.locator('[data-testid="goal-row"][data-structure="hot"]');
+    const mid = goals.locator('[data-testid="goal-row"][data-structure="MID"]');
+    await expect(hot).toContainText('3.00 Gy', { timeout: 30_000 });
+    await expect(hot.getByTestId('goal-verdict')).toHaveText('Pass');
+    await expect(mid.getByTestId('goal-verdict')).toHaveText('Fail', { timeout: 30_000 });
   });
 });

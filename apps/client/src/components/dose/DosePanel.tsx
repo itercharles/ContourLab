@@ -3,6 +3,7 @@ import { partialSummationWarning } from '../../core/dose/rtdoseImport';
 import { unloadDose } from '../../core/dose/doseReview';
 import { volumeAtLeast } from '../../core/dose/dvh';
 import { formatDose, isDvhResult, useDoseStore } from '../../core/store/doseStore';
+import ClinicalGoalsSection from './ClinicalGoalsSection';
 import { rgb, useDoseStructures } from './useDoseStructures';
 
 const INPUT =
@@ -15,7 +16,7 @@ function parseOptional(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Settings of the loaded dose and the DVH statistics of the selected structures (SRS-060, SRS-061). */
+/** Settings of the loaded dose, the DVH statistics of the selected structures and the clinical goals (SRS-060, SRS-061, SRS-063). */
 export default function DosePanel() {
   const grid = useDoseStore((s) => s.grid);
   const loading = useDoseStore((s) => s.loading);
@@ -160,6 +161,8 @@ export default function DosePanel() {
               </table>
             </div>
           ) : null}
+
+          <ClinicalGoalsSection />
         </div>
       ) : null}
     </section>

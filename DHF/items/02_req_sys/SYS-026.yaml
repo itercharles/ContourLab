@@ -1,0 +1,14 @@
+id: SYS-026
+title: System shall evaluate clinical goals for the loaded dose and keep sets of goals as named protocols
+category: Functional
+content: For the loaded RT Dose, the system shall let the user define clinical goals, each a limit on a dose or volume statistic of a named structure, and shall show for each goal its achieved value and whether it passes or fails. A goal shall be shown as not evaluated, with the reason, when its structure is missing or its name matches more than one structure, when the structure's histogram is incomplete, or when the goal is in percent of the reference dose and no reference dose is set, and as being evaluated while its structure's histogram is computed; it shall never pass in any of these cases. The user shall be able to save the goals as a named protocol on the workstation and apply it to another patient's dose, each goal finding its structure by name. A goal's verdict shall follow its structure's histogram when the contours change.
+satisfies:
+- CRS-016
+verification_method:
+- Test
+testing: |-
+  T1: For structures in a known analytic dose, each goal form (dose to a volume in percent and in cm3, mean, maximum and minimum dose, volume receiving a dose in Gy and in percent of the reference) reports an achieved value within 1% of the value computed independently from the analytic dose, and the verdict that value implies.
+  T2: A goal is shown as not evaluated, with its reason, when its structure is missing, when two structures match its name, when its structure lies partly outside the dose grid, and when it is in percent of the reference dose with no reference dose set.
+  T3: Goals saved as a protocol and applied to another patient's dose find their structures by name and give the verdicts the same goals give when entered by hand.
+  T4: After a contour edit, the edited structure's goals show as being evaluated until the new verdict is shown.
+verification_criteria: Each test point passes against analytic dose distributions with independently computed goal values and against protocols saved and applied in the browser.

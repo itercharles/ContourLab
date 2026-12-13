@@ -14,11 +14,13 @@ content: |-
   2. System shows the dose over the images in the axial, sagittal and coronal views
   3. User sets the reference dose and reads the dose in Gy or as a percentage of it
   4. User reads the dose-volume histogram and dose statistics of the targets and organs at risk
-  5. User judges whether the dose covers the targets and spares the organs at risk
+  5. User enters clinical goals or applies a saved protocol, and reads which goals pass and which fail
+  6. User judges whether the dose covers the targets and spares the organs at risk
 
   Alternative Flows:
   - The RT Dose has another frame of reference than the image set: the system refuses to show it and says why
   - A structure lies partly outside the dose grid: the system marks its statistics as incomplete
+  - A goal's structure is missing or its result is incomplete: the system says the goal cannot be evaluated and why
 
   Postconditions:
   - The user has evaluated the dose; nothing is changed in the repository
