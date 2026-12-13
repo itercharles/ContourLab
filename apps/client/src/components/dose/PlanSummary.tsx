@@ -1,0 +1,160 @@
+import type { RtPlanBeam, RtPlanSummary } from '@contourlab/shared-types';
+import {
+  ABSENT,
+  deliveryBadge,
+  energyLabel,
+  formatAngle,
+  gantryLabel,
+  referenceWithheldReason,
+} from '../../core/dose/rtplanSummary';
+import { useDoseStore } from '../../core/store/doseStore';
+import { useStructureStore } from '../../core/store/structureStore';
+import { useVolumeStore } from '../../core/store/volumeStore';
+
+const HEADING = 'mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]';
+const BUTTON =
+  'border border-[var(--color-border)] bg-[var(--color-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--color-text)] hover:bg-[var(--color-hover)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+const text = (value: string) => value || ABSENT;
+
+function formatMU(mu: number | null): string {
+  return mu === null ? ABSENT : mu.toFixed(1);
+}
+
+/** True when the plan names a structure set and the one shown is another, or not from the repository (SRS-065 T4). */
+function useOtherStructureSet(plan: RtPlanSummary): boolean {
+  const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
+  const source = useStructureStore((s) => {
+    const set = s.structureSets.find((candidate) => candidate.id === s.activeStructureSetId && candidate.referencedSeriesUID === activeSeriesUID);
+    return set?.source;
+  });
+  if (!plan.referencedStructureSetSopInstanceUID) return false;
+  return !(source?.type === 'rtstruct' && source.sopInstanceUID === plan.referencedStructureSetSopInstanceUID);
+}
+
+function BeamRow({ beam, mu }: { beam: RtPlanBeam; mu: number | null }) {
+  const badge = deliveryBadge(beam);
+  return (
+    <li className="border-t border-[var(--color-border)] py-0.5" data-testid="plan-beam" data-beam={beam.name}>
+      <div className="flex items-center gap-1">
+        <span className="truncate text-[var(--color-text)]">{text(beam.name)}</span>
+        {badge ? <span className="shrink-0 border border-yellow-600 px-1 text-[10px] text-yellow-400" data-testid="plan-beam-badge">{badge}</span> : null}
+        <span className="ml-auto shrink-0 font-mono">{formatMU(mu)}</span>
+      </div>
+      <div className="truncate text-[var(--color-text-muted)]">
+        {text(beam.radiationType)} {energyLabel(beam)} · {text(beam.machine)}
+      </div>
+      <div className="font-mono text-[var(--color-text-muted)]">
+        G {gantryLabel(beam)} · C {formatAngle(beam.collimator)} · T {formatAngle(beam.couch)}
+      </div>
+    </li>
+  );
+}
+
+function BeamTable({ beams, muOf }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBeam) => number | null }) {
+  if (beams.length === 0) return <p className="text-[var(--color-text-muted)]">No beams.</p>;
+  return (
+    <div className="text-[11px]">
+      <div className="flex text-[var(--color-text-muted)]" title="G gantry · C collimator · T couch (table)">
+        <span>Beam · G gantry · C collimator · T couch</span>
+        <span className="ml-auto">MU/fx</span>
+      </div>
+      <ul>
+        {beams.map((beam, index) => <BeamRow key={`${beam.number ?? 'x'}-${index}`} beam={beam} mu={muOf(beam)} />)}
+      </ul>
+    </div>
+  );
+}
+
+function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
+  const grid = useDoseStore((s) => s.grid);
+  const otherStructureSet = useOtherStructureSet(plan);
+  const withheld = grid ? referenceWithheldReason(grid.summationType) : null;
+  const approved = plan.approvalStatus === 'APPROVED';
+  const groups = plan.fractionGroups;
+  const beamsOf = (numbers: (number | null)[]) => plan.beams.filter((beam) => beam.number !== null && numbers.includes(beam.number));
+  const ungrouped = plan.beams.filter((beam) => !groups.some((group) => group.beams.some((ref) => ref.beamNumber !== null && ref.beamNumber === beam.number)));
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="truncate text-[var(--color-text)]" data-testid="plan-identity">{text(plan.label)} · {text(plan.name)}</div>
+        <div className="text-[11px] text-[var(--color-text-muted)]">Intent {text(plan.intent)} · Status {text(plan.approvalStatus)}</div>
+        {!approved ? (
+          <p className="mt-1 text-yellow-400" data-testid="plan-status-warning">
+            {plan.approvalStatus ? `Plan status: ${plan.approvalStatus}, not approved.` : 'Plan status: not stated.'}
+          </p>
+        ) : null}
+        {otherStructureSet ? (
+          <p className="mt-1 text-yellow-400" data-testid="plan-structure-set-notice">The plan was made with another structure set than the one shown.</p>
+        ) : null}
+      </div>
+
+      <div>
+        <div className={HEADING}>Prescription</div>
+        {plan.targets.length === 0 ? <p className="text-[var(--color-text-muted)]">No target prescription in the plan.</p> : null}
+        {plan.targets.map((target, index) => {
+          const description = target.description || `Target ${target.doseReferenceNumber ?? index + 1}`;
+          const dose = target.prescriptionDoseGy;
+          return (
+            <div key={`${target.doseReferenceNumber ?? 'x'}-${index}`} className="flex h-6 items-center gap-2" data-testid="plan-target">
+              <span className="truncate">{description}</span>
+              <span className="font-mono">{dose === null ? ABSENT : `${dose.toFixed(2)} Gy`}</span>
+              <button
+                type="button"
+                className={`${BUTTON} ml-auto`}
+                disabled={dose === null || withheld !== null}
+                aria-label={`Use ${description} prescription as reference dose`}
+                onClick={() => {
+                  if (dose !== null) useDoseStore.getState().setReferenceDoseGy(dose, { planLabel: plan.label || plan.name || plan.sopInstanceUID, targetDescription: description });
+                }}
+              >
+                Use as reference
+              </button>
+            </div>
+          );
+        })}
+        {withheld && plan.targets.length > 0 ? <p className="text-yellow-400" data-testid="plan-reference-withheld">{withheld}</p> : null}
+      </div>
+
+      {groups.length === 0 ? (
+        <div>
+          <div className={HEADING}>Beams</div>
+          <BeamTable beams={plan.beams} muOf={() => null} />
+        </div>
+      ) : (
+        groups.map((group, index) => (
+          <div key={`${group.number ?? 'x'}-${index}`} data-testid="plan-fraction-group">
+            <div className={HEADING}>
+              Fraction group {group.number ?? ABSENT}: {group.fractionsPlanned === null ? ABSENT : group.fractionsPlanned} fractions
+            </div>
+            <BeamTable
+              beams={beamsOf(group.beams.map((ref) => ref.beamNumber))}
+              muOf={(beam) => group.beams.find((ref) => ref.beamNumber === beam.number)?.metersetMU ?? null}
+            />
+          </div>
+        ))
+      )}
+      {groups.length > 0 && ungrouped.length > 0 ? (
+        <div>
+          <div className={HEADING}>Beams in no fraction group</div>
+          <BeamTable beams={ungrouped} muOf={() => null} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The RT Plan of the loaded dose, read-only (SYS-027, SRS-065). */
+export default function PlanSummary() {
+  const plan = useDoseStore((s) => s.plan);
+  if (!plan) return null;
+  return (
+    <div className="border-t border-[var(--color-border)] pt-2" data-testid="plan-summary">
+      <div className={HEADING}>Plan</div>
+      {plan.status === 'loading' ? <p className="text-blue-400">Reading plan…</p> : null}
+      {plan.status === 'none' ? <p className="text-[var(--color-text-muted)]" data-testid="plan-none">No plan: {plan.reason}</p> : null}
+      {plan.status === 'loaded' ? <LoadedPlan plan={plan.plan} /> : null}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __testables__,
+  findRtplanMetadata,
   getDefaultDicomWebBaseUrl,
   getDicomWebBaseUrl,
   getOrthancUiUrl,
@@ -285,5 +286,37 @@ describe('uploadDicomBlobToRepository @links:SRS-010', () => {
       '00081198': { vr: 'SQ', Value: [{ '00081197': { vr: 'US', Value: [272] } }] },
     });
     await expect(uploadDicomBlobToRepository(new Blob(['x']))).rejects.toThrow('rejected the structure set (failure reason 272)');
+  });
+});
+
+describe('findRtplanMetadata', () => {
+  const series = (uid: string) => ({ '0020000D': { Value: ['study-1'] }, '0020000E': { Value: [uid] }, '00080060': { Value: ['RTPLAN'] } });
+  const instance = (sop: string) => ({ '00080018': { Value: [sop] }, '300A0002': { Value: [`label-${sop}`] } });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function serve(routes: Record<string, unknown>, status = 200) {
+    const fetchMock = vi.fn(async (url: URL | string) => {
+      const text = String(url);
+      const key = Object.keys(routes).find((k) => text.includes(k));
+      return new Response(JSON.stringify(key ? routes[key] : []), { status });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('finds the plan by its SOP Instance UID across the RT Plan series of the study only', async () => {
+    const fetchMock = serve({ '/series?': [series('s1'), series('s2')], '/series/s1/metadata': [instance('other')], '/series/s2/metadata': [instance('plan-1')] });
+    const found = await findRtplanMetadata('study-1', 'plan-1');
+    expect(found?.['300A0002']?.Value?.[0]).toBe('label-plan-1');
+    const query = String(fetchMock.mock.calls[0][0]);
+    expect(query).toContain('StudyInstanceUID=study-1');
+    expect(query).toContain('Modality=RTPLAN');
+  });
+
+  it('returns null when the study holds no plan with that UID, and throws on a failed response', async () => {
+    serve({ '/series?': [series('s1')], '/series/s1/metadata': [instance('other')] });
+    await expect(findRtplanMetadata('study-1', 'plan-1')).resolves.toBeNull();
+    serve({}, 500);
+    await expect(findRtplanMetadata('study-1', 'plan-1')).rejects.toThrow('500');
   });
 });

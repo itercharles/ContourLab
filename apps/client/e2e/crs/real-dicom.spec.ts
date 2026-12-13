@@ -323,4 +323,37 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(hot.getByTestId('goal-verdict')).toHaveText('Pass');
     await expect(mid.getByTestId('goal-verdict')).toHaveText('Fail', { timeout: 30_000 });
   });
+
+  test('@links:CRS-016 @testing:T3 the plan behind the dose is shown with its prescription and beams, and its prescription becomes the reference dose', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+
+    const panel = page.getByTestId('dose-panel');
+    const plan = panel.getByTestId('plan-summary');
+    // Values from scripts/dev/make_phantom_plan.py.
+    await expect(plan.getByTestId('plan-identity')).toHaveText('PhantomPlan · Phantom plan', { timeout: 30_000 });
+    await expect(plan).toContainText('Intent CURATIVE');
+    await expect(plan.getByTestId('plan-status-warning')).toHaveCount(0);
+    await expect(plan.getByTestId('plan-target')).toContainText('HOT');
+    await expect(plan.getByTestId('plan-target')).toContainText('3.00 Gy');
+    await expect(plan.getByTestId('plan-fraction-group')).toContainText('Fraction group 1: 2 fractions');
+    const beam = (name: string) => plan.locator(`[data-testid="plan-beam"][data-beam="${name}"]`);
+    await expect(plan.getByTestId('plan-beam')).toHaveCount(4);
+    await expect(beam('G0')).toContainText('PHOTON 6 MV');
+    await expect(beam('G0')).toContainText('100.0');
+    await expect(beam('G90')).toContainText('PHOTON 10 MV');
+    await expect(beam('G90')).toContainText('10.0°');
+    await expect(beam('G90')).toContainText('120.5');
+    await expect(beam('Arc1')).toContainText('181.0° → 179.0° CW');
+    await expect(beam('Arc1')).toContainText('250.0');
+    await expect(beam('Setup AP').getByTestId('plan-beam-badge')).toHaveText('Setup');
+
+    await plan.getByRole('button', { name: 'Use HOT prescription as reference dose' }).click();
+    await expect(panel.getByLabel('Reference (Gy)')).toHaveValue('3');
+    await expect(panel.getByTestId('reference-source')).toHaveText('from PhantomPlan, HOT');
+    // The taken reference drives the readouts like a typed one: HOT sits in the uniform 3 Gy sphere.
+    await panel.getByLabel('DVH for HOT').check();
+    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
+  });
 });

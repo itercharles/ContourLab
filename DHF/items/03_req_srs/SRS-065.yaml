@@ -1,0 +1,14 @@
+id: SRS-065
+title: Software shall show the plan of the loaded dose in the dose panel and keep it with that dose
+derives_from:
+- SYS-027
+verification_method:
+- Test
+content: The dose panel shall show the plan under the loaded dose, and the plan shall be replaced or removed whenever the dose is. An arc beam shall show its start and stop gantry angles and rotation direction, a setup beam shall be marked as setup, and a plan with more than one fraction group shall show each group with its fractions and beams. A plan whose approval status is not approved shall carry a warning that says its status in words. An RT Ion Plan shall not be shown, and the panel shall say why. When the plan names a structure set other than the one shown, the panel shall say so.
+testing: |-
+  T1: Loading another dose replaces the plan with that dose's plan, and unloading the dose or opening another image set removes it.
+  T2: An arc beam shows its start and stop gantry angles and rotation direction, and a setup beam is marked as setup.
+  T3: An unapproved or rejected plan carries the warning with its status, and an RT Ion Plan is refused with the reason.
+  T4: A plan that names another structure set than the one shown carries the notice; one that names the structure set shown does not.
+  T5: A plan with two fraction groups shows each with its fractions and beams, and each of two targets can be taken as the reference dose.
+verification_criteria: Each test point passes against the dose panel and the plan reader with mocked DICOMweb plan metadata.

@@ -7,12 +7,18 @@ import { computeDvh } from './dvh';
 import { DvhClient, type WorkerLike } from './dvhClient';
 import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
 import { evaluateGoal } from './clinicalGoals';
-import { activeStructures, installDoseReview, loadRtdose } from './doseReview';
+import { activeStructures, installDoseReview, loadPlanForDose, loadRtdose } from './doseReview';
+import { makeTestPlanMetadata } from './testRtplan';
 import { makeTestGrid } from './testDoseGrid';
 
 const retrieve = vi.fn();
 const importDose = vi.fn();
-vi.mock('../dicom/dicomWebClient', () => ({ retrieveDicomWebInstance: (...args: unknown[]) => retrieve(...args) }));
+const findPlan = vi.fn();
+vi.mock('../dicom/dicomWebClient', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../dicom/dicomWebClient')>()),
+  retrieveDicomWebInstance: (...args: unknown[]) => retrieve(...args),
+  findRtplanMetadata: (...args: unknown[]) => findPlan(...args),
+}));
 vi.mock('./rtdoseImport', () => ({ importRtdoseArrayBuffer: (...args: unknown[]) => importDose(...args) }));
 vi.mock('../dicom/DicomMetadataStore', () => ({
   DicomMetadataStore: { getFirstImageMetadataForSeries: () => ({ frameOfReferenceUID: '1.2.3.for' }) },
@@ -110,6 +116,83 @@ describe('dose loading', () => {
     useDoseStore.getState().setGrid(makeTestGrid());
     useVolumeStore.setState({ activeSeriesUID: 'series-b' });
     expect(useDoseStore.getState().grid).toBeNull();
+  });
+});
+
+describe('plan of the loaded dose', () => {
+  const planReason = () => {
+    const plan = useDoseStore.getState().plan;
+    return plan?.status === 'none' ? plan.reason : `status ${plan?.status ?? 'null'}`;
+  };
+
+  it('@links:SYS-027 @testing:T2 shows no plan, with the reason, when the dose names none, the plan is missing, unreadable or of another frame', async () => {
+    const named = () => makeTestGrid({ referencedPlanSopInstanceUID: '1.2.3.plan' });
+    let grid = makeTestGrid();
+    useDoseStore.getState().setGrid(grid);
+    await loadPlanForDose(grid, 'study');
+    expect(planReason()).toBe('The dose names no RT Plan.');
+    expect(findPlan).not.toHaveBeenCalled();
+
+    grid = named();
+    useDoseStore.getState().setGrid(grid);
+    findPlan.mockResolvedValueOnce(null);
+    await loadPlanForDose(grid, 'study');
+    expect(planReason()).toContain('not in this study');
+    expect(findPlan).toHaveBeenLastCalledWith('study', '1.2.3.plan');
+
+    grid = named();
+    useDoseStore.getState().setGrid(grid);
+    findPlan.mockRejectedValueOnce(new Error('Failed to query RT Plan metadata (500)'));
+    await loadPlanForDose(grid, 'study');
+    expect(planReason()).toBe('The RT Plan could not be read: Failed to query RT Plan metadata (500)');
+
+    grid = named();
+    useDoseStore.getState().setGrid(grid);
+    findPlan.mockResolvedValueOnce(makeTestPlanMetadata({ frameOfReferenceUID: '9.9.9' }));
+    await loadPlanForDose(grid, 'study');
+    expect(planReason()).toContain('different frame of reference');
+  });
+
+  it('loads the plan the dose names after the dose itself', async () => {
+    retrieve.mockResolvedValue(new ArrayBuffer(8));
+    importDose.mockResolvedValueOnce({ ok: true, grid: makeTestGrid({ referencedPlanSopInstanceUID: '1.2.3.plan' }) });
+    findPlan.mockResolvedValueOnce(makeTestPlanMetadata());
+    await loadRtdose({ studyInstanceUID: 'study', seriesInstanceUID: 'd', sopInstanceUID: 'x' });
+    await vi.waitFor(() => expect(useDoseStore.getState().plan?.status).toBe('loaded'));
+    const plan = useDoseStore.getState().plan;
+    expect(plan?.status === 'loaded' && plan.plan.label).toBe('PLAN1');
+  });
+
+  it('@links:SRS-065 @testing:T1 goes with its dose: replaced by the next dose, removed on unload or image set change, never applied to a later dose', async () => {
+    const first = makeTestGrid({ sopInstanceUID: 'first', referencedPlanSopInstanceUID: 'plan-a' });
+    useDoseStore.getState().setGrid(first);
+    findPlan.mockResolvedValueOnce(makeTestPlanMetadata({ sopInstanceUID: 'plan-a' }));
+    await loadPlanForDose(first, 'study');
+    useDoseStore.getState().setReferenceDoseGy(60, { planLabel: 'PLAN1', targetDescription: 'PTV' });
+
+    // A slow read for the first dose resolves after the second dose was loaded: it is dropped.
+    let resolveSlow: (value: unknown) => void = () => {};
+    findPlan.mockImplementationOnce(() => new Promise((resolve) => { resolveSlow = resolve; }));
+    const slow = loadPlanForDose(first, 'study');
+    const second = makeTestGrid({ sopInstanceUID: 'second' });
+    useDoseStore.getState().setGrid(second);
+    expect(useDoseStore.getState().plan).toBeNull();
+    expect(useDoseStore.getState().referenceSource).toBeNull();
+    await loadPlanForDose(second, 'study');
+    resolveSlow(makeTestPlanMetadata({ sopInstanceUID: 'plan-a' }));
+    await slow;
+    expect(planReason()).toBe('The dose names no RT Plan.');
+
+    useDoseStore.getState().clear();
+    expect(useDoseStore.getState().plan).toBeNull();
+
+    const third = makeTestGrid({ sopInstanceUID: 'third', referencedPlanSopInstanceUID: 'plan-a' });
+    useDoseStore.getState().setGrid(third);
+    findPlan.mockResolvedValueOnce(makeTestPlanMetadata({ sopInstanceUID: 'plan-a' }));
+    await loadPlanForDose(third, 'study');
+    expect(useDoseStore.getState().plan?.status).toBe('loaded');
+    useVolumeStore.setState({ activeSeriesUID: 'series-b' });
+    expect(useDoseStore.getState().plan).toBeNull();
   });
 });
 

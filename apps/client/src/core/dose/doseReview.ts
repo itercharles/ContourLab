@@ -1,13 +1,14 @@
-import type { Structure } from '@contourlab/shared-types';
+import type { DoseGrid, Structure } from '@contourlab/shared-types';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
-import { retrieveDicomWebInstance, type DicomWebInstanceRef } from '../dicom/dicomWebClient';
+import { findRtplanMetadata, retrieveDicomWebInstance, type DicomWebInstanceRef } from '../dicom/dicomWebClient';
 import { slicePositionZ } from '../dicom/slicePosition';
-import { useDoseStore } from '../store/doseStore';
+import { useDoseStore, type PlanState } from '../store/doseStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
 import { matchStructure } from './clinicalGoals';
 import { createDvhWorker, DvhClient, type WorkerLike } from './dvhClient';
 import { importRtdoseArrayBuffer } from './rtdoseImport';
+import { parseRtplanMetadata } from './rtplanSummary';
 
 const RECOMPUTE_DEBOUNCE_MS = 300;
 
@@ -26,11 +27,43 @@ export async function loadRtdose(instance: DicomWebInstanceRef): Promise<void> {
     // The image set may have changed while the dose was being retrieved.
     if (useVolumeStore.getState().activeSeriesUID !== activeSeriesUID) return;
     const result = await importRtdoseArrayBuffer(buffer, frameOfReferenceUID);
-    if (result.ok) useDoseStore.getState().setGrid(result.grid);
-    else useDoseStore.getState().setLoadError(result.reason);
+    if (result.ok) {
+      useDoseStore.getState().setGrid(result.grid);
+      void loadPlanForDose(result.grid, instance.studyInstanceUID);
+    } else {
+      useDoseStore.getState().setLoadError(result.reason);
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     useDoseStore.getState().setLoadError(`The RT Dose could not be retrieved: ${message}`);
+  }
+}
+
+/**
+ * Finds and summarises the RT Plan the loaded dose names, in the dose's study, or records why there is
+ * none (SYS-027). A result is applied only while this grid is still the loaded dose, so a slow read
+ * never lands on a later dose (SRS-065 T1).
+ */
+export async function loadPlanForDose(grid: DoseGrid, studyInstanceUID: string): Promise<void> {
+  const apply = (state: PlanState) => {
+    if (useDoseStore.getState().grid === grid) useDoseStore.getState().setPlan(state);
+  };
+  if (!grid.referencedPlanSopInstanceUID) {
+    apply({ status: 'none', reason: 'The dose names no RT Plan.' });
+    return;
+  }
+  apply({ status: 'loading' });
+  try {
+    const dataset = await findRtplanMetadata(studyInstanceUID, grid.referencedPlanSopInstanceUID);
+    if (!dataset) {
+      apply({ status: 'none', reason: 'The RT Plan this dose was calculated for is not in this study in the repository.' });
+      return;
+    }
+    const result = parseRtplanMetadata(dataset, grid.frameOfReferenceUID);
+    apply(result.ok ? { status: 'loaded', plan: result.plan } : { status: 'none', reason: result.reason });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    apply({ status: 'none', reason: `The RT Plan could not be read: ${message}` });
   }
 }
 

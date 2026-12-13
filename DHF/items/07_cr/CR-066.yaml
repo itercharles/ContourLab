@@ -1,0 +1,210 @@
+id: CR-066
+title: |-
+  RT Plan import: show the plan behind a reviewed dose
+description: |-
+  Phase B (Review). When a clinician loads an RT Dose for review, ContourLab finds the RT Plan the dose references (Referenced RT Plan Sequence) in the same study in the DICOM repository and shows a read-only plan summary in the dose panel: plan label and name, intent, approval status, prescription (dose per fraction, number of fractions, total target prescription dose) and the beams (name, radiation type and energy, treatment machine, gantry/collimator/couch angles, monitor units). The clinician can take the plan's prescription dose as the reference dose with one action, with its source shown. ContourLab checks that the plan and dose belong together (same frame of reference, the dose references this plan) and says why when a plan is missing, unreadable or does not match. Read-only: no plan editing, dose calculation or export (Phase C). Plan comparison and summation are a later CR.
+status: develop
+affected_items:
+- UC-007
+- CRS-016
+- SYS-027
+- SRS-065
+- SWDD-025
+- MODULE-011
+- SYSARCH-001
+- SYSARCH-002
+- RISK-012
+- RCM-024
+reviewed_items:
+- SYS-024
+- SRS-059
+- SRS-060
+- SWDD-022
+- SYS-026
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- MODULE-002
+- SWDD-002
+- SWDD-023
+- SWDD-024
+- SYS-025
+affected_risk_items:
+- RISK-012
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+impact_analysis:
+  assumptions:
+  - The plan is found only through the Referenced RT Plan Sequence of the loaded dose, within the dose's study; ContourLab does not list or load plans on their own in this CR.
+  - Only TARGET dose references are listed as prescriptions; organ-at-risk dose references and constraints stay out because clinical goals already cover organ limits.
+  - The prescription dose shown is TargetPrescriptionDose as stored, the total for that target in Gy; no per-fraction dose is derived, to avoid a computed value the plan does not state.
+  - Taking a prescription as the reference dose is a user action, never automatic, because a plan may have several targets and the reviewer chooses the reference.
+  - RT Ion Plans are refused rather than partly shown; brachytherapy plans have no beam sequence and show targets and fractions only.
+  - The unused Phase C TreatmentPlan, Prescription and Beam types are left as they are; an imported plan summary is a different shape and gets its own types.
+  anchors:
+  - id: CRS-016
+    evidence: e2e/crs/real-dicom.spec.ts tests tagged @links:CRS-016 cover the dose review need this CR extends with the plan.
+  - id: UC-007
+    evidence: UC-007 primary flow steps 2 and 3 are where the plan is shown and the reference dose is set.
+  - id: SRS-059
+    evidence: rtdoseImport.test.ts and doseReview.test.ts tagged @links:SRS-059 cover the dose load that now also reads the plan reference.
+  - id: RISK-012
+    evidence: RISK-012 covers dose shown or evaluated wrongly in plan review, including percentages of the wrong reference.
+  unchanged:
+  - id: SYS-024
+    reason: Dose display, refusal on frame of reference and the reference dose unit stay as written; the plan is a separate capability in SYS-027.
+  - id: SRS-059
+    reason: Listing and loading doses and the dose panel header are unchanged; reading the plan reference is recorded in SWDD-025.
+  - id: SRS-060
+    reason: The reference dose still drives isodoses and percentages the same way whether typed or taken from the plan.
+  - id: SWDD-022
+    reason: The dose grid design stands; the one added grid field for the plan reference is described in SWDD-025, which owns the plan.
+  - id: SYS-026
+    reason: Goals use the reference dose as before; a taken reference behaves exactly like a typed one.
+  - id: RCM-020
+    reason: Dose identity, unit and frame of reference checks are unchanged; plan identity checks are the new RCM-024.
+  - id: RCM-021
+    reason: Sampling, isodose and DVH verification against analytic doses is not affected by showing the plan.
+  - id: RCM-022
+    reason: Marking of incomplete and stale DVH results and the dose layer failure state are not affected.
+  - id: RCM-023
+    reason: Goal verdict controls stay valid; the reference dose they depend on still comes from one store field.
+  - id: MODULE-002
+    reason: DicomLoader's description of QIDO-RS and WADO-RS queries already covers one more metadata query.
+  - id: SWDD-002
+    reason: The repository loading pipeline for image series and RTSTRUCT is unchanged; the RT Plan query is part of SWDD-025.
+  - id: SWDD-023
+    reason: The DVH worker design is unaffected; the plan summary does not touch DVH computation.
+  - id: SWDD-024
+    reason: Goal evaluation reads the reference dose from the same store field, so a taken reference needs no design change.
+  - id: SYS-025
+    reason: DVH and dose statistics are unchanged by showing the plan the dose was calculated for.
+  created:
+  - id: SYS-027
+    reason: Showing the plan behind a dose is a new capability; SYS-024 covers dose display and would read as a feature list with it.
+  - id: SRS-065
+    reason: No SRS covers the plan summary; SRS-059 is about listing and loading doses.
+  - id: SWDD-025
+    reason: Reading plan metadata, the stale-dose guard and the reference source are non-obvious design decisions no existing SWDD covers.
+  - id: RCM-024
+    reason: Plan identity and value checks implement the new SYS-027; existing RCMs implement other SYS items.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: The review workflow gains seeing the plan and taking its prescription as the reference dose.
+    items:
+    - UC-007
+    - CRS-016
+  - dimension: requirements
+    verdict: required
+    reason: New system and software requirements for the plan summary and its checks.
+    items:
+    - SYS-027
+    - SRS-065
+  - dimension: architecture
+    verdict: required
+    reason: The client reads one more object type from the repository through DICOMweb metadata.
+    items:
+    - SYSARCH-001
+    - SYSARCH-002
+    - MODULE-011
+    - SWDD-025
+  - dimension: risk
+    verdict: required
+    reason: A wrong plan or misread prescription used as reference adds causes to RISK-012, controlled by RCM-024; RCM-020 to RCM-023 assessed and unchanged.
+    items:
+    - RISK-012
+    - RCM-024
+    - RCM-020
+    - RCM-021
+    - RCM-022
+    - RCM-023
+  - dimension: soup
+    verdict: not_required
+    reason: Plan metadata is read as DICOM JSON with existing code; pydicom is already a development-only fixture tool.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points SYS-027 T1-T5, SRS-065 T1-T5 and CRS-016 T3 at unit, component and e2e level.
+    items:
+    - SYS-027
+    - SRS-065
+    - CRS-016
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use stays review of an externally calculated dose; nothing is planned, calculated or exported.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: Same DICOMweb proxy and read-only access; the plan is kept in memory only and never stored locally.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The dose panel shows a new plan section, warnings and a one-click reference action with its source.
+    items:
+    - SRS-065
+    - SYS-027
+implementation_notes: |-
+  ## Overview
+  Phase B step 3. When an RT Dose is loaded for review, ContourLab reads the RT Plan the dose names (Referenced RT Plan Sequence) from the same study in the repository and shows a read-only summary under the dose in the dose panel: label, name, intent, approval status, each target's prescription dose, fractions per fraction group, and a beam table (radiation type, energy, machine, gantry/collimator/couch, MU). The clinician can take a target's prescription dose as the reference dose in one click; the reference then names where it came from. When no plan can be shown, the panel says why. Nothing is calculated or written. Plan comparison and summation are a later CR.
+
+  ## Current State
+  - `core/dose/rtdoseImport.ts` `parseRtdoseDataset(dataset, expectedFoR)` turns a dcmjs-naturalized RT Dose into `DoseGrid`; it does not read ReferencedRTPlanSequence.
+  - `core/dicom/dicomWebClient.ts` `queryRtdoseInstancesForStudy` (QIDO-RS series Modality=RTDOSE, then WADO-RS series metadata as DICOM JSON) and helpers `getStringValue`, `getSequenceItems` (private) read DICOM JSON. Nothing queries RTPLAN.
+  - `core/dose/doseReview.ts` `loadRtdose` retrieves and parses the dose, then `useDoseStore.setGrid(grid)`; `unloadDose` and the image-set subscription call `clear()`.
+  - `core/store/doseStore.ts`: `setGrid` and `clear` reset `settingsDefaults` (referenceDoseGy null, opacity, threshold, isodose levels); `setReferenceDoseGy(gy)`.
+  - `components/dose/DosePanel.tsx`: header with the dose name and Unload, `dose-summary` (unit, max, dose type, summation, partial-summation warning), reference dose input, settings, statistics, then `ClinicalGoalsSection`.
+  - `packages/shared-types/src/index.ts`: `DoseGrid`; unused Phase C planning types `TreatmentPlan`, `Prescription`, `Beam` (leave them alone). `StructureSetSource.sopInstanceUID` is set for structure sets loaded from a repository RTSTRUCT.
+  - Fixtures: `scripts/dev/make_phantom_dose.py` writes `apps/client/e2e/fixtures/dicom/rtdose/{uncompressed/plan,uncompressed/reversed,uncompressed/beam,ffs/plan}`; `scripts/dev/seed-phantom.sh` uploads every .dcm under fixtures/dicom. No RT Plan fixture exists.
+
+  ## Changes Required
+  - **packages/shared-types/src/index.ts** (modify): `DoseGrid.referencedPlanSopInstanceUID: string | null`. New `RtPlanTarget { doseReferenceNumber: number | null; description: string; prescriptionDoseGy: number | null }`, `RtPlanFractionGroup { number: number | null; fractionsPlanned: number | null; beams: { beamNumber: number | null; metersetMU: number | null }[] }`, `RtPlanBeam { number: number | null; name: string; radiationType: string; deliveryType: string; machine: string; energy: number | null; gantryStart: number | null; gantryStop: number | null; rotation: 'CW' | 'CC' | null; collimator: number | null; couch: number | null }`, `RtPlanSummary { sopInstanceUID; label; name; intent; approvalStatus; frameOfReferenceUID: string | null; referencedStructureSetSopInstanceUID: string | null; targets; fractionGroups; beams }`. Strings absent in the plan are '' and shown as an em dash; numbers absent are null.
+  - **core/dose/rtdoseImport.ts** (modify): add `ReferencedRTPlanSequence?: Array<{ ReferencedSOPInstanceUID?: string }>` to `RtdoseDataset`; set `referencedPlanSopInstanceUID` from its first item (trimmed; null when missing or empty). Update `testDoseGrid.ts` and any grid literal in tests with `referencedPlanSopInstanceUID: null`.
+  - **core/dicom/dicomWebClient.ts** (modify): `findRtplanMetadata(studyInstanceUID, sopInstanceUID): Promise<DicomWebDataset | null>`: QIDO-RS `/series?StudyInstanceUID=..&Modality=RTPLAN`, then WADO-RS `/studies/{study}/series/{series}/metadata` for each series; return the dataset whose 00080018 equals the UID, else null; throw on a non-OK response (the caller turns it into a reason). Export `getSequenceItems` (or a small read helper set) for the parser, or move the DICOM JSON readers it needs into an exported helper; do not duplicate them.
+  - **core/dose/rtplanSummary.ts** (new): `parseRtplanMetadata(dataset: DicomWebDataset, doseFrameOfReferenceUID: string): { ok: true; plan: RtPlanSummary } | { ok: false; reason: string }`. Tags: SOPClassUID 00080016 (refuse 1.2.840.10008.5.1.4.1.1.481.8, or IonBeamSequence 300A03A2 present: "This is an RT Ion Plan; ion plans are not shown."), SOPInstanceUID 00080018, RTPlanLabel 300A0002, RTPlanName 300A0003, PlanIntent 300A000A, ApprovalStatus 300E0002, FrameOfReferenceUID 00200052 (present and different from the dose's: "The plan has a different frame of reference from the dose, so it is not the plan of this dose."), ReferencedStructureSetSequence 300C0060 -> ReferencedSOPInstanceUID 00081155; DoseReferenceSequence 300A0010 items with DoseReferenceType 300A0020 = TARGET: DoseReferenceNumber 300A0012, DoseReferenceDescription 300A0016, TargetPrescriptionDose 300A0026 (Gy); FractionGroupSequence 300A0070: FractionGroupNumber 300A0071, NumberOfFractionsPlanned 300A0078, ReferencedBeamSequence 300C0004 -> ReferencedBeamNumber 300C0006, BeamMeterset 300A0086; BeamSequence 300A00B0: BeamNumber 300A00C0, BeamName 300A00C2, RadiationType 300A00C6, TreatmentDeliveryType 300A00CE, TreatmentMachineName 300A00B2, ControlPointSequence 300A0111 -> first item NominalBeamEnergy 300A0114, GantryAngle 300A011E, GantryRotationDirection 300A011F, BeamLimitingDeviceAngle 300A0120, PatientSupportAngle 300A0122; rotation CW or CC on the first control point makes an arc, `gantryStop` = GantryAngle of the last control point that has one; otherwise `gantryStop` null and `rotation` null. Numbers via a finite-or-null reader (DS values may be strings). Also export `energyLabel(beam)` (`6 MV` for PHOTON, `9 MeV` otherwise, em dash when null) and `formatAngle`.
+  - **core/store/doseStore.ts** (modify): `plan: PlanState | null` where `PlanState = { status: 'loading' } | { status: 'none'; reason: string } | { status: 'loaded'; plan: RtPlanSummary }`; `referenceSource: { planLabel: string; targetDescription: string } | null`; `setPlan(state)`; `setReferenceDoseGy(gy, source = null)` stores the source (null when gy is null). Add `plan: null, referenceSource: null` to `settingsDefaults` so `setGrid` and `clear` reset them.
+  - **core/dose/doseReview.ts** (modify): `loadPlanForDose(grid, studyInstanceUID)` called from `loadRtdose` after `setGrid`: no `referencedPlanSopInstanceUID` -> none "The dose names no RT Plan."; set loading; `findRtplanMetadata`; null -> none "The RT Plan this dose was calculated for is not in this study in the repository."; throw -> none "The RT Plan could not be read: <message>"; parse refusal -> none with its reason; success -> loaded. Before each `setPlan`, return unless `useDoseStore.getState().grid?.sopInstanceUID === grid.sopInstanceUID` (a slow plan read must not land on a later dose).
+  - **components/dose/PlanSummary.tsx** (new; `/ux-design`, text-xs, no inline styles): `data-testid="plan-summary"`. Loading: "Reading plan…". None: "No plan: <reason>" (`plan-none`). Loaded: label and name; intent; status, with `plan-status-warning` "Plan status: UNAPPROVED, not approved" when approvalStatus !== 'APPROVED' (an empty status reads "Plan status: not stated"); structure-set notice `plan-structure-set-notice` "The plan was made with another structure set than the one shown." when the plan names one and the active structure set's source is not an rtstruct with that sopInstanceUID; targets (`plan-target` rows: description, prescription "60.00 Gy" or em dash, button "Use as reference" with aria-label "Use <description> prescription as reference dose", disabled when the prescription is null, and disabled for every target when the grid's summationType is not PLAN, with `plan-reference-withheld` "This dose does not cover the whole plan (<summation type or 'not stated'>), so the plan's prescription cannot be its reference."); fraction groups ("Fraction group 1: 30 fractions"); beam table (`plan-beam` rows: name, type, energy, machine, gantry "181.0° → 179.0° CW"/"CCW" for an arc else "0.0°", collimator, couch, MU per fraction to 0.1 or em dash under the heading 'MU/fx'; a badge: a beam whose TreatmentDeliveryType is SETUP is marked Setup, and any other value except TREATMENT and empty (OPEN_PORTFILM, TRMT_PORTFILM, CONTINUATION) is marked with the stored value). Beams are listed in BeamSequence order; MU comes from the fraction group that references the beam; with several groups, each group lists its beams under it.
+  - **components/dose/DosePanel.tsx** (modify): render `<PlanSummary />` below `dose-summary`. The reference dose input calls `setReferenceDoseGy(value)` (no source) and, while `referenceSource` is set, shows `reference-source` "from <planLabel>, <targetDescription>".
+  - **scripts/dev/make_phantom_plan.py** (new, pydicom): writes `apps/client/e2e/fixtures/dicom/rtplan/uncompressed/plan.dcm`: RT Plan Storage 1.2.840.10008.5.1.4.1.1.481.5, the uncompressed phantom's study and frame of reference (`uid(...)` from make_phantom_series), label "PhantomPlan", name "Phantom plan", intent CURATIVE, ApprovalStatus APPROVED, one TARGET dose reference "HOT" 3.0 Gy, one fraction group with 2 fractions, beams: "G0" static PHOTON 6 MV TREATMENT G0 C0 T0 100 MU; "G90" static PHOTON 10 MV G90 C10 T0 120.5 MU; "Arc1" PHOTON 6 MV CW 181 -> 179, 250 MU; "Setup AP" SETUP, no meterset. Fixed UIDs via `uid("uncompressed", "plan", ...)`.
+  - **scripts/dev/make_phantom_dose.py** (modify): add `plan=True` to the three uncompressed doses, which then carry ReferencedRTPlanSequence (Referenced SOP Class RT Plan, the plan's SOP Instance UID); `ffs/plan` names none (exercises "names no plan"). Regenerate the dose fixtures and commit them with the plan fixture.
+
+  ## Implementation Steps
+  1. Shared types; `rtdoseImport` reads the plan reference (+ unit test); fix grid literals; typecheck.
+  2. `findRtplanMetadata` with a mocked-fetch unit test (finds by SOP UID across two series; returns null when absent).
+  3. `rtplanSummary.ts` and its unit tests on hand-built DICOM JSON.
+  4. Store fields and `loadPlanForDose` with unit tests (reasons, stale-dose guard, reset on setGrid/clear).
+  5. `PlanSummary` and DosePanel wiring with component tests.
+  6. Fixture generators; regenerate; reseed a scratch Orthanc; e2e CRS-016 T3; rerun CRS-016 T1/T2 (dose list count stays 3) and every e2e test that counts series or instances in the repository browser (the phantom study gains an RTPLAN series); fix any count that changes.
+  7. Full client suite, lint, typecheck, `pnpm -r typecheck`, build; `verify dhf`, `verify impact --cr CR-066`, `verify tests --cr CR-066`; set RCM-024 implementation_status Implemented.
+
+  ## Edge Cases & Constraints
+  - Never default a missing value: no 0 MU, 0°, 1 fraction or 0 Gy. A missing TargetPrescriptionDose disables "Use as reference" for that target.
+  - TargetPrescriptionDose is the total for that dose reference in Gy; do not divide or multiply by fractions; no per-fraction value is shown.
+  - Plans are found only by the SOP Instance UID the dose names, only in the dose's study; never by label or by picking the newest plan.
+  - A plan without FrameOfReferenceUID is accepted (the module is optional in RT Plan); a present and different one is refused.
+  - The reference source is cleared by typing, by a new dose and by clear(); a taken reference still behaves exactly like a typed one for isodoses and goals.
+  - Ion plans: refused, not partly shown. Brachy plans (no BeamSequence) show targets and fractions with an empty beam table; this is accepted.
+  - Patient data: the plan summary lives in memory only; nothing is written to localStorage or the repository.
+  - The structure-set notice compares SOP Instance UIDs only; a repository structure set edited locally after loading gets no notice (known limit, stated in SWDD-025).
+  - Approval status is shown as stored; the app does not approve plans.
+
+  ## Tests
+  - rtplanSummary.test.ts: `@links:SYS-027 @testing:T1` values equal the stored ones (all fields, two static beams and an arc); `@links:SYS-027 @testing:T4` missing MU and missing prescription are null and render as absent; `@links:SRS-065 @testing:T2` arc start/stop/direction and setup beam; `@links:SRS-065 @testing:T3` ion plan refused (SOP class and IonBeamSequence); FoR mismatch refused, absent FoR accepted (part of SYS-027 T2).
+  - doseReview.test.ts: `@links:SYS-027 @testing:T2` names no plan / not in study / read error / other frame of reference each give none with the reason; stale guard; `@links:SRS-065 @testing:T1` new dose replaces the plan, unload and image-set change remove it.
+  - rtdoseImport.test.ts: referencedPlanSopInstanceUID read and null when absent.
+  - PlanSummary / DosePanel component tests: `@links:SYS-027 @testing:T3` Use as reference sets the value and the source text; typing removes it; `@links:SRS-065 @testing:T3` unapproved and rejected warnings; `@links:SRS-065 @testing:T4` structure-set notice shown for another set and for a non-repository set, not for the same set; `@links:SRS-065 @testing:T5` two fraction groups each with fractions and beams, two targets each usable; `@links:SYS-027 @testing:T5` for BEAM, FRACTION, MULTI_PLAN and empty summation the button is disabled and the reason shown, for PLAN it is enabled.
+  - e2e/crs/real-dicom.spec.ts: `@links:CRS-016 @testing:T3` load the phantom plan dose; plan summary shows PhantomPlan, HOT 3.00 Gy, 2 fractions and four beams with 100.0 / 120.5 / 250.0 MU and Setup; click Use as reference; the reference reads 3 Gy from PhantomPlan, HOT, and HOT's mean reads 100.0%.
+  - Manual: a real TPS export (static IMRT and VMAT) shows the same prescription and MU as the TPS plan report.
+
+
+  ## Implementation record
+  - Built as planned: shared types (DoseGrid.referencedPlanSopInstanceUID, RtPlan*), rtdoseImport reads the plan reference (an object or a one-item array from dcmjs), dicomWebClient.findRtplanMetadata (exports DicomWebDataset, getSequenceItems, getStringValue for the parser), core/dose/rtplanSummary.ts, doseStore plan/referenceSource, doseReview.loadPlanForDose with the stale-dose guard (grid identity), components/dose/PlanSummary.tsx, DosePanel wiring, scripts/dev/make_phantom_plan.py, make_phantom_dose.py (three uncompressed doses name the plan; the FFS dose names none and was regenerated byte-identical).
+  - Deviation (layout only): the beam table is a list of two-line beam rows (name, badge and MU/fx; type, energy, machine; G/C/T angles) because a seven-column table did not fit the 320 px side panel. Same values and test ids.
+  - DosePanel commits a typed reference only when the value changes, so leaving the field unchanged keeps a reference taken from the plan.
+  - Test helper core/dose/testRtplan.ts builds DICOM JSON plan metadata for the unit and component tests.
+  - Verified: client vitest 764/764 (88 files), tsc, eslint, shared-types typecheck, vite build; e2e real-dicom 14/14 against a scratch Orthanc seeded with the new fixtures; verify tests --cr CR-066 passed (CRS-016 3/3, SYS-027 5/5, SRS-065 5/5). No e2e series counts changed (RTPLAN series are not image sets).

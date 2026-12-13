@@ -90,6 +90,17 @@ describe('parseRtdoseDataset', () => {
     expect(refusal({ ImagePositionPatient: undefined })).toMatch(/Image Position/);
   });
 
+  it('reads the plan the dose names, and null when it names none', () => {
+    const named = parseRtdoseDataset(dataset({ ReferencedRTPlanSequence: [{ ReferencedSOPInstanceUID: ' 1.2.plan ' }] }), FOR);
+    const single = parseRtdoseDataset(dataset({ ReferencedRTPlanSequence: { ReferencedSOPInstanceUID: '1.2.plan' } }), FOR);
+    const none = parseRtdoseDataset(dataset(), FOR);
+    const empty = parseRtdoseDataset(dataset({ ReferencedRTPlanSequence: [] }), FOR);
+    expect(named.ok && named.grid.referencedPlanSopInstanceUID).toBe('1.2.plan');
+    expect(single.ok && single.grid.referencedPlanSopInstanceUID).toBe('1.2.plan');
+    expect(none.ok && none.grid.referencedPlanSopInstanceUID).toBeNull();
+    expect(empty.ok && empty.grid.referencedPlanSopInstanceUID).toBeNull();
+  });
+
   it('accepts decreasing frame offsets', () => {
     const result = parseRtdoseDataset(dataset({ GridFrameOffsetVector: [0, -2.5] }), FOR);
     expect(result.ok && result.grid.frameOffsets).toEqual([0, -2.5]);
