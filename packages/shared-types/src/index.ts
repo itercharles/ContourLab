@@ -157,6 +157,51 @@ export interface DoseGrid {
   frameOffsets: number[];                     // along rowDirection x columnDirection, first is 0, mm
   doseGy: Float32Array;                       // column fastest, then row, then frame
   maxDoseGy: number;
+  referencedPlanSopInstanceUID: string | null; // DICOM (300C,0002) Referenced RT Plan; null when the dose names none
+}
+
+// ---------------------------------------------------------------------------
+// Imported RT Plan summary (read-only, shown with a reviewed dose; SYS-027)
+// Values the plan does not hold are '' or null and shown as absent, never defaulted.
+// ---------------------------------------------------------------------------
+
+export interface RtPlanTarget {
+  doseReferenceNumber: number | null;
+  description: string;
+  prescriptionDoseGy: number | null;          // TargetPrescriptionDose as stored: the total for this target
+}
+
+export interface RtPlanFractionGroup {
+  number: number | null;
+  fractionsPlanned: number | null;
+  beams: { beamNumber: number | null; metersetMU: number | null }[]; // MU per fraction
+}
+
+export interface RtPlanBeam {
+  number: number | null;
+  name: string;
+  radiationType: string;
+  deliveryType: string;
+  machine: string;
+  energy: number | null;                      // NominalBeamEnergy: MV for photons, MeV otherwise
+  gantryStart: number | null;
+  gantryStop: number | null;                  // arcs only
+  rotation: 'CW' | 'CC' | null;               // arcs only
+  collimator: number | null;
+  couch: number | null;
+}
+
+export interface RtPlanSummary {
+  sopInstanceUID: string;
+  label: string;
+  name: string;
+  intent: string;
+  approvalStatus: string;
+  frameOfReferenceUID: string | null;
+  referencedStructureSetSopInstanceUID: string | null;
+  targets: RtPlanTarget[];
+  fractionGroups: RtPlanFractionGroup[];
+  beams: RtPlanBeam[];
 }
 
 export interface DoseStatisticsGy {

@@ -12,6 +12,7 @@ export interface TestGridOptions {
   dose?: (point: Vec3) => number;
   sopInstanceUID?: string;
   summationType?: string;
+  referencedPlanSopInstanceUID?: string | null;
 }
 
 /** Patient position of voxel (i, j, k) of a grid: origin + i·col spacing·row dir + j·row spacing·col dir + offset·normal. */
@@ -58,5 +59,6 @@ export function makeTestGrid(options: TestGridOptions = {}): DoseGrid {
     ...base,
     doseGy,
     maxDoseGy,
+    referencedPlanSopInstanceUID: options.referencedPlanSopInstanceUID ?? null,
   };
 }

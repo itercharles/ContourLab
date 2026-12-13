@@ -9,10 +9,10 @@ import {
 } from './DicomMetadataStore';
 import type { ParsedInstance, ParsedSeries } from './DicomLoader';
 
-type DicomWebSequenceItem = Record<string, DicomWebElement>;
+export type DicomWebSequenceItem = Record<string, DicomWebElement>;
 type DicomWebValue = Array<string | number | boolean | { Alphabetic?: string } | DicomWebSequenceItem>;
 type DicomWebElement = { Value?: DicomWebValue };
-type DicomWebDataset = Record<string, DicomWebElement>;
+export type DicomWebDataset = Record<string, DicomWebElement>;
 
 export interface DicomWebSeriesSummary {
   studyInstanceUID: string;
@@ -416,12 +416,46 @@ export async function queryRtdoseInstancesForStudy(studyInstanceUID: string): Pr
   return instances.flat().sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
 }
 
+/**
+ * The DICOM JSON metadata of the RT Plan with this SOP Instance UID in the study, or null when the study
+ * holds none (SYS-027). An RT Plan has no bulk data, so its series metadata carries every attribute.
+ */
+export async function findRtplanMetadata(studyInstanceUID: string, sopInstanceUID: string): Promise<DicomWebDataset | null> {
+  const seriesUrl = new URL(`${getDicomWebBaseUrl()}/series`, window.location.origin);
+  seriesUrl.searchParams.append('StudyInstanceUID', studyInstanceUID);
+  seriesUrl.searchParams.append('Modality', 'RTPLAN');
+  for (const field of ['StudyInstanceUID', 'SeriesInstanceUID', 'Modality']) {
+    seriesUrl.searchParams.append('includefield', field);
+  }
+  const seriesResponse = await fetch(seriesUrl, { headers: { Accept: 'application/dicom+json' } });
+  if (!seriesResponse.ok) {
+    throw new Error(`Failed to query RT Plan series (${seriesResponse.status})`);
+  }
+  const seriesPayload = (await seriesResponse.json()) as DicomWebDataset[];
+  const planSeries = buildSeriesSummaries(seriesPayload).filter(
+    (series) => series.studyInstanceUID === studyInstanceUID && series.modality === 'RTPLAN'
+  );
+  for (const series of planSeries) {
+    const metadataUrl = `${getDicomWebBaseUrl()}/studies/${encodeURIComponent(
+      studyInstanceUID
+    )}/series/${encodeURIComponent(series.seriesInstanceUID)}/metadata`;
+    const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/dicom+json' } });
+    if (!metadataResponse.ok) {
+      throw new Error(`Failed to query RT Plan metadata (${metadataResponse.status})`);
+    }
+    const metadataPayload = (await metadataResponse.json()) as DicomWebDataset[];
+    const match = metadataPayload.find((dataset) => getStringValue(dataset, '00080018') === sopInstanceUID);
+    if (match) return match;
+  }
+  return null;
+}
+
 function getSequenceLength(dataset: DicomWebDataset, tag: string): number | undefined {
   const value = dataset[tag]?.Value;
   return Array.isArray(value) ? value.length : undefined;
 }
 
-function getSequenceItems(dataset: DicomWebDataset, tag: string): DicomWebSequenceItem[] {
+export function getSequenceItems(dataset: DicomWebDataset, tag: string): DicomWebSequenceItem[] {
   const value = dataset[tag]?.Value;
   if (!Array.isArray(value)) return [];
 
@@ -676,7 +710,7 @@ function parseNormalizedMetadata(
   };
 }
 
-function getStringValue(dataset: DicomWebDataset, tag: string, fallback = ''): string {
+export function getStringValue(dataset: DicomWebDataset, tag: string, fallback = ''): string {
   const value = dataset[tag]?.Value?.[0];
 
   if (typeof value === 'string') {

@@ -17,6 +17,9 @@ Doses:
   uncompressed/beam       same dose, one beam (BEAM)
   ffs/plan                feet-first supine phantom, whole plan, grid in the FFS orientation
 
+The three uncompressed doses name the phantom RT Plan (scripts/dev/make_phantom_plan.py) in their
+Referenced RT Plan Sequence; the FFS dose names none (CR-066).
+
 Needs (development only): pip install pydicom numpy
 Run from the repository root:  python scripts/dev/make_phantom_dose.py
 """
@@ -27,11 +30,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from pydicom.dataset import FileDataset, FileMetaDataset
+from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
+from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, UID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_phantom_series import SLICES, THICKNESS_MM, uid  # noqa: E402
+from make_phantom_plan import PLAN_SOP_INSTANCE_UID, RT_PLAN_STORAGE  # noqa: E402
 
 OUT_DIR = Path(__file__).resolve().parents[2] / "apps" / "client" / "e2e" / "fixtures" / "dicom" / "rtdose"
 RT_DOSE_STORAGE = UID("1.2.840.10008.5.1.4.1.1.481.2")
@@ -53,9 +58,9 @@ def analytic_dose(p: np.ndarray) -> np.ndarray:
 
 
 DOSES = {
-    "uncompressed/plan": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom plan dose"),
-    "uncompressed/reversed": dict(phantom="uncompressed", iop=[-1, 0, 0, 0, -1, 0], decreasing=True, bits=32, summation="PLAN", description="Phantom plan dose (reversed grid)"),
-    "uncompressed/beam": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="BEAM", description="Phantom beam 1 dose"),
+    "uncompressed/plan": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom plan dose", plan=True),
+    "uncompressed/reversed": dict(phantom="uncompressed", iop=[-1, 0, 0, 0, -1, 0], decreasing=True, bits=32, summation="PLAN", description="Phantom plan dose (reversed grid)", plan=True),
+    "uncompressed/beam": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="BEAM", description="Phantom beam 1 dose", plan=True),
     "ffs/plan": dict(phantom="ffs", iop=[-1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom FFS plan dose"),
 }
 
@@ -133,6 +138,11 @@ def build(name: str, cfg: dict) -> FileDataset:
     ds.PixelRepresentation = 0
     ds.PixelData = stored.tobytes()
     ds["PixelData"].VR = "OW"
+    if cfg.get("plan"):
+        ref = Dataset()
+        ref.ReferencedSOPClassUID = RT_PLAN_STORAGE
+        ref.ReferencedSOPInstanceUID = PLAN_SOP_INSTANCE_UID
+        ds.ReferencedRTPlanSequence = Sequence([ref])
     return ds
 
 

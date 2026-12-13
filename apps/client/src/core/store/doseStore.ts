@@ -1,8 +1,17 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
-import type { ClinicalGoal, DoseGrid, DvhResult } from '@contourlab/shared-types';
+import type { ClinicalGoal, DoseGrid, DvhResult, RtPlanSummary } from '@contourlab/shared-types';
 
 export type DvhEntry = DvhResult | { status: 'recomputing' } | { status: 'error'; message: string };
+
+/** The plan of the loaded dose (SYS-027): being read, shown, or absent with the reason. */
+export type PlanState = { status: 'loading' } | { status: 'none'; reason: string } | { status: 'loaded'; plan: RtPlanSummary };
+
+/** Where a reference dose taken from the plan came from; null when the user typed it (SYS-027 T3). */
+export interface ReferenceSource {
+  planLabel: string;
+  targetDescription: string;
+}
 
 export const DEFAULT_ISODOSE_LEVELS = [95, 80, 50, 30];
 export const DEFAULT_OPACITY = 0.5;
@@ -13,6 +22,8 @@ interface DoseState {
   loading: boolean;
   loadError: string | null;
   referenceDoseGy: number | null;
+  referenceSource: ReferenceSource | null;
+  plan: PlanState | null;
   opacity: number;
   thresholdFraction: number;
   isodoseLevels: number[];          // percent of the reference dose, or of the maximum when none
@@ -28,7 +39,8 @@ interface DoseState {
   setGrid: (grid: DoseGrid) => void;
   setLoadError: (message: string | null) => void;
   clear: () => void;
-  setReferenceDoseGy: (gy: number | null) => void;
+  setReferenceDoseGy: (gy: number | null, source?: ReferenceSource | null) => void;
+  setPlan: (plan: PlanState) => void;
   setOpacity: (opacity: number) => void;
   setThresholdFraction: (fraction: number) => void;
   setIsodoseLevels: (levels: number[]) => void;
@@ -44,8 +56,11 @@ interface DoseState {
   replaceGoals: (goals: ClinicalGoal[]) => void;
 }
 
+// The plan and a reference taken from it go with the dose: reset whenever the dose is replaced or cleared.
 const settingsDefaults = {
   referenceDoseGy: null,
+  referenceSource: null,
+  plan: null,
   opacity: DEFAULT_OPACITY,
   thresholdFraction: DEFAULT_THRESHOLD_FRACTION,
   isodoseLevels: DEFAULT_ISODOSE_LEVELS,
@@ -84,7 +99,12 @@ export const useDoseStore = create<DoseState>()(
         s.fourthViewMode = '3d';
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
       }),
-    setReferenceDoseGy: (gy) => set((s) => { s.referenceDoseGy = gy !== null && gy > 0 ? gy : null; }),
+    setReferenceDoseGy: (gy, source = null) =>
+      set((s) => {
+        s.referenceDoseGy = gy !== null && gy > 0 ? gy : null;
+        s.referenceSource = s.referenceDoseGy !== null && source ? source : null;
+      }),
+    setPlan: (plan) => set((s) => { s.plan = plan as never; }),
     setOpacity: (opacity) => set((s) => { s.opacity = Math.min(1, Math.max(0, opacity)); }),
     setThresholdFraction: (fraction) => set((s) => { s.thresholdFraction = Math.min(1, Math.max(0, fraction)); }),
     setIsodoseLevels: (levels) =>

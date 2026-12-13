@@ -4,6 +4,7 @@ import { unloadDose } from '../../core/dose/doseReview';
 import { volumeAtLeast } from '../../core/dose/dvh';
 import { formatDose, isDvhResult, useDoseStore } from '../../core/store/doseStore';
 import ClinicalGoalsSection from './ClinicalGoalsSection';
+import PlanSummary from './PlanSummary';
 import { rgb, useDoseStructures } from './useDoseStructures';
 
 const INPUT =
@@ -22,6 +23,7 @@ export default function DosePanel() {
   const loading = useDoseStore((s) => s.loading);
   const loadError = useDoseStore((s) => s.loadError);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
+  const referenceSource = useDoseStore((s) => s.referenceSource);
   const opacity = useDoseStore((s) => s.opacity);
   const thresholdFraction = useDoseStore((s) => s.thresholdFraction);
   const isodoseLevels = useDoseStore((s) => s.isodoseLevels);
@@ -35,6 +37,11 @@ export default function DosePanel() {
   if (!grid && !loading && !loadError) return null;
 
   const warning = grid ? partialSummationWarning(grid.summationType) : null;
+  // Typing a reference replaces one taken from the plan; leaving the field unchanged keeps its source (SYS-027 T3).
+  const commitReference = (value: string) => {
+    const gy = parseOptional(value);
+    if (gy !== referenceDoseGy) store.setReferenceDoseGy(gy);
+  };
   const show = (gy: number) => formatDose(gy, referenceDoseGy);
 
   return (
@@ -59,6 +66,8 @@ export default function DosePanel() {
             {warning ? <p className="mt-1 text-yellow-400" data-testid="dose-summation-warning">{warning}</p> : null}
           </div>
 
+          <PlanSummary />
+
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
             <label htmlFor="dose-reference" className="text-[var(--color-text-sec)]">Reference (Gy)</label>
             <input
@@ -67,10 +76,15 @@ export default function DosePanel() {
               inputMode="decimal"
               placeholder="none"
               defaultValue={referenceDoseGy ?? ''}
-              key={`ref-${grid.sopInstanceUID}`}
-              onBlur={(e) => store.setReferenceDoseGy(parseOptional(e.target.value))}
-              onKeyDown={(e) => { if (e.key === 'Enter') store.setReferenceDoseGy(parseOptional(e.currentTarget.value)); }}
+              key={`ref-${grid.sopInstanceUID}-${referenceDoseGy ?? ''}`}
+              onBlur={(e) => commitReference(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') commitReference(e.currentTarget.value); }}
             />
+            {referenceSource ? (
+              <span className="col-start-2 truncate text-[11px] text-[var(--color-text-muted)]" data-testid="reference-source">
+                from {referenceSource.planLabel}, {referenceSource.targetDescription}
+              </span>
+            ) : null}
             <label htmlFor="dose-opacity" className="text-[var(--color-text-sec)]">Opacity</label>
             <input id="dose-opacity" type="range" min={0} max={100} value={Math.round(opacity * 100)} onChange={(e) => store.setOpacity(Number(e.target.value) / 100)} aria-valuetext={`${Math.round(opacity * 100)}%`} />
             <label htmlFor="dose-threshold" className="text-[var(--color-text-sec)]">Threshold (% max)</label>

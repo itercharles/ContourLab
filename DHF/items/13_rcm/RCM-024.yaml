@@ -6,3 +6,4 @@ mitigates:
 implements:
 - SYS-027
 control_type: Protective Measure
+implementation_status: Implemented

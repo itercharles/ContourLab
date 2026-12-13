@@ -20,6 +20,7 @@ export interface RtdoseDataset {
   PixelSpacing?: Array<number | string>;
   GridFrameOffsetVector?: Array<number | string> | number | string;
   PixelData?: ArrayBuffer | ArrayBuffer[] | ArrayBufferView;
+  ReferencedRTPlanSequence?: Array<{ ReferencedSOPInstanceUID?: string }> | { ReferencedSOPInstanceUID?: string };
 }
 
 export type RtdoseImportResult = { ok: true; grid: DoseGrid } | { ok: false; reason: string };
@@ -155,8 +156,16 @@ export function parseRtdoseDataset(dataset: RtdoseDataset, expectedFrameOfRefere
       frameOffsets: relative,
       doseGy,
       maxDoseGy,
+      referencedPlanSopInstanceUID: referencedPlan(dataset.ReferencedRTPlanSequence),
     },
   };
+}
+
+/** The SOP Instance UID of the plan the dose names (SYS-027), or null when it names none. */
+function referencedPlan(sequence: RtdoseDataset['ReferencedRTPlanSequence']): string | null {
+  const first = Array.isArray(sequence) ? sequence[0] : sequence;
+  const uid = (first?.ReferencedSOPInstanceUID ?? '').trim();
+  return uid || null;
 }
 
 /** A summation other than the whole plan, with the words the warning uses (SRS-059). */
