@@ -41,12 +41,14 @@ impact_analysis:
   - Beam placement follows IEC 61217 as DICOM RT Plan defines its angles; only HFS, HFP, FFS and FFP are supported and decubitus positions are refused rather than approximated.
   - A plan whose patient position differs from the image set's is refused, because a mismatch means plan and images disagree about the patient.
   - The view draws the projection of each axis; it is solid only when the axis lies in the view plane and dashed otherwise, so a projection is not mistaken for the beam crossing that slice.
-  - CRS-016 already names the plan's beams as part of the review need, so the user need does not change; UC-007 gains only the drawing in its step 2.
+  - |-
+    CRS-016 already names the plan's beams as part of the review need, so the user need does not change; UC-007 step 2 is cut back to the user-level step (the system shows the dose with its plan); which views, the prescription and the beams are system behaviour, specified in SYS-024, SYS-027 and SYS-028 (owner review on PR #339).
   anchors:
   - id: SYS-027
     evidence: SYS-027 shows the plan's beams in the dose panel; this CR draws the same beams on the views.
   - id: UC-007
-    evidence: UC-007 step 2 is where the plan and its beams are shown during review.
+    evidence: |-
+      UC-007 step 2 is where the plan is shown during review; the owner noted on PR #339 that its detail read as a system requirement.
   - id: RISK-005
     evidence: RISK-005 covers left/right or head/foot confusion, which a beam drawn on the wrong side would cause.
   - id: SWDD-025
@@ -94,7 +96,7 @@ impact_analysis:
   dimensions:
   - dimension: product
     verdict: required
-    reason: UC-007 step 2 now includes beams drawn on the views; CRS-016 is assessed and unchanged.
+    reason: UC-007 step 2 is reduced to a user-level step, its view and beam detail left to SYS-024, SYS-027 and SYS-028; CRS-016 is assessed and unchanged.
     items:
     - UC-007
   - dimension: requirements
