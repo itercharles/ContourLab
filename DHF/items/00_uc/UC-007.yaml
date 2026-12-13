@@ -11,7 +11,7 @@ content: |-
 
   Primary Flow:
   1. User chooses the RT Dose from those the repository holds for the image set
-  2. System shows the dose over the images in the axial, sagittal and coronal views, and the plan the dose was calculated for: its prescription and its beams
+  2. System shows the dose over the images in the axial, sagittal and coronal views, and the plan the dose was calculated for: its prescription and its beams, which are also drawn on the views
   3. User sets the reference dose, or takes the plan's prescription dose as the reference, and reads the dose in Gy or as a percentage of it
   4. User reads the dose-volume histogram and dose statistics of the targets and organs at risk
   5. User enters clinical goals or applies a saved protocol, and reads which goals pass and which fail
@@ -20,6 +20,7 @@ content: |-
   Alternative Flows:
   - The RT Dose has another frame of reference than the image set: the system refuses to show it and says why
   - The plan cannot be shown (the dose names none, it is not in the repository, it cannot be read, it is an ion plan, or it belongs to other images): the system shows the dose without a plan and says why
+  - A beam cannot be placed on the images (its geometry or patient position is missing, unsupported or differs from the image set's): the system does not draw it and says why
   - The dose covers less than the whole plan: the system does not offer the plan's prescription as the reference dose and says why
   - A structure lies partly outside the dose grid: the system marks its statistics as incomplete
   - A goal's structure is missing or its result is incomplete: the system says the goal cannot be evaluated and why

@@ -1,0 +1,192 @@
+id: CR-067
+title: Draw the beams of the reviewed plan on the planar views
+description: |-
+  Phase B (Review), follows CR-066. The plan of the loaded dose is listed in the dose panel but its beams are not shown on the images. Draw each treatment beam of the plan on the axial, sagittal and coronal views: its isocenter and its central axis, at the position the gantry angle, couch angle, isocenter and the plan's patient position give in patient coordinates, labelled with the beam name on the side the beam enters; for an arc, its start and stop axes. The user can hide and show the beams. A beam whose isocenter or patient position is missing, or whose patient position differs from the image set's, is not drawn and the reason is shown. Read-only: no beam editing, field shapes (jaws, MLC) or beam's-eye view; those belong to later work.
+status: design
+affected_items:
+- UC-007
+- SYS-028
+- SRS-066
+- SWDD-026
+- MODULE-011
+- SYSARCH-001
+- RISK-005
+- RCM-025
+reviewed_items:
+- CRS-016
+- SYS-027
+- SRS-065
+- SWDD-025
+- RCM-024
+- RCM-011
+- SRS-034
+- RISK-012
+- SYS-024
+- SYS-025
+- SYS-026
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- RCM-017
+affected_risk_items:
+- RISK-005
+- RCM-025
+- RCM-011
+- RCM-017
+- RISK-012
+- RCM-024
+impact_analysis:
+  assumptions:
+  - Only the central axis and isocenter are drawn; field outlines (jaws, MLC), wedges and a beam's-eye view are left to later work.
+  - Beam placement follows IEC 61217 as DICOM RT Plan defines its angles; only HFS, HFP, FFS and FFP are supported and decubitus positions are refused rather than approximated.
+  - A plan whose patient position differs from the image set's is refused, because a mismatch means plan and images disagree about the patient.
+  - The view draws the projection of each axis; it is solid only when the axis lies in the view plane and dashed otherwise, so a projection is not mistaken for the beam crossing that slice.
+  - CRS-016 already names the plan's beams as part of the review need, so the user need does not change; UC-007 gains only the drawing in its step 2.
+  anchors:
+  - id: SYS-027
+    evidence: SYS-027 shows the plan's beams in the dose panel; this CR draws the same beams on the views.
+  - id: UC-007
+    evidence: UC-007 step 2 is where the plan and its beams are shown during review.
+  - id: RISK-005
+    evidence: RISK-005 covers left/right or head/foot confusion, which a beam drawn on the wrong side would cause.
+  - id: SWDD-025
+    evidence: SWDD-025 defines RtPlanBeam and the plan reader that gain isocenter and patient position.
+  unchanged:
+  - id: CRS-016
+    reason: The review need already includes the plan's beams; drawing them changes no customer need.
+  - id: SYS-027
+    reason: The plan summary in the panel stays as specified; drawing beams on views is the separate SYS-028.
+  - id: SRS-065
+    reason: Panel behaviour of the plan summary is unchanged apart from the beams toggle and reasons owned by SRS-066.
+  - id: SWDD-025
+    reason: The plan reader design stands; the four added beam fields (isocenter, patient position, table-top rotation, moving couch) and their reading are recorded in SWDD-026.
+  - id: RCM-024
+    reason: Plan identity and value checks are unaffected by drawing the beams.
+  - id: RCM-011
+    reason: Orientation markers are unchanged; the new end-to-end check reads them to verify the beam side.
+  - id: SRS-034
+    reason: Marker derivation from the camera is unchanged and is used as the reference in SYS-028 T6.
+  - id: RISK-012
+    reason: Dose display and evaluation are unchanged; a misdrawn beam is a left/right hazard under RISK-005.
+  - id: SYS-024
+    reason: The dose layer is unchanged; the beam layer is drawn beside it.
+  - id: SYS-025
+    reason: DVH and statistics are not affected by beam drawing.
+  - id: SYS-026
+    reason: Clinical goals are not affected by beam drawing.
+  - id: SWDD-022
+    reason: The dose layer design is unchanged; the beam layer follows the same redraw events.
+  - id: SWDD-023
+    reason: The DVH worker is unaffected.
+  - id: SWDD-024
+    reason: Goal evaluation is unaffected.
+  - id: RCM-017
+    reason: 3D view orientation markers are unaffected; beams are drawn only on the planar views.
+  created:
+  - id: SYS-028
+    reason: Drawing beams on the images is a new observable capability; SYS-027 covers the panel summary and would become a feature list.
+  - id: SRS-066
+    reason: No software requirement covers projecting beams onto the planar views.
+  - id: SWDD-026
+    reason: The IEC 61217 coordinate chain and the projection are non-obvious design decisions no existing SWDD covers.
+  - id: RCM-025
+    reason: Beam placement checks implement the new SYS-028 against RISK-005; RCM-011 implements SYS-002.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: UC-007 step 2 now includes beams drawn on the views; CRS-016 is assessed and unchanged.
+    items:
+    - UC-007
+  - dimension: requirements
+    verdict: required
+    reason: New system and software requirements for drawing beams on the views.
+    items:
+    - SYS-028
+    - SRS-066
+  - dimension: architecture
+    verdict: required
+    reason: A new layer in each planar view and new geometry in the DoseReview module.
+    items:
+    - SYSARCH-001
+    - MODULE-011
+    - SWDD-026
+  - dimension: risk
+    verdict: required
+    reason: A beam drawn on the wrong side extends RISK-005, controlled by RCM-025; RCM-011, RCM-017, RCM-024 and RISK-012 assessed and unchanged.
+    items:
+    - RISK-005
+    - RCM-025
+    - RCM-011
+    - RCM-024
+    - RISK-012
+    - RCM-017
+  - dimension: soup
+    verdict: not_required
+    reason: Geometry is written in the client with existing libraries; no dependency added.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points SYS-028 T1-T6 and SRS-066 T1-T5 at unit, component and end-to-end level.
+    items:
+    - SYS-028
+    - SRS-066
+  - dimension: regulatory
+    verdict: not_required
+    reason: Still review of an externally made plan; nothing is planned, calculated or exported.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No new network surface or data storage; the plan metadata is already read by CR-066.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: A new layer on every planar view, a toggle and per-beam reasons in the plan section.
+    items:
+    - SYS-028
+    - SRS-066
+implementation_notes: |-
+  ## Overview
+  Phase B, follows CR-066. The plan of the loaded dose is listed in the dose panel but its beams are not shown on the images. This CR draws each treatment beam's isocenter and central axis on the axial, sagittal and coronal views, placed from gantry, couch, isocenter and patient position through the IEC 61217 chain, labelled on the side the beam enters; arcs get start and stop axes. Beams that cannot be placed safely are not drawn and say why. A checkbox hides and shows them. Read-only; no field shapes or beam's-eye view.
+
+  ## Current State
+  - `core/dose/rtplanSummary.ts` `parseRtplanMetadata` builds `RtPlanSummary` (CR-066); `RtPlanBeam` has gantryStart/gantryStop/rotation/collimator/couch from the first (and last) control point; no isocenter or patient position.
+  - `core/store/doseStore.ts` holds `plan: PlanState | null` (reset with the dose via `settingsDefaults`).
+  - `components/viewer/ImageViewer.tsx` `ViewportPanel` stacks the Cornerstone element, `DoseLayer` (canvas + SVG, redraws on CORNERSTONE_IMAGE_RENDERED / CORNERSTONE_CAMERA_MODIFIED, uses `viewport.canvasToWorld`), `ContourOverlay` (uses `viewport.worldToCanvas`, `getCamera()`), `OrientationMarkers` (letters with `data-orientation="left|right|top|bottom"`).
+  - The active series' patient position: `useVolumeStore` `loadedSeries[...].series.patientPosition` (ImageViewer reads it for the axial marker). Volume spacing: `loadedSeries[...].volume.spacing`.
+  - `components/dose/PlanSummary.tsx` renders beam rows (`plan-beam`, `data-beam`).
+  - Fixture `scripts/dev/make_phantom_plan.py` (CR-066): HFS phantom plan, beams G0, G90, Arc1 (181→179 CW), Setup AP; no isocenter or patient setup yet. The uncompressed phantom series is HFS.
+
+  ## Changes Required
+  - **packages/shared-types/src/index.ts** (modify): `RtPlanBeam.isocenter: [number, number, number] | null`, `RtPlanBeam.patientPosition: string`, `RtPlanBeam.tableTopRotated: boolean`, `RtPlanBeam.couchMoves: boolean`.
+  - **core/dose/rtplanSummary.ts** (modify): read IsocenterPosition 300A012C (first control point; null unless three finite numbers) and the patient position: PatientSetupSequence 300A0180 items (PatientSetupNumber 300A0182, PatientPosition 00185100), beam's ReferencedPatientSetupNumber 300C006A; a beam with no reference uses the only setup when there is exactly one, else ''. Upper-case and trim positions. `tableTopRotated`: any of TableTopEccentricAngle 300A0125, TableTopPitchAngle 300A0140, TableTopRollAngle 300A0144 present with |value| > 1e-6 on any control point. `couchMoves`: for an arc, any later control point with a PatientSupportAngle that differs from the first's by more than 1e-6.
+  - **core/dose/beamGeometry.ts** (new, pure): `sourceDirection(gantryDeg, couchDeg, position): Vec3 | null` per SWDD-026 (f = (sin g, 0, cos g); s = Rz(-c) f; HFS (Xs,-Zs,Ys), HFP (-Xs,Zs,Ys), FFS (-Xs,-Zs,-Ys), FFP (Xs,Zs,-Ys); null for any other position). `beamAxes(plan, imagePatientPosition)` → `{ axes: BeamAxis[]; notDrawn: { beamName; reason }[] }`: TREATMENT or '' delivery only; reasons, in this order: "No isocenter in the plan.", "No gantry angle in the plan.", "No couch angle in the plan.", "The table top is rotated (eccentric, pitch or roll); such beams are not drawn.", "The couch moves during this arc; such arcs are not drawn.", "The plan states no patient position for this beam.", "Patient position <P> is not supported; only HFS, HFP, FFS and FFP beams are drawn.", "The image set states no patient position.", "The plan's patient position <P> differs from the image set's <Q>.". An arc (rotation set and gantryStop not null) gives two axes, labels '<name> start' and '<name> stop'; an arc with no stop angle gives the start axis only, labelled '<name> start'. `projectAxis(axis, camera: { focalPoint; viewPlaneNormal }, halfSliceMm)` → `{ kind: 'line'; through: Vec3; direction: Vec3; inPlane: boolean } | { kind: 'point'; at: Vec3; inPlane: boolean }` per SWDD-026 (perpendicular when |d'| < 1e-3; inPlane needs the isocenter within halfSliceMm and |d·n| <= sin 0.5°). Also `clipLineToBox(p, q, width, height)` returning the two box-edge points of the infinite canvas line through p and q ordered from the q side's opposite to the q side (q = source side), or null.
+  - **core/store/doseStore.ts** (modify): `showBeams: boolean` in `settingsDefaults` (true); `setShowBeams`.
+  - **components/viewer/BeamLayer.tsx** (new): props `{ viewportId, viewportElement }`; subscribes like DoseLayer; returns null unless `plan.status === 'loaded'` and `showBeams`; reads the image patient position and spacing from the volume store; `halfSliceMm` = half of `volume.spacing` on the volume index axis (from `volume.directionCosines`) closest to the view normal, so sagittal and coronal acquisitions get their own slice spacing; for each axis: line → clip `worldToCanvas(through)` and `worldToCanvas(through + 100·direction)` to the box; `<line data-testid="beam-axis" data-beam={label} data-in-plane>` amber (`stroke-amber-400`), `stroke-dasharray` when not in plane; cross at `worldToCanvas(projected isocenter)` (`beam-isocenter`); `<text data-testid="beam-label">` at the source-side end, inset 4 px; point → circle + label. SVG `pointer-events-none absolute inset-0 z-10`, Tailwind classes only (SVG attributes for geometry). Wrap in an error boundary like DoseLayer's so a failure says the beams cannot be shown rather than breaking the view.
+  - **components/viewer/ImageViewer.tsx** (modify): render `<BeamLayer viewportId={id} viewportElement={viewportElement} />` after `DoseLayer`, before `ContourOverlay`.
+  - **components/dose/PlanSummary.tsx** (modify): checkbox "Beams on views" (`aria-label="Show beams on the views"`) in the plan section header; under a beam row that `beamAxes` refused, `plan-beam-not-drawn` with the reason (compute `beamAxes` in the component with the active series' patient position).
+  - **scripts/dev/make_phantom_plan.py** (modify): every beam's first control point gets IsocenterPosition = phantom centre (x 0, y 0, z (SLICES-1)·THICKNESS_MM/2 from make_phantom_series, the dose generator's CENTRE) and PatientSupportAngle 0; add PatientSetupSequence [{PatientSetupNumber 1, PatientPosition HFS}] and ReferencedPatientSetupNumber 1 on each beam. Regenerate `rtplan/uncompressed/plan.dcm` (dose fixtures unchanged: the plan's SOP Instance UID is fixed).
+
+  ## Implementation Steps
+  1. Types and parser additions with unit tests.
+  2. beamGeometry with unit tests (SYS-028 T1, T2, T3, T4; SRS-066 T1 projection cases).
+  3. Store flag; BeamLayer with component tests using a mocked ViewportManager viewport (worldToCanvas as an affine map, getCamera) (SRS-066 T1–T4, SYS-028 T5).
+  4. PlanSummary checkbox and reasons (SRS-066 T5).
+  5. Fixture update, reseed scratch Orthanc, e2e SYS-028 T6 in `e2e/crs/real-dicom.spec.ts` plus a look at all three views.
+  6. Full suite, lint, typecheck, build, verify tests/impact/dhf; RCM-025 → Implemented.
+
+  ## Edge Cases & Constraints
+  - Never guess a position: no default to HFS, no default couch 0 or gantry 0; refuse instead.
+  - Compare positions as stored codes (HFS etc.); a plan HFS on an FFS image set is refused even though geometry could be computed, because a mismatch means the plan and images disagree about the patient.
+  - Gantry and couch in degrees as stored (DICOM IEC angles, 0–360); no normalisation beyond trigonometry.
+  - Several isocenters: each beam uses its own.
+  - Labels must stay inside the view box; when the clipped line is null (projection off-screen) draw nothing for that axis.
+  - Performance: a plan has tens of beams at most; recomputing on every render is fine.
+  - The beam layer must not capture pointer events (contouring and dose readout stay usable).
+
+  ## Tests
+  - rtplanSummary.test.ts: isocenter and patient position read; beam without reference uses the only setup; two setups and no reference → ''.
+  - beamGeometry.test.ts: `@links:SYS-028 @testing:T1` a hard-coded table, not derived from the code's mapping: gantry 0/90/180/270 enters HFS A/L/P/R, HFP P/R/A/L, FFS A/R/P/L, FFP P/L/A/R (dominant axis and sign of towardSource, within 0.5°), and the isocenter lies on the axis (0.5 mm); `@links:SYS-028 @testing:T2` HFS G90 couch 90 → inferior, couch 270 → superior; `@links:SYS-028 @testing:T3` each refusal reason, including table-top eccentric/pitch/roll and a moving-couch arc; `@links:SYS-028 @testing:T4` arc start/stop axes; `@links:SRS-066 @testing:T2` setup beam excluded; projection: in-plane line, off-plane dashed (inPlane false), a couch-45 beam dashed on its isocenter slice, perpendicular → point (`@links:SRS-066 @testing:T1`).
+  - BeamLayer.test.tsx: `@links:SRS-066 @testing:T3` after changing the mocked camera/affine (pan, zoom, slice) the line still passes through worldToCanvas(isocenter projection); `@links:SRS-066 @testing:T4` beams gone after clear() and after a new dose; `@links:SYS-028 @testing:T5` unchecking the box removes every beam-axis, checking draws them again.
+  - PlanSummary.test.tsx: `@links:SRS-066 @testing:T5` reason shown under a refused beam.
+  - e2e real-dicom.spec.ts: `@links:SYS-028 @testing:T6` on the HFS phantom with the plan dose loaded, the `beam-label` "G90" in the axial view lies on the half of the view whose `data-orientation` marker reads L, and "G0"'s label lies on the half marked A.
+  - Manual: a real HFS and an FFS plan from the TPS, compare beam directions with the TPS beam view.
