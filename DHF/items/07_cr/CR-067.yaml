@@ -42,7 +42,7 @@ impact_analysis:
   - A plan whose patient position differs from the image set's is refused, because a mismatch means plan and images disagree about the patient.
   - The view draws the projection of each axis; it is solid only when the axis lies in the view plane and dashed otherwise, so a projection is not mistaken for the beam crossing that slice.
   - |-
-    CRS-016 already names the plan's beams as part of the review need, so the user need does not change; UC-007 step 2 is cut back to the user-level step (the system shows the dose with its plan); which views, the prescription and the beams are system behaviour, specified in SYS-024, SYS-027 and SYS-028 (owner review on PR #339).
+    CRS-016 already names the plan's beams as part of the review need, so the user need does not change; UC-007 is rewritten from the user's point of view (owner review on PR #339): each step and alternative flow says what the user does or experiences; which views, the plan's prescription and beams, and the refusal causes are system behaviour, specified in SYS-024, SYS-026, SYS-027 and SYS-028. The user need and the flow are unchanged.
   anchors:
   - id: SYS-027
     evidence: SYS-027 shows the plan's beams in the dose panel; this CR draws the same beams on the views.
@@ -96,7 +96,7 @@ impact_analysis:
   dimensions:
   - dimension: product
     verdict: required
-    reason: UC-007 step 2 is reduced to a user-level step, its view and beam detail left to SYS-024, SYS-027 and SYS-028; CRS-016 is assessed and unchanged.
+    reason: UC-007 is rewritten from the user's point of view with the same steps and outcomes, its system detail left to SYS-024, SYS-026, SYS-027 and SYS-028; CRS-016 is assessed and unchanged.
     items:
     - UC-007
   - dimension: requirements

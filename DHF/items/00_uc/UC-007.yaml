@@ -10,19 +10,19 @@ content: |-
   - An RT Dose calculated on that image set is in the DICOM repository
 
   Primary Flow:
-  1. User chooses the RT Dose from those the repository holds for the image set
-  2. System shows the dose on the images, with the plan the dose was calculated for
-  3. User sets the reference dose, or takes the plan's prescription dose as the reference, and reads the dose in Gy or as a percentage of it
+  1. User chooses the RT Dose calculated for the loaded image set
+  2. User views the dose on the images, together with the plan it was calculated for
+  3. User sets the reference dose, or takes it from the plan's prescription, and reads the dose in Gy or as a percentage of it
   4. User reads the dose-volume histogram and dose statistics of the targets and organs at risk
-  5. User enters clinical goals or applies a saved protocol, and reads which goals pass and which fail
+  5. User enters clinical goals or applies a saved protocol, and sees which goals pass and which fail
   6. User judges whether the dose covers the targets and spares the organs at risk
 
   Alternative Flows:
-  - The RT Dose has another frame of reference than the image set: the system refuses to show it and says why
-  - The plan cannot be shown (the dose names none, it is not in the repository, it cannot be read, it is an ion plan, or it belongs to other images): the system shows the dose without a plan and says why
-  - The dose covers less than the whole plan: the system does not offer the plan's prescription as the reference dose and says why
-  - A structure lies partly outside the dose grid: the system marks its statistics as incomplete
-  - A goal's structure is missing or its result is incomplete: the system says the goal cannot be evaluated and why
+  - The dose was calculated on another image set: the user cannot review it on these images and is told why
+  - The plan behind the dose cannot be shown: the user reviews the dose without it and is told why
+  - The dose covers only part of the plan: the user cannot take the plan's prescription as the reference and is told why
+  - A structure lies partly outside the dose grid: the user sees its statistics marked incomplete
+  - A goal cannot be evaluated: the user is told which goal and why
 
   Postconditions:
   - The user has evaluated the dose; nothing is changed in the repository
