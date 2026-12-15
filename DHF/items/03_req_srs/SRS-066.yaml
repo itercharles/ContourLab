@@ -1,0 +1,15 @@
+id: SRS-066
+title: Software shall project each beam's central axis onto the planar views and keep it with the plan
+derives_from:
+- SYS-028
+verification_method:
+- Test
+content: |-
+  Each planar view shall draw a beam's central axis as its projection onto the view plane: solid only when the axis lies in the plane (its isocenter within half the view's slice spacing of the plane and the axis within 0.5 degrees of it), and dashed otherwise, with a marker at the isocenter's projection. A central axis perpendicular to the view plane shall be drawn as a point where it crosses the plane. The beams shall stay registered with the image when the view is panned, zoomed or scrolled, and shall be removed with the plan. The plan section of the dose panel shall hold the control that hides and shows the beams, shown by default, and give the reason for each beam that is not drawn.
+testing: |-
+  T1: A beam in the view plane is drawn solid through its isocenter; on a slice that does not contain the isocenter, and for a non-coplanar beam on the isocenter slice, it is drawn dashed; a beam perpendicular to the plane is drawn as a point where it crosses it.
+  T2: A setup beam is not drawn.
+  T3: After a pan, a zoom and a slice change, the drawn axis still passes through the isocenter's canvas position.
+  T4: Unloading the dose or loading another removes the beams from every view.
+  T5: The plan section lists the reason next to each beam that is not drawn.
+verification_criteria: Each test point passes against the beam layer with a mocked viewport camera and against the plan section of the dose panel.
