@@ -16,11 +16,14 @@ correctly?"; validation asks "did we build the correct software for clinical use
 All CRS and UC items in ContourLab DHF are in scope for validation. Validation is performed
 by driving the browser through complete clinical workflows using Playwright (Test-CRS).
 
-**Intended use:** ContourLab is intended for use by qualified radiation therapy treatment
-planners to create, review, and export radiation treatment plans. It is not intended for
-direct patient-facing use.
+**Intended use:** ContourLab is intended for use by qualified radiation therapy staff to contour
+structures on DICOM images, exchange structure sets with the repository, and review a dose and its
+RT Plan calculated by another treatment planning system. It does not calculate dose or create plans,
+and is not intended for direct patient-facing use.
 
-**Intended users:** Radiation therapy treatment planners, dosimetrists, radiation oncologists.
+**Intended users:** Radiation therapists, radiation oncologists and dosimetrists select studies, view
+images and review structures; radiation oncologists and dosimetrists draw contours and exchange
+structure sets; radiation oncologists, medical physicists and dosimetrists review doses.
 
 **Intended environment:** Clinical workstation with modern browser (Chrome/Chromium),
 connected to a DICOMweb-compatible repository.
@@ -37,7 +40,7 @@ full running system (frontend + API + DICOM repository).
 
 **Annotation syntax:**
 ```typescript
-test('load patient and view CT @links:CRS-003,UC-007', async ({ page }) => {
+test('load patient and view CT @links:CRS-001,UC-001', async ({ page }) => {
   await page.goto('/workspace')
   // ... drive complete clinical workflow
 })
@@ -51,11 +54,16 @@ Validation scenarios map to the clinical workflow phases of ContourLab:
 
 | Scenario | CRS/UC items | Workflow |
 |---|---|---|
-| Patient selection and DICOM import | UC-001, CRS-001 | Open patient browser → click Import DICOM (opens Orthanc Explorer in a new tab) → upload files in Orthanc → return to ContourLab → confirm new study appears in the worklist after auto-refresh |
-| CT series loading and viewport display | UC-002, CRS-002, CRS-003 | Select study → load CT → confirm all slices render |
-| Structure set creation and editing | UC-003, CRS-005 | Create RTSTRUCT → draw contour → edit contour → confirm persistence |
-| Structure export | UC-004, CRS-006 | Edit structure → export RTSTRUCT → confirm DICOMweb push |
-| Multi-series display | UC-005, CRS-004 | Load more than one series → confirm each displays in its viewport |
+| Patient and study selection | UC-005, CRS-008, CRS-009, CRS-010, CRS-015 | Open the repository browser → select a patient and study → confirm the active patient, image set and sync state are shown; Import DICOM opens Orthanc Explorer in a new tab and a new study appears after auto-refresh |
+| Image viewing | UC-001, CRS-001, CRS-012, CRS-014 | Load a CT series → confirm axial, sagittal and coronal views and the 3D view render, with readable dark-theme text |
+| Contour drawing and editing | UC-002, CRS-002 | Create a structure → draw and edit contours → confirm persistence of the draft |
+| Structure review | UC-003, CRS-003, CRS-004 | Navigate contour-bearing slices by structure → read the quality warnings of the active structure |
+| RTSTRUCT exchange | UC-004, CRS-005, CRS-006, CRS-007, CRS-009 | Push the structure set to the repository → load an RTSTRUCT from it → compare a version with the workspace or its predecessor |
+| Release history | UC-006, CRS-013 | Open the release notes page → confirm the version history |
+| Dose review | UC-007, CRS-016 | Load a series and its RT Dose → confirm isodoses, DVH and statistics, goals, the plan summary and the beams on the views |
+
+Of these, CRS-005, CRS-006, CRS-007, CRS-010 and CRS-015 have no workflow test tagged to them yet (no
+`@links:CRS-` tag in `apps/client/e2e`); adding Test-CRS for them is a follow-up change request.
 
 ## 5. Test Environment
 

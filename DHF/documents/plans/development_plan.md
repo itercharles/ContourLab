@@ -22,8 +22,9 @@ ContourLab is **IEC 62304 Safety Class C** software (§4.3).
 A wrong or misplaced contour (RISK-001 to RISK-003, RISK-005 to RISK-009), or a structure set
 stored under the wrong patient or series (RISK-004), carries into the treatment plan made from
 it and can put dose on the wrong tissue or leave a target under-dosed. Serious injury or death
-is possible. The plan review a physicist performs outside ContourLab is a control external to
-the software and is not credited in this classification.
+is possible. Since Phase B, a dose shown or evaluated wrongly in review (RISK-012) is a further
+path to the same harm. The plan review a physicist performs outside ContourLab is a control
+external to the software and is not credited in this classification.
 
 This record was moved here from `DHF/config/global.yaml` (CR-030), where the DHF tool did not
 read it.
@@ -81,7 +82,7 @@ activity. Coordination between software and system-level activities is achieved 
 
 | Category | Item |
 |---|---|
-| Standards | IEC 62304 (medical device software), ISO 14971 (risk management), IEC 82304-1 (health software) |
+| Standards | IEC 62304 (medical device software), ISO 14971 (risk management), IEC 82304-1 (health software), IEC 62083 (safety of radiotherapy treatment planning systems), IEC 61217 (radiotherapy coordinates; the gantry, collimator and couch angles the plan summary shows since CR-066 are defined in it) |
 | Methods | YAML-based DHF items, git-based traceability, CR-driven change control, GitOps approval workflow |
 | Frontend | React 18, TypeScript (strict), Vite, Tailwind CSS, Cornerstone3D |
 | Backend | ASP.NET Core 10 (C#) |
@@ -90,6 +91,8 @@ activity. Coordination between software and system-level activities is achieved 
 | Verification | Vitest (Test-SRS), Playwright (Test-SYS, Test-CRS) |
 | CI/CD | GitHub Actions |
 | DHF tooling | Python CLI (`medharness --dhf DHF dhf`) in ContourLab DHF |
+
+For Phase B, the parts of IEC 62083 on displaying dose with its units, identifying the patient, image set and plan a dose belongs to, and on coordinates and orientation apply to the review functions. Those on dose calculation, plan creation and the output of treatment parameters apply from Phase C and are assessed then. No clause numbers or edition are cited here: both are recorded in Phase D.
 
 ## 5. Document Lifecycle
 

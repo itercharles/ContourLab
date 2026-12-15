@@ -1,0 +1,121 @@
+id: CR-068
+title: Align the intended use in the risk management and validation plans with the phased scope, and add IEC 62083
+description: Follow-up of CR-064 (regulatory dimension follow_up). The risk management plan §2 and the validation plan §2 still say ContourLab is used to create, review and export radiation treatment plans, defining beam geometry and calculating dose. Since CR-064 the product contours structures and reviews a dose calculated by another system; it does not plan, calculate dose or export plans (Phase C is future scope). Align both intended-use statements and the foreseeable misuse with the development plan, add the dose review workflow (UC-007, CRS-016) to the validation scenarios, and add IEC 62083 (safety of radiotherapy treatment planning systems) to the applicable standards, stating which of its clauses apply to review now and which wait for Phase C. Raised again by the MedHarness review of CR-064..066 (2026-12-13). Documentation only; no product behaviour changes.
+status: develop
+affected_items: []
+reviewed_items:
+- CRS-016
+- UC-007
+- RISK-012
+- UC-001
+- UC-005
+affected_risk_items:
+- RISK-012
+impact_analysis:
+  assumptions:
+  - The development plan section 1 wording from CR-064 is the reference scope; the other plans follow it rather than restate it differently.
+  - Adding IEC 62083 means naming it as applicable and saying which parts apply now and which from Phase C, not claiming conformity or citing clauses before a Phase D applicability record.
+  - IEC 61217 is added alongside because the plan summary shows DICOM gantry, collimator and couch angles since CR-066, which are defined in its coordinate systems; it is one table cell, not a separate change.
+  - The validation plan scenario table gains the dose review row because UC-007 and CRS-016 are validated end to end today and the table omits them.
+  - The validation plan scenario table is corrected in full rather than only extended, because its existing rows cite wrong UC and CRS IDs and the design review found them; the missing workflow tests are named as a follow-up, not written here.
+  - |-
+    Intended users are named by workflow as the UC and CRS items name them: therapists, oncologists and dosimetrists select, view and review structures (UC-001, UC-003, UC-005); oncologists and dosimetrists contour and exchange (UC-002, UC-004); oncologists, physicists and dosimetrists review doses (UC-007, CRS-016).
+  anchors:
+  - id: CRS-016
+    evidence: CRS-016 title says the dose is calculated elsewhere, which the risk and validation plans contradict.
+  - id: UC-007
+    evidence: UC-007 Review a Dose Distribution is the workflow missing from the validation plan scenario table.
+  - id: RISK-012
+    evidence: RISK-012 covers dose shown or evaluated wrongly in review, the hazard the new foreseeable misuse lines refer to.
+  unchanged:
+  - id: CRS-016
+    reason: The customer need already states review of a dose calculated elsewhere; the plans are brought into line with it.
+  - id: UC-007
+    reason: The dose review workflow is unchanged; only the validation plan's scenario table now lists it.
+  - id: RISK-012
+    reason: Hazard, causes and controls of wrong dose display are unchanged; the risk plan's misuse list now names the related misuse.
+  - id: UC-001
+    reason: Its actor, radiation therapist or physician, is kept among the intended users; the use case itself is unchanged.
+  - id: UC-005
+    reason: Its actor, radiation therapist or physician, is kept among the intended users; the use case itself is unchanged.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No workflow or user need changes; CRS-016 and UC-007 already describe review only.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; only plan documents are edited.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment change in a documentation edit.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: The risk management plan's intended use and foreseeable misuse are corrected; RISK-012 was assessed and stays as written.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed by plan edits.
+    items: []
+  - dimension: test
+    verdict: follow_up
+    reason: No test changes here; CRS-005, CRS-006, CRS-007, CRS-010 and CRS-015 lack tagged workflow tests, named in the validation plan as a follow-up CR.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: |-
+      Closes the CR-064 follow-up: intended use statements aligned in the risk and validation plans and IEC 62083 added to the applicable standards.
+    items: []
+    follows_up:
+    - CR-064
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, data handling or network surface changes in documentation.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see or do in the product changes.
+    items: []
+implementation_notes: |-
+  ## Overview
+  CR-064 moved the intended use from contouring to contouring plus review of an externally calculated dose, and updated only the development plan. Its regulatory dimension left a follow-up that no CR took up: the risk management plan and the validation plan still describe a planning system that defines beams, calculates dose and exports plans, and IEC 62083 is not among the applicable standards. This CR aligns those plans with the development plan's phased scope. Documentation only; no product code and no DHF item changes.
+
+  ## Current State
+  - `DHF/documents/plans/development_plan.md` §1 already states the correct scope: contouring, plus from Phase B (CR-064) review of a dose a treatment planning system calculated; no dose calculation, no plan export; planning (Phase C) is future scope and will integrate an existing engine. §4 lists the standards: IEC 62304, ISO 14971, IEC 82304-1.
+  - `DHF/documents/plans/risk_management_plan.md` §2 intended use: "create, review, and export radiation treatment plans ... defining beam geometry, calculating dose distributions, and generating DICOM-RT objects for delivery". Foreseeable misuse: "Relying on contour suggestions or dose calculations without independent verification" (auto-contouring was removed in CR-025; ContourLab calculates no dose).
+  - `DHF/documents/plans/validation_plan.md` §2 intended use: "create, review, and export radiation treatment plans". §4 scenario table has no dose review row although UC-007 / CRS-016 exist and are validated by `e2e/crs/real-dicom.spec.ts` (CRS-016 T1-T3).
+
+  ## Changes Required
+  - **risk_management_plan.md** (modify): §2 intended use rewritten to the development plan's scope: contour anatomical structures on DICOM images and exchange structure sets (RTSTRUCT) with the clinic's repository; review, on the planning images, a dose and its RT Plan calculated by another treatment planning system (dose display, isodoses, DVH, dose statistics, clinical goals, plan summary and beams). States that it does not calculate dose, create or optimise plans, or send anything to treatment equipment, and that planning (Phase C) will be assessed under its own CR. Foreseeable misuse: replace the contour-suggestion/dose-calculation line with (a) accepting a plan on ContourLab's review alone, without the planning system's own approval and the physics plan check; (b) reviewing a dose against the wrong image set or a partial (beam or fraction) dose as the whole plan; (c) treating ContourLab's DVH or goal results as the reference over the planning system's. **Intended users** is named by workflow, as the UC and CRS items do: "Radiation therapists, radiation oncologists and dosimetrists select studies, view images and review structures (UC-001, UC-003, UC-005); radiation oncologists and dosimetrists draw contours and exchange structure sets (UC-002, UC-004); radiation oncologists, medical physicists and dosimetrists review doses (UC-007)." The old line opened with treatment planners and left out the physicist. Header **Standard** line adds "IEC 62083 (consulted for hazard identification of the dose review; edition fixed in Phase D)"; development plan §4 stays the canonical list of standards.
+  - **validation_plan.md** (modify): §2 intended use rewritten to match the risk management plan, one sentence shorter, and **Intended users** changed as in the risk plan. §4 scenario table rebuilt from the DHF's actual UC→CRS links, one row per use case, because the existing rows cite wrong IDs (patient selection is UC-005/CRS-008, not UC-001/CRS-001; CRS-006 is RTSTRUCT load, not export) and omit UC-006, UC-007 and several CRS:
+    | UC-005 | CRS-008, CRS-009, CRS-010, CRS-015 | Select patient and study, see the active context, reach the system |
+    | UC-001 | CRS-001, CRS-012, CRS-014 | View images in three planes and 3D, readable dark theme |
+    | UC-002 | CRS-002 | Draw and edit contours |
+    | UC-003 | CRS-003, CRS-004 | Navigate structures and see quality warnings |
+    | UC-004 | CRS-005, CRS-006, CRS-007, CRS-009 | Push, load and compare RTSTRUCT with the repository |
+    | UC-006 | CRS-013 | View version and release history |
+    | UC-007 | CRS-016 | Load a series and its RT Dose; isodoses, DVH, statistics, goals, plan summary and beams |
+    Below the table, one sentence: CRS-005, CRS-006, CRS-007, CRS-010 and CRS-015 have no workflow test tagged to them yet (no `@links:CRS-` tag in `apps/client/e2e`); adding Test-CRS for them is a follow-up CR. Header unchanged. In passing, the §3 annotation example `@links:CRS-003,UC-007` (on a test named "load patient and view CT") becomes `@links:CRS-001,UC-001`, the pair that test name describes.
+  - **development_plan.md** (modify): §4 standards row adds IEC 62083 (safety of radiotherapy treatment planning systems) and IEC 61217 (radiotherapy coordinates: the gantry, collimator and couch angles the plan summary shows since CR-066 are defined in it), with one sentence on applicability: for Phase B, the requirements on displaying dose with its units, identifying the patient, image set and plan a dose belongs to, and on coordinates and orientation apply to the review functions; the requirements on dose calculation, plan creation and output of treatment parameters apply from Phase C and are assessed then. No clause numbers and no edition are cited, here or in the risk plan header, so both name the standard the same way: the edition in force and a clause-by-clause applicability record are a Phase D activity. §1.1 (safety class rationale) gains one sentence: since Phase B a dose shown or evaluated wrongly in review (RISK-012) is a further path to serious injury; the class stays C.
+
+  ## Implementation Steps
+  1. Edit the three plan files as above; keep everything else as written.
+  2. `medharness --dhf DHF verify dhf` and `verify impact --cr CR-068`.
+  3. `medharness --dhf DHF build release --release 0.0.0-preview --out-dir <scratch>` to confirm the plans still render.
+  4. `grep -rn "beam geometry\|calculating dose\|contour suggestions\|treatment planners\|export radiation" DHF/documents/plans` returns nothing (short anchors, because the old sentences wrap across lines); then read §2 of both plans in full.
+
+  ## Edge Cases & Constraints
+  - Wording must not claim conformity to IEC 62083; it names the standard as applicable and says which parts apply when.
+  - The safety class (development plan §1.1, Class C) does not change: the dose review adds a path to harm (RISK-012) but no lower class was ever argued.
+  - Do not edit DHF items by hand; none need to change.
+
+  ## Tests
+  No product test changes: no requirement's meaning moves. Verification is the grep in step 4, the DHF checks, and the release preview rendering the plans.
+
+  ## Implementation record
+  - Built as designed: intended use, intended users (by workflow) and foreseeable misuse of the risk management plan; intended use, intended users, the corrected scenario table (seven rows by use case) and the follow-up sentence in the validation plan; IEC 62083 and IEC 61217 in the development plan's standards row with the Phase B applicability paragraph, and RISK-012 in the §1.1 rationale; the risk plan header names IEC 62083 as consulted for hazard identification, edition fixed in Phase D.
+  - Deviations: none. The annotation example in the validation plan §3 now reads `@links:CRS-001,UC-001`.
+  - Verified: `grep -rn "beam geometry\|calculating dose\|contour suggestions\|treatment planners\|export radiation" DHF/documents/plans` returns nothing; verify dhf and verify impact --cr CR-068 exit 0; the three plans render in `build release` (the preview itself is refused locally only because the local JUnit folder lacks the full CI evidence).
