@@ -2,7 +2,7 @@ id: CR-067
 title: Draw the beams of the reviewed plan on the planar views
 description: |-
   Phase B (Review), follows CR-066. The plan of the loaded dose is listed in the dose panel but its beams are not shown on the images. Draw each treatment beam of the plan on the axial, sagittal and coronal views: its isocenter and its central axis, at the position the gantry angle, couch angle, isocenter and the plan's patient position give in patient coordinates, labelled with the beam name on the side the beam enters; for an arc, its start and stop axes. The user can hide and show the beams. A beam whose isocenter or patient position is missing, or whose patient position differs from the image set's, is not drawn and the reason is shown. Read-only: no beam editing, field shapes (jaws, MLC) or beam's-eye view; those belong to later work.
-status: develop
+status: completed
 affected_items:
 - UC-007
 - SYS-028
