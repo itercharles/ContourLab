@@ -6,6 +6,7 @@ import { useUIStore } from '../../core/store/uiStore';
 import { brushSizingActive, stepBrushSize } from '../../core/input/viewerShortcuts';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import ContourErrorBoundary from './ContourErrorBoundary';
+import BeamLayer from './BeamLayer';
 import ContourOverlay from './ContourOverlay';
 import OrientationMarkers from './OrientationMarkers';
 import ToolOptions from './ToolOptions';
@@ -118,6 +119,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
         className="w-full h-full"
       />
       <DoseLayer viewportId={id} viewportElement={viewportElement} label={label} />
+      <BeamLayer viewportId={id} viewportElement={viewportElement} label={label} />
       <ContourErrorBoundary label={label}>
         <ContourOverlay
           viewportId={id}

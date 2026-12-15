@@ -23,6 +23,7 @@ design:
 - SYS-025
 - SYS-026
 - SYS-027
+- SYS-028
 title: Browser Client
 status: approved
 content: |-
@@ -59,4 +60,4 @@ content: |-
 
   Clinical goals (from CR-065) are evaluated in the client from the DVH results. Goal protocols are kept in browser-local storage; they hold no patient data and are not sent to the repository or the API.
 
-  RT Plan (from CR-066): for a loaded dose the DoseReview module reads the RT Plan the dose names from the repository's DICOMweb metadata, never the full object, and shows its prescription and beams read-only. Nothing about the plan is stored or written.
+  RT Plan (from CR-066): for a loaded dose the DoseReview module reads the RT Plan the dose names from the repository's DICOMweb metadata, never the full object, and shows its prescription and beams read-only; from CR-067 the beams' central axes are drawn in a layer of each planar view, computed in the client from the plan's geometry. Nothing about the plan is stored or written.

@@ -33,7 +33,7 @@ describe('parseRtplanMetadata', () => {
     // Only TARGET dose references are prescriptions.
     expect(plan.targets).toEqual([{ doseReferenceNumber: 1, description: 'PTV', prescriptionDoseGy: 60 }]);
     expect(plan.fractionGroups).toEqual([{ number: 1, fractionsPlanned: 20, beams: [{ beamNumber: 1, metersetMU: 100 }, { beamNumber: 2, metersetMU: 120.5 }, { beamNumber: 3, metersetMU: 250 }] }]);
-    expect(plan.beams[0]).toEqual({ number: 1, name: 'G0', radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'TrueBeam1', energy: 6, gantryStart: 0, gantryStop: null, rotation: null, collimator: 0, couch: 0 });
+    expect(plan.beams[0]).toEqual({ number: 1, name: 'G0', radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'TrueBeam1', energy: 6, gantryStart: 0, gantryStop: null, rotation: null, collimator: 0, couch: 0, isocenter: null, patientPosition: '', tableTopRotated: false, couchMoves: false });
     expect(plan.beams[1]).toMatchObject({ radiationType: 'ELECTRON', machine: 'Linac2', energy: 9, gantryStart: 90, collimator: 10.5, couch: 270 });
     expect(energyLabel(plan.beams[0])).toBe('6 MV');
     expect(energyLabel(plan.beams[1])).toBe('9 MeV');
@@ -81,6 +81,21 @@ describe('parseRtplanMetadata', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.reason).toContain('RT Ion Plan');
     }
+  });
+
+  it('reads each beam isocenter, the patient position of its setup, table-top rotation and a moving couch', () => {
+    const plan = parse({
+      setups: [{ number: 1, position: 'hfs' }, { number: 2, position: 'FFP' }],
+      beams: [
+        { number: 1, name: 'A', isocenter: ['1.5', -2, '30'], setup: 2 },
+        { number: 2, name: 'B', isocenter: [1, 2], setup: 1, tableTop: { pitch: 0 } },
+        { number: 3, name: 'C', gantry: [181, 179], rotation: 'CW', couch: 0, couchPerPoint: [5], tableTop: { roll: 1 } },
+      ],
+    });
+    expect(plan.beams[0]).toMatchObject({ isocenter: [1.5, -2, 30], patientPosition: 'FFP', tableTopRotated: false, couchMoves: false });
+    expect(plan.beams[1]).toMatchObject({ isocenter: null, patientPosition: 'HFS', tableTopRotated: false });
+    // Two setups and no reference: no position is guessed.
+    expect(plan.beams[2]).toMatchObject({ patientPosition: '', tableTopRotated: true, couchMoves: true });
   });
 
   it('refuses a plan with another frame of reference and accepts one that states none', () => {

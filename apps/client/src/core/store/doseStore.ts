@@ -24,6 +24,8 @@ interface DoseState {
   referenceDoseGy: number | null;
   referenceSource: ReferenceSource | null;
   plan: PlanState | null;
+  /** Whether the plan's beams are drawn on the planar views (SYS-028 T5); shown for each new dose. */
+  showBeams: boolean;
   opacity: number;
   thresholdFraction: number;
   isodoseLevels: number[];          // percent of the reference dose, or of the maximum when none
@@ -41,6 +43,7 @@ interface DoseState {
   clear: () => void;
   setReferenceDoseGy: (gy: number | null, source?: ReferenceSource | null) => void;
   setPlan: (plan: PlanState) => void;
+  setShowBeams: (show: boolean) => void;
   setOpacity: (opacity: number) => void;
   setThresholdFraction: (fraction: number) => void;
   setIsodoseLevels: (levels: number[]) => void;
@@ -61,6 +64,7 @@ const settingsDefaults = {
   referenceDoseGy: null,
   referenceSource: null,
   plan: null,
+  showBeams: true,
   opacity: DEFAULT_OPACITY,
   thresholdFraction: DEFAULT_THRESHOLD_FRACTION,
   isodoseLevels: DEFAULT_ISODOSE_LEVELS,
@@ -105,6 +109,7 @@ export const useDoseStore = create<DoseState>()(
         s.referenceSource = s.referenceDoseGy !== null && source ? source : null;
       }),
     setPlan: (plan) => set((s) => { s.plan = plan as never; }),
+    setShowBeams: (show) => set((s) => { s.showBeams = show; }),
     setOpacity: (opacity) => set((s) => { s.opacity = Math.min(1, Math.max(0, opacity)); }),
     setThresholdFraction: (fraction) => set((s) => { s.thresholdFraction = Math.min(1, Math.max(0, fraction)); }),
     setIsodoseLevels: (levels) =>

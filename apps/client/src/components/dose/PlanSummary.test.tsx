@@ -6,6 +6,7 @@ import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { makeTestPlanMetadata, type TestPlanOptions } from '../../core/dose/testRtplan';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useVolumeStore } from '../../core/store/volumeStore';
 import DosePanel from './DosePanel';
 import { seedStructures } from './doseTestState';
 
@@ -131,6 +132,24 @@ describe('PlanSummary in the dose panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use PTV High prescription as reference dose' }));
     expect(useDoseStore.getState().referenceDoseGy).toBe(66);
     expect(screen.getByTestId('reference-source').textContent).toBe('from PLAN1, PTV High');
+  });
+
+  it('@links:SRS-066 @testing:T5 lists why each beam is not drawn, next to that beam, and holds the beams toggle', () => {
+    act(() => useVolumeStore.setState((st) => ({ ...st, loadedSeries: [{ seriesUID: 'series-a', series: { patientPosition: 'HFS' } } as never] })));
+    loadDoseWithPlan({
+      setups: [{ number: 1, position: 'HFS' }],
+      beams: [
+        { number: 1, name: 'G0', gantry: [0], couch: 0, isocenter: [0, 0, 0], setup: 1, deliveryType: 'TREATMENT' },
+        { number: 2, name: 'G90', gantry: [90], couch: 0, setup: 1, deliveryType: 'TREATMENT' },
+      ],
+    });
+    const [g0, g90] = screen.getAllByTestId('plan-beam');
+    expect(within(g0).queryByTestId('plan-beam-not-drawn')).toBeNull();
+    expect(within(g90).getByTestId('plan-beam-not-drawn').textContent).toBe('Not drawn: No isocenter in the plan.');
+    const toggle = screen.getByLabelText('Show beams on the views') as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(useDoseStore.getState().showBeams).toBe(false);
   });
 
   it('shows the reason when there is no plan, and nothing while no dose is loaded', () => {
