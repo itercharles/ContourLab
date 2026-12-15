@@ -12,6 +12,7 @@ plan. Values are fixed so the e2e test can check what the panel shows:
   G90      PHOTON 10 MV static, gantry 90,  collimator 10, couch 0, 120.5 MU
   Arc1     PHOTON 6 MV  arc CW 181 -> 179,  collimator 30, couch 0, 250 MU
   Setup AP SETUP beam, gantry 0, no meterset
+Every beam has its isocenter on the middle CT slice and refers to one HFS patient setup (CR-067).
 
 Needs (development only): pip install pydicom
 Run from the repository root:  python scripts/dev/make_phantom_plan.py
@@ -27,12 +28,15 @@ from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, UID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from make_phantom_series import uid  # noqa: E402
+from make_phantom_series import SLICES, THICKNESS_MM, uid  # noqa: E402
 
 OUT_DIR = Path(__file__).resolve().parents[2] / "apps" / "client" / "e2e" / "fixtures" / "dicom" / "rtplan"
 RT_PLAN_STORAGE = UID("1.2.840.10008.5.1.4.1.1.481.5")
 PHANTOM = "uncompressed"
 PLAN_SOP_INSTANCE_UID = uid(PHANTOM, "plan", "sop")
+# On the CT slice nearest the phantom centre (z 18 mm, the slice the axial view opens on), so the
+# isocenter lies in an image plane rather than halfway between two.
+ISOCENTER = [0.0, 0.0, (SLICES // 2) * THICKNESS_MM]
 
 BEAMS = [
     dict(number=1, name="G0", energy=6, gantry=[0.0], collimator=0.0, mu=100.0),
@@ -53,6 +57,7 @@ def control_point(index: int, angle: float, beam: dict, count: int) -> Dataset:
         cp.BeamLimitingDeviceAngle = beam["collimator"]
         cp.BeamLimitingDeviceRotationDirection = "NONE"
         cp.PatientSupportAngle = 0.0
+        cp.IsocenterPosition = ISOCENTER
         cp.PatientSupportRotationDirection = "NONE"
     return cp
 
@@ -134,11 +139,17 @@ def build() -> FileDataset:
         item.NumberOfBoli = 0
         item.NumberOfBlocks = 0
         item.FinalCumulativeMetersetWeight = 1
+        item.ReferencedPatientSetupNumber = 1
         angles = beam["gantry"]
         item.NumberOfControlPoints = len(angles)
         item.ControlPointSequence = Sequence([control_point(i, a, beam, len(angles)) for i, a in enumerate(angles)])
         beams.append(item)
     ds.BeamSequence = Sequence(beams)
+
+    setup = Dataset()
+    setup.PatientSetupNumber = 1
+    setup.PatientPosition = "HFS"
+    ds.PatientSetupSequence = Sequence([setup])
     return ds
 
 

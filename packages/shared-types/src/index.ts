@@ -189,6 +189,10 @@ export interface RtPlanBeam {
   rotation: 'CW' | 'CC' | null;               // arcs only
   collimator: number | null;
   couch: number | null;
+  isocenter: [number, number, number] | null; // IsocenterPosition of the first control point, mm (LPS)
+  patientPosition: string;                    // of the patient setup the beam refers to; '' when unknown
+  tableTopRotated: boolean;                   // a table-top eccentric, pitch or roll angle is non-zero
+  couchMoves: boolean;                        // an arc whose couch angle changes between control points
 }
 
 export interface RtPlanSummary {

@@ -1,0 +1,9 @@
+id: RCM-025
+title: Beams placed by the IEC 61217 chain, verified for every supported patient position, and not drawn when their position cannot be trusted
+content: Beam positions are computed from gantry, couch, isocenter and patient position through the IEC 61217 coordinate chain and verified against the entry sides IEC 61217 gives for head-first and feet-first, supine and prone patients at four gantry angles and with couch rotation (SYS-028 T1, T2), and on the phantom against the view's own orientation marker (SYS-028 T6). A beam is not drawn, and the reason is shown, when its isocenter, gantry, couch or patient position is missing, its position is decubitus, its patient position differs from the image set's, its table top is rotated, or its couch moves during an arc (SYS-028 T3). The axis is drawn solid only when it lies in the view plane and dashed otherwise, so a projection is not read as the beam itself (SRS-066 T1).
+mitigates:
+- RISK-005
+implements:
+- SYS-028
+control_type: Protective Measure
+implementation_status: Implemented

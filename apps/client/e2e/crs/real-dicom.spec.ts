@@ -356,4 +356,43 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await panel.getByLabel('DVH for HOT').check();
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
   });
+
+  test('@links:SYS-028 @testing:T6 the beams of the phantom plan are drawn on the side the orientation markers name', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    await expect(page.getByTestId('plan-identity')).toHaveText('PhantomPlan · Phantom plan', { timeout: 30_000 });
+
+    const axial = page.locator('[data-viewport-id="viewport-axial"]').locator('..');
+    const box = await axial.boundingBox();
+    if (!box) throw new Error('no axial view');
+    const centreX = box.x + box.width / 2;
+    const centreY = box.y + box.height / 2;
+    const labelCentre = async (name: string) => {
+      const label = axial.locator(`[data-testid="beam-label"][data-beam="${name}"]`);
+      await expect(label).toHaveCount(1, { timeout: 30_000 });
+      const b = await label.boundingBox();
+      if (!b) throw new Error(`no label ${name}`);
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const marker = async (edge: string) => (await axial.locator(`[data-orientation="${edge}"]`).textContent())?.trim();
+
+    // HFS gantry 90 enters from the patient's left: its label lies on the half the L marker names.
+    const g90 = await labelCentre('G90');
+    const leftOrRight = g90.x > centreX ? 'right' : 'left';
+    expect(await marker(leftOrRight)).toBe('L');
+    // Gantry 0 enters anteriorly.
+    const g0 = await labelCentre('G0');
+    expect(await marker(g0.y < centreY ? 'top' : 'bottom')).toBe('A');
+    // The arc's start (181) and stop (179) labels lie on the posterior half; the setup beam is not drawn.
+    const start = await labelCentre('Arc1 start');
+    expect(await marker(start.y < centreY ? 'top' : 'bottom')).toBe('P');
+    await expect(axial.locator('[data-testid="beam-label"][data-beam="Setup AP"]')).toHaveCount(0);
+    // The isocenter slice is shown, so the in-plane axes are solid.
+    await expect(axial.locator('[data-testid="beam-axis"][data-beam="G90"]')).toHaveAttribute('data-in-plane', 'true');
+
+    // Hiding the beams removes them from every view.
+    await page.getByLabel('Show beams on the views').uncheck();
+    await expect(page.getByTestId('beam-axis')).toHaveCount(0);
+  });
 });

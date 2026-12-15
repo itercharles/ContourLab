@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import type { RtPlanBeam, RtPlanSummary } from '@contourlab/shared-types';
+import { beamAxes } from '../../core/dose/beamGeometry';
 import {
   ABSENT,
   deliveryBadge,
@@ -32,7 +34,7 @@ function useOtherStructureSet(plan: RtPlanSummary): boolean {
   return !(source?.type === 'rtstruct' && source.sopInstanceUID === plan.referencedStructureSetSopInstanceUID);
 }
 
-function BeamRow({ beam, mu }: { beam: RtPlanBeam; mu: number | null }) {
+function BeamRow({ beam, mu, notDrawn }: { beam: RtPlanBeam; mu: number | null; notDrawn: string | undefined }) {
   const badge = deliveryBadge(beam);
   return (
     <li className="border-t border-[var(--color-border)] py-0.5" data-testid="plan-beam" data-beam={beam.name}>
@@ -47,11 +49,12 @@ function BeamRow({ beam, mu }: { beam: RtPlanBeam; mu: number | null }) {
       <div className="font-mono text-[var(--color-text-muted)]">
         G {gantryLabel(beam)} · C {formatAngle(beam.collimator)} · T {formatAngle(beam.couch)}
       </div>
+      {notDrawn ? <div className="text-yellow-400" data-testid="plan-beam-not-drawn">Not drawn: {notDrawn}</div> : null}
     </li>
   );
 }
 
-function BeamTable({ beams, muOf }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBeam) => number | null }) {
+function BeamTable({ beams, muOf, notDrawn }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBeam) => number | null; notDrawn: Map<string, string> }) {
   if (beams.length === 0) return <p className="text-[var(--color-text-muted)]">No beams.</p>;
   return (
     <div className="text-[11px]">
@@ -60,7 +63,7 @@ function BeamTable({ beams, muOf }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBe
         <span className="ml-auto">MU/fx</span>
       </div>
       <ul>
-        {beams.map((beam, index) => <BeamRow key={`${beam.number ?? 'x'}-${index}`} beam={beam} mu={muOf(beam)} />)}
+        {beams.map((beam, index) => <BeamRow key={`${beam.number ?? 'x'}-${index}`} beam={beam} mu={muOf(beam)} notDrawn={notDrawn.get(beam.name)} />)}
       </ul>
     </div>
   );
@@ -69,6 +72,14 @@ function BeamTable({ beams, muOf }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBe
 function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
   const grid = useDoseStore((s) => s.grid);
   const otherStructureSet = useOtherStructureSet(plan);
+  const imagePatientPosition = useVolumeStore(
+    (s) => s.loadedSeries.find((series) => series.seriesUID === s.activeSeriesUID)?.series.patientPosition ?? ''
+  );
+  // Why each treatment beam is not drawn on the views, by beam name (SRS-066 T5).
+  const notDrawn = useMemo(
+    () => new Map(beamAxes(plan, imagePatientPosition).notDrawn.map((entry) => [entry.beamName, entry.reason])),
+    [plan, imagePatientPosition]
+  );
   const withheld = grid ? referenceWithheldReason(grid.summationType) : null;
   const approved = plan.approvalStatus === 'APPROVED';
   const groups = plan.fractionGroups;
@@ -120,7 +131,7 @@ function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
       {groups.length === 0 ? (
         <div>
           <div className={HEADING}>Beams</div>
-          <BeamTable beams={plan.beams} muOf={() => null} />
+          <BeamTable beams={plan.beams} muOf={() => null} notDrawn={notDrawn} />
         </div>
       ) : (
         groups.map((group, index) => (
@@ -131,6 +142,7 @@ function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
             <BeamTable
               beams={beamsOf(group.beams.map((ref) => ref.beamNumber))}
               muOf={(beam) => group.beams.find((ref) => ref.beamNumber === beam.number)?.metersetMU ?? null}
+              notDrawn={notDrawn}
             />
           </div>
         ))
@@ -138,10 +150,21 @@ function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
       {groups.length > 0 && ungrouped.length > 0 ? (
         <div>
           <div className={HEADING}>Beams in no fraction group</div>
-          <BeamTable beams={ungrouped} muOf={() => null} />
+          <BeamTable beams={ungrouped} muOf={() => null} notDrawn={notDrawn} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Hides and shows the plan's beams on the planar views (SYS-028 T5). */
+function BeamsToggle() {
+  const showBeams = useDoseStore((s) => s.showBeams);
+  return (
+    <label className="flex items-center gap-1 text-[11px] text-[var(--color-text-sec)]">
+      <input type="checkbox" checked={showBeams} onChange={(e) => useDoseStore.getState().setShowBeams(e.target.checked)} aria-label="Show beams on the views" />
+      Beams on views
+    </label>
   );
 }
 
@@ -151,7 +174,10 @@ export default function PlanSummary() {
   if (!plan) return null;
   return (
     <div className="border-t border-[var(--color-border)] pt-2" data-testid="plan-summary">
-      <div className={HEADING}>Plan</div>
+      <div className="flex items-center justify-between">
+        <div className={HEADING}>Plan</div>
+        {plan.status === 'loaded' ? <BeamsToggle /> : null}
+      </div>
       {plan.status === 'loading' ? <p className="text-blue-400">Reading plan…</p> : null}
       {plan.status === 'none' ? <p className="text-[var(--color-text-muted)]" data-testid="plan-none">No plan: {plan.reason}</p> : null}
       {plan.status === 'loaded' ? <LoadedPlan plan={plan.plan} /> : null}

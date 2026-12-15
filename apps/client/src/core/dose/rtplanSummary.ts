@@ -39,7 +39,17 @@ const TAG = {
   gantryRotationDirection: '300A011F',
   beamLimitingDeviceAngle: '300A0120',
   patientSupportAngle: '300A0122',
+  tableTopEccentricAngle: '300A0125',
+  tableTopPitchAngle: '300A0140',
+  tableTopRollAngle: '300A0144',
+  isocenterPosition: '300A012C',
+  patientSetupSequence: '300A0180',
+  patientSetupNumber: '300A0182',
+  patientPosition: '00185100',
+  referencedPatientSetupNumber: '300C006A',
 } as const;
+
+const ANGLE_EPSILON = 1e-6;
 
 /** A number as stored, or null when the attribute is absent, empty or not a finite number: never a default. */
 function numberOrNull(dataset: DicomWebDataset, tag: string): number | null {
@@ -52,7 +62,23 @@ function numberOrNull(dataset: DicomWebDataset, tag: string): number | null {
   return null;
 }
 
-function parseBeam(item: DicomWebDataset): RtPlanBeam {
+function isocenterOf(point: DicomWebDataset): [number, number, number] | null {
+  const values = point[TAG.isocenterPosition]?.Value;
+  if (!Array.isArray(values) || values.length !== 3) return null;
+  const xyz = values.map((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN));
+  return xyz.every((v) => Number.isFinite(v)) ? [xyz[0], xyz[1], xyz[2]] : null;
+}
+
+/** The patient position of the setup the beam refers to, or of the only setup when it refers to none. */
+function patientPositionOf(item: DicomWebDataset, setups: DicomWebDataset[]): string {
+  const reference = numberOrNull(item, TAG.referencedPatientSetupNumber);
+  const setup = reference !== null
+    ? setups.find((candidate) => numberOrNull(candidate, TAG.patientSetupNumber) === reference)
+    : setups.length === 1 ? setups[0] : undefined;
+  return setup ? getStringValue(setup, TAG.patientPosition).toUpperCase() : '';
+}
+
+function parseBeam(item: DicomWebDataset, setups: DicomWebDataset[]): RtPlanBeam {
   const controlPoints = getSequenceItems(item, TAG.controlPointSequence);
   const first = controlPoints[0] ?? {};
   const direction = getStringValue(first, TAG.gantryRotationDirection).toUpperCase();
@@ -79,6 +105,19 @@ function parseBeam(item: DicomWebDataset): RtPlanBeam {
     rotation,
     collimator: numberOrNull(first, TAG.beamLimitingDeviceAngle),
     couch: numberOrNull(first, TAG.patientSupportAngle),
+    isocenter: isocenterOf(first),
+    patientPosition: patientPositionOf(item, setups),
+    tableTopRotated: controlPoints.some((point) =>
+      [TAG.tableTopEccentricAngle, TAG.tableTopPitchAngle, TAG.tableTopRollAngle].some((tag) => {
+        const angle = numberOrNull(point, tag);
+        return angle !== null && Math.abs(angle) > ANGLE_EPSILON;
+      })
+    ),
+    couchMoves: rotation !== null && controlPoints.slice(1).some((point) => {
+      const couch = numberOrNull(point, TAG.patientSupportAngle);
+      const start = numberOrNull(first, TAG.patientSupportAngle);
+      return couch !== null && start !== null && Math.abs(couch - start) > ANGLE_EPSILON;
+    }),
   };
 }
 
@@ -126,7 +165,7 @@ export function parseRtplanMetadata(dataset: DicomWebDataset, doseFrameOfReferen
       referencedStructureSetSopInstanceUID: structureSet ? getStringValue(structureSet, TAG.referencedSOPInstanceUID) || null : null,
       targets,
       fractionGroups,
-      beams: getSequenceItems(dataset, TAG.beamSequence).map(parseBeam),
+      beams: getSequenceItems(dataset, TAG.beamSequence).map((item) => parseBeam(item, getSequenceItems(dataset, TAG.patientSetupSequence))),
     },
   };
 }
