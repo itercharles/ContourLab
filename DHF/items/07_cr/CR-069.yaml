@@ -2,7 +2,7 @@ id: CR-069
 title: Declare the source paths each software module owns, so verify impact reaches requirements from changed code
 description: |-
   Raised by the MedHarness review of CR-064..066 (2026-12-13): no MODULE declares `paths`, so `verify impact` cannot reach a requirement from a changed source file, and `verify dhf` warns on every run. Give each MODULE the source files it owns (for example apps/client/src/core/dose and components/dose to MODULE-011 DoseReview, components/viewer to MODULE-008 ViewportUI), and exempt test tooling and development scripts that belong to no module. Effect on the change process: a branch that changes a module-owned file must then name a CR, and a CR that changes a module's code must list as changed or reviewed every design item and requirement that module reaches.
-status: design
+status: develop
 affected_items:
 - MODULE-001
 - MODULE-002
@@ -43,6 +43,7 @@ reviewed_items:
 - SWDD-025
 - SRS-017
 - SRS-035
+- SWDD-026
 affected_risk_items: []
 impact_analysis:
   assumptions:
@@ -111,6 +112,8 @@ impact_analysis:
     reason: The API health requirement is unchanged; it is reached through MODULE-009 by the new ownership check script.
   - id: SRS-035
     reason: The CI requirement is unchanged; the new ownership check adds a step and no requirement text moves.
+  - id: SWDD-026
+    reason: CR-067's beam projection design describes behaviour, which is unchanged; only the files MODULE-011 owns are recorded.
   created: []
   dimensions:
   - dimension: product
@@ -215,3 +218,8 @@ implementation_notes: |-
   - All of `packages/shared-types/src/` is MODULE-001's, so a change to the dose types reaches StateStore's items, not DoseReview's; the CR that changes a type lists the consuming module's items by judgement.
   - `core/dicom/patientUtils` stays with MODULE-002's folder although SWDD-012 (MODULE-008) describes it.
   - MODULE-006 and SWDD-005 still describe the API as a health endpoint only, though it also serves the DHF artifacts and the client debug log; correcting that text is a follow-up CR.
+
+  ## Implementation record
+  - Built as designed: `unowned_paths` in `DHF/config/global.yaml` (the eight MedHarness defaults plus `apps/client/e2e/`, `tests/`, `scripts/dev/`, `scripts/automation/`, `scripts/__init__.py`, `.claude/`, `.mcp.json`); `scripts/ci/check_module_paths.py`, reading module paths, `unowned_paths` and `owns` through MedHarness, run as its own step in `CR Validation`; the no-CR failure message names module-owned files; CLAUDE.md PR Conventions gains the rule and the dependency-manifest consequence.
+  - Main was merged in after CR-067 (#339/#341): `components/viewer/BeamLayer*` in MODULE-011's paths now matches a file, so the script reports 0 warnings; SWDD-026, which CR-067 added and linked to MODULE-011, is in reviewed_items.
+  - Verified: `check_module_paths.py` exit 0 (0 problems, 0 warnings); verify dhf 0 errors 0 warnings (the `[blind] code: not checked` warning is gone); verify impact --cr CR-069 exit 0; the 20 CR workflow test files pass; actionlint 1.7.12 clean.
