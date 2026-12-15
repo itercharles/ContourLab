@@ -1,6 +1,7 @@
 # Risk Management Plan
 
-**Standard:** ISO 14971:2019, IEC 62304:2006+AMD1:2015 §4.2, IEC 82304-1:2016 §5
+**Standard:** ISO 14971:2019, IEC 62304:2006+AMD1:2015 §4.2, IEC 82304-1:2016 §5,
+IEC 62083 (consulted for hazard identification of the dose review; edition fixed in Phase D)
 **Status:** Active
 
 ## 1. Scope
@@ -13,19 +14,26 @@ and post-production surveillance.
 
 ## 2. Intended Use and Reasonably Foreseeable Misuse
 
-**Intended use:** ContourLab is used by qualified radiation therapy treatment planners to
-create, review, and export radiation treatment plans for cancer patients. The software
-assists in contouring anatomical structures, defining beam geometry, calculating dose
-distributions, and generating DICOM-RT objects for delivery.
+**Intended use:** ContourLab is used by qualified radiation therapy staff to contour anatomical
+structures on DICOM images, exchange structure sets (RTSTRUCT) with the clinic's repository, and
+review, on the planning images, a dose and the RT Plan it was calculated for by another treatment
+planning system (dose display, isodoses, dose-volume histograms, dose statistics, clinical goals,
+the plan summary and its beams). ContourLab does not calculate dose, create or optimise plans, or
+send anything to treatment equipment. Planning (Phase C) is future scope and will be assessed in
+its own change request.
 
-**Intended users:** Radiation therapy treatment planners, dosimetrists, radiation oncologists.
+**Intended users:** Radiation therapists, radiation oncologists and dosimetrists select studies, view
+images and review structures; radiation oncologists and dosimetrists draw contours and exchange
+structure sets; radiation oncologists, medical physicists and dosimetrists review doses.
 
 **Intended environment:** Clinical workstation with modern browser (Chrome/Chromium),
 connected to a hospital DICOMweb-compatible PACS or DICOM repository.
 
 **Reasonably foreseeable misuse:**
 - Using the system without qualified clinical oversight
-- Relying on contour suggestions or dose calculations without independent verification
+- Accepting a plan on ContourLab's review alone, without the planning system's own approval and the physics plan check
+- Reviewing a dose against the wrong image set, or judging a single-beam or single-fraction dose as the whole plan
+- Taking ContourLab's DVH or goal results over the planning system's without checking them
 - Operating on patient data outside of a validated network environment
 - Using an unvalidated browser or OS configuration
 
