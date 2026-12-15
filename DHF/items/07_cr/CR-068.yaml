@@ -69,6 +69,8 @@ impact_analysis:
     reason: |-
       Closes the CR-064 follow-up: intended use statements aligned in the risk and validation plans and IEC 62083 added to the applicable standards.
     items: []
+    follows_up:
+    - CR-064
   - dimension: security
     verdict: not_required
     reason: No authentication, data handling or network surface changes in documentation.
