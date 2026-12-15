@@ -1,7 +1,7 @@
 id: CR-068
 title: Align the intended use in the risk management and validation plans with the phased scope, and add IEC 62083
 description: Follow-up of CR-064 (regulatory dimension follow_up). The risk management plan §2 and the validation plan §2 still say ContourLab is used to create, review and export radiation treatment plans, defining beam geometry and calculating dose. Since CR-064 the product contours structures and reviews a dose calculated by another system; it does not plan, calculate dose or export plans (Phase C is future scope). Align both intended-use statements and the foreseeable misuse with the development plan, add the dose review workflow (UC-007, CRS-016) to the validation scenarios, and add IEC 62083 (safety of radiotherapy treatment planning systems) to the applicable standards, stating which of its clauses apply to review now and which wait for Phase C. Raised again by the MedHarness review of CR-064..066 (2026-12-13). Documentation only; no product behaviour changes.
-status: design
+status: develop
 affected_items: []
 reviewed_items:
 - CRS-016
@@ -112,3 +112,8 @@ implementation_notes: |-
 
   ## Tests
   No product test changes: no requirement's meaning moves. Verification is the grep in step 4, the DHF checks, and the release preview rendering the plans.
+
+  ## Implementation record
+  - Built as designed: intended use, intended users (by workflow) and foreseeable misuse of the risk management plan; intended use, intended users, the corrected scenario table (seven rows by use case) and the follow-up sentence in the validation plan; IEC 62083 and IEC 61217 in the development plan's standards row with the Phase B applicability paragraph, and RISK-012 in the §1.1 rationale; the risk plan header names IEC 62083 as consulted for hazard identification, edition fixed in Phase D.
+  - Deviations: none. The annotation example in the validation plan §3 now reads `@links:CRS-001,UC-001`.
+  - Verified: `grep -rn "beam geometry\|calculating dose\|contour suggestions\|treatment planners\|export radiation" DHF/documents/plans` returns nothing; verify dhf and verify impact --cr CR-068 exit 0; the three plans render in `build release` (the preview itself is refused locally only because the local JUnit folder lacks the full CI evidence).
