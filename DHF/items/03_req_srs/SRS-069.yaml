@@ -2,11 +2,11 @@ id: SRS-069
 title: Software shall name the dose shown and withhold from a combination what it does not have
 derives_from:
 - SYS-029
-content: The dose panel shall name the dose shown from the grid being drawn, not from the choice made, so the name never disagrees with the image while a combination is made. A difference shall be drawn with a legend of its signed values in Gy and no isodose lines; the display threshold shall apply to its absolute value against the largest absolute difference, and it shall be read in Gy, never as a percentage of the maximum or of a reference dose. Changing the dose shown shall keep the opacity, threshold, isodose levels, selected structures, goals and a reference dose the user typed, shall drop a reference dose taken from a plan, and shall mark each DVH as being recomputed until it is ready.
+content: The dose panel shall name the dose shown from the grid being drawn, not from the choice made, so the name never disagrees with the image while a combination is made, and shall show the double-counting warning beside the name. The display threshold of a difference shall apply to its absolute value against the largest absolute difference, no isodose lines shall be drawn for it, and it shall be read in Gy, never as a percentage of the maximum or of a reference dose. Changing the dose shown shall keep the opacity, threshold, isodose levels, selected structures and goals, shall clear the reference dose, whether the user typed it or took it from a plan, and shall mark each DVH as being recomputed until it is ready.
 testing: |-
-  T1: While a sum is being made the panel names the dose still drawn, and names the sum only when the sum is drawn.
-  T2: A difference legend shows signed values in Gy, no isodose lines are drawn, a small difference below the threshold is hidden whatever its sign, and no percentage reading is offered.
-  T3: After changing the dose shown, the opacity, threshold, isodose levels, selected structures, goals and a typed reference dose are kept, a reference taken from a plan is dropped, and each DVH is marked as being recomputed until ready.
+  T1: While a sum is being made the panel names the dose still drawn, and names the sum only when the sum is drawn; the double-counting warning is beside the name.
+  T2: For a difference no isodose lines are drawn, a small difference below the threshold is hidden whatever its sign, and no percentage reading is offered.
+  T3: After changing the dose shown, the opacity, threshold, isodose levels, selected structures and goals are kept, the reference dose is cleared, and each DVH is marked as being recomputed until ready.
 verification_criteria: Each test point passes against the dose panel, the dose layer and the dose store with known dose grids.
 verification_method:
 - Test
