@@ -186,6 +186,7 @@ pushing, ask the user whether to open a PR or merge locally — do not decide un
 - Branch: `feature/`, `fix/`, `refactor/`, or `feat/CR-NNN`
 - Title: `feat(CR-042): description` — always include CR ID for CR-backed changes; use `chore(<scope>):` or `fix(<scope>):` for infra/housekeeping PRs with no CR
 - A PR that changes a DHF item other than a CR or REL — a SOUP version bump included — needs a CR: branch `feat/CR-NNN`, CR ID in the title. `CR Validation` fails a CR-less branch that changes the DHF
+- A PR that changes a file a MODULE's `paths` owns needs a CR, like a DHF change (`CR Validation` runs `verify impact` on it). That includes dependency manifests (`package.json` files, `requirements.txt`, `api.csproj`, `NuGet.config`): a dependency bump or MedHarness pin is a CR, and its CR lists the owning module's design items and requirements (for MODULE-009: SWDD-007, SWDD-018, SRS-017, SRS-035) as changed or reviewed. A new source file is added to its module's `paths` in the same CR; `scripts/ci/check_module_paths.py` fails a file that has no owner.
 - Body: change summary · DHF files updated (or reason not to) · validation run · manual testing remaining
 - After opening: monitor CI and review comments; every comment gets an explicit decision (fix / reply / defer / ask)
 

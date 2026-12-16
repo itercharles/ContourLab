@@ -11,3 +11,21 @@ content: |-
 
   Interfaces: reads uiStore.maximizedViewport (writes); reads and writes uiStore.theme through the system menu; listens to RenderingEngine canvas events (onContextMenu); resets layout on patient change.
 type: MODULE
+paths:
+- apps/client/src/components/viewer/ImageViewer*
+- apps/client/src/components/viewer/OrientationMarkers*
+- apps/client/src/components/viewer/SystemMenu*
+- apps/client/src/components/viewer/Toolbar*
+- apps/client/src/components/viewer/ViewportContextMenu*
+- apps/client/src/core/rendering/orientationMarkers*
+- apps/client/src/core/contouring/*structurePicking*
+- apps/client/src/core/input/
+- apps/client/src/components/layout/
+- apps/client/src/pages/MainWorkspace*
+- apps/client/src/App.*
+- apps/client/src/main.tsx
+- apps/client/src/index.css
+- apps/client/src/index.contrast*
+- apps/client/src/vite-env.d.ts
+- apps/client/src/types/
+- apps/client/src/core/externalLinks*

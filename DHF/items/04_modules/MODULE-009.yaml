@@ -12,3 +12,29 @@ content: |-
   the DHF repository for compliance checks; writes evidence bundles and
   deployment artifacts.
 type: MODULE
+paths:
+- apps/client/Dockerfile
+- apps/client/nginx.conf
+- apps/client/package.json
+- apps/client/vite.config.ts
+- apps/client/tsconfig.json
+- apps/client/eslint.config.js
+- apps/client/tailwind.config.ts
+- apps/client/postcss.config.js
+- apps/client/index.html
+- apps/client/playwright*
+- apps/client/playwright-junit-reporter.ts
+- apps/client/verification-reporter.ts
+- apps/api/Dockerfile
+- packages/shared-types/package.json
+- packages/shared-types/tsconfig.json
+- package.json
+- pnpm-workspace.yaml
+- tsconfig.base.json
+- docker-compose*
+- docker/
+- .dockerignore
+- requirements.txt
+- pytest.ini
+- scripts/ci/
+- scripts/deploy/

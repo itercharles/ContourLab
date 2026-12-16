@@ -11,3 +11,7 @@ content: |-
   Orthanc); writes loaded series and metadata into volumeStore; hands image
   identifiers to RenderingEngine for display.
 type: MODULE
+paths:
+- apps/client/src/core/dicom/
+- apps/client/src/components/dicom/
+- apps/client/src/core/store/rtstructHistoryStore*

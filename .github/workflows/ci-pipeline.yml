@@ -195,11 +195,18 @@ jobs:
             echo "Found CR IDs in the title: $CR_IDS"
           fi
 
-          # No CR branch: the branch may change no DHF item other than a CR or REL.
+          # No CR branch: the branch may change no DHF item other than a CR or REL, and no file a MODULE's
+          # `paths` owns (CR-069: product code, dependency manifests and build files).
           if ! medharness --dhf DHF verify impact --since-ref "origin/$BASE_REF"; then
-            echo "::error::This branch changes the DHF without a change request. Create a CR (medharness item create --type CR), work on a branch named feat/CR-NNN, and put CR-NNN in the PR title."
+            echo "::error::This branch changes the DHF, or a file a software module owns (product code, dependency manifests, build files), without a change request. Create a CR (medharness item create --type CR), work on a branch named feat/CR-NNN, and put CR-NNN in the PR title."
             exit 1
           fi
+
+      # A separate step: the one above ends with `exit 0` on a feat/CR-NNN branch, so a command appended to
+      # it would never run there. Every tracked file outside the DHF must have one owning module (or be
+      # exempt in unowned_paths), so a new file is placed when it is added, not at the next CR that changes it.
+      - name: Check every file has one owning module
+        run: python scripts/ci/check_module_paths.py
 
   # ── DHF VALIDATION ────────────────────────────────────────────────────────
   # Phase 2a: DHF schema + design traceability check.
