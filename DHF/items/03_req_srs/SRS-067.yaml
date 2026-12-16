@@ -2,11 +2,12 @@ id: SRS-067
 title: Software shall hold a second RT Dose beside the first and keep both until the image set changes
 derives_from:
 - SYS-029
-content: The RT Dose list shall offer each listed dose other than the loaded first dose as a second dose, and a second dose shall pass the same checks as a first dose (RCM-020) with a refusal shown beside the list. A failed second dose shall leave the first dose and what is shown unchanged. A new second dose shall replace the previous one, the user shall be able to remove it, loading another first dose shall remove it, and opening another image set shall remove both.
+content: The RT Dose list shall offer each listed dose other than the loaded first dose as a second dose, and a second dose shall pass the same checks as a first dose (RCM-020). The second dose shall have its own loading state and refusal text, shown beside the list, apart from the first dose's. A failed second dose shall leave the first dose and what is shown unchanged. A new second dose shall replace the previous one and the user shall be able to remove it; loading another first dose shall remove it and opening another image set shall remove both. A second dose retrieved while the first dose is replaced or the image set changes shall be dropped when it arrives.
 testing: |-
   T1: Each listed dose except the loaded first is offered as a second dose, and a second dose from another frame of reference, with relative units or an uncertainty grid is refused with the reason beside the list.
-  T2: A failed second dose leaves the first dose, its DVHs and the view unchanged.
+  T2: A failed second dose leaves the first dose, its DVHs, its loading state and the view unchanged.
   T3: A new second dose replaces the previous one, removing it returns to the first dose, loading another first dose removes it, and opening another image set removes both.
+  T4: A second dose that arrives after the first dose was replaced or the image set changed is not kept.
 verification_criteria: Each test point passes against the RT Dose list and the dose store with mocked DICOMweb RT Dose objects.
 verification_method:
 - Test

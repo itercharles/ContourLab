@@ -2,13 +2,11 @@ id: SRS-069
 title: Software shall name the dose shown and withhold from a combination what it does not have
 derives_from:
 - SYS-029
-content: The dose panel shall name the dose shown as the first dose, the second dose, the sum of both or the second minus the first, with their descriptions and the unit. A sum shall be drawn, probed and reviewed as a loaded dose and its reference dose shall be set by the user, never taken from a plan. A difference shall be drawn as a signed colour wash with a legend of its signed values and no isodose lines, and shall show its DVH, statistics and goals as not available with the reason. A sum or difference shall show no plan, beams or plan prescription, with the reason. Changing the dose shown shall keep the opacity, threshold, isodose levels, selected structures, goals and a reference dose the user set, shall drop a reference dose taken from a plan, and shall mark each DVH as being recomputed until it is ready.
+content: The dose panel shall name the dose shown from the grid being drawn, not from the choice made, so the name never disagrees with the image while a combination is made. A difference shall be drawn with a legend of its signed values in Gy and no isodose lines; the display threshold shall apply to its absolute value against the largest absolute difference, and it shall be read in Gy, never as a percentage of the maximum or of a reference dose. Changing the dose shown shall keep the opacity, threshold, isodose levels, selected structures, goals and a reference dose the user typed, shall drop a reference dose taken from a plan, and shall mark each DVH as being recomputed until it is ready.
 testing: |-
-  T1: The panel names the first dose, the second dose, the sum and the difference, each with the unit; a difference legend shows signed values and no isodose lines are drawn.
-  T2: A sum shows DVH, statistics and goals as for a loaded dose; a goal in percent of the reference dose with none set is not evaluated; no plan reference is offered.
-  T3: A difference shows DVH, statistics and goals as not available, with the reason, and no goal passes.
-  T4: A sum and a difference show no plan or beams, with the reason; the first and second dose each show their own plan and beams.
-  T5: After changing the dose shown, the opacity, threshold, isodose levels, selected structures, goals and a typed reference dose are kept, a reference taken from a plan is dropped, and each DVH is marked as being recomputed until ready.
+  T1: While a sum is being made the panel names the dose still drawn, and names the sum only when the sum is drawn.
+  T2: A difference legend shows signed values in Gy, no isodose lines are drawn, a small difference below the threshold is hidden whatever its sign, and no percentage reading is offered.
+  T3: After changing the dose shown, the opacity, threshold, isodose levels, selected structures, goals and a typed reference dose are kept, a reference taken from a plan is dropped, and each DVH is marked as being recomputed until ready.
 verification_criteria: Each test point passes against the dose panel, the dose layer and the dose store with known dose grids.
 verification_method:
 - Test

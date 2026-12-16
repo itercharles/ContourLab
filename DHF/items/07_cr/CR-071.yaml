@@ -36,6 +36,11 @@ reviewed_items:
 - RCM-023
 - RCM-024
 - RCM-025
+- SRS-061
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
 affected_risk_items:
 - RISK-012
 - RCM-020
@@ -58,6 +63,12 @@ impact_analysis:
     Adding or subtracting two doses calculated elsewhere is not dose calculation. The sentences that say ContourLab does not calculate dose (SYS-024, MODULE-011, SYSARCH-001 and the development, validation and risk management plans) are made precise: it does not calculate dose from a plan, and it adds or subtracts loaded doses. The three plans are edited by the code stage; the owner may rule that the intended use needs more.
   - |-
     Only the first dose sets the stage: loading another first dose clears the second, and opening another image set clears both, as the dose does today (RCM-020).
+  - |-
+    RISK-012's grading stays S4 / P2 (ALARP): the new causes are controlled by RCM-026 with the same kind of protective measures as RCM-020 to RCM-024 (refusal, naming, withholding), so the residual probability does not rise; the owner may regrade.
+  - Two doses that name the same RT Plan are not refused, because a user may legitimately add a dose to itself in a check and because the phantom 'plan' and 'reversed' doses are exactly this case and are the system test; a sum of them carries a visible double-counting warning instead (SYS-029 T7).
+  - |-
+    The sum depends on the order and resolution of the two doses: the first dose's lattice sets the result, so first plus second and second plus first differ by the interpolation error of the resampling; the tolerances of SRS-068 T1 state it, and a difference's tolerance is stated against the larger maximum.
+  - The side-by-side DVH curves promised in the CR description are not in this CR; they are the next CR (the DVH worker holding two grids and DvhPlot drawing two curves). The CR description is left as the owner wrote it.
   anchors:
   - id: UC-007
     evidence: |-
@@ -110,6 +121,16 @@ impact_analysis:
     reason: Controls the plan shown and the reference taken from it; a combination shows no plan and so none is taken, which RCM-026 states.
   - id: RCM-025
     reason: Controls beam placement and not drawing a beam it cannot place; a combination draws no beams and the control holds.
+  - id: SRS-061
+    reason: Computes the DVH from the grid shown; a sum is such a grid, a difference is never given to it, and its text about a structure partly outside the grid applies to the common region unchanged.
+  - id: SRS-063
+    reason: Evaluates goals from the DVH of the dose shown; a sum is evaluated like a loaded dose and a difference gives none, which SYS-029 states.
+  - id: SRS-064
+    reason: Keeps goal protocols in browser-local storage; they hold no dose, so a second dose or a combination does not touch them.
+  - id: SRS-065
+    reason: Shows the plan of the loaded dose and replaces it with the dose; the second dose's plan is read the same way, and a combination has none, which SRS-069 and SYS-029 T6 state.
+  - id: SRS-066
+    reason: Projects the beams of the plan of the loaded dose; the first and second dose draw their own and a combination draws none, unchanged.
   created:
   - id: CRS-017
     reason: CRS-016 states the need to review one dose; comparing two doses and reviewing their sum is a separate need that no existing CRS covers.
@@ -204,12 +225,12 @@ implementation_notes: |-
   - **`core/dose/doseCombine.ts`** (new): `combineDoses(first, second, operation)` returns `{ ok: true; grid } | { ok: false; reason }`. Order: same SOP Instance UID refused; `doseType` equal; `summationType` equal and non-empty; walk the first lattice, `sampleDose` of the second at each voxel centre; bounding box of covered voxels; refuse when no voxel is covered or the box holds an uncovered voxel; else fill the box with first+second or second-first; compute `maxDoseGy`/`minDoseGy`; `derived` set; origin moved to the box's first voxel and `frameOffsets` cut to its frames; description names both doses.
   - **`core/dose/doseCombineWorker.ts`, `doseCombineClient.ts`** (new): run `combineDoses` off the main thread like the DVH worker, with a token per request; a late answer is dropped. `WorkerLike` style so a test passes a fake.
   - **`core/store/doseStore.ts`** (modify): add `first`, `second`, `view`, `combination` status, `setSecond`, `setView`; `grid` stays the dose shown. `setGrid` (a new first dose) sets `first`, clears `second`, `view = 'first'` and resets as today. `clear` clears all. `setView` keeps opacity, threshold, isodose levels, goals, selected structures and a reference with `referenceSource === null`; drops a reference with a source when the view is not the dose the plan belongs to; sets plan `none` with the reason for a sum or difference; clears `dvh` and lets the existing subscription recompute.
-  - **`core/dose/doseReview.ts`** (modify): `loadSecondRtdose(instance)` retrieves and imports like `loadRtdose` with the same refusals, keeps the first on failure and shows the refusal; `chooseView(view)` calls the combine client for sum or difference and applies the result only while the pair and operation are still chosen; `loadPlanForDose` is also used for the second dose when it is the one shown; `installDoseReview` must not send a difference grid (`derived?.operation === 'difference'`) to the DVH worker and `dvhTargetIds` returns none then.
+  - **`core/dose/doseReview.ts`** (modify): `loadSecondRtdose(instance)` retrieves and imports like `loadRtdose` with the same refusals, keeps the first on failure and shows the refusal; `chooseView(view)` calls the combine client for sum or difference and applies the result only while the pair and operation are still chosen; `loadPlanForDose` is also used for the second dose when it is the one shown; `installDoseReview` posts `null` to the DVH worker instead of a difference grid, `dvhTargetIds` returns none for it and the debounced `schedule` returns for it (else the worker answers 'No dose is loaded'); the study UID of a second dose's plan is its own instance's.
   - **`components/dose/RtdoseList.tsx`** (modify): 'Use as second dose' beside Load for each dose except the loaded first; marks the second; a refusal shown beside the list.
   - **`components/dose/DosePanel.tsx`** (modify): choice of dose shown (First, Second, Sum, Difference; the last two enabled when a second dose is held), the name of the shown dose with its unit, 'combining…' state and refusal text, remove-second control.
   - **`components/viewer/DoseLayer.tsx`** (modify): a difference uses a diverging scale symmetric about 0 Gy with a signed legend and no isodose lines; readout shows the sign.
-  - **`components/viewer/DvhPlot.tsx`, `ClinicalGoalsSection.tsx`, `PlanSummary.tsx`, `BeamLayer.tsx`** (modify): 'not available for a difference'; no goal passes; 'no single plan' for a combination; no beams for a combination.
-  - **Plans** `DHF/documents/plans/development_plan.md`, `validation_plan.md`, `risk_management_plan.md` (modify): the sentence that ContourLab does not calculate dose reads 'does not calculate dose from a plan; it can add or subtract two doses calculated elsewhere for review'.
+  - **`components/viewer/DvhPlot.tsx`, `ClinicalGoalsSection.tsx`, `PlanSummary.tsx`, `BeamLayer.tsx`, `FourthViewport.tsx`** (modify; each reads `grid` or `plan` and is checked for first, second and derived): 'not available for a difference'; no goal passes; 'no single plan' for a combination; no beams for a combination.
+  - **Plans** `DHF/documents/plans/development_plan.md`, `validation_plan.md`, `risk_management_plan.md` and `docs/analysis/forward-planning-benchmark.md` (modify; grep 'not calculate'): the sentence that ContourLab does not calculate dose reads 'does not calculate dose from a plan; it can add or subtract two doses calculated elsewhere for review'.
   - **`scripts/dev/make_phantom_dose.py`** and `apps/client/e2e/fixtures/dicom/rtdose/` (modify, regenerate): add one PLAN dose on a smaller grid (covers part of the first) so the partial-coverage case is checked end to end; `seed-phantom.sh` uploads it.
   - **`apps/client/e2e/crs/real-dicom.spec.ts`** (modify): sum, difference, refusal and partial-coverage steps on the seeded doses.
 
@@ -229,7 +250,10 @@ implementation_notes: |-
   - A BEAM or FRACTION dose is never added to a PLAN dose: summation types must be equal and stated. Two BEAM doses may be summed, and the label says so.
   - The sum has no plan, so a plan-taken reference is dropped and goals in percent of the reference stay 'not evaluated' until the user types one.
   - The difference has negative values: it is never sent to the DVH worker, never gets isodose lines or percent-of-maximum levels, and its colour scale is symmetric about 0 Gy.
-  - Memory: the first, second and derived grids are held; a 300 x 300 x 150 grid is 54 MB of Float32 each. Drop the derived grid when the view changes away and recompute (or cache one derived grid only).
+  - Memory: the first, second and one derived grid are held; a 300 x 300 x 150 grid is 54 MB of Float32 each. The derived grid is dropped when the dose shown changes and made again on return. A failed combination (worker error, out of memory) leaves the dose shown unchanged with the reason.
+  - Identity of a combined grid: sopInstanceUID 'derived:...', frame of reference of the first, shared doseType and summationType, no referenced plan; `partialSummationWarning` is not applied to it, and a sum of two doses that name the same plan carries the double-counting warning (not a refusal: the phantom plan and reversed doses are that case).
+  - The name shown comes from the grid drawn, not from the choice made, so it cannot disagree with the image while a combination runs.
+  - A difference: threshold on its absolute value, Gy only, no percent reading, no isodose lines, DvhPlot maximum not read.
   - Stale results: loading another first dose, removing the second, switching view or changing image set while a combination runs must not show the old result (token).
   - Rigid registration only: no deformation, no EQD2 or fraction scaling; say 'physical dose' in the name.
 
@@ -239,5 +263,6 @@ implementation_notes: |-
   - **Component** (`RtdoseList.test.tsx`, `DosePanel.test.tsx`, `DoseLayer.test.tsx`, `DvhPlot.test.tsx`): SRS-069 T1 to T4, SYS-029 T5, T6.
   - **DVH of a sum** (`dvh.test.ts` with a derived grid): SYS-029 T2 against the independent analytic sum.
   - **System** (`e2e/crs/real-dicom.spec.ts` on the seeded phantom): the same dose on two grids sums to twice the dose and differs by zero; the BEAM dose is refused; the smaller grid gives an incomplete structure.
+  - **System tests carry `@links:SYS-029` and `@testing:Tn`** like the others, so the e2e steps claim T1, T4 and T7.
   - **Manual**: a real plan and its boost from a clinical planning system, summed and compared with the other system's own plan sum.
   Test names carry `@links:SYS-029` or `@links:SRS-067`..`SRS-069` and `@testing:Tn`.
