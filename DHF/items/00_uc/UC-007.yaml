@@ -23,6 +23,10 @@ content: |-
   - The dose covers only part of the plan: the user cannot take the plan's prescription as the reference and is told why
   - A structure lies partly outside the dose grid: the user sees its statistics marked incomplete
   - A goal cannot be evaluated: the user is told which goal and why
+  - The user compares two doses: the user chooses a second dose calculated for the same image set, shows the first, the second, their sum, or the second minus the first, and judges how the two plans differ
+  - The user reviews a sum: the user reads the dose-volume histogram, dose statistics and clinical goals of the sum of two doses, and judges the whole course
+  - Two doses cannot be combined: the user is told why, and keeps the dose already shown
+  - A structure lies partly outside where both doses have a value: the user sees its statistics marked incomplete
 
   Postconditions:
   - The user has evaluated the dose; nothing is changed in the repository

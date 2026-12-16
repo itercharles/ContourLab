@@ -1,0 +1,14 @@
+id: CRS-017
+title: Clinicians shall compare two doses and review their sum on the planning images
+content: As a physician, physicist or dosimetrist, I need to see how two doses calculated for the same patient differ, and to review the combined dose of two plans delivered one after the other (for example a plan and its boost) with its dose-volume histogram, dose statistics and clinical goals, so that I can judge the plans against each other and the whole course against the goals before it is accepted.
+derives_from:
+- UC-007
+user_group: Physician / Physicist / Dosimetrist
+priority: High
+testing: |-
+  T1: With two RT Doses for the open image set in the repository, the clinician shows how the second differs from the first on the images.
+  T2: The clinician shows the sum of the two doses and reads its dose-volume histogram, dose statistics and clinical goals.
+  T3: Two doses that cannot be meaningfully combined are refused, with the reason.
+verification_criteria: A clinician can choose a second dose, see its difference from the first and the sum of both on the planning images, and review the sum like a loaded dose.
+verification_method:
+- Test

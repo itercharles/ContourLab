@@ -1,7 +1,7 @@
 id: SYS-024
 title: System shall display an RT Dose from the repository on the planar views of its image set
 category: Functional
-content: The system shall let the user load an RT Dose held in the DICOM repository for the active image set, and shall refuse one whose frame of reference differs from the image set's, saying why. The loaded dose shall be shown on the axial, sagittal and coronal views as a colour wash with a legend and as isodose lines, at its position in patient coordinates. Dose shall be shown in Gy, or as a percentage of a reference dose the user sets, and the unit in use shall always be visible. The system shall show the dose at the point under the cursor. The system shall not calculate or change dose.
+content: The system shall let the user load an RT Dose held in the DICOM repository for the active image set, and shall refuse one whose frame of reference differs from the image set's, saying why. The loaded dose shall be shown on the axial, sagittal and coronal views as a colour wash with a legend and as isodose lines, at its position in patient coordinates. Dose shall be shown in Gy, or as a percentage of a reference dose the user sets, and the unit in use shall always be visible. The system shall show the dose at the point under the cursor. The system shall not calculate dose from a plan or change a dose; the only dose it forms is the sum or difference of two loaded doses (SYS-029).
 satisfies:
 - CRS-016
 verification_method:

@@ -1,0 +1,13 @@
+id: SRS-068
+title: Software shall combine two doses on the first dose's voxel grid and refuse combinations that are not meaningful
+derives_from:
+- SYS-029
+content: The combined dose shall lie on the voxel lattice of the first dose, limited to the box of voxels whose centres the second dose covers, with the second dose interpolated at each voxel centre as for the dose under the cursor (SRS-060). The sum shall be first plus second and the difference second minus first, in Gy; a voxel the second dose does not cover shall never be given a value. A pair shall be refused, with the reason, when it is one dose, when the dose types differ, when the summation types differ or either is not stated, when no voxel is covered by both, or when the box would include a voxel the second dose does not cover. The combination shall not stop the views responding, and a result for a pair or operation no longer chosen shall be dropped.
+testing: |-
+  T1: For analytic doses on lattices of different spacing, origin and frame direction, the sum and the difference at voxel centres equal the analytic sum and difference within 0.5% of the sum's maximum.
+  T2: When the second dose covers part of the first, the combined dose is the box of covered voxels and shows no value outside it; when no voxel is covered, or the second grid is rotated so that the box includes an uncovered voxel, the combination is refused with the reason.
+  T3: Two doses of different dose type, of different summation type, with a summation type not stated, or the same dose are refused, each with its reason.
+  T4: While the combination is made the dose panel says so; choosing another dose before it ends leaves the chosen dose shown and the late result is dropped.
+verification_criteria: Each test point passes against dose grids with known values, by unit test of the combination and by component test of the dose panel.
+verification_method:
+- Test

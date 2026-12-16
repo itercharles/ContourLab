@@ -1,0 +1,17 @@
+id: SWDD-027
+title: |-
+  Second dose, combined dose grid and the dose shown: store model, combination worker and difference colouring
+implements:
+- SRS-067
+- SRS-068
+- SRS-069
+module:
+- MODULE-011
+content: |-
+  Data model: DoseGrid in @contourlab/shared-types gains minDoseGy (the lowest value, negative only for a difference) and derived, null for a dose read from the repository and otherwise { operation: 'sum' | 'difference', firstLabel, secondLabel }, so a grid always says what it is. maxDoseGy keeps its meaning. A difference grid is the only one with negative values and is never given to the DVH worker.
+
+  Store: doseStore keeps first (the loaded dose, set as today by setGrid), second (null or a DoseGrid), view ('first' | 'second' | 'sum' | 'difference'), the combination status ('idle', 'combining' or an error text) and grid, which stays the dose shown, so the dose layer, cursor readout, DVH worker and goals read grid exactly as today. Changing view sets grid to first, second or a derived grid and keeps opacity, threshold, isodose levels, goals, selected structures and a reference dose the user typed; setGrid for a new first dose resets as today and clears second. The plan of a view is the plan of that dose, read with loadPlanForDose for the second dose; a sum or difference has plan { status: 'none', reason } saying it combines two doses, and beams are not drawn.
+
+  Combination: core/dose/doseCombine.ts holds the pure function combineDoses(first, second, operation), returning a DoseGrid or a refusal reason. It checks doseType and summationType first (both equal and non-empty), then walks the first lattice, samples the second at each voxel centre with createDoseSampler and sampleDose, takes the bounding box of covered voxels and refuses when any voxel in it is not covered. It runs in a Web Worker (core/dose/doseCombineWorker.ts with a client like DvhClient) because a grid can hold tens of millions of voxels; each request carries a token and the client drops an answer whose token is no longer current. A pair and operation already combined reuse their derived grid.
+
+  Interfaces: RtdoseList.tsx offers 'Use as second dose' beside Load; DosePanel.tsx holds the choice of dose shown, its name and the refusal text; DoseLayer.tsx draws a difference with a diverging colour scale symmetric about 0 Gy and without isodose lines; DvhPlot.tsx and ClinicalGoalsSection.tsx show 'not available for a difference' instead of curves and verdicts. installDoseReview already recomputes DVHs when grid changes, so changing the dose shown needs no new path.
