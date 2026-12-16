@@ -2,7 +2,7 @@ id: CR-069
 title: Declare the source paths each software module owns, so verify impact reaches requirements from changed code
 description: |-
   Raised by the MedHarness review of CR-064..066 (2026-12-13): no MODULE declares `paths`, so `verify impact` cannot reach a requirement from a changed source file, and `verify dhf` warns on every run. Give each MODULE the source files it owns (for example apps/client/src/core/dose and components/dose to MODULE-011 DoseReview, components/viewer to MODULE-008 ViewportUI), and exempt test tooling and development scripts that belong to no module. Effect on the change process: a branch that changes a module-owned file must then name a CR, and a CR that changes a module's code must list as changed or reviewed every design item and requirement that module reaches.
-status: develop
+status: completed
 affected_items:
 - MODULE-001
 - MODULE-002
