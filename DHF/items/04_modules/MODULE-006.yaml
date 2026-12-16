@@ -8,3 +8,15 @@ content: |-
   Interfaces: HTTP REST API consumed by the React client; no direct dependency
   on the DICOM repository (all DICOMweb calls are client-to-Orthanc via proxy).
 type: MODULE
+paths:
+- apps/api/Controllers/
+- apps/api/Services/
+- apps/api/Properties/
+- apps/api/Program.cs
+- apps/api/appsettings*
+- apps/api/api.csproj
+- apps/api/NuGet.config
+- apps/api/.gitignore
+- apps/api.tests/
+- apps/client/src/core/debug/
+- apps/client/src/pages/HealthEndpoint*

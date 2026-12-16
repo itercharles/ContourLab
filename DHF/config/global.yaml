@@ -1,2 +1,22 @@
 project_name: "ContourLab"
 
+
+# Files that belong to no software module (CR-069). The first eight are MedHarness's defaults, repeated
+# because this list replaces them. End-to-end and workflow tests verify the product and the fixture and
+# automation scripts operate on it, but none is a module's design; unit tests are owned with their source.
+unowned_paths:
+  - docs/
+  - .github/
+  - "*.md"
+  - LICENSE*
+  - .gitignore
+  - "*.lock"
+  - "*-lock.json"
+  - "*-lock.yaml"
+  - apps/client/e2e/
+  - tests/
+  - scripts/dev/
+  - scripts/automation/
+  - scripts/__init__.py
+  - .claude/
+  - .mcp.json

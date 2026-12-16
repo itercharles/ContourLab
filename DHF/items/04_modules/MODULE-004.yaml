@@ -10,3 +10,29 @@ content: |-
   mutations to structureStore; exposes undo()/redo() to the toolbar; triggers
   PersistenceLayer auto-save on each committed edit.
 type: MODULE
+paths:
+- apps/client/src/components/viewer/ToolRail*
+- apps/client/src/core/contouring/*BooleanContourEngine*
+- apps/client/src/core/contouring/*ContourEngine*
+- apps/client/src/core/contouring/*InterpolationEngine*
+- apps/client/src/core/contouring/*MarginContourEngine*
+- apps/client/src/core/contouring/*UndoRedoManager*
+- apps/client/src/core/contouring/*contour*
+- apps/client/src/core/contouring/*planeEdit*
+- apps/client/src/core/contouring/*previousContourSlice*
+- apps/client/src/core/contouring/*slice*
+- apps/client/src/core/contouring/*structureGuard*
+- apps/client/src/core/store/axialSliceStore*
+- apps/client/src/core/measurement/measurementUtils*
+- apps/client/src/core/structures/*createStructureForSeries*
+- apps/client/src/components/structures/
+- apps/client/src/components/viewer/ActiveStructureLabel*
+- apps/client/src/components/viewer/ContourTools*
+- apps/client/src/components/viewer/BrushStrokeLayer*
+- apps/client/src/components/viewer/ContourErrorBoundary*
+- apps/client/src/components/viewer/ContourOverlay*
+- apps/client/src/components/viewer/ContourToolOptions*
+- apps/client/src/components/viewer/StructureQuickCreate*
+- apps/client/src/components/viewer/ToolOptions*
+- apps/client/src/components/viewer/useBrushStroke*
+- apps/client/src/components/viewer/usePlaneEdit*

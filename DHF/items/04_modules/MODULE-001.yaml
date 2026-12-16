@@ -15,3 +15,10 @@ content: |-
   ContourEngine and DicomLoader; drives RenderingEngine and PersistenceLayer
   through reactive subscriptions.
 type: MODULE
+paths:
+- apps/client/src/core/store/index.ts
+- apps/client/src/core/store/volumeStore*
+- apps/client/src/core/store/structureStore*
+- apps/client/src/core/store/uiStore*
+- apps/client/src/core/store/activityStore*
+- packages/shared-types/src/

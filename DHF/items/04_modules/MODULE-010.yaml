@@ -11,3 +11,7 @@ content: |-
 
   Not pages: About this prototype is a dialog opened from the system menu of the top bar, and Change Requests is a toolbar link that opens the GitHub new-issue form in a new browser tab.
 type: MODULE
+paths:
+- apps/client/src/pages/ReleaseNotes*
+- apps/client/src/pages/Settings*
+- apps/client/src/pages/releaseNotesData*

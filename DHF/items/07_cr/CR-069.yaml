@@ -1,0 +1,225 @@
+id: CR-069
+title: Declare the source paths each software module owns, so verify impact reaches requirements from changed code
+description: |-
+  Raised by the MedHarness review of CR-064..066 (2026-12-13): no MODULE declares `paths`, so `verify impact` cannot reach a requirement from a changed source file, and `verify dhf` warns on every run. Give each MODULE the source files it owns (for example apps/client/src/core/dose and components/dose to MODULE-011 DoseReview, components/viewer to MODULE-008 ViewportUI), and exempt test tooling and development scripts that belong to no module. Effect on the change process: a branch that changes a module-owned file must then name a CR, and a CR that changes a module's code must list as changed or reviewed every design item and requirement that module reaches.
+status: completed
+affected_items:
+- MODULE-001
+- MODULE-002
+- MODULE-003
+- MODULE-004
+- MODULE-005
+- MODULE-006
+- MODULE-007
+- MODULE-008
+- MODULE-009
+- MODULE-010
+- MODULE-011
+reviewed_items:
+- SWDD-001
+- SWDD-002
+- SWDD-003
+- SWDD-004
+- SWDD-005
+- SWDD-006
+- SWDD-007
+- SWDD-008
+- SWDD-009
+- SWDD-010
+- SWDD-011
+- SWDD-012
+- SWDD-013
+- SWDD-014
+- SWDD-015
+- SWDD-016
+- SWDD-017
+- SWDD-018
+- SWDD-019
+- SWDD-020
+- SWDD-021
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SRS-017
+- SRS-035
+- SWDD-026
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - One owning module per file keeps a code change from pulling in every module's items; shared files go to the module that holds them.
+  - End-to-end and workflow tests and the fixture and automation scripts belong to no module and are exempted; colocated unit tests are owned with their source.
+  - Build, container and dependency manifests belong to MODULE-009, since a change to them changes how the product is built and shipped.
+  - |-
+    The stricter rule that a code change needs a CR is intended: it is how the gate reaches requirements from code, and IEC 62304 change control expects it for Class C software.
+  anchors:
+  - id: MODULE-011
+    evidence: verify dhf warns that no MODULE declares paths; the review names MODULE-011 and MODULE-008 as examples.
+  - id: MODULE-008
+    evidence: The MedHarness review names components/viewer for MODULE-008 ViewportUI.
+  unchanged:
+  - id: SWDD-001
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-002
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-003
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-004
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-005
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-006
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-007
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-008
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-009
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-010
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-011
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-012
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-013
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-014
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-015
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-016
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-017
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-018
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-019
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-020
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-021
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-022
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-023
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-024
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SWDD-025
+    reason: The design item describes behaviour, which is unchanged; only the files its module owns are recorded.
+  - id: SRS-017
+    reason: The API health requirement is unchanged; it is reached through MODULE-009 by the new ownership check script.
+  - id: SRS-035
+    reason: The CI requirement is unchanged; the new ownership check adds a step and no requirement text moves.
+  - id: SWDD-026
+    reason: CR-067's beam projection design describes behaviour, which is unchanged; only the files MODULE-011 owns are recorded.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or customer need changes; this records which files each module owns.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; requirements become reachable from code, not different.
+    items: []
+  - dimension: architecture
+    verdict: required
+    reason: Every MODULE item gains the source files it owns, which makes the module decomposition checkable against the code.
+    items:
+    - MODULE-001
+    - MODULE-002
+    - MODULE-003
+    - MODULE-004
+    - MODULE-005
+    - MODULE-006
+    - MODULE-007
+    - MODULE-008
+    - MODULE-009
+    - MODULE-010
+    - MODULE-011
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or risk control changes; the stricter impact gate strengthens change control without altering any control item.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed; the check script uses the installed MedHarness.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: A new CI check of file ownership in the CR Validation job and dry runs of the impact gate verify the mapping; no product test points change.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged by recording module paths.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, data handling or network surface changes in DHF configuration.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing users see or do in the product changes.
+    items: []
+implementation_notes: |-
+  ## Overview
+  No MODULE declares `paths`, so `medharness verify impact` cannot connect a changed source file to the design items and requirements of the module that owns it, and `verify dhf` warns "code: not checked" on every run (raised by the MedHarness review of CR-064..066). This CR gives each of the eleven modules the files it owns and exempts the test and development tooling that belongs to none. From then on the gate checks code changes against the DHF: at the code stage of a CR, every changed file must belong to a module (or be exempt), and every design item and requirement its module reaches must be changed or listed in the CR's reviewed_items; a branch with no CR that changes a module-owned file fails, as one that changes a DHF item does today.
+
+  ## Current State
+  - `DHF/items/04_modules/MODULE-001..011.yaml`: title and content only, no `paths`.
+  - Effective `unowned_paths` (MedHarness defaults; `DHF/config/global.yaml` sets none): `docs/`, `.github/`, `*.md`, `LICENSE*`, `.gitignore`, `*.lock`, `*-lock.json`, `*-lock.yaml`.
+  - `.github/workflows/ci-pipeline.yml` "CR Validation": PR titles `fix(scope):`, `chore(scope):` and other maintenance prefixes may carry no CR; the no-CR branch runs `medharness verify impact --since-ref origin/$BASE_REF`, whose error text says only "changes the DHF without a change request". The CR branch runs `verify impact --cr` with `--code-path apps/ --code-path packages/` at the code stage.
+  - MedHarness matching (`medharness.services.impact.owns`): an entry ending in `/` is a directory prefix; anything else is an exact path or an `fnmatch` glob in which `*` also matches `/`.
+
+  ## Changes Required
+  - **MODULE items (design stage, done here)**: `paths` set with `medharness item update`, one owner per file. Colocated tests go with their source (globs `Name*`; `dir/*Name*` where tests sit in `__tests__/`). Files shared across modules (stores, `ImageViewer`, shared types) are given to the module that holds them (ViewportManager to MODULE-003, whose SWDD-003 describes it; the measurement store and its test database to MODULE-005 with SWDD-020; ToolRail to MODULE-004 with SWDD-021), not to every module that uses them, so a change reaches one module's items:
+  - **MODULE-001 StateStore**: `apps/client/src/core/store/index.ts`, `apps/client/src/core/store/volumeStore*`, `apps/client/src/core/store/structureStore*`, `apps/client/src/core/store/uiStore*`, `apps/client/src/core/store/activityStore*`, `packages/shared-types/src/`
+  - **MODULE-002 DicomLoader**: `apps/client/src/core/dicom/`, `apps/client/src/components/dicom/`, `apps/client/src/core/store/rtstructHistoryStore*`
+  - **MODULE-003 RenderingEngine**: `apps/client/src/core/rendering/ViewportManager*`, `apps/client/src/core/rendering/MPRController*`, `apps/client/src/core/rendering/WindowLevelPresets*`, `apps/client/src/core/rendering/cornerstoneInit*`, `apps/client/src/core/rendering/orientationGizmo*`, `apps/client/src/core/rendering/threeD*`, `apps/client/src/core/rendering/viewDirections*`, `apps/client/src/components/viewer/ThreeD*`, `apps/client/src/components/viewer/FourthViewport*`, `apps/client/src/core/rendering/ctSurface*`
+  - **MODULE-004 ContourEngine**: `apps/client/src/components/viewer/ToolRail*`, `apps/client/src/core/contouring/*BooleanContourEngine*`, `apps/client/src/core/contouring/*ContourEngine*`, `apps/client/src/core/contouring/*InterpolationEngine*`, `apps/client/src/core/contouring/*MarginContourEngine*`, `apps/client/src/core/contouring/*UndoRedoManager*`, `apps/client/src/core/contouring/*contour*`, `apps/client/src/core/contouring/*planeEdit*`, `apps/client/src/core/contouring/*previousContourSlice*`, `apps/client/src/core/contouring/*slice*`, `apps/client/src/core/contouring/*structureGuard*`, `apps/client/src/core/store/axialSliceStore*`, `apps/client/src/core/measurement/measurementUtils*`, `apps/client/src/core/structures/*createStructureForSeries*`, `apps/client/src/components/structures/`, `apps/client/src/components/viewer/ActiveStructureLabel*`, `apps/client/src/components/viewer/ContourTools*`, `apps/client/src/components/viewer/BrushStrokeLayer*`, `apps/client/src/components/viewer/ContourErrorBoundary*`, `apps/client/src/components/viewer/ContourOverlay*`, `apps/client/src/components/viewer/ContourToolOptions*`, `apps/client/src/components/viewer/StructureQuickCreate*`, `apps/client/src/components/viewer/ToolOptions*`, `apps/client/src/components/viewer/useBrushStroke*`, `apps/client/src/components/viewer/usePlaneEdit*`
+  - **MODULE-005 PersistenceLayer**: `apps/client/src/core/measurement/measurementTestDb*`, `apps/client/src/core/store/measurementStore*`, `apps/client/src/core/structures/*StructureSetManager*`, `apps/client/src/core/structures/*contourQuality*`, `apps/client/src/core/structures/*contourReview*`, `apps/client/src/core/structures/*draftFreshness*`, `apps/client/src/core/structures/*pushDestination*`, `apps/client/src/core/structures/*rtss*`, `apps/client/src/core/structures/*rtstruct*`, `apps/client/src/core/structures/*structureDraftStore*`, `apps/client/src/core/structures/*structurePersistence*`, `apps/client/src/core/structures/*structureSetCompare*`, `apps/client/src/core/qa/`, `apps/client/src/core/measurement/measurementPersistence*`, `apps/client/src/components/viewer/PushConfirmDialog*`
+  - **MODULE-006 ApiBackend**: `apps/api/Controllers/`, `apps/api/Services/`, `apps/api/Properties/`, `apps/api/Program.cs`, `apps/api/appsettings*`, `apps/api/api.csproj`, `apps/api/NuGet.config`, `apps/api/.gitignore`, `apps/api.tests/`, `apps/client/src/core/debug/`, `apps/client/src/pages/HealthEndpoint*`
+  - **MODULE-007 StructureUtilities**: `apps/client/src/core/structures/*NamingConventions*`, `apps/client/src/core/structures/*VolumeCalculator*`, `apps/client/src/core/structures/*structureExtent*`, `apps/client/src/core/structures/*volumeRefresh*`
+  - **MODULE-008 ViewportUI**: `apps/client/src/components/viewer/ImageViewer*`, `apps/client/src/components/viewer/OrientationMarkers*`, `apps/client/src/components/viewer/SystemMenu*`, `apps/client/src/components/viewer/Toolbar*`, `apps/client/src/components/viewer/ViewportContextMenu*`, `apps/client/src/core/rendering/orientationMarkers*`, `apps/client/src/core/contouring/*structurePicking*`, `apps/client/src/core/input/`, `apps/client/src/components/layout/`, `apps/client/src/pages/MainWorkspace*`, `apps/client/src/App.*`, `apps/client/src/main.tsx`, `apps/client/src/index.css`, `apps/client/src/index.contrast*`, `apps/client/src/vite-env.d.ts`, `apps/client/src/types/`, `apps/client/src/core/externalLinks*`
+  - **MODULE-009 CIPipeline**: `apps/client/Dockerfile`, `apps/client/nginx.conf`, `apps/client/package.json`, `apps/client/vite.config.ts`, `apps/client/tsconfig.json`, `apps/client/eslint.config.js`, `apps/client/tailwind.config.ts`, `apps/client/postcss.config.js`, `apps/client/index.html`, `apps/client/playwright*`, `apps/client/playwright-junit-reporter.ts`, `apps/client/verification-reporter.ts`, `apps/api/Dockerfile`, `packages/shared-types/package.json`, `packages/shared-types/tsconfig.json`, `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `docker-compose*`, `docker/`, `.dockerignore`, `requirements.txt`, `pytest.ini`, `scripts/ci/`, `scripts/deploy/`
+  - **MODULE-010 ApplicationPages**: `apps/client/src/pages/ReleaseNotes*`, `apps/client/src/pages/Settings*`, `apps/client/src/pages/releaseNotesData*`
+  - **MODULE-011 DoseReview**: `apps/client/src/core/dose/`, `apps/client/src/components/dose/`, `apps/client/src/core/store/doseStore*`, `apps/client/src/components/viewer/DoseLayer*`, `apps/client/src/components/viewer/DvhPlot*`, `apps/client/src/components/viewer/BeamLayer*`
+  - **`DHF/config/global.yaml`** (modify, code stage): add `unowned_paths` = the eight defaults above plus `apps/client/e2e/`, `tests/`, `scripts/dev/`, `scripts/automation/`, `scripts/__init__.py`, `.claude/`, `.mcp.json`. Rationale: end-to-end and workflow tests and the phantom-fixture and automation scripts verify or operate the product but are no module's design; colocated unit tests stay owned. The defaults must be repeated because the project list replaces them.
+  - **`.github/workflows/ci-pipeline.yml`** (modify, code stage): the no-CR `verify impact` failure message says "changes the DHF or product code a module owns without a change request".
+  - **`CLAUDE.md`** (modify, code stage): PR Conventions gains: "A PR that changes a file a MODULE's `paths` owns needs a CR, like a DHF change. That includes dependency manifests (`package.json` files, `requirements.txt`, `api.csproj`, `NuGet.config`): a dependency bump or MedHarness pin is a CR, and its CR lists the owning module's design items and requirements (for MODULE-009: SWDD-007, SWDD-018, SRS-017, SRS-035) as changed or reviewed. A new source file is added to its module's `paths` in the same CR."
+  - **`scripts/ci/check_module_paths.py`** (new, code stage): lists every tracked file outside `DHF/` and `docs/reviews/` and fails when one has no owner and is not exempt, has two owning modules, or is both owned and exempt, and when a path entry matches no file. Run in CI in the `CR Validation` job, which runs on every PR (not in `dhf-validation`, which runs only when DHF, `requirements.txt` or the lockfile change): otherwise a PR with no CR could add a new product file that no glob owns and pass every check.
+
+  ## Implementation Steps
+  1. Edit `global.yaml` (unowned_paths), then `verify dhf`: the `[blind] code: not checked` warning stays gone and no "owns ..., but no design item links to it" warning appears.
+  2. Add `scripts/ci/check_module_paths.py` and its CI step; run it locally: 0 problems over the 460 tracked files (as checked at design).
+  3. Edit the CI message and CLAUDE.md.
+  4. `verify impact --cr CR-069` and, as a dry run of the new rule, `verify impact --since-ref origin/main` on a scratch branch that changes one owned file without a CR: it must fail.
+
+  ## Edge Cases & Constraints
+  - The ownership script runs as its own step in `CR Validation`: the existing title step ends with `exit 0` on `feat/CR-*` branches, so appended commands would never run there.
+  - The script reads module paths and `unowned_paths` through MedHarness (`dhfkit.store.open_store`, `medharness.services.impact.module_reach`, `store.config.unowned_paths`, `owns`), never by parsing YAML or repeating the exempt list, so it cannot drift from what the impact gate enforces.
+  - CR-069's own code changes nothing under `apps/` or `packages/`: if its PR is labelled `cr:stage/code`, CR Branch Validation's `--code-path apps/ packages/` reports "no code change". Run it locally (no label), or expect that one check to need an explanation in the PR.
+  - **Open CR branches**: CR-067 (PR #339) changes files of MODULE-011, MODULE-008 and MODULE-001 and itself updates MODULE-011 and adds SWDD-026 linked to it. Intended order: merge #339 first; then this branch merges main in, keeps both MODULE-011 changes (CR-067's content and this CR's paths), and adds SWDD-026 to reviewed_items. If this CR merges first instead, CR-067's code stage must list the items MODULE-011, -008 and -001 reach as changed or reviewed.
+  - **Dependency changes** now need a CR: a bump of an npm, NuGet or Python dependency, including a MedHarness pin, touches a manifest MODULE-009 or MODULE-006 owns. A feature CR that adds a dependency also reaches MODULE-009's items.
+  - **CR-069's own code stage**: `scripts/ci/check_module_paths.py` falls under MODULE-009, which reaches SRS-017 and SRS-035; both are in reviewed_items for that reason.
+  - `components/viewer/BeamLayer*` is in MODULE-011's paths before CR-067 merges; the script must not fail on an entry that matches nothing yet, or this entry is added after CR-067 — the script reports unmatched entries as warnings, not failures.
+  - No MODULE `content` changes: ownership of files is recorded in `paths` only; design items keep describing behaviour.
+  - DHF items are written only with `medharness item update`; `global.yaml` is configuration and is edited by hand under this CR.
+
+  ## Tests
+  - `scripts/ci/check_module_paths.py` over the repository: 0 ownership problems.
+  - `verify dhf`: no `[blind] code` warning.
+  - Scratch-branch dry runs: an owned file changed with no CR fails `verify impact`; a file under `apps/client/e2e/` changed with no CR passes.
+  - No requirement changes, so no product test points change.
+
+  ## Known limits (accepted)
+  - All of `packages/shared-types/src/` is MODULE-001's, so a change to the dose types reaches StateStore's items, not DoseReview's; the CR that changes a type lists the consuming module's items by judgement.
+  - `core/dicom/patientUtils` stays with MODULE-002's folder although SWDD-012 (MODULE-008) describes it.
+  - MODULE-006 and SWDD-005 still describe the API as a health endpoint only, though it also serves the DHF artifacts and the client debug log; correcting that text is a follow-up CR.
+
+  ## Implementation record
+  - Built as designed: `unowned_paths` in `DHF/config/global.yaml` (the eight MedHarness defaults plus `apps/client/e2e/`, `tests/`, `scripts/dev/`, `scripts/automation/`, `scripts/__init__.py`, `.claude/`, `.mcp.json`); `scripts/ci/check_module_paths.py`, reading module paths, `unowned_paths` and `owns` through MedHarness, run as its own step in `CR Validation`; the no-CR failure message names module-owned files; CLAUDE.md PR Conventions gains the rule and the dependency-manifest consequence.
+  - Main was merged in after CR-067 (#339/#341): `components/viewer/BeamLayer*` in MODULE-011's paths now matches a file, so the script reports 0 warnings; SWDD-026, which CR-067 added and linked to MODULE-011, is in reviewed_items.
+  - Verified: `check_module_paths.py` exit 0 (0 problems, 0 warnings); verify dhf 0 errors 0 warnings (the `[blind] code: not checked` warning is gone); verify impact --cr CR-069 exit 0; the 20 CR workflow test files pass; actionlint 1.7.12 clean.

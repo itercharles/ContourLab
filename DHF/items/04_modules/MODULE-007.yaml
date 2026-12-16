@@ -9,3 +9,8 @@ content: |-
   Interfaces: pure functions with no side effects; called by PersistenceLayer
   for quality summaries and by the UI for display metadata.
 type: MODULE
+paths:
+- apps/client/src/core/structures/*NamingConventions*
+- apps/client/src/core/structures/*VolumeCalculator*
+- apps/client/src/core/structures/*structureExtent*
+- apps/client/src/core/structures/*volumeRefresh*
