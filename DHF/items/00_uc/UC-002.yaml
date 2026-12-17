@@ -12,25 +12,20 @@ content: |-
   - An active structure set is available
 
   Primary Flow:
-  1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the tool rail; if no structure
-     is active, system offers to create one on the image (name and type) and the user continues drawing
+  1. User selects a contouring tool (freehand, polygon, brush, eraser, etc.) in the tool rail; if no structure is active, the user can create one on the image by giving its name and type, and continues drawing
   2. User draws or paints on the current slice; the shape is added to the structure's contour there, or removed from it with Shift held or the eraser, and the brush pushes the contour's edge out or in depending on where the stroke starts
-  3. System stores contour points and updates the structure set
-  4. User repeats on additional slices
-  5. System automatically preserves an editable local draft after each edit
-  6. User may undo or redo contour edits up to 50 levels via Cmd/Ctrl+Z
-  7. If the active structure is locked, system rejects contour operations and
-     indicates that the structure must be unlocked before editing
-  8. User may duplicate a structure to start a new one from its contours; system adds
-     an independent copy under a unique name, with a different colour, and makes it active
-  9. User may rename a structure; system changes only its name, never its type, and
-     rejects a name already used in the structure set
-  10. User may clear the active structure's contour on the current slice, or copy it from the previous slice
+  3. User repeats on additional slices
+  4. User's edits are kept automatically as an editable local draft, which is restored when the user reopens the same series; if the repository holds a newer structure set, the user is asked first and the older draft is restored only if the user agrees
+  5. User may undo or redo contour edits up to 50 levels via Cmd/Ctrl+Z
+  6. If the active structure is locked, the user cannot change its contours or type, or delete it, and is told it must be unlocked first; its name, colour and visibility stay editable
+  7. User may duplicate a structure to start a new one from its contours; the copy is independent, has a unique name and a different colour, and becomes the active structure
+  8. User may rename a structure; its type does not change, and a name already used in the structure set is refused
+  9. User may clear the active structure's contour on the current slice, or copy it from the previous slice
 
   Postconditions:
-  - Structure set contains valid contour data for the drawn structures
-  - Editable draft is preserved for local restoration
-  - Locked structures are protected from contour mutations
+  - The user has drawn the contours of the structures in the structure set
+  - The user's edits are kept as an editable local draft
+  - A locked structure keeps its contours and type, and is not deleted, until the user unlocks it
   - A duplicated structure is independent of its source: later edits to one do not change the other
 
   Related use cases:

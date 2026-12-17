@@ -1,0 +1,164 @@
+id: CR-070
+title: Write use cases UC-001 to UC-006 from the user's point of view
+description: |-
+  Raised by the owner's review of PR #339 (UC-007: 'this doesn't look like a use case, it's more like a system requirement') and clarified: a use case describes what the user does and gets, not what the system does. UC-007 was rewritten in CR-067. UC-001 to UC-006 still have steps in the system's voice, some naming protocols or internals (for example 'System uploads the RTSTRUCT to the repository via STOW-RS'). Rewrite each so that every step and alternative flow says what the user does or experiences, keeping the same workflows and outcomes; the system behaviour already lives in the SYS and SRS items, which this CR checks and leaves unchanged. Documentation only; no product behaviour, requirement or test changes.
+status: develop
+affected_items:
+- UC-001
+- UC-002
+- UC-003
+- UC-004
+- UC-005
+- UC-006
+reviewed_items:
+- CRS-001
+- CRS-002
+- CRS-003
+- CRS-004
+- CRS-005
+- CRS-006
+- CRS-007
+- CRS-008
+- CRS-009
+- CRS-010
+- CRS-012
+- CRS-013
+- CRS-014
+- CRS-015
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    A use case describes what the user does and sees, as the owner asked in the review of PR #339 and clarified in chat; the system behaviour behind each step stays in the SYS and SRS items, which this CR checks and does not change.
+  - The workflows, their order and their outcomes are kept; only the voice and the protocol or internal detail change. Where a step said the system did something, the user step says what the user sees or finds.
+  - |-
+    UC-001's postcondition 'Images are displayed with diagnostic quality in the browser' is replaced by what the user has (the series open in three planes, measurements kept with it): no requirement or test supports a diagnostic-quality claim and a planning viewer makes none. It is a content decision for the owner to overrule.
+  - |-
+    Implementation of this CR is the design: the use cases are DHF items written with medharness item update, so there is no code stage.
+  - |-
+    UC-002's locking wording keeps SYS-003's narrower meaning: a locked structure's contours and type cannot be changed and it cannot be deleted, while name, colour and visibility stay editable and it can be renamed and duplicated.
+  - |-
+    UC-002's draft step says only what SYS-005 and SRS-009 promise: edits are kept automatically as a local draft, restored on reopening the same series with nothing loaded, after asking first when the repository holds a newer structure set.
+  - |-
+    Postconditions are rewritten like steps: they say what the user has or sees, not what the repository or workspace contains.
+  anchors:
+  - id: UC-001
+    evidence: Steps 2, 3, 4 and 7 began 'System loads/marks/displays' and 'Crosshairs stay synchronized'.
+  - id: UC-002
+    evidence: Steps 3, 5, 7, 8 and 9 were written as the system storing, preserving, rejecting, adding and changing.
+  - id: UC-003
+    evidence: Steps 2, 4 and 6 were written as the system displaying warnings and navigating the viewport.
+  - id: UC-004
+    evidence: Push and load flows said the system converts to RTSTRUCT, uploads via STOW-RS and replaces in-memory structures.
+  - id: UC-005
+    evidence: Steps 2, 5 and 6 were written as the system displaying patients and activating the series and RTSTRUCT.
+  - id: UC-006
+    evidence: Step 2 was 'System displays a list of software releases in reverse-chronological order'.
+  unchanged:
+  - id: CRS-001
+    reason: States the need to view the planes with synchronized crosshairs and window/level; UC-001 describes the same workflow from the user's side.
+  - id: CRS-002
+    reason: States the need to draw and edit contours with undo/redo up to 50 actions; UC-002 keeps both.
+  - id: CRS-003
+    reason: States the need to step through contour-bearing slices; UC-003 keeps that step in the user's voice.
+  - id: CRS-004
+    reason: States the need to see contour quality warnings; UC-003 still shows them to the user.
+  - id: CRS-005
+    reason: States the need to push the structure set as an RTSTRUCT; UC-004's push flow still ends with it stored in the repository.
+  - id: CRS-006
+    reason: States the need to load an RTSTRUCT into the workspace; UC-004's load flow is unchanged in outcome.
+  - id: CRS-007
+    reason: States the need to compare a version with the workspace or its predecessor; UC-004's compare flows keep both.
+  - id: CRS-008
+    reason: States the need to browse, filter and activate a patient; UC-005 keeps the same steps and filters.
+  - id: CRS-009
+    reason: States the need to see the active patient, image set, structure source and sync state; UC-004 and UC-005 still show them to the user.
+  - id: CRS-010
+    reason: States the need to reach the system and verify it is operational; no use case wording changes it.
+  - id: CRS-012
+    reason: States the need for a synchronized 3D viewport; UC-001's wording change does not touch it.
+  - id: CRS-013
+    reason: States the need to read the release history; UC-006 keeps the same page and entries.
+  - id: CRS-014
+    reason: States the need for readable dark-theme text; UC-001's wording change does not touch it.
+  - id: CRS-015
+    reason: States the need for loopback-only access; no use case wording changes it.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Six use cases are reworded from the user's point of view with the same workflows and outcomes; the customer needs behind them are examined and unchanged.
+    items:
+    - UC-001
+    - UC-002
+    - UC-003
+    - UC-004
+    - UC-005
+    - UC-006
+  - dimension: requirements
+    verdict: not_required
+    reason: |-
+      No requirement's meaning moves: the system behaviour removed from the use case wording is already stated in SYS-001 to SYS-007, SYS-010, SYS-011, SYS-016, SYS-019, SYS-020 and their SRS items.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes in a wording change to use cases.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, risk control or data path is affected by rewording use cases; the steps and their order are kept.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: |-
+      No test expectation changes: tests link to CRS, SYS and SRS items, which are unchanged.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unchanged; the use cases describe the same workflows.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, data handling or network surface changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: The product's interface and steps are unchanged; only the documentation of them changes.
+    items: []
+implementation_notes: |-
+  ## Overview
+  The owner's review of PR #339 found UC-007 read like a system requirement, and clarified that a use case is written from the user's side: what the user does and sees. CR-067 rewrote UC-007. UC-001 to UC-006 still have steps in the system's voice, some naming protocols or internals ("System uploads the RTSTRUCT to the repository via STOW-RS"). This CR rewrites them the same way, with the same workflows and outcomes. Documentation only: no requirement, risk, test or code changes.
+
+  ## Current State
+  UC-001 to UC-006 (`DHF/items/00_uc/`) mix user steps with steps that begin "System ...". Their system behaviour is specified in the SYS and SRS items: loading and display (SYS-001, SYS-002, SRS-001), contour editing, locking, duplication, rename and undo (SYS-003, SYS-004, SRS-007, SRS-008, SRS-011, SRS-039, SRS-040, SRS-058), drafts (SYS-005, SRS-009, SRS-010), RTSTRUCT exchange and the STOW-RS transport (SYS-006, SYS-007, SYSARCH-001), quality warnings (SYS-010, SRS-013), the patient browser, its filters and default series (SYS-011, SRS-047, SRS-048), measurements (SYS-019, SRS-041, SRS-042), version comparison (SYS-020, SRS-043) and release notes (SYS-016, SRS-031).
+
+  ## Changes Required
+  All six edits are to DHF items and are written at the design stage with `medharness item update`:
+  - **UC-001**: steps 2 to 4 and 7 merge into what the user sees (series open, active patient and series marked, three views with crosshairs in step); the postcondition no longer claims "diagnostic quality" (nothing in the DHF supports it; an owner decision).
+  - **UC-002**: the structure-creation offer, the automatic draft (with its restore and its question when the repository holds a newer set), locking (contours, type and deletion only, as SYS-003 says), duplication and the refused name say what the user can do, finds or is told; step 3 (the system storing contour points) is dropped as implied; the tool and shape behaviour of steps 1 and 2, already in the user's terms, is kept; postconditions reworded the same way.
+  - **UC-003**: steps 2, 4 and 6 become what the user sees and is taken to; steps 3 and 4, and 5 and 6, merge.
+  - **UC-004**: the push flow's three system steps become one outcome the user sees (stored as a new version, shown as the active source, nothing left unsynchronized); the load and compare flows and the three postconditions say what the user sees and has.
+  - **UC-005**: steps 2, 5 and 6 and both postconditions say what the user sees and finds active. Step 8 ('non-default workflows') is unchanged and vague, and the study-date and MRN filters are listed only here (SYS-011 says 'clinical identifiers'); both are left for a requirements CR.
+  - **UC-006**: step 2 says what the user sees, newest first.
+
+  ## Implementation Steps
+  1. The six UC items are rewritten (done with this design).
+  2. `medharness --dhf DHF verify dhf` and `verify impact --cr CR-070`: exit 0.
+  3. Read each rewritten use case once against its CRS items; none has a "System ..." step left (`item list --type UC --match "System "` finds only UC-007's alternative flows, if any).
+
+  ## Edge Cases & Constraints
+  - Keep every workflow, alternative flow, precondition and related-use-case line; only the voice changes.
+  - A UC step that names a keyboard shortcut or a visible control the user touches (Cmd/Ctrl+Z, Shift, Push Changes, the tool rail) stays: it is the user's action.
+  - Where detail was removed, a SYS or SRS item already states it (checked above); if a reviewer finds one that does not, the detail goes into that SYS or SRS in a follow-up CR, not back into the use case.
+
+  ## Tests
+  None: no requirement changes. Verification is the two DHF checks and the reading in step 3.
+
+  ## Implementation record
+  - Built as designed; the six use cases were written at the design stage and revised after review round 1 (locking limited to contours, type and deletion as SYS-003 says; the draft step limited to what SYS-005 and SRS-009 promise; postconditions of UC-002, UC-004 and UC-005 in the user's voice). Round 2 Approved; two advisories taken (the older draft is restored only if the user agrees; a locked structure is also not deleted).
+  - Deviations: none from the plan. Left as they were and recorded above: UC-005 step 8 ("non-default workflows") and the study-date and MRN filters that only UC-005 lists; "DICOMweb repository" in the UC-004 and UC-005 preconditions.
+  - Verified: verify dhf and verify impact --cr CR-070 exit 0; no step or postcondition of UC-001 to UC-006 begins with "System".
