@@ -2,7 +2,7 @@ id: CR-072
 title: Upgrade vite to 6.4.6 (GHSA-p4f5-76q4-ffq7)
 description: |-
   OSV published GHSA-p4f5-76q4-ffq7 (critical): the Vite development server, when exposed to the network, permits remote code execution. Versions of vite from 4.0.0 up to but not including 6.4.6 are affected. ContourLab uses vite 6.4.5 (SOUP-036) as the client's build tool and development server, and the DHF Validation check (verify soup) now fails on it on main and on every open pull request. Upgrade vite to 6.4.6, the patched release of the same major version, and record the new version in SOUP-036.
-status: design
+status: develop
 affected_items:
 - SOUP-036
 reviewed_items:
@@ -107,3 +107,8 @@ implementation_notes: |-
 
   ## Tests
   No new tests and no new test points. Evidence: client typecheck, lint and the full test run, the production build, `verify soup` exit 0, `verify dhf`, and `verify impact --cr CR-072 --since-ref origin/main`.
+
+  ## Implementation record
+  - Built as designed, no deviation: `apps/client/package.json` vite `^6.4.6`; `pnpm-lock.yaml` has 14 changed lines, all vite 6.4.5 to 6.4.6 (importer entry, package integrity, snapshots of `@vitejs/plugin-react`, `@vitest/mocker` and `vitest`); SOUP-036 version 6.4.6.
+  - The lockfile was edited for the vite entries only. A full re-resolution (`pnpm install --lockfile-only`) also moved eslint, typescript-eslint and about twenty other packages, so it was not used; `pnpm install --frozen-lockfile` in a clean worktree accepts the result and resolves vite 6.4.6.
+  - Verified on vite 6.4.6 in that worktree: typecheck, lint, 783 client tests and the production build pass. `verify soup`, `verify dhf` and `verify impact --cr CR-072` results are in the pull request.
