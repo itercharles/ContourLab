@@ -177,5 +177,30 @@ export function doseColour(fraction: number): [number, number, number] {
   return stops[stops.length - 1][1];
 }
 
+/** Diverging colour map of a difference, from blue (second lower) through none at 0 to red (second higher), for a fraction in [-1, 1]. */
+export function differenceColour(fraction: number): [number, number, number] {
+  const t = Math.min(1, Math.abs(fraction));
+  const fade = Math.round(200 * (1 - t));
+  return fraction < 0 ? [0, fade, 255] : [255, fade, 0];
+}
+
+/**
+ * Colour of one wash pixel, or null when it is not drawn: outside the grid, or below the display
+ * threshold. A dose is thresholded against its maximum; a difference against its largest absolute
+ * value, whatever its sign (SRS-069 T2).
+ */
+export function washColour(grid: DoseGrid, value: number, thresholdFraction: number): [number, number, number] | null {
+  if (Number.isNaN(value)) return null;
+  if (grid.derived?.operation === 'difference') {
+    const largest = Math.max(Math.abs(grid.minDoseGy), Math.abs(grid.maxDoseGy));
+    const threshold = thresholdFraction * largest;
+    if (Math.abs(value) < threshold || largest <= threshold) return null;
+    return differenceColour(Math.sign(value) * ((Math.abs(value) - threshold) / (largest - threshold)));
+  }
+  const threshold = thresholdFraction * grid.maxDoseGy;
+  if (value < threshold || grid.maxDoseGy <= threshold) return null;
+  return doseColour((value - threshold) / (grid.maxDoseGy - threshold));
+}
+
 /** Fixed isodose line colours by position in the level list (highest level first). */
 export const ISODOSE_COLOURS = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#5ac8fa', '#af52de'];

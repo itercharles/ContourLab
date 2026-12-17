@@ -132,11 +132,13 @@ export function parseRtdoseDataset(dataset: RtdoseDataset, expectedFrameOfRefere
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const doseGy = new Float32Array(count);
   let maxDoseGy = 0;
+  let minDoseGy = Infinity;
   for (let i = 0; i < count; i += 1) {
     const stored = bits === 16 ? view.getUint16(i * 2, true) : view.getUint32(i * 4, true);
     const gy = stored * scaling;
     doseGy[i] = gy;
     if (gy > maxDoseGy) maxDoseGy = gy;
+    if (gy < minDoseGy) minDoseGy = gy;
   }
 
   return {
@@ -156,7 +158,9 @@ export function parseRtdoseDataset(dataset: RtdoseDataset, expectedFrameOfRefere
       frameOffsets: relative,
       doseGy,
       maxDoseGy,
+      minDoseGy: count > 0 ? minDoseGy : 0,
       referencedPlanSopInstanceUID: referencedPlan(dataset.ReferencedRTPlanSequence),
+      derived: null,
     },
   };
 }

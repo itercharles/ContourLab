@@ -18,8 +18,9 @@ and post-production surveillance.
 structures on DICOM images, exchange structure sets (RTSTRUCT) with the clinic's repository, and
 review, on the planning images, a dose and the RT Plan it was calculated for by another treatment
 planning system (dose display, isodoses, dose-volume histograms, dose statistics, clinical goals,
-the plan summary and its beams). ContourLab does not calculate dose, create or optimise plans, or
-send anything to treatment equipment. Planning (Phase C) is future scope and will be assessed in
+the plan summary and its beams), and compare two such doses and review their sum. ContourLab does not
+calculate dose from a plan, create or optimise plans, or send anything to treatment equipment; it only
+adds or subtracts doses calculated elsewhere. Planning (Phase C) is future scope and will be assessed in
 its own change request.
 
 **Intended users:** Radiation therapists, radiation oncologists and dosimetrists select studies, view

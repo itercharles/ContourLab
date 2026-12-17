@@ -67,7 +67,7 @@ guidance (AAPM TG-53, MPPG 5, IAEA TRS-430):
 
 ## 4. Where ContourLab is today
 
-- **Intended use:** contouring only. The development plan says ContourLab "does not calculate dose and does
+- **Intended use:** contouring only. The development plan says ContourLab "does not calculate dose from a plan and does
   not send plans to treatment equipment". Planning is Phase C, after the review phase (Phase B: dose display,
   DVH, plan comparison), and both are future scope.
 - **Code:** `packages/shared-types` sketches `TreatmentPlan`, `Beam`, `DoseGrid` and `DoseStatistics`, but

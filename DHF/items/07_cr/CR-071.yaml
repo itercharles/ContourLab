@@ -2,7 +2,7 @@ id: CR-071
 title: Compare two reviewed doses and review their sum
 description: |-
   Phase B's last feature (development plan: dose visualization, DVH, plan comparison). Today the dose review holds one RT Dose at a time: loading another replaces it, so a user cannot see how two plans differ or review the combined dose of two plans (for example a plan and its boost, or the original and a re-plan). Add, to the reviewed dose, a second dose that the user chooses from the same study and image set: (1) comparison: the user sees the difference between the two doses on the planar views, and the DVH curves and clinical goals of both side by side; (2) summation: the user reviews the sum of the two doses as one dose, with its DVH and goals. Review only: no dose calculation, no plan creation, nothing written to the repository. Safety is the point: a dose from another frame of reference, a relative or error grid, a grid that does not cover the other, or doses of different fractionation must be refused or labelled, never silently combined (RISK-012).
-status: design
+status: develop
 affected_items:
 - UC-007
 - CRS-017
@@ -41,6 +41,10 @@ reviewed_items:
 - SRS-064
 - SRS-065
 - SRS-066
+- SRS-062
+- SRS-007
+- SRS-008
+- SWDD-001
 affected_risk_items:
 - RISK-012
 - RCM-020
@@ -132,6 +136,14 @@ impact_analysis:
     reason: Shows the plan of the loaded dose and replaces it with the dose; the second dose's plan is read the same way, and a combination has none, which SRS-069 and SYS-029 T6 state.
   - id: SRS-066
     reason: Projects the beams of the plan of the loaded dose; the first and second dose draw their own and a combination draws none, unchanged.
+  - id: SRS-062
+    reason: Plots the cumulative DVH of the selected structures in the fourth viewport; DvhPlot now shows 'not available' instead of curves for a difference (SYS-029 T5, SRS-069), and the curves of a loaded dose or a sum are drawn as before, so its requirement and test points stand.
+  - id: SRS-007
+    reason: Requires the 50-level undo/redo of contour edits; the DoseGrid fields added in packages/shared-types touch no contour command, so it holds.
+  - id: SRS-008
+    reason: Requires a drawn contour to be added to the contours of the slice; the shared-types change adds two DoseGrid fields and does not touch contours, so it holds.
+  - id: SWDD-001
+    reason: Describes the volume, structure and UI stores; the dose store belongs to MODULE-011 and the shared-types change is two DoseGrid fields, so the design holds.
   created:
   - id: CRS-017
     reason: CRS-016 states the need to review one dose; comparing two doses and reviewing their sum is a separate need that no existing CRS covers.
@@ -267,3 +279,10 @@ implementation_notes: |-
   - **System tests carry `@links:SYS-029` and `@testing:Tn`** like the others, so the e2e steps claim T1, T4 and T7.
   - **Manual**: a real plan and its boost from a clinical planning system, summed and compared with the other system's own plan sum.
   Test names carry `@links:SYS-029` or `@links:SRS-067`..`SRS-069` and `@testing:Tn`.
+
+  ## Implementation record
+  - Built as designed: `DoseGrid` gained `minDoseGy` and `derived`; `core/dose/doseCombine.ts` (pure combination and refusals, `doubleCountingWarning`), `doseCombineWorker.ts` and `doseCombineClient.ts` (token per request); `doseStore` holds `first`, `second`, `view`, `combination` and the second dose's own loading and error state, with `grid` still the dose shown; `doseReview.ts` has `loadSecondRtdose`, `removeSecondDose`, `chooseView` and the difference guards (the DVH worker gets `null`, `dvhTargetIds` returns none, `schedule` returns); `RtdoseList`, `DosePanel`, `DoseLayer` and `DvhPlot` show the second dose, the choice, the name, the warning, the signed wash and 'not available'.
+  - Deviations from the plan, none changing a requirement: (1) the combine worker is created on first use, not in `installDoseReview`, so a user who never combines starts no worker; (2) the wash colour rule moved into `washColour` in `doseSampling.ts` so the threshold of a difference is unit-tested without a canvas; (3) the phantom generator gained the 'partial' dose by a `cols` option and the existing fixtures are byte-identical; (4) the e2e steps are three tests of CRS-017 T1 to T3 on the phantom, run against a scratch Orthanc on 8043 because the deployed one is read-only here.
+  - Observation, left as designed: the difference of the same phantom dose on two grids is the 16/32-bit storage rounding (about 0.0001 Gy). The wash scale is relative to the largest difference, so that noise is drawn as stripes under a legend of -0.00 to +0.00 Gy. A floor on the scale (for example the 0.01 Gy displayed precision) would hide it; that changes SRS-069 T2 and is the owner's call.
+  - Plans: the 'does not calculate dose' sentence now reads 'from a plan' in development_plan.md, validation_plan.md, risk_management_plan.md and docs/analysis/forward-planning-benchmark.md.
+  - Verified: client typecheck, lint and 816 tests pass; the seven phantom dose e2e tests pass (three new); `verify tests --cr CR-071` exit 0, 6 of 6 covered; `verify dhf` and `verify impact --cr CR-071` exit 0.

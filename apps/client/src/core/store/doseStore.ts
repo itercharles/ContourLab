@@ -13,12 +13,28 @@ export interface ReferenceSource {
   targetDescription: string;
 }
 
+/** Which dose the views draw: a loaded dose, or the sum or difference of the two (SYS-029). */
+export type DoseView = 'first' | 'second' | 'sum' | 'difference';
+
+/** State of making the sum or difference: never leaves the dose shown different from the one drawn. */
+export type CombinationState = { status: 'idle' } | { status: 'combining'; view: 'sum' | 'difference' } | { status: 'failed'; reason: string };
+
 export const DEFAULT_ISODOSE_LEVELS = [95, 80, 50, 30];
 export const DEFAULT_OPACITY = 0.5;
 export const DEFAULT_THRESHOLD_FRACTION = 0.1;
 
 interface DoseState {
+  /** The dose shown: the first, the second, or a derived grid; everything reads this (SWDD-027). */
   grid: DoseGrid | null;
+  first: DoseGrid | null;
+  firstStudyUID: string | null;
+  second: DoseGrid | null;
+  secondStudyUID: string | null;
+  secondLoading: boolean;
+  secondError: string | null;
+  /** What `grid` is, so the panel names the dose drawn and not the choice made. */
+  view: DoseView;
+  combination: CombinationState;
   loading: boolean;
   loadError: string | null;
   referenceDoseGy: number | null;
@@ -38,7 +54,15 @@ interface DoseState {
   /** Clinical goals of the review; kept across doses and image sets until the user changes them (SRS-064). */
   goals: ClinicalGoal[];
   setLoading: (loading: boolean) => void;
-  setGrid: (grid: DoseGrid) => void;
+  setGrid: (grid: DoseGrid, studyInstanceUID?: string) => void;
+  setSecondLoading: (loading: boolean) => void;
+  setSecondError: (message: string | null) => void;
+  /** Holds a second dose; what was drawn returns to the first dose. */
+  setSecond: (grid: DoseGrid, studyInstanceUID: string) => void;
+  removeSecond: () => void;
+  /** Draws another dose: keeps display settings and goals, clears the reference dose and the DVHs (SRS-069 T3). */
+  showDose: (view: DoseView, grid: DoseGrid) => void;
+  setCombination: (state: CombinationState) => void;
   setLoadError: (message: string | null) => void;
   clear: () => void;
   setReferenceDoseGy: (gy: number | null, source?: ReferenceSource | null) => void;
@@ -70,9 +94,34 @@ const settingsDefaults = {
   isodoseLevels: DEFAULT_ISODOSE_LEVELS,
 };
 
+const COMBINED_PLAN_REASON = 'The shown dose combines two doses, so it has no single plan.';
+
+/**
+ * Makes `grid` the dose drawn. Opacity, threshold, isodose levels, selected structures and goals
+ * stay; the reference dose and its source are cleared so one set for another dose is never applied
+ * (RCM-026); the DVHs belong to the old grid and go. A loaded dose waits for its plan; a sum or
+ * difference has none.
+ */
+function applyShown(s: DoseState, view: DoseView, grid: DoseGrid): void {
+  s.grid = grid as never;
+  s.view = view;
+  s.referenceDoseGy = null;
+  s.referenceSource = null;
+  s.plan = (view === 'sum' || view === 'difference' ? { status: 'none', reason: COMBINED_PLAN_REASON } : null) as never;
+  s.dvh = {};
+}
+
 export const useDoseStore = create<DoseState>()(
   immer((set, get) => ({
     grid: null,
+    first: null,
+    firstStudyUID: null,
+    second: null,
+    secondStudyUID: null,
+    secondLoading: false,
+    secondError: null,
+    view: 'first',
+    combination: { status: 'idle' },
     loading: false,
     loadError: null,
     ...settingsDefaults,
@@ -85,18 +134,59 @@ export const useDoseStore = create<DoseState>()(
     goals: [],
     setLoading: (loading) => set((s) => { s.loading = loading; }),
     // A newly loaded dose starts from the default settings (SRS-060 T6) and replaces the previous one.
-    setGrid: (grid) =>
+    setGrid: (grid, studyInstanceUID = '') =>
       set((s) => {
         s.grid = grid as never;
+        s.first = grid as never;
+        s.firstStudyUID = studyInstanceUID;
+        s.second = null;
+        s.secondStudyUID = null;
+        s.secondLoading = false;
+        s.secondError = null;
+        s.view = 'first';
+        s.combination = { status: 'idle' };
         s.loading = false;
         s.loadError = null;
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
         s.dvh = {};
       }),
     setLoadError: (message) => set((s) => { s.loadError = message; s.loading = false; }),
+    setSecondLoading: (loading) => set((s) => { s.secondLoading = loading; if (loading) s.secondError = null; }),
+    setSecondError: (message) => set((s) => { s.secondError = message; s.secondLoading = false; }),
+    setSecond: (grid, studyInstanceUID) =>
+      set((s) => {
+        s.second = grid as never;
+        s.secondStudyUID = studyInstanceUID;
+        s.secondLoading = false;
+        s.secondError = null;
+        if (s.view !== 'first' && s.first) applyShown(s, 'first', s.first);
+        s.combination = { status: 'idle' };
+      }),
+    removeSecond: () =>
+      set((s) => {
+        s.second = null;
+        s.secondStudyUID = null;
+        s.secondError = null;
+        if (s.view !== 'first' && s.first) applyShown(s, 'first', s.first);
+        s.combination = { status: 'idle' };
+      }),
+    showDose: (view, grid) =>
+      set((s) => {
+        applyShown(s, view, grid);
+        s.combination = { status: 'idle' };
+      }),
+    setCombination: (state) => set((s) => { s.combination = state; }),
     clear: () =>
       set((s) => {
         s.grid = null;
+        s.first = null;
+        s.firstStudyUID = null;
+        s.second = null;
+        s.secondStudyUID = null;
+        s.secondLoading = false;
+        s.secondError = null;
+        s.view = 'first';
+        s.combination = { status: 'idle' };
         s.loading = false;
         s.loadError = null;
         s.dvh = {};
@@ -147,6 +237,16 @@ export function percentBase(grid: DoseGrid, referenceDoseGy: number | null): { g
   return referenceDoseGy !== null
     ? { gy: referenceDoseGy, label: `% of ${referenceDoseGy.toFixed(2)} Gy` }
     : { gy: grid.maxDoseGy, label: `% of max (${grid.maxDoseGy.toFixed(2)} Gy)` };
+}
+
+/** A difference of two doses as shown: signed, always in Gy, never a percentage (SRS-069 T2). */
+export function formatDifference(gy: number): string {
+  return `${gy < 0 ? '−' : '+'}${Math.abs(gy).toFixed(2)} Gy`;
+}
+
+/** The largest absolute value of a difference grid, the scale of its colours and threshold. */
+export function largestDifference(grid: DoseGrid): number {
+  return Math.max(Math.abs(grid.minDoseGy), Math.abs(grid.maxDoseGy));
 }
 
 /** A dose value as shown: Gy to 0.01 without a reference dose, percent to 0.1 with one (SYS-024 T4, T5). */
