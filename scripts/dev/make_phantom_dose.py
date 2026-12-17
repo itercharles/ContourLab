@@ -16,6 +16,8 @@ Doses:
   uncompressed/reversed   same dose, grid direction cosines reversed and frame offsets decreasing, 32-bit
   uncompressed/beam       same dose, one beam (BEAM)
   ffs/plan                feet-first supine phantom, whole plan, grid in the FFS orientation
+  uncompressed/partial    the same dose as uncompressed/plan on the half of its grid with x up to the centre
+                          (21 of 41 columns, same lattice), so a second dose that covers only part of the first (CR-071)
 
 The three uncompressed doses name the phantom RT Plan (scripts/dev/make_phantom_plan.py) in their
 Referenced RT Plan Sequence; the FFS dose names none (CR-066).
@@ -61,6 +63,7 @@ DOSES = {
     "uncompressed/plan": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom plan dose", plan=True),
     "uncompressed/reversed": dict(phantom="uncompressed", iop=[-1, 0, 0, 0, -1, 0], decreasing=True, bits=32, summation="PLAN", description="Phantom plan dose (reversed grid)", plan=True),
     "uncompressed/beam": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="BEAM", description="Phantom beam 1 dose", plan=True),
+    "uncompressed/partial": dict(phantom="uncompressed", iop=[1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom plan dose (partial grid)", plan=True, cols=21),
     "ffs/plan": dict(phantom="ffs", iop=[-1, 0, 0, 0, 1, 0], decreasing=False, bits=16, summation="PLAN", description="Phantom FFS plan dose"),
 }
 
@@ -76,7 +79,8 @@ def build(name: str, cfg: dict) -> FileDataset:
     # First frame at the end of the grid the offsets run away from, so the grid is centred on CENTRE.
     first = CENTRE - row * half - col * half - normal * (half_frames if step > 0 else -half_frames)
 
-    k, j, i = np.mgrid[0:N_FRAMES, 0:N_ROWS, 0:N_COLS]
+    cols = cfg.get("cols", N_COLS)  # fewer columns end the grid early; the first voxel stays where it is
+    k, j, i = np.mgrid[0:N_FRAMES, 0:N_ROWS, 0:cols]
     points = (
         first
         + i[..., None] * SPACING_MM * row
@@ -129,7 +133,7 @@ def build(name: str, cfg: dict) -> FileDataset:
     ds.GridFrameOffsetVector = [float(v) for v in offsets]
     ds.FrameIncrementPointer = 0x3004000C
     ds.NumberOfFrames = N_FRAMES
-    ds.Rows, ds.Columns = N_ROWS, N_COLS
+    ds.Rows, ds.Columns = N_ROWS, cols
     ds.SamplesPerPixel = 1
     ds.PhotometricInterpretation = "MONOCHROME2"
     ds.BitsAllocated = cfg["bits"]

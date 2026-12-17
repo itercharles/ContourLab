@@ -1,0 +1,17 @@
+id: SYS-029
+title: System shall show the difference of two doses and review the sum of two doses on the planning images
+category: Functional
+satisfies:
+- CRS-017
+content: The system shall let the user choose a second RT Dose of the active image set and then show the first dose, the second dose, their sum, or the second minus the first, always naming the dose shown with its dose type, summation type and unit. The sum shall be reviewed as a loaded dose (SYS-024 to SYS-026); the difference shall be shown on the planar views as a signed colour wash in Gy with a legend, and its DVH, statistics and goals shall be shown as not available, with the reason, never as passing. Two doses shall be combined only where both have a dose value, and a structure partly outside that region shall be marked incomplete as in SYS-025. The same dose twice, two doses of different dose type, and two doses of different or unstated summation type shall be refused, with the reason; a sum of two doses that name the same RT Plan shall carry a warning that the plan is counted twice. A combination that fails shall say so and leave the dose shown unchanged, and a sum or difference shall show no plan, beams or plan prescription, with the reason.
+testing: |-
+  T1: For two analytic doses on grids of different spacing and origin, the sum shown at known patient positions equals the sum of the analytic values within 0.5% of the sum's maximum, and the difference equals the second minus the first with the sign shown, within 0.5% of the larger of the two maxima.
+  T2: For a structure inside the region both doses cover, the DVH, statistics and goal verdicts of the sum equal those computed independently from the analytic sum within the tolerances of SYS-025 T1 and SYS-026 T1.
+  T3: A structure partly outside the region both doses cover is marked incomplete with the share outside the region both doses cover, and no voxel one dose does not cover is counted as 0 Gy.
+  T4: The same dose chosen twice, two doses of different dose type, of different summation type, or with a summation type not stated are each refused with their reason; a second dose of another frame of reference is refused as in SYS-024 T2.
+  T5: The dose shown is named with its dose type, summation type and unit for the first, the second, the sum and the difference; for a difference the DVH, statistics and goals are shown as not available with the reason.
+  T6: A sum and a difference show no plan, beams or plan prescription, with the reason; the first and the second each show their own.
+  T7: A sum of two doses that name the same RT Plan carries the double-counting warning; a sum of two doses that name different plans, or of a dose that names none, does not.
+verification_criteria: Each test point passes against analytic doses and RT Dose objects whose stored values are known, held in a DICOM repository.
+verification_method:
+- Test

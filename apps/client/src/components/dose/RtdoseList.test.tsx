@@ -6,8 +6,9 @@ import RtdoseList from './RtdoseList';
 
 const query = vi.fn();
 const load = vi.fn();
+const loadSecond = vi.fn();
 vi.mock('../../core/dicom/dicomWebClient', () => ({ queryRtdoseInstancesForStudy: (...a: unknown[]) => query(...a) }));
-vi.mock('../../core/dose/doseReview', () => ({ loadRtdose: (...a: unknown[]) => load(...a) }));
+vi.mock('../../core/dose/doseReview', () => ({ loadRtdose: (...a: unknown[]) => load(...a), loadSecondRtdose: (...a: unknown[]) => loadSecond(...a) }));
 vi.mock('../../core/dicom/DicomMetadataStore', () => ({
   DicomMetadataStore: { getFirstImageMetadataForSeries: () => ({ frameOfReferenceUID: '1.2.3.for' }) },
 }));
@@ -53,5 +54,20 @@ describe('RtdoseList', () => {
     query.mockResolvedValueOnce([]);
     render(<RtdoseList studyInstanceUID="study" seriesInstanceUID="series-a" />);
     expect(await screen.findByText('No RT Dose for this study.')).toBeTruthy();
+  });
+});
+
+describe('RtdoseList, second dose', () => {
+  it('@links:SRS-067 @testing:T1 offers each dose except the loaded first as a second dose, and only once a first dose is loaded', async () => {
+    render(<RtdoseList studyInstanceUID="study" seriesInstanceUID="series-a" />);
+    await screen.findByRole('button', { name: 'Load dose Plan dose' });
+    expect(screen.queryByRole('button', { name: /as second dose/ })).toBeNull();
+    act(() => useDoseStore.getState().setGrid(makeTestGrid({ sopInstanceUID: 'plan' })));
+    expect(screen.queryByRole('button', { name: 'Use dose Plan dose as second dose' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use dose Old CT dose as second dose' }));
+    expect(loadSecond).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: 'other' }));
+    act(() => useDoseStore.getState().setSecond(makeTestGrid({ sopInstanceUID: 'other' }), 'study'));
+    expect(screen.getAllByTestId('rtdose-entry')[1].textContent).toContain('SECOND');
+    expect(screen.getAllByTestId('rtdose-entry')[0].textContent).toContain('LOADED');
   });
 });

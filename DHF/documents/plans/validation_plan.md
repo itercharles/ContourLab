@@ -18,8 +18,8 @@ by driving the browser through complete clinical workflows using Playwright (Tes
 
 **Intended use:** ContourLab is intended for use by qualified radiation therapy staff to contour
 structures on DICOM images, exchange structure sets with the repository, and review a dose and its
-RT Plan calculated by another treatment planning system. It does not calculate dose or create plans,
-and is not intended for direct patient-facing use.
+RT Plan calculated by another treatment planning system. It does not calculate dose from a plan or create plans (it only adds or subtracts
+doses calculated elsewhere, for review), and is not intended for direct patient-facing use.
 
 **Intended users:** Radiation therapists, radiation oncologists and dosimetrists select studies, view
 images and review structures; radiation oncologists and dosimetrists draw contours and exchange

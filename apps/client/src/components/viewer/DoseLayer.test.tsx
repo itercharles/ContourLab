@@ -1,7 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDoseStore } from '../../core/store/doseStore';
-import { createDoseSampler, sampleDose } from '../../core/dose/doseSampling';
+import { combineDoses } from '../../core/dose/doseCombine';
+import { createDoseSampler, sampleDose, washColour } from '../../core/dose/doseSampling';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import DoseLayer from './DoseLayer';
 
@@ -134,5 +135,55 @@ describe('DoseLayer', () => {
     act(() => useDoseStore.getState().clear());
     const { container } = renderLayer('axial');
     expect(container.querySelector('[data-testid="dose-layer"]')).toBeNull();
+  });
+});
+
+describe('DoseLayer, a difference', () => {
+  const second = makeTestGrid({ dimensions: [21, 21, 5], dose: ([x, y, z]) => 2 * (x + y + z), sopInstanceUID: 'second' });
+
+  it('@links:SRS-069 @testing:T2 draws no isodose lines, a signed legend in Gy, and a signed readout', () => {
+    const result = combineDoses(grid, second, 'difference');
+    if (!result.ok) throw new Error(result.reason);
+    act(() => {
+      useDoseStore.getState().setGrid(grid);
+      useDoseStore.getState().setSecond(second, 's');
+      useDoseStore.getState().showDose('difference', result.grid);
+    });
+    const { container, element } = renderLayer('axial');
+    expect(container.querySelectorAll('[data-testid="isodose-line"]')).toHaveLength(0);
+    expect(within(container).queryAllByTestId('dose-legend-entry')).toHaveLength(0);
+    expect(within(container).getByTestId('dose-legend').textContent).toContain('Difference (second − first, Gy)');
+    expect(within(container).getByTestId('difference-legend-range').textContent).toBe('−44.00 Gy+44.00 Gy');
+    move(element, 10, 10);
+    expect(screen.getByTestId('dose-readout').textContent).toContain('Difference: +12.00 Gy');
+    expect(screen.getByTestId('dose-readout').textContent).not.toContain('%');
+  });
+});
+
+describe('washColour', () => {
+  it('@links:SRS-069 @testing:T2 hides a small difference below the threshold whatever its sign, and colours the rest by sign', () => {
+    const result = combineDoses(
+      makeTestGrid({ dimensions: [5, 5, 5], dose: () => 5, sopInstanceUID: 'a' }),
+      makeTestGrid({ dimensions: [5, 5, 5], dose: ([x]) => 5 + (x - 2) * 2, sopInstanceUID: 'b' }),
+      'difference'
+    );
+    if (!result.ok) throw new Error(result.reason);
+    const difference = result.grid;
+    expect(difference.minDoseGy).toBeCloseTo(-4, 5);
+    expect(difference.maxDoseGy).toBeCloseTo(4, 5);
+    expect(washColour(difference, 0.3, 0.1)).toBeNull();
+    expect(washColour(difference, -0.3, 0.1)).toBeNull();
+    expect(washColour(difference, Number.NaN, 0.1)).toBeNull();
+    const high = washColour(difference, 4, 0.1);
+    const low = washColour(difference, -4, 0.1);
+    expect(high?.[0]).toBe(255);
+    expect(low?.[2]).toBe(255);
+    expect(high).not.toEqual(low);
+  });
+
+  it('keeps the wash of a dose unchanged: below the threshold is hidden, the maximum is drawn', () => {
+    const dose = makeTestGrid({ dose: () => 10 });
+    expect(washColour(dose, 0.5, 0.1)).toBeNull();
+    expect(washColour(dose, 10, 0.1)).not.toBeNull();
   });
 });

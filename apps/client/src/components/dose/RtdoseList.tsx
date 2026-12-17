@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { queryRtdoseInstancesForStudy, type DicomWebRtdoseInstance } from '../../core/dicom/dicomWebClient';
 import { DicomMetadataStore } from '../../core/dicom/DicomMetadataStore';
 import { formatStudyDate } from '../../core/dicom/dicomDate';
-import { loadRtdose } from '../../core/dose/doseReview';
+import { loadRtdose, loadSecondRtdose } from '../../core/dose/doseReview';
 import { useDoseStore } from '../../core/store/doseStore';
 
 interface RtdoseListProps {
@@ -14,8 +14,11 @@ interface RtdoseListProps {
 export default function RtdoseList({ studyInstanceUID, seriesInstanceUID }: RtdoseListProps) {
   const [instances, setInstances] = useState<DicomWebRtdoseInstance[] | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
-  const loadedSop = useDoseStore((s) => s.grid?.sopInstanceUID ?? null);
+  // The loaded dose is the first dose, not whichever dose is drawn (SWDD-027).
+  const loadedSop = useDoseStore((s) => s.first?.sopInstanceUID ?? null);
+  const secondSop = useDoseStore((s) => s.second?.sopInstanceUID ?? null);
   const loading = useDoseStore((s) => s.loading);
+  const secondLoading = useDoseStore((s) => s.secondLoading);
   const imageFrame = DicomMetadataStore.getFirstImageMetadataForSeries(seriesInstanceUID)?.frameOfReferenceUID ?? '';
 
   const refresh = useCallback(async () => {
@@ -66,15 +69,30 @@ export default function RtdoseList({ studyInstanceUID, seriesInstanceUID }: Rtdo
             {isLoaded ? (
               <span className="rounded bg-blue-900 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-blue-200">LOADED</span>
             ) : (
-              <button
-                type="button"
-                aria-label={`Load dose ${label}`}
-                disabled={loading}
-                onClick={() => void loadRtdose(instance)}
-                className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                Load
-              </button>
+              <div className="flex items-center gap-1">
+                {loadedSop !== null && secondSop === instance.sopInstanceUID ? (
+                  <span className="rounded bg-blue-900 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-blue-200">SECOND</span>
+                ) : loadedSop !== null ? (
+                  <button
+                    type="button"
+                    aria-label={`Use dose ${label} as second dose`}
+                    disabled={loading || secondLoading}
+                    onClick={() => void loadSecondRtdose(instance)}
+                    className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    Use as second dose
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={`Load dose ${label}`}
+                  disabled={loading}
+                  onClick={() => void loadRtdose(instance)}
+                  className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  Load
+                </button>
+              </div>
             )}
           </div>
         );

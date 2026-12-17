@@ -255,7 +255,7 @@ async function loadPhantomPlanDose(page: Page) {
 
   await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
   const doseList = page.getByTestId('rtdose-list');
-  await expect(doseList.getByTestId('rtdose-entry')).toHaveCount(3, { timeout: 30_000 });
+  await expect(doseList.getByTestId('rtdose-entry')).toHaveCount(4, { timeout: 30_000 });
   await doseList.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
 
   await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('LOADED', { timeout: 30_000 });
@@ -394,5 +394,81 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     // Hiding the beams removes them from every view.
     await page.getByLabel('Show beams on the views').uncheck();
     await expect(page.getByTestId('beam-axis')).toHaveCount(0);
+  });
+});
+
+/** Chooses another phantom dose as the second dose, from the repository panel. */
+async function useSecondDose(page: Page, label: string) {
+  await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
+  const doseList = page.getByTestId('rtdose-list');
+  await doseList.getByRole('button', { name: `Use dose ${label} as second dose`, exact: true }).click();
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) })).toContainText('SECOND', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Close selector' }).click();
+}
+
+test.describe('Two doses on the phantom (CR-071)', () => {
+  const REVERSED = 'Phantom plan dose (reversed grid)';
+
+  test('@links:CRS-017 @testing:T1 the second dose differs from the first by nothing where both are the same dose on different grids', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    await useSecondDose(page, REVERSED);
+
+    const panel = page.getByTestId('dose-panel');
+    await panel.getByRole('button', { name: 'Second − first', exact: true }).click();
+    await expect(panel.getByTestId('dose-name')).toHaveText(`${REVERSED} minus Phantom plan dose`, { timeout: 60_000 });
+    // The same analytic dose on two grids: the difference is 0 Gy to the stored precision.
+    await expect(panel.getByTestId('dose-summary')).toContainText(/[+−]0\.00 Gy to [+−]0\.00 Gy/);
+    await expect(panel.getByTestId('difference-not-available')).toBeVisible();
+    for (const id of VIEWPORTS) {
+      const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
+      await expect(view.getByTestId('dose-legend')).toContainText('Difference (second − first, Gy)');
+      await expect(view.locator('[data-testid="isodose-line"]')).toHaveCount(0);
+    }
+  });
+
+  test('@links:CRS-017 @testing:T2 the sum of two doses is reviewed like a dose: twice the dose, with its DVH and the double-counting warning', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    await useSecondDose(page, REVERSED);
+
+    const panel = page.getByTestId('dose-panel');
+    await panel.getByRole('button', { name: 'Sum', exact: true }).click();
+    await expect(panel.getByTestId('dose-name')).toHaveText(`Sum of Phantom plan dose and ${REVERSED}`, { timeout: 60_000 });
+    // Both doses name the phantom plan, so the sum counts it twice.
+    await expect(panel.getByTestId('dose-double-count-warning')).toContainText('twice');
+    await expect(panel.getByTestId('plan-none')).toContainText('no single plan');
+    for (const id of VIEWPORTS) {
+      const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
+      await expect(view.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
+    }
+    // The 3 Gy sphere of each dose adds to 6 Gy.
+    await panel.getByLabel('DVH for HOT').check();
+    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 6.00 Gy', { timeout: 30_000 });
+  });
+
+  test('@links:CRS-017 @testing:T3 doses that cannot be combined are refused, and a dose that covers only part leaves structures marked incomplete', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+
+    const panel = page.getByTestId('dose-panel');
+    // A beam dose is not a whole-plan dose: it cannot be added to one, and the dose shown stays.
+    await useSecondDose(page, 'Phantom beam 1 dose');
+    await panel.getByRole('button', { name: 'Sum', exact: true }).click();
+    await expect(panel.getByTestId('dose-combination-error')).toContainText('cover different things', { timeout: 60_000 });
+    await expect(panel.getByTestId('dose-name')).toHaveText('Phantom plan dose');
+
+    // A dose of half the grid: only the half both cover is combined.
+    await useSecondDose(page, 'Phantom plan dose (partial grid)');
+    await panel.getByLabel('DVH for HOT').check();
+    await panel.getByLabel('DVH for MID').check();
+    await panel.getByRole('button', { name: 'Sum', exact: true }).click();
+    await expect(panel.getByTestId('dose-name')).toHaveText('Sum of Phantom plan dose and Phantom plan dose (partial grid)', { timeout: 60_000 });
+    // HOT lies beyond the half the second dose covers; MID straddles its edge.
+    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('No part of the structure is inside the dose grid', { timeout: 30_000 });
+    await expect(panel.locator('[data-testid="dvh-row"][data-structure="MID"]')).toContainText('outside the dose grid', { timeout: 30_000 });
   });
 });

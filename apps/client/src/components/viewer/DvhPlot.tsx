@@ -46,6 +46,13 @@ export default function DvhPlot() {
   );
 
   if (!grid) return null;
+  if (grid.derived?.operation === 'difference') {
+    return (
+      <div className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--color-surface)] px-4 text-center text-xs text-[var(--color-text-muted)]" data-testid="dvh-not-available">
+        DVH is not available for a difference: it is not a dose.
+      </div>
+    );
+  }
   const percentDose = referenceDoseGy !== null;
   const toDose = (gy: number) => (percentDose ? (gy / (referenceDoseGy as number)) * 100 : gy);
   const doseUnit = percentDose ? `% of ${(referenceDoseGy as number).toFixed(2)} Gy` : 'Gy';
