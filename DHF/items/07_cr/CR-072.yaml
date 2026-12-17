@@ -2,7 +2,7 @@ id: CR-072
 title: Upgrade vite to 6.4.6 (GHSA-p4f5-76q4-ffq7)
 description: |-
   OSV published GHSA-p4f5-76q4-ffq7 (critical): the Vite development server, when exposed to the network, permits remote code execution. Versions of vite from 4.0.0 up to but not including 6.4.6 are affected. ContourLab uses vite 6.4.5 (SOUP-036) as the client's build tool and development server, and the DHF Validation check (verify soup) now fails on it on main and on every open pull request. Upgrade vite to 6.4.6, the patched release of the same major version, and record the new version in SOUP-036.
-status: develop
+status: completed
 affected_items:
 - SOUP-036
 reviewed_items:
