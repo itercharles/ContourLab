@@ -2,7 +2,7 @@ id: CR-070
 title: Write use cases UC-001 to UC-006 from the user's point of view
 description: |-
   Raised by the owner's review of PR #339 (UC-007: 'this doesn't look like a use case, it's more like a system requirement') and clarified: a use case describes what the user does and gets, not what the system does. UC-007 was rewritten in CR-067. UC-001 to UC-006 still have steps in the system's voice, some naming protocols or internals (for example 'System uploads the RTSTRUCT to the repository via STOW-RS'). Rewrite each so that every step and alternative flow says what the user does or experiences, keeping the same workflows and outcomes; the system behaviour already lives in the SYS and SRS items, which this CR checks and leaves unchanged. Documentation only; no product behaviour, requirement or test changes.
-status: develop
+status: completed
 affected_items:
 - UC-001
 - UC-002
