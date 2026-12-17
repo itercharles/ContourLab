@@ -2,7 +2,7 @@ id: CR-071
 title: Compare two reviewed doses and review their sum
 description: |-
   Phase B's last feature (development plan: dose visualization, DVH, plan comparison). Today the dose review holds one RT Dose at a time: loading another replaces it, so a user cannot see how two plans differ or review the combined dose of two plans (for example a plan and its boost, or the original and a re-plan). Add, to the reviewed dose, a second dose that the user chooses from the same study and image set: (1) comparison: the user sees the difference between the two doses on the planar views, and the DVH curves and clinical goals of both side by side; (2) summation: the user reviews the sum of the two doses as one dose, with its DVH and goals. Review only: no dose calculation, no plan creation, nothing written to the repository. Safety is the point: a dose from another frame of reference, a relative or error grid, a grid that does not cover the other, or doses of different fractionation must be refused or labelled, never silently combined (RISK-012).
-status: develop
+status: completed
 affected_items:
 - UC-007
 - CRS-017
