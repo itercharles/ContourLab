@@ -1,0 +1,114 @@
+id: CR-072
+title: Upgrade vite to 6.4.6 (GHSA-p4f5-76q4-ffq7)
+description: |-
+  OSV published GHSA-p4f5-76q4-ffq7 (critical): the Vite development server, when exposed to the network, permits remote code execution. Versions of vite from 4.0.0 up to but not including 6.4.6 are affected. ContourLab uses vite 6.4.5 (SOUP-036) as the client's build tool and development server, and the DHF Validation check (verify soup) now fails on it on main and on every open pull request. Upgrade vite to 6.4.6, the patched release of the same major version, and record the new version in SOUP-036.
+status: develop
+affected_items:
+- SOUP-036
+reviewed_items:
+- SWDD-007
+- SWDD-018
+- SRS-017
+- SRS-035
+affected_risk_items:
+- RISK-008
+- RISK-010
+impact_analysis:
+  assumptions:
+  - |-
+    Category: dependency. Behaviour delta: vite 6.4.5, which OSV lists as affected by GHSA-p4f5-76q4-ffq7 (critical, dev server remote code execution), becomes 6.4.6, the patched release of the same major version; product behaviour A equals B.
+  - Target is exactly 6.4.6 (npm lists no later 6.x release); vite 7 and 8 are majors and a human decision, not part of this CR.
+  - |-
+    Exposure in ContourLab is limited: the advisory affects only a dev server exposed to the network, and vite.config.ts and the CI workflow start it with host 127.0.0.1. The upgrade is still needed because verify soup fails on any unresolved vulnerability, on main and on every open pull request.
+  - |-
+    Only SOUP-036 changes: version 6.4.6 and a verification note. No requirement, design item or risk control changes, because no behaviour, interface or hazard changes.
+  anchors:
+  - id: SOUP-036
+    evidence: |-
+      item get SOUP-036: name vite, version 6.4.5, source pnpm-lock.yaml; DHF Validation job log of PR 348 names it as the item that fails verify soup
+  - id: SWDD-007
+    evidence: MODULE-009 paths list apps/client/package.json and pnpm-workspace; verify impact --since-ref reaches SWDD-007 and SRS-017 from the changed package.json
+  unchanged:
+  - id: SWDD-007
+    reason: The CI pipeline design describes the frontend lint, typecheck, test and build phases and the smoke start of the dev server; none names the vite version, and all phases run unchanged on a patch release of the same major version.
+  - id: SWDD-018
+    reason: The loopback-only deployment design binds every published port to 127.0.0.1; the deployed client is the nginx image serving the built files, so the vite development server is not part of it, and the vite.config.ts host stays 127.0.0.1.
+  - id: SRS-017
+    reason: The health endpoint requirement belongs to the API; the client build tool does not touch it.
+  - id: SRS-035
+    reason: The loopback and no-orthanc-proxy requirement concerns the compose files and nginx.conf; the vite version does not change either.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the same client is built by a patch release of its build tool.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; no behaviour change is intended and the existing tests stay valid.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: Same tool, same major version, same configuration; no boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: |-
+      No hazard is added or control weakened. RISK-010 (unauthorised access) was assessed: the dev server listens on 127.0.0.1 only, and the deployed client is static files behind nginx. RISK-008 (display fails silently) was assessed: the production build and the system tests run on the upgraded version.
+    items:
+    - RISK-008
+    - RISK-010
+  - dimension: soup
+    verdict: required
+    reason: SOUP-036 vite is upgraded from 6.4.5 to 6.4.6 to clear GHSA-p4f5-76q4-ffq7; its version is recorded and the OSV scan is the verification.
+    items:
+    - SOUP-036
+  - dimension: test
+    verdict: not_required
+    reason: No expectation changes; the existing unit, system and clinical workflow tests run against the upgraded build as the check.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not move; vite is a development tool outside the delivered software.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface or data handling changes; the change removes a known vulnerability in a tool that is not exposed.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: What users see and do is the same.
+    items: []
+implementation_notes: |-
+  ## Overview
+  Upgrade SOUP-036 vite from 6.4.5 to 6.4.6 to clear GHSA-p4f5-76q4-ffq7 (critical: a network-exposed Vite dev server permits remote code execution; fixed in 6.4.6 for the 4.x to 6.x range). `verify soup` now fails on this item in the DHF Validation check on main and on every open pull request. No behaviour change is intended.
+
+  ## Current State
+  - `apps/client/package.json` declares vite `^6.4.5`; `pnpm-lock.yaml` resolves 6.4.5 in the importer entry, in the `@vitejs/plugin-react` and `vitest` snapshots, and in its own package and snapshot entries. vite is used only by `apps/client` (dev server, build, vitest).
+  - `apps/client/vite.config.ts` binds the dev server to `127.0.0.1` and CI starts it with `--host 127.0.0.1`; the deployed client is the nginx image serving built files, so the advisory's exposure condition is not met in ContourLab. The upgrade is for the gate and for hygiene.
+  - SOUP-036 records version 6.4.5; the previous bump (commit a0a94cb, 6.4.4 to 6.4.5) touched the same three files.
+
+  ## Changes Required
+  - `apps/client/package.json` (modify): vite `^6.4.6`.
+  - `pnpm-lock.yaml` (modify): the vite entries 6.4.5 to 6.4.6; peers and dependencies are expected to be unchanged (npm lists the same peer set).
+  - `DHF/items/09_soup/SOUP-036.yaml` (modify through `medharness item update`): version 6.4.6.
+  - `DHF/items/07_cr/CR-072.yaml`: the implementation record.
+
+  ## Implementation Steps
+  1. `pnpm --filter @contourlab/client add -D vite@^6.4.6` (or edit the range and run `pnpm install`); check the lockfile diff names only vite 6.4.6 and its integrity, nothing else.
+  2. `medharness item update SOUP-036` with version 6.4.6 and a verification line that says the OSV scan reports it clean.
+  3. Run `medharness verify soup` and the checks below.
+
+  ## Edge Cases & Constraints
+  - A patch within the 6.x range; do not move to 7 or 8.
+  - If the lockfile diff changes any other package, stop and report it.
+  - A PR that changes `apps/client/package.json` needs this CR (module CIPipeline owns it); its reviewed items are SWDD-007, SWDD-018, SRS-017 and SRS-035.
+  - Pull request 348 (CR-071) fails the same check until this lands; it picks the fix up by merging main.
+
+  ## Tests
+  No new tests and no new test points. Evidence: client typecheck, lint and the full test run, the production build, `verify soup` exit 0, `verify dhf`, and `verify impact --cr CR-072 --since-ref origin/main`.
+
+  ## Implementation record
+  - Built as designed, no deviation: `apps/client/package.json` vite `^6.4.6`; `pnpm-lock.yaml` has 14 changed lines, all vite 6.4.5 to 6.4.6 (importer entry, package integrity, snapshots of `@vitejs/plugin-react`, `@vitest/mocker` and `vitest`); SOUP-036 version 6.4.6.
+  - The lockfile was edited for the vite entries only. A full re-resolution (`pnpm install --lockfile-only`) also moved eslint, typescript-eslint and about twenty other packages, so it was not used; `pnpm install --frozen-lockfile` in a clean worktree accepts the result and resolves vite 6.4.6.
+  - Verified on vite 6.4.6 in that worktree: typecheck, lint, 783 client tests and the production build pass. `verify soup`, `verify dhf` and `verify impact --cr CR-072` results are in the pull request.
