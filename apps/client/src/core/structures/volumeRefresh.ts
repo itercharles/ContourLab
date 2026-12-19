@@ -30,7 +30,9 @@ export function installVolumeRefresh(): () => void {
     for (const structureSet of state.structureSets) {
       const series = loaded.find((candidate) => candidate.seriesUID === structureSet.referencedSeriesUID);
       if (!series) continue;
-      const before = previous.structureSets.find((candidate) => candidate.id === structureSet.id);
+      const before = previous.structureSets.find(
+        (candidate) => candidate.id === structureSet.id && candidate.referencedSeriesUID === structureSet.referencedSeriesUID
+      );
 
       for (const structure of structureSet.structures) {
         const unchanged = before?.structures.find((candidate) => candidate.id === structure.id)?.contours === structure.contours;
@@ -38,7 +40,7 @@ export function installVolumeRefresh(): () => void {
 
         const volume_cc = structureVolumeOn(structure, series);
         if (Math.abs(volume_cc - (structure.volume_cc ?? 0)) > SAME_VOLUME_CC) {
-          state.setStructureVolume(structureSet.id, structure.id, volume_cc);
+          state.setStructureVolume(structureSet.id, structure.id, volume_cc, structureSet.referencedSeriesUID);
         }
       }
     }

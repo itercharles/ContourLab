@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __testables__,
   findRtplanMetadata,
+  queryRtplanInstancesForStudy,
   getDefaultDicomWebBaseUrl,
   getDicomWebBaseUrl,
   getOrthancUiUrl,
@@ -318,5 +319,55 @@ describe('findRtplanMetadata', () => {
     await expect(findRtplanMetadata('study-1', 'plan-1')).resolves.toBeNull();
     serve({}, 500);
     await expect(findRtplanMetadata('study-1', 'plan-1')).rejects.toThrow('500');
+  });
+});
+
+describe('queryRtplanInstancesForStudy', () => {
+  const series = (uid: string) => ({ '0020000D': { Value: ['study-1'] }, '0020000E': { Value: [uid] }, '00080060': { Value: ['RTPLAN'] } });
+  const plan = (sop: string, label: string, name: string, status: string) => ({
+    '00080018': { Value: [sop] },
+    '300A0002': { Value: [label] },
+    '300A0003': { Value: [name] },
+    '300E0002': { Value: [status] },
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function serve(routes: Record<string, { status?: number; body: unknown }>) {
+    vi.stubGlobal('fetch', vi.fn(async (url: URL | string) => {
+      const text = String(url);
+      const key = Object.keys(routes).find((k) => text.includes(k));
+      const route = key ? routes[key] : { body: [] };
+      return new Response(JSON.stringify(route.body), { status: route.status ?? 200 });
+    }));
+  }
+
+  it('lists each plan with its label, name and approval status from series metadata @links:SRS-070 @testing:T1', async () => {
+    serve({
+      '/series?': { body: [series('s1'), series('s2')] },
+      '/series/s1/metadata': { body: [plan('plan-b', '02_BOOST', 'Boost', 'APPROVED')] },
+      '/series/s2/metadata': { body: [plan('plan-a', '01_ADPEL', 'DPEL', 'UNAPPROVED')] },
+    });
+    const { plans, failures } = await queryRtplanInstancesForStudy('study-1');
+    expect(failures).toEqual([]);
+    expect(plans.map((p) => [p.label, p.name, p.approvalStatus])).toEqual([
+      ['01_ADPEL', 'DPEL', 'UNAPPROVED'],
+      ['02_BOOST', 'Boost', 'APPROVED'],
+    ]);
+  });
+
+  it('returns no plans for a study that holds none @links:SRS-070 @testing:T2', async () => {
+    serve({ '/series?': { body: [] } });
+    expect(await queryRtplanInstancesForStudy('study-1')).toEqual({ plans: [], failures: [] });
+  });
+
+  it('reports a series whose metadata fails and still lists the others @links:SRS-070 @testing:T4', async () => {
+    serve({
+      '/series?': { body: [series('bad'), series('good')] },
+      '/series/bad/metadata': { status: 500, body: {} },
+      '/series/good/metadata': { body: [plan('plan-a', '01_ADPEL', 'DPEL', 'APPROVED')] },
+    });
+    const { plans, failures } = await queryRtplanInstancesForStudy('study-1');
+    expect(plans.map((p) => p.sopInstanceUID)).toEqual(['plan-a']);
+    expect(failures).toEqual([{ seriesInstanceUID: 'bad', error: 'metadata request failed (500)' }]);
   });
 });

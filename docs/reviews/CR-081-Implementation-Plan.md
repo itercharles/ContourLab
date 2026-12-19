@@ -109,3 +109,17 @@ Manual (owner, after the code):
   dose naming that plan. Open BRTO25A11VA: no plan row, "No RT Plan for this study."
 - Compare, Compare previous and Load from the menu behave as before; the panel reads clearly at 1280 px width and at the
   narrow selector width.
+
+## As built (code stage)
+- **Stack overflow, root cause.** Reproduced on 2026-12-19 by opening BRTO25A31EL and BRTO25A32EL after other patients
+  (the page's debug log named `import:rtstruct:error`, the RangeError's stack named `volumeRefresh.ts` and
+  `structureStore.setStructureVolume`). `installVolumeRefresh` found a structure set by id alone, and `setStructureVolume`
+  did the same; imported RTSTRUCT objects with the same label (`SS_CT1`) give sets of different image sets the same id, so
+  one image set's volume was written into another's set and the subscription re-triggered itself until the stack ran out.
+  Fixed by matching on the image set too (`volumeRefresh.ts`, and an optional `seriesUID` on `setStructureVolume`), with a
+  regression test in `volumeRefresh.test.ts`. Other store actions still find a set by id alone (`findStructure` and the
+  like); two image sets sharing a set id remain a latent hazard there and are not changed by this CR.
+- **Layout.** Built as designed except that the `N versions` toggle that opens older versions as child rows was not built:
+  SRS-033 and SRS-043 need only the latest row, the version badge, loading by double-click and Compare previous, all kept.
+  The RTSTRUCT compare result stays where it was (top of the panel).
+- **Not run locally:** the Playwright `crs-exchange` spec, whose Compare locators now open the row menu first; CI runs it.

@@ -121,12 +121,14 @@ test.describe('RTSTRUCT exchange with the repository @links:CRS-005,CRS-006,CRS-
     await openRepositoryPanel(page);
 
     // The workspace holds what was just pushed, so it differs from the newest version in nothing.
-    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    await page.getByRole('button', { name: /^More actions for / }).click();
+    await page.getByRole('menuitem', { name: 'Compare', exact: true }).click();
     await expect(page.getByText('RTSS Compare')).toBeVisible();
     await expect(page.getByText('No ROI volume or slice-count differences detected.')).toBeVisible();
 
     // The second save added a copy of the structure to the first version's.
-    await page.getByRole('button', { name: 'Compare previous', exact: true }).click();
+    await page.getByRole('button', { name: /^More actions for / }).click();
+    await page.getByRole('menuitem', { name: 'Compare previous', exact: true }).click();
     await expect(page.getByText(/vs previous version/)).toBeVisible();
     await expect(page.getByText('+1 / -0 / Δ0')).toBeVisible();
   });
