@@ -1,0 +1,7 @@
+id: CR-087
+title: the margin should tool should create another structure instead of modifying the existing one
+description: "### Requested change\n\nthe margin tool should create a different structure, instead modifying the current one. Otherwise, it should be names as \"expand\" or something. Learn from the main stream TPS about these typical contouring tools. \n\n### User value / justification\n\nit's confusion. \n\n### Acceptance criteria\n\n_No response_\n\n### Change category\n\nFeature\n\nSource issue: https://github.com/itercharles/ContourLab/issues/380"
+requested_by: itercharles
+priority: Medium
+status: new
+target_version: 2026-W41
