@@ -561,6 +561,7 @@ jobs:
         run: |
           pnpm --filter @contourlab/client exec playwright test \
             --project=crs \
+            --project=crs-exchange \
             --workers=2 \
             --fully-parallel
         env:

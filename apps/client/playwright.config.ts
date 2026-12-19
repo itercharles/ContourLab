@@ -32,5 +32,13 @@ export default defineConfig({
       testMatch: 'crs/**/*.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      // Writes RTSTRUCT versions to the repository, which changes what the other specs load: it runs after them.
+      name: 'crs-exchange',
+      testMatch: 'crs-exchange/**/*.spec.ts',
+      dependencies: ['crs'],
+      fullyParallel: false,
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });
