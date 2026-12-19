@@ -2,7 +2,7 @@ id: CR-078
 title: Read the design plan from the plan file (MedHarness 0.101.0) instead of implementation_notes
 description: |-
   Since MedHarness 0.101.0 (#547), build plan writes the implementation plan to docs/reviews/<CR>-Implementation-Plan.md, implementation_notes is a 3 to 8 sentence summary, and build code follows the plan file and refuses a CR without one. CLAUDE.md, the cr-implement skill, docs/medharness_integration.md and the issue-to-cr and cr-lifecycle workflows still treat implementation_notes as the plan: the intake workflow posts it as the plan comment and stages only DHF/ after build plan, so the plan file would never reach the branch. Move these readers to the plan file. No product behaviour changes.
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - CR-077
