@@ -2,7 +2,7 @@ id: CR-085
 title: Start the slowest CR workflow test modules first so that the four parallel workers finish together
 description: |-
   The step 'Run CR workflow tests' in ci-pipeline.yml starts one process per tests/workflow module, four at a time, in alphabetical order. Three modules take 130 to 170 s locally (test_release_signing, test_agent_hooks, test_cr_lifecycle) and the next takes 53 s, while the other modules take 27 s or less. test_release_signing starts 19th of 21, about 65 s after the run began, so the step ends when it ends and the other workers sit idle: the step takes about 235 s locally against about 171 s when it starts first (measured by simulation), and about 500 s on the hosted runner. Start the four slowest modules first and the rest after them, each module exactly once, so that the step is bounded by the slowest module alone. No test changes. The main cause of the slow tests is in MedHarness (YAML loading), which is a separate matter for the MedHarness maintainers.
-status: design
+status: develop
 affected_items: []
 affected_risk_items: []
 reviewed_items:
