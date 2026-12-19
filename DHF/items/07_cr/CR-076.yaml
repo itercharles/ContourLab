@@ -3,7 +3,7 @@ title: |-
   Add workflow tests (Test-CRS) for the RTSTRUCT exchange, reaching the system and local-only access: CRS-005, CRS-006, CRS-007, CRS-010, CRS-015
 description: |-
   The validation plan lists five clinician requirements that have no workflow test: CRS-005 (push the active structure set to the repository), CRS-006 (load an RTSTRUCT from the repository), CRS-007 (compare a repository RTSTRUCT with the workspace or with its previous version), CRS-010 (reach the system and verify it is operational) and CRS-015 (patient images and structure sets reachable only from the workstation). Unit and component tests carry their tags, but the validation scenarios 'Patient and study selection' and 'RTSTRUCT exchange' are not exercised end to end in the Test-CRS job. Add Playwright tests tagged to the five requirements that run in that job against the seeded repository, and remove the sentence from the validation plan that names the gap. This is the follow-up CR-068 recorded. No product behaviour changes.
-status: design
+status: develop
 affected_items: []
 reviewed_items:
 - CRS-005
@@ -136,3 +136,15 @@ implementation_notes: |-
 
   ## Tests
   The deliverable is the tests: five Playwright tests, one per CRS point T1, tagged `@links:CRS-005`, `CRS-006`, `CRS-007`, `CRS-010`, `CRS-015` with `@testing:T1`. Evidence: the new JUnit file with these five passing, `verify tests --cr CR-076`, and two clean full runs of the Test-CRS suite.
+
+  ## Implementation record
+  Built as designed except for these deviations, none of which changes a requirement or a design item:
+  - **Cleanup goes to Orthanc's own REST interface, not through the Vite proxy.** DICOMweb has no delete (a `DELETE` on a series answers 405) and the proxy has no route for Orthanc's REST. The tests run on the machine that runs the repository, so `rtstruct-exchange.spec.ts` deletes the RTSTRUCT series it created with `DELETE /series/<id>` on `127.0.0.1:$CONTOURLAB_ORTHANC_PORT` (default 8042). A test never deletes a series that existed before it started. After five repeats and two full runs the scratch repository held no RTSTRUCT.
+  - **A pause of 1.1 s between the two pushes.** A version is dated to the second, and the order of two versions dated alike is decided by their SOP instance UIDs. Without the pause CRS-006 intermittently found only the first version's structure after reopening the patient (the cause was not traced further than this ordering); with the pause 15 of 15 runs passed.
+  - **CRS-006 loads by reopening the patient**, not by choosing an older row: versions of one structure set form one history group and the panel shows one row for the group, newest version, so the newest RTSTRUCT is what a new session loads. The test checks the structure and its copy came back.
+  - **The project has no `workers` option** (Playwright has none per project); the exchange spec runs in `serial` mode, so its tests stay in order on one worker whatever `--workers` says.
+  - CRS-015's test was checked by mutation: with a service listening on all interfaces in place of the repository, it fails with "the repository answers on <address>:<port>".
+
+  Verified, in a scratch stack (Orthanc 8043, API 4010, Vite 3010; the deployed repository was not touched), with Chrome:
+  - Test-CRS suite as CI runs it (`--project=crs --project=crs-exchange --workers=2 --fully-parallel`), twice: 38 of 38 passed both times; the exchange tests five more times: 15 of 15.
+  - `verify tests --cr CR-076` exit 0; `verify dhf` exit 0 (the follow-up warning for CR-068 is gone); `verify impact --cr CR-076 --since-ref origin/main` exit 0; module ownership, MedHarness contract check, actionlint, `tsc` and `eslint` exit 0.
