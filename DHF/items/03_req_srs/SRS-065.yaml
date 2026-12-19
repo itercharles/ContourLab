@@ -4,7 +4,7 @@ derives_from:
 - SYS-027
 verification_method:
 - Test
-content: The dose panel shall show the plan under the loaded dose, and the plan shall be replaced or removed whenever the dose is. An arc beam shall show its start and stop gantry angles and rotation direction, a setup beam shall be marked as setup, and a plan with more than one fraction group shall show each group with its fractions and beams. A plan whose approval status is not approved shall carry a warning that says its status in words. An RT Ion Plan shall not be shown, and the panel shall say why. When the plan names a structure set other than the one shown, the panel shall say so.
+content: The dose panel shall show the plan under the loaded dose, and the plan shall be replaced or removed whenever the dose is, unless the plan was loaded on its own (SRS-071). An arc beam shall show its start and stop gantry angles and rotation direction, a setup beam shall be marked as setup, and a plan with more than one fraction group shall show each group with its fractions and beams. A plan whose approval status is not approved shall carry a warning that says its status in words. An RT Ion Plan shall not be shown, and the panel shall say why. When the plan names a structure set other than the one shown, the panel shall say so.
 testing: |-
   T1: Loading another dose replaces the plan with that dose's plan, and unloading the dose or opening another image set removes it.
   T2: An arc beam shows its start and stop gantry angles and rotation direction, and a setup beam is marked as setup.
