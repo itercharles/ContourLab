@@ -320,7 +320,7 @@ function StructureRow({
     onStatus(`Deleted structure ${structure.name}.`);
   };
 
-  const beginRename = (event: React.MouseEvent) => {
+  const beginRename = (event: { stopPropagation: () => void }) => {
     event.stopPropagation();
     setDraftName(structure.name);
     setIsRenaming(true);
@@ -357,6 +357,9 @@ function StructureRow({
   };
 
   const handleRenameKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter and Escape belong to an input method while it composes (confirming a candidate is an Enter).
+    // keyCode 229 covers Safari, which reports the confirming keydown after composition has ended.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
       commitRename();
     } else if (event.key === 'Escape') {
@@ -368,7 +371,7 @@ function StructureRow({
   const isLocked = structure.isLocked ?? false;
 
   return (
-    <div
+    <li
       onClick={onSelect}
       className={`
         h-7 flex items-center gap-1.5 px-2 cursor-pointer group border-b border-[var(--color-border)] transition-colors
@@ -383,7 +386,7 @@ function StructureRow({
         onClick={handleVisibilityToggle}
         aria-label={isVisible ? `Hide ${structure.name}` : `Show ${structure.name}`}
         title={isVisible ? 'Hide' : 'Show'}
-        className={`flex-none flex h-4 w-4 items-center justify-center transition-opacity hover:text-[var(--color-text-bright)] ${
+        className={`flex-none flex h-6 w-6 items-center justify-center transition-opacity hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
           isVisible ? 'text-[var(--color-text-muted)]' : 'text-[var(--color-text-dim)]'
         }`}
       >
@@ -414,19 +417,29 @@ function StructureRow({
           onBlur={commitRename}
           onKeyDown={handleRenameKeyDown}
           onClick={(event) => event.stopPropagation()}
+          aria-label="Structure name"
           autoFocus
           className="min-w-0 flex-1 rounded border border-blue-500 bg-[var(--color-surface-alt)] px-1 py-0.5 text-[12px] text-[var(--color-text-bright)] focus:outline-none"
         />
       ) : (
-        <span
+        <button
+          type="button"
           onDoubleClick={beginRename}
+          onKeyDown={(event) => {
+            if (event.key === 'F2') {
+              event.preventDefault();
+              beginRename(event);
+            }
+          }}
+          aria-current={isActive ? 'true' : undefined}
+          aria-keyshortcuts="F2"
           title="Double-click to rename"
-          className={`min-w-0 flex-1 truncate text-[13px] font-medium transition-colors ${
+          className={`min-w-0 flex-1 truncate text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             isVisible ? 'text-[var(--color-text-bright)]' : 'text-[var(--color-text-muted)]'
           }`}
         >
           {structure.name}
-        </span>
+        </button>
       )}
 
       <span className="w-[46px] flex-none text-right font-mono text-[11px] text-[var(--color-text-sec)]" title="Volume">
@@ -438,7 +451,7 @@ function StructureRow({
         onClick={handleLockToggle}
         aria-label={isLocked ? `Unlock ${structure.name}` : `Lock ${structure.name}`}
         title={isLocked ? 'Unlock' : 'Lock'}
-        className={`flex-none flex h-4 w-4 items-center justify-center transition-opacity hover:text-[var(--color-text-bright)] ${
+        className={`flex-none flex h-6 w-6 items-center justify-center transition-opacity hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
           isLocked ? 'text-[#f59e0b]' : 'text-[var(--color-text-muted)]'
         }`}
       >
@@ -461,7 +474,7 @@ function StructureRow({
           onClick={handleDuplicate}
           aria-label={`Duplicate ${structure.name}`}
           title="Duplicate structure"
-          className="flex-none flex h-4 w-4 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-[var(--color-text-bright)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
+          className="flex-none flex h-6 w-6 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-[var(--color-text-bright)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -476,7 +489,7 @@ function StructureRow({
         aria-label={`Delete ${structure.name}`}
         aria-disabled={structure.isLocked ?? false}
         title={structure.isLocked ?? false ? 'Locked: unlock to delete' : 'Delete structure'}
-        className="flex-none flex h-4 w-4 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100"
+        className="flex-none flex h-6 w-6 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="3 6 5 6 21 6" />
@@ -485,7 +498,7 @@ function StructureRow({
           <path d="M9 6V4h6v2" />
         </svg>
       </button>
-    </div>
+    </li>
   );
 }
 
@@ -1390,20 +1403,22 @@ export default function StructurePanel() {
                       +
                     </button>
                   </div>
-                  {group.structures.map((structure) => (
-                    <StructureRow
-                      key={structure.id}
-                      structure={structure}
-                      setId={activeSeriesStructureSet.id}
-                      isActive={structure.id === activeStructureId}
-                      canEdit={canEdit}
-                      onSelect={() => {
-                        setActiveStructureSet(activeSeriesStructureSet.id);
-                        setActiveStructure(structure.id);
-                      }}
-                      onStatus={setStatusMessage}
-                    />
-                  ))}
+                  <ul role="list">
+                    {group.structures.map((structure) => (
+                      <StructureRow
+                        key={structure.id}
+                        structure={structure}
+                        setId={activeSeriesStructureSet.id}
+                        isActive={structure.id === activeStructureId}
+                        canEdit={canEdit}
+                        onSelect={() => {
+                          setActiveStructureSet(activeSeriesStructureSet.id);
+                          setActiveStructure(structure.id);
+                        }}
+                        onStatus={setStatusMessage}
+                      />
+                    ))}
+                  </ul>
                 </section>
               ))
             )}

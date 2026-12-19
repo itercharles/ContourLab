@@ -2,7 +2,7 @@ id: CR-079
 title: Reword SRS-009 and SRS-015 so they do not repeat their parent requirements
 description: |-
   MedHarness 0.101.0 warns (verify dhf, repeats, #541) that one sentence of SRS-009 repeats SYS-005 almost word for word and that three sentences of SRS-015 repeat SYS-008. A repeated sentence has to be reviewed, signed and kept in step twice. Remove the repeat from SRS-009 and reword SRS-015 to say what the client does, without changing what either requirement demands, and re-run the checks.
-status: develop
+status: completed
 affected_items:
 - SRS-009
 - SRS-015

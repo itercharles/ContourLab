@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import DicomRepoPanel from './DicomRepoPanel';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useDoseStore } from '../../core/store/doseStore';
 import type { StructureSet } from '@contourlab/shared-types';
 
 const mocks = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   loadSeriesFromDicomWeb: vi.fn(),
   uploadDicomBlobToRepository: vi.fn(),
   queryRtstructInstancesForStudy: vi.fn(),
+  queryRtplanInstancesForStudy: vi.fn(),
   retrieveDicomWebInstance: vi.fn(),
   exportRtstructObject: vi.fn(),
   importRtstructArrayBuffer: vi.fn(),
@@ -29,6 +31,7 @@ vi.mock('../../core/dicom/dicomWebClient', () => ({
   loadSeriesFromDicomWeb: mocks.loadSeriesFromDicomWeb,
   uploadDicomBlobToRepository: mocks.uploadDicomBlobToRepository,
   queryRtstructInstancesForStudy: mocks.queryRtstructInstancesForStudy,
+  queryRtplanInstancesForStudy: mocks.queryRtplanInstancesForStudy,
   retrieveDicomWebInstance: mocks.retrieveDicomWebInstance,
 }));
 
@@ -126,6 +129,7 @@ function makeStructureSet(): StructureSet {
 }
 
 beforeEach(() => {
+  mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [], failures: [] });
   vi.clearAllMocks();
   mocks.getViewport.mockReturnValue({
     getCamera: () => ({ focalPoint: [0, 0, 0] as [number, number, number] }),
@@ -182,6 +186,12 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** Compare and Compare previous sit in the RTSTRUCT row's menu (CR-081): open it, then choose the entry. */
+function chooseFromRowMenu(entry: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^More actions for / }));
+  fireEvent.click(screen.getByRole('menuitem', { name: entry }));
+}
 
 describe('DicomRepoPanel', () => {
   it('queries repository series on mount', async () => {
@@ -547,7 +557,7 @@ describe('DicomRepoPanel', () => {
     expect(screen.queryByText('RTSTRUCT Unreferenced')).toBeNull();
   });
 
-  it('shows the timestamp, short SOP identifier and ROI count of an RTSTRUCT row and reserves a plan row @links:SRS-047 @testing:T2', async () => {
+  it('shows the timestamp, short SOP identifier and ROI count of an RTSTRUCT row @links:SRS-047 @testing:T2', async () => {
     mocks.queryRtstructInstancesForStudy.mockResolvedValue([
       {
         studyInstanceUID: 'study-1',
@@ -567,8 +577,7 @@ describe('DicomRepoPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show structure sets for Axial/i }));
 
     expect(await screen.findByText(/2026-04-12 09:30:15 · SOP …4217 · 5 ROI/)).toBeTruthy();
-    expect(screen.getByText('Plans')).toBeTruthy();
-    expect(screen.getByText('No plans yet')).toBeTruthy();
+    expect(screen.queryByText('No plans yet')).toBeNull();
   });
 
   it('does not mark a loaded repository RTSTRUCT as waiting to be pushed @links:SRS-047 @testing:T4', async () => {
@@ -721,8 +730,6 @@ describe('DicomRepoPanel', () => {
     expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
     expect(useStructureStore.getState().repositoryDirtySeriesUIDs).not.toContain('series-1');
     expect(screen.getAllByText('ACTIVE').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText('Plans').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('No plans yet').length).toBeGreaterThanOrEqual(1);
   });
 
   it('groups RTSTRUCT predecessor versions under the latest structure set entry @links:SRS-033 @testing:T4', async () => {
@@ -864,7 +871,7 @@ describe('DicomRepoPanel', () => {
     render(<DicomRepoPanel />);
 
     expect(await screen.findByText('RTSTRUCT Baseline')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Compare' }));
+    chooseFromRowMenu('Compare');
 
     await waitFor(() => expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({
       sopInstanceUID: 'rtss-1',
@@ -905,7 +912,7 @@ describe('DicomRepoPanel', () => {
     render(<DicomRepoPanel />);
 
     await screen.findByText('RTSTRUCT Thorax CT');
-    fireEvent.doubleClick(screen.getByRole('button', { name: /RTSTRUCT Thorax CT/i }));
+    fireEvent.doubleClick(screen.getByText('RTSTRUCT Thorax CT').closest('[role="button"]')!);
 
     expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('local changes'));
     expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
@@ -958,7 +965,7 @@ describe('DicomRepoPanel', () => {
         .mockResolvedValueOnce(setStructure(1))
         .mockResolvedValueOnce(setStructure(3));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
 
       expect(await screen.findByText('RTSTRUCT Latest vs previous version')).toBeTruthy();
       expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: 'rtss-1' }));
@@ -980,7 +987,7 @@ describe('DicomRepoPanel', () => {
         .mockResolvedValueOnce(setStructure(1))
         .mockResolvedValueOnce(setStructure(3));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
 
       expect(await screen.findByText('RTSTRUCT Latest vs previous version')).toBeTruthy();
       expect(useStructureStore.getState().structureSets).toHaveLength(0);
@@ -1000,7 +1007,7 @@ describe('DicomRepoPanel', () => {
         .mockResolvedValueOnce(setStructure(3));
       const before = useStructureStore.getState().structureSets;
 
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
       const row = await screen.findByRole('button', { name: /PTV changed/i });
       fireEvent.click(row);
 
@@ -1012,7 +1019,7 @@ describe('DicomRepoPanel', () => {
     it('says why a version with no predecessor cannot be compared @links:SYS-020 @links:SRS-043 @testing:T2', async () => {
       await renderPanel([instance('rtss-2')]);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
 
       expect(await screen.findByText('RTSTRUCT Latest has no previous version.')).toBeTruthy();
       expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
@@ -1022,7 +1029,7 @@ describe('DicomRepoPanel', () => {
     it('says when the predecessor was not returned by the repository @links:SYS-020 @links:SRS-043 @testing:T3', async () => {
       await renderPanel([instance('rtss-2', 'rtss-gone')]);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
 
       expect(await screen.findByText('The previous version is unavailable in the repository.')).toBeTruthy();
       expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
@@ -1034,14 +1041,103 @@ describe('DicomRepoPanel', () => {
       mocks.importRtstructArrayBuffer
         .mockResolvedValueOnce(setStructure(1))
         .mockResolvedValueOnce(setStructure(3));
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
       await screen.findByText('RTSTRUCT Latest vs previous version');
 
       mocks.retrieveDicomWebInstance.mockRejectedValue(new Error('repository offline'));
-      fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+      chooseFromRowMenu('Compare previous');
 
       expect(await screen.findByText('repository offline')).toBeTruthy();
       expect(screen.queryByText('RTSTRUCT Latest vs previous version')).toBeNull();
     });
+  });
+});
+
+describe('DicomRepoPanel RT Plans', () => {
+  function activateImageSet() {
+    useVolumeStore.setState({
+      loadedSeries: [makeLoadedSeries()],
+      activeSeriesUID: 'series-1',
+      isLoading: false,
+      loadError: null,
+    });
+  }
+
+  const plan = (sop: string, label: string, name: string, approvalStatus: string) => ({
+    studyInstanceUID: 'study-1',
+    seriesInstanceUID: `plan-series-${sop}`,
+    sopInstanceUID: sop,
+    label,
+    name,
+    approvalStatus,
+    frameOfReferenceUID: '',
+  });
+
+  it('lists the RT Plans of the study under the active image set with label, name and approval status @links:SRS-070 @testing:T1', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([]);
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({
+      plans: [plan('plan-a', '01_ADPEL', 'DPEL', 'UNAPPROVED'), plan('plan-b', '02_BOOST', 'Boost', 'APPROVED')],
+      failures: [],
+    });
+    activateImageSet();
+    render(<DicomRepoPanel />);
+    await waitFor(() => expect(screen.getAllByTestId('rtplan-entry')).toHaveLength(2));
+    expect(mocks.queryRtplanInstancesForStudy).toHaveBeenCalledWith('study-1');
+    const [first, second] = screen.getAllByTestId('rtplan-entry').map((entry) => entry.textContent ?? '');
+    expect(first).toContain('01_ADPEL');
+    expect(first).toContain('DPEL');
+    expect(first).toContain('UNAPPROVED');
+    expect(second).toContain('02_BOOST');
+    expect(second).toContain('APPROVED');
+  });
+
+  it('lists each RT Plan of the study before any dose is loaded, and says when there is none @links:SYS-027 @testing:T6', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([]);
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [plan('plan-a', '01_ADPEL', 'DPEL', 'UNAPPROVED')], failures: [] });
+    activateImageSet();
+    expect(useDoseStore.getState().first).toBeNull();
+    const { unmount } = render(<DicomRepoPanel />);
+    await waitFor(() => expect(screen.getAllByTestId('rtplan-entry')).toHaveLength(1));
+    const text = screen.getByTestId('rtplan-entry').textContent ?? '';
+    expect(text).toContain('01_ADPEL');
+    expect(text).toContain('DPEL');
+    expect(text).toContain('UNAPPROVED');
+    unmount();
+
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [], failures: [] });
+    render(<DicomRepoPanel />);
+    expect(await screen.findByText('No RT Plan for this study.')).toBeTruthy();
+  });
+
+  it('says when the study has no RT Plan @links:SRS-070 @testing:T2', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([]);
+    activateImageSet();
+    render(<DicomRepoPanel />);
+    expect(await screen.findByText('No RT Plan for this study.')).toBeTruthy();
+  });
+
+  it('leaves the loaded dose, the loaded plan and the active structure set as they were @links:SRS-070 @testing:T3', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([]);
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [plan('plan-a', '01_ADPEL', 'DPEL', 'APPROVED')], failures: [] });
+    activateImageSet();
+    const doseBefore = useDoseStore.getState();
+    const structuresBefore = useStructureStore.getState().activeStructureSetId;
+    render(<DicomRepoPanel />);
+    await waitFor(() => expect(screen.getAllByTestId('rtplan-entry')).toHaveLength(1));
+    expect(useDoseStore.getState().first).toBe(doseBefore.first);
+    expect(useDoseStore.getState().plan).toBe(doseBefore.plan);
+    expect(useStructureStore.getState().activeStructureSetId).toBe(structuresBefore);
+  });
+
+  it('lists a plan that cannot be read with the reason and still lists the others @links:SRS-070 @testing:T4', async () => {
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([]);
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({
+      plans: [plan('plan-a', '01_ADPEL', 'DPEL', 'APPROVED')],
+      failures: [{ seriesInstanceUID: 'plan-series-bad', error: 'metadata request failed (500)' }],
+    });
+    activateImageSet();
+    render(<DicomRepoPanel />);
+    await waitFor(() => expect(screen.getAllByTestId('rtplan-entry')).toHaveLength(1));
+    expect(screen.getByTestId('rtplan-failure').textContent).toContain('metadata request failed (500)');
   });
 });

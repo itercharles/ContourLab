@@ -359,6 +359,68 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     );
   });
 
+  describe('keyboard and input-method access to the structure list @links:SRS-040', () => {
+    const startRename = () => {
+      fireEvent.doubleClick(screen.getByTitle('Double-click to rename'));
+      return screen.getAllByDisplayValue('PTV').find((el) => el.tagName.toLowerCase() === 'input')!;
+    };
+    const structureNames = () => useStructureStore.getState().structureSets[0].structures.map((s) => s.name);
+
+    it('does not commit or cancel a rename while an input method is composing', () => {
+      render(<StructurePanel />);
+      const input = startRename();
+      fireEvent.change(input, { target: { value: 'CTV' } });
+
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+      fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+
+      expect(structureNames()).not.toContain('CTV');
+      expect(screen.getByDisplayValue('CTV')).toBeTruthy();
+    });
+
+    it('commits the rename on Enter once composition has ended', async () => {
+      render(<StructurePanel />);
+      const input = startRename();
+      fireEvent.change(input, { target: { value: 'CTV' } });
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: false });
+      await waitFor(() => expect(structureNames()).toContain('CTV'));
+    });
+
+    it('names the rename field for assistive technology', () => {
+      render(<StructurePanel />);
+      startRename();
+      expect(screen.getByLabelText('Structure name')).toBeTruthy();
+    });
+
+    it('starts a rename from the keyboard with F2 on the focused structure name', () => {
+      render(<StructurePanel />);
+      const name = screen.getByTitle('Double-click to rename');
+      expect(name.tagName.toLowerCase()).toBe('button');
+      name.focus();
+      fireEvent.keyDown(name, { key: 'F2' });
+      expect(screen.getByLabelText('Structure name')).toBeTruthy();
+    });
+
+    it('lists the structures and marks the active one with aria-current', () => {
+      render(<StructurePanel />);
+      const count = useStructureStore.getState().structureSets[0].structures.length;
+      expect(screen.getAllByRole('listitem')).toHaveLength(count);
+      const current = screen.getAllByTitle('Double-click to rename').filter((el) => el.getAttribute('aria-current') === 'true');
+      expect(current).toHaveLength(1);
+      expect(current[0].textContent).toBe('PTV');
+    });
+
+    it('keeps the show, lock and delete buttons named and reachable by Tab', () => {
+      render(<StructurePanel />);
+      for (const label of ['Hide PTV', 'Lock PTV', 'Delete PTV']) {
+        const button = screen.getByRole('button', { name: label });
+        expect(button.getAttribute('tabindex')).not.toBe('-1');
+        expect((button as HTMLButtonElement).disabled).toBe(false);
+      }
+    });
+  });
+
   it('shows active structure details without a redundant structure-set header and edits its color @links:SYS-003', async () => {
     render(<StructurePanel />);
 

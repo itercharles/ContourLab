@@ -1,0 +1,13 @@
+id: SRS-070
+title: Software shall list the RT Plan objects of the active image set's study in the repository panel
+derives_from:
+- SYS-027
+verification_method:
+- Test
+content: The repository panel shall list, under the active image set, the RT Plan objects of its study, each with its label, name and approval status, read from the repository's metadata without loading the plan. A study that holds none shall say so. Listing a plan shall not load a dose, change the loaded dose or plan, or change the active structure set. A plan that cannot be read shall be listed with the reason, and shall not hide the other plans.
+testing: |-
+  T1: Given a study with two RT Plans, the panel lists both under the active image set with label, name and approval status.
+  T2: Given a study with no RT Plan, the panel says so.
+  T3: Listing plans leaves the loaded dose, the loaded plan and the active structure set as they were.
+  T4: Given a plan whose metadata cannot be read, that plan is listed with the reason and the others are still listed.
+verification_criteria: Each test point passes against the repository panel with mocked DICOMweb RT Plan metadata.
