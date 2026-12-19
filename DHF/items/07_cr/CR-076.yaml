@@ -3,7 +3,7 @@ title: |-
   Add workflow tests (Test-CRS) for the RTSTRUCT exchange, reaching the system and local-only access: CRS-005, CRS-006, CRS-007, CRS-010, CRS-015
 description: |-
   The validation plan lists five clinician requirements that have no workflow test: CRS-005 (push the active structure set to the repository), CRS-006 (load an RTSTRUCT from the repository), CRS-007 (compare a repository RTSTRUCT with the workspace or with its previous version), CRS-010 (reach the system and verify it is operational) and CRS-015 (patient images and structure sets reachable only from the workstation). Unit and component tests carry their tags, but the validation scenarios 'Patient and study selection' and 'RTSTRUCT exchange' are not exercised end to end in the Test-CRS job. Add Playwright tests tagged to the five requirements that run in that job against the seeded repository, and remove the sentence from the validation plan that names the gap. This is the follow-up CR-068 recorded. No product behaviour changes.
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - CRS-005
