@@ -2,7 +2,7 @@ id: CR-077
 title: Move the MedHarness pin from 0.100.0 to 0.101.0
 description: |-
   MedHarness 0.101.0 moves the implementation plan out of the DHF (build plan writes docs/reviews/<CR>-Implementation-Plan.md and build code follows that file; implementation_notes becomes a 3 to 8 sentence summary), and adds two warnings that never block: verify dhf names a sentence that repeats its parent's almost word for word, and verify impact --cr names items that changed together with the CR's items in earlier CRs. Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, record the new SOUP-002 version, run the checks on 0.101.0 and report what the new warnings find. The repository changes how it records a design plan only from the next CR on; closed CRs keep their notes.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
