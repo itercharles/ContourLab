@@ -2,7 +2,7 @@ id: CR-081
 title: Redesign the repository panel as one clear tree of the patient's objects, and list the RT Plans it holds
 description: |-
   The repository panel (DicomRepoPanel) mixes image sets, RTSTRUCT versions, Compare buttons and RT Dose in one flat column, and the Plans row under every RTSTRUCT is a fixed placeholder that says 'No plans yet' although the repository holds RT Plans (found 2026-12-19 on BRTO25A11EL: one RTPLAN in the study, referenced by its RTDOSE, shown only in the dose panel after the dose is loaded). Redesign the panel so each object of the patient is one row of the same form (type, name, date or status, one action), RT Plans are listed from the repository and each RT Dose shows the plan it references, and Compare moves out of the row into a menu. Also find and fix the 'Maximum call stack size exceeded' error the owner saw on opening that patient (not reproduced on 2026-12-19; needs the console stack).
-status: develop
+status: completed
 affected_items:
 - SYS-027
 - SRS-047
