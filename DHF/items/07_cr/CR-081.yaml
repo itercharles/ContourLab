@@ -1,0 +1,250 @@
+id: CR-081
+title: Redesign the repository panel as one clear tree of the patient's objects, and list the RT Plans it holds
+description: |-
+  The repository panel (DicomRepoPanel) mixes image sets, RTSTRUCT versions, Compare buttons and RT Dose in one flat column, and the Plans row under every RTSTRUCT is a fixed placeholder that says 'No plans yet' although the repository holds RT Plans (found 2026-12-19 on BRTO25A11EL: one RTPLAN in the study, referenced by its RTDOSE, shown only in the dose panel after the dose is loaded). Redesign the panel so each object of the patient is one row of the same form (type, name, date or status, one action), RT Plans are listed from the repository and each RT Dose shows the plan it references, and Compare moves out of the row into a menu. Also find and fix the 'Maximum call stack size exceeded' error the owner saw on opening that patient (not reproduced on 2026-12-19; needs the console stack).
+status: completed
+affected_items:
+- SYS-027
+- SRS-047
+- SRS-059
+- SRS-070
+- SWDD-002
+reviewed_items:
+- SRS-033
+- SRS-043
+- SRS-015
+- SRS-065
+- CRS-008
+- CRS-016
+- SWDD-025
+- MODULE-002
+- SYS-007
+- SYS-024
+- SWDD-006
+- SWDD-022
+- SYSARCH-001
+- SYSARCH-002
+- RCM-024
+- SRS-001
+- SRS-002
+- SWDD-015
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SWDD-023
+- SWDD-024
+- SWDD-026
+- SWDD-027
+- MODULE-001
+- SRS-007
+- SRS-008
+- SWDD-001
+- MODULE-007
+- SRS-005
+- SRS-006
+- SRS-039
+- SRS-040
+- SRS-044
+- SWDD-008
+- SWDD-009
+affected_risk_items:
+- RCM-024
+- RISK-012
+implementation_notes: |-
+  Redesign the repository panel (DicomRepoPanel) so each object of the patient is one row of the same form: type, name, date or status, and one action, with the RTSTRUCT versions, the RT Plans and the RT Dose nested under the image set they belong to. The RT Plans of the study are listed from the repository (new SRS-070, SYS-027 gains the listing), the fixed 'No plans yet' placeholder that SRS-047 reserved is removed, and each RT Dose names the plan it references (SRS-059). Compare and Compare previous move from the row into a menu. The 'Maximum call stack size exceeded' error seen on opening a patient was reproduced (two image sets whose imported structure sets share an id made the volume refresh recurse) and is fixed in volumeRefresh and structureStore with a regression test. It touches MODULE-002 (client DICOM and repository panel), MODULE-011 (RT Dose list), MODULE-001 (structure store) and MODULE-007 (volume refresh); the plan is docs/reviews/CR-081-Implementation-Plan.md.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: new capability plus changed behaviour. Delta: the repository panel lists RTSTRUCT versions and RT Dose but shows a fixed 'No plans yet' row under every RTSTRUCT while the repository holds RT Plans, which appear only in the dose panel after a dose is loaded; the CR asks that RT Plans are listed from the repository and that the panel reads as one clear tree.
+  - The visual layout (rows, nesting, menu) is design work with no requirement of its own beyond the listing; the layout is described in the plan and checked by the existing component tests, rewritten for the new structure.
+  - |-
+    The stack overflow reproduced on 2026-12-19 when patients were opened one after another (BRTO25A31EL, A32EL): volumeRefresh looked a structure set up by id alone, imported RTSTRUCT objects with the same label give sets in different image sets the same id, so volumes were written into the other image set's set and the subscription re-triggered itself until the stack ran out. The fix matches by image set as well; it changes no requirement.
+  - Listing a plan is read-only and reads series metadata only; loading or showing plan details stays with the dose panel (SRS-065) and is unchanged.
+  anchors:
+  - id: SRS-047
+    evidence: item get SRS-047 says each RTSTRUCT row shall 'reserve a plan row beneath it'; DicomRepoPanel.tsx:1545 renders the fixed text 'No plans yet'; T2 asserts the reserved row
+  - id: SRS-059
+    evidence: RtdoseList.test.tsx carries @links:SRS-059; the dose rows list description, date, dose type and summation type but not the plan the dose references
+  - id: SYS-027
+    evidence: item get SYS-027 covers the plan of a loaded dose only; item list --match RTPLAN finds no requirement that lists plans before a dose is loaded
+  - id: SRS-033
+    evidence: DicomRepoPanel.test.tsx has four @links:SRS-033 tests for the version groups the redesign re-lays out
+  - id: SRS-043
+    evidence: DicomRepoPanel.test.tsx has six @links:SRS-043 tests for the Compare previous action that moves into a menu
+  - id: SWDD-002
+    evidence: item get SWDD-002 step 1 says RTSTRUCT objects are shown inline with the study context and names no RT Plan listing; SRS-070 has no design item
+  - id: SRS-006
+    evidence: core/structures/__tests__/volumeRefresh.test.ts carries @links:SRS-006; the stack trace of the error (zustand immer setState from volumeRefresh.ts) names volumeRefresh and structureStore.setStructureVolume
+  unchanged:
+  - id: SRS-033
+    reason: It requires the version history to be shown under the latest structure set and a version to be loadable; the redesign keeps both and only changes how the rows look.
+  - id: SRS-043
+    reason: It requires each version to offer Compare previous and says what the action does; a menu entry still offers it, so its text and test points hold, while its tests are adjusted to open the menu.
+  - id: SRS-015
+    reason: It requires the comparison with the active structure set from the repository panel and the inline result; neither changes, only the control that starts it moves into the menu.
+  - id: SRS-065
+    reason: It governs the plan shown under the loaded dose in the dose panel, which this CR does not touch; the new list only names plans in the repository panel.
+  - id: CRS-008
+    reason: It states the clinician's need to browse and select a patient and study; the redesign serves it without changing the need.
+  - id: CRS-016
+    reason: It states the need to review a dose with its plan; finding the plan earlier does not change that need and SYS-027 carries the added listing.
+  - id: SWDD-025
+    reason: It describes reading the plan of the loaded dose; the listing reads fewer attributes of the same objects and the reader itself does not change.
+  - id: MODULE-002
+    reason: The client source it owns (apps/client/src/components/dicom and core/dicom) changes, but its design items stay as written; the module record lists its paths, which do not change.
+  - id: SYS-007
+    reason: It requires RTSTRUCT objects to be retrieved and loaded from the repository; the redesign only changes how their rows are laid out and removes the reserved plan row that SRS-047 added beneath it.
+  - id: SYS-024
+    reason: It requires an RT Dose to be displayed from the repository on the planar views; the dose list gains a plan label (SRS-059) but loading, display and refusal rules stay.
+  - id: SWDD-006
+    reason: It describes draft persistence and the RTSTRUCT push and load exchange, none of which changes; only the list rows that show the objects are rebuilt.
+  - id: SWDD-022
+    reason: It describes the dose grid model, loading and the dose layer; the dose list adds one label from the dose's plan reference and the grid and its loading do not change.
+  - id: SYSARCH-001
+    reason: It describes the system's components and their interfaces; the listing uses the same client and the same DICOMweb repository interface.
+  - id: SYSARCH-002
+    reason: It describes the deployment and data flow between client, API and repository; no flow is added, the plan listing is one more read-only query to the repository.
+  - id: RCM-024
+    reason: The control says a plan is shown for a dose only when the dose names it, in the same study and frame; the listing shows no plan for any dose and applies none, so the control and its test points hold as written.
+  - id: SRS-001
+    reason: |-
+      SRS-001: the repository panel and DICOMweb client of MODULE-002 change in layout and by one read-only plan query, while this item's requirement or design text about image loading and metadata stays as written.
+  - id: SRS-002
+    reason: |-
+      SRS-002: the repository panel and DICOMweb client of MODULE-002 change in layout and by one read-only plan query, while this item's requirement or design text about image loading and metadata stays as written.
+  - id: SWDD-015
+    reason: |-
+      SWDD-015: the repository panel and DICOMweb client of MODULE-002 change in layout and by one read-only plan query, while this item's requirement or design text about image loading and metadata stays as written.
+  - id: SRS-060
+    reason: |-
+      SRS-060: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-061
+    reason: |-
+      SRS-061: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-062
+    reason: |-
+      SRS-062: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-063
+    reason: |-
+      SRS-063: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-064
+    reason: |-
+      SRS-064: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-066
+    reason: |-
+      SRS-066: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-067
+    reason: |-
+      SRS-067: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-068
+    reason: |-
+      SRS-068: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SRS-069
+    reason: |-
+      SRS-069: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SWDD-023
+    reason: |-
+      SWDD-023: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SWDD-024
+    reason: |-
+      SWDD-024: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SWDD-026
+    reason: |-
+      SWDD-026: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: SWDD-027
+    reason: |-
+      SWDD-027: the RT Dose list of MODULE-011 gains a row form and a plan label, while the dose grid, sampling, display and combination that this item describes are not touched.
+  - id: MODULE-001
+    reason: |-
+      MODULE-001: structureStore.setStructureVolume gains an optional image set argument that picks the right set; the store's persistence, undo and structure model that this item describes are unchanged.
+  - id: SRS-007
+    reason: |-
+      SRS-007: structureStore.setStructureVolume gains an optional image set argument that picks the right set; the store's persistence, undo and structure model that this item describes are unchanged.
+  - id: SRS-008
+    reason: |-
+      SRS-008: structureStore.setStructureVolume gains an optional image set argument that picks the right set; the store's persistence, undo and structure model that this item describes are unchanged.
+  - id: SWDD-001
+    reason: |-
+      SWDD-001: structureStore.setStructureVolume gains an optional image set argument that picks the right set; the store's persistence, undo and structure model that this item describes are unchanged.
+  - id: MODULE-007
+    reason: |-
+      MODULE-007: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SRS-005
+    reason: |-
+      SRS-005: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SRS-006
+    reason: |-
+      SRS-006: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SRS-039
+    reason: |-
+      SRS-039: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SRS-040
+    reason: |-
+      SRS-040: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SRS-044
+    reason: |-
+      SRS-044: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SWDD-008
+    reason: |-
+      SWDD-008: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  - id: SWDD-009
+    reason: |-
+      SWDD-009: volumeRefresh now matches a structure set by its image set as well as its id, which only stops one image set's volume being written into another's; what this item requires of volumes and structure calculation is unchanged and its tests still pass.
+  created:
+  - id: SRS-070
+    reason: |-
+      No existing software requirement lists the repository's RT Plans: SRS-065 starts from a loaded dose and SRS-047 only reserved a row, so the listing and its failure behaviour need their own requirement under SYS-027.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The clinician's needs in CRS-008 and CRS-016 are unchanged; the change makes the repository easier to read and shows existing objects.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-027, SRS-047 and SRS-059 change by one clause and one test point each, and SRS-070 is new.
+    items:
+    - SYS-027
+    - SRS-047
+    - SRS-059
+    - SRS-070
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-002 gains one sentence and the implements link for SRS-070; no module, interface or data flow changes.
+    items:
+    - SWDD-002
+  - dimension: risk
+    verdict: required
+    reason: |-
+      SYS-027 gains a read-only listing, so RCM-024 (the plan shown is the one the dose names) and RISK-012 (dose shown or evaluated wrongly) were examined and stay as written: a listed plan is never applied to a dose, and the plan reaches the dose panel only through the dose that names it.
+    items:
+    - RCM-024
+    - RISK-012
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: The component tests of the repository panel are rewritten for the new structure and new tests cover SRS-070 T1 to T4, SRS-059 T6 and SYS-027 T6.
+    items:
+    - SRS-070
+    - SRS-059
+    - SYS-027
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unaffected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No new endpoint or data leaves the workstation; the panel makes the same read-only queries to the loopback repository.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The panel layout, the row form and the move of Compare into a menu change what the clinician sees; checked by the manual test plan in the design review.
+    items: []

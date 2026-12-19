@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RtdoseList from '../dose/RtdoseList';
+import RepoObjectRow, { RowMenu } from './RepoObjectRow';
+import RtplanList from './RtplanList';
+import { useStudyRtplans } from './useStudyRtplans';
+import { useDoseStore } from '../../core/store/doseStore';
+import { DicomMetadataStore } from '../../core/dicom/DicomMetadataStore';
 import {
   queryDicomWebSeries,
   getOrthancUiUrl,
@@ -248,6 +253,24 @@ function RepoSectionHeader({ label, meta }: { label: string; meta?: string }) {
         <span className="text-[11px] text-[var(--color-text-muted)]">{meta}</span>
       ) : null}
     </div>
+  );
+}
+
+/** The RT Plans and RT Dose of the active image set's study, listed under its RTSTRUCT rows (SRS-070, SRS-059). */
+function ActiveImageSetObjects({ studyInstanceUID, seriesInstanceUID }: { studyInstanceUID: string; seriesInstanceUID: string }) {
+  const rtplans = useStudyRtplans(studyInstanceUID);
+  const loadedPlanSop = useDoseStore((s) => s.first?.referencedPlanSopInstanceUID ?? null);
+  const imageFrame = DicomMetadataStore.getFirstImageMetadataForSeries(seriesInstanceUID)?.frameOfReferenceUID ?? '';
+  return (
+    <>
+      <RepoSectionHeader
+        label="RT Plans"
+        meta={rtplans.listing === null ? 'loading' : `${rtplans.listing.plans.length} objects`}
+      />
+      <RtplanList rtplans={rtplans} loadedPlanSop={loadedPlanSop} imageFrameOfReferenceUID={imageFrame} />
+      <RepoSectionHeader label="RT Dose" />
+      <RtdoseList studyInstanceUID={studyInstanceUID} seriesInstanceUID={seriesInstanceUID} rtplans={rtplans} />
+    </>
   );
 }
 
@@ -1457,10 +1480,15 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                                   const versionCount = group.versions.length;
 
                                   return (
-                                    <div
+                                    <RepoObjectRow
                                       key={group.id}
-                                      role="button"
-                                      tabIndex={!importingRtstructSop ? 0 : -1}
+                                      testId="rtstruct-entry"
+                                      badge="RTSS"
+                                      name={instance.seriesDescription || 'RTSTRUCT'}
+                                      nameTitle={instance.seriesDescription}
+                                      active={isActiveRtstruct}
+                                      disabled={!!importingRtstructSop}
+                                      title="Double-click to activate this image set and RTSTRUCT"
                                       onDoubleClick={() => {
                                         if (!importingRtstructSop) {
                                           void onLoadRtstruct(instance, [entry]);
@@ -1472,86 +1500,63 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                                           void onLoadRtstruct(instance, [entry]);
                                         }
                                       }}
-                                      aria-disabled={!!importingRtstructSop}
-                                      className={`border-t border-[var(--color-border)] py-1.5 pl-7 pr-2 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
-                                        isActiveRtstruct ? 'border-l-4 border-l-blue-500 bg-blue-950/20' : 'border-l-4 border-l-transparent bg-[var(--color-surface)]'
-                                      } ${
-                                        !importingRtstructSop
-                                          ? 'cursor-pointer hover:bg-blue-950/20'
-                                          : 'cursor-not-allowed opacity-60'
-                                      }`}
-                                      title="Double-click to activate this image set and RTSTRUCT"
-                                    >
-                                      <div className="flex items-center gap-2">
-                                        <span className="rounded bg-[var(--color-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-text-sec)]">
-                                          RTSS
-                                        </span>
-                                        <p className="min-w-0 flex-1 truncate text-[12px] text-[var(--color-text)]" title={instance.seriesDescription}>
-                                          {instance.seriesDescription || 'RTSTRUCT'}
-                                        </p>
-                                        {isActiveRtstruct && (
-                                          <span className="rounded bg-blue-900 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-blue-200">
-                                            ACTIVE
+                                      meta={
+                                        <>
+                                          <span title={instance.sopInstanceUID}>
+                                            {formatDicomDateTime(instance.structureSetDate || instance.seriesDate, instance.structureSetTime || instance.seriesTime)}
+                                            {' · '}
+                                            SOP …{formatSopTail(instance.sopInstanceUID)}
+                                            {typeof instance.roiCount === 'number' ? ` · ${instance.roiCount} ROI` : ''}
+                                            {group.hasMissingPredecessor ? ' · predecessor unavailable' : ''}
                                           </span>
-                                        )}
-                                        {versionCount > 1 && !isActiveRtstruct && (
-                                          <span className="rounded bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-[var(--color-text-sec)]">
-                                            {versionCount} VERSIONS
+                                          <span>
+                                            {importingRtstructSop === instance.sopInstanceUID
+                                              ? 'Loading'
+                                              : isActiveRtstruct
+                                                ? 'Active in workspace'
+                                                : 'Double-click to activate'}
                                           </span>
-                                        )}
-                                      </div>
-                                      <div className="mt-0.5 flex items-center gap-2">
-                                        <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--color-text-muted)]" title={instance.sopInstanceUID}>
-                                          {formatDicomDateTime(instance.structureSetDate || instance.seriesDate, instance.structureSetTime || instance.seriesTime)}
-                                          {' · '}
-                                          SOP …{formatSopTail(instance.sopInstanceUID)}
-                                          {typeof instance.roiCount === 'number' ? ` · ${instance.roiCount} ROI` : ''}
-                                          {group.hasMissingPredecessor ? ' · predecessor unavailable' : ''}
-                                        </span>
-                                        <span className="text-[11px] text-[var(--color-text-muted)]">
-                                          {importingRtstructSop === instance.sopInstanceUID
-                                            ? 'Loading'
-                                            : isActiveRtstruct
-                                              ? 'Active in workspace'
-                                              : 'Double-click to activate'}
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={(event) => {
-                                            event.stopPropagation();
-                                            void onCompareRtstruct(instance, entry.seriesInstanceUID);
-                                          }}
-                                          disabled={!!comparingRtstructSop}
-                                          className="h-5 rounded border border-[var(--color-border-input)] px-1.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-                                          title="Compare this repository RTSTRUCT with the active workspace RTSTRUCT"
-                                        >
-                                          {comparingRtstructSop === instance.sopInstanceUID ? 'Comparing' : 'Compare'}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={(event) => {
-                                            event.stopPropagation();
-                                            void onComparePreviousRtstruct(instance, group, entry.seriesInstanceUID);
-                                          }}
-                                          disabled={!!comparingRtstructSop}
-                                          className="h-5 rounded border border-[var(--color-border-input)] px-1.5 text-[11px] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-                                          title="Compare this repository RTSTRUCT with its previous version"
-                                        >
-                                          Compare previous
-                                        </button>
-                                      </div>
-                                      <div className="mt-1 border-t border-[var(--color-border)] pt-1">
-                                        <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)]">
-                                          <span className="font-semibold uppercase tracking-widest">Plans</span>
-                                          <span>No plans yet</span>
-                                        </div>
-                                      </div>
-                                    </div>
+                                        </>
+                                      }
+                                      trailing={
+                                        <>
+                                          {isActiveRtstruct && (
+                                            <span className="rounded bg-blue-900 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-blue-200">
+                                              ACTIVE
+                                            </span>
+                                          )}
+                                          {versionCount > 1 && !isActiveRtstruct && (
+                                            <span className="rounded bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-[var(--color-text-sec)]">
+                                              {versionCount} VERSIONS
+                                            </span>
+                                          )}
+                                          <RowMenu
+                                            label={`More actions for ${instance.seriesDescription || 'RTSTRUCT'}`}
+                                            items={[
+                                              {
+                                                label: comparingRtstructSop === instance.sopInstanceUID ? 'Comparing' : 'Compare',
+                                                title: 'Compare this repository RTSTRUCT with the active workspace RTSTRUCT',
+                                                disabled: !!comparingRtstructSop,
+                                                onSelect: () => void onCompareRtstruct(instance, entry.seriesInstanceUID),
+                                              },
+                                              {
+                                                label: 'Compare previous',
+                                                title: 'Compare this repository RTSTRUCT with its previous version',
+                                                disabled: !!comparingRtstructSop,
+                                                onSelect: () => void onComparePreviousRtstruct(instance, group, entry.seriesInstanceUID),
+                                              },
+                                            ]}
+                                          />
+                                        </>
+                                      }
+                                    />
                                   );
                                 })}
                               </div>
                             )}
-                            {isActive ? <RtdoseList studyInstanceUID={study.studyInstanceUID} seriesInstanceUID={entry.seriesInstanceUID} /> : null}
+                            {isActive ? (
+                              <ActiveImageSetObjects studyInstanceUID={study.studyInstanceUID} seriesInstanceUID={entry.seriesInstanceUID} />
+                            ) : null}
                           </div>
                         ) : null}
                       </div>
