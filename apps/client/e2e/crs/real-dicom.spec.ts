@@ -259,7 +259,7 @@ async function loadPhantomPlanDose(page: Page) {
   await doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) }).click();
   await page.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
 
-  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('Loaded', { timeout: 30_000 });
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toHaveAttribute('aria-label', /, loaded/, { timeout: 30_000 });
   await page.getByRole('button', { name: 'Close selector' }).click();
 
 }
@@ -404,7 +404,7 @@ async function useSecondDose(page: Page, label: string) {
   const doseList = page.getByTestId('repo-tree');
   await doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) }).click();
   await page.getByRole('button', { name: `Use dose ${label} as second dose`, exact: true }).click();
-  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) })).toContainText('Second dose', { timeout: 30_000 });
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) })).toHaveAttribute('aria-label', /, second dose/, { timeout: 30_000 });
   await page.getByRole('button', { name: 'Close selector' }).click();
 }
 
