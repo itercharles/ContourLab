@@ -2,7 +2,7 @@ id: CR-075
 title: Record what became of the open follow-ups of CR-044, CR-055 and CR-071
 description: |-
   verify dhf and build release warn about follow-ups that no CR takes up. Three of the five are settled and only need to be recorded. CR-044's risk follow-up (upgrade the images, make the scan block, re-assess RISK-010 and RISK-011) was done by CR-045. CR-055's security follow-up (the kernel flaws that remain in the deployment host's kernel) is the owner's host patching and no change in this repository. CR-071's regulatory follow-up asked whether reviewing a sum of two doses changes the IEC 62083 assessment: the owner decided on 2026-12-19 that it does not. This CR changes no requirement, design item, risk or code; it names the three CRs under follows_up on the matching dimension. CR-045's security follow-up (block HIGH findings, per-package acceptance) waits for MedHarness and CR-068's test follow-up becomes its own CR; neither is taken up here.
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - CR-044
