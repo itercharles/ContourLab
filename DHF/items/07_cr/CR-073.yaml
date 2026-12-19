@@ -1,0 +1,76 @@
+id: CR-073
+title: |-
+  Stop CI runs that no longer matter: cancel a run when a newer one starts on the same pull request or on main, and when its pull request is closed
+description: ci-pipeline.yml has no concurrency setting. A new push to a pull request starts a full run while the previous run of the same pull request keeps going; several runs of main queue behind each other; and the runs of a pull request that was merged or closed, or whose branch was deleted, keep running to the end. The runs use runner time and the queue delays the run that matters. Cancel a run that a newer run on the same pull request or on main has replaced, and cancel the runs of a pull request when it is closed. The runs that other workflows wait for (cr-lifecycle and cr-complete watch the pull request's CI run with gh run watch) and the deploy that follows a successful run on main must keep working.
+status: completed
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    Category: non-functional (CI process). Behaviour delta: ci-pipeline.yml has no concurrency setting, so every push to a pull request starts a full run while the earlier run goes on, runs of main wait behind each other, and the runs of a pull request that was merged, closed or had its branch deleted run to the end; the CR asks that a run a newer run has replaced, and the runs of a closed pull request, are cancelled.
+  - |-
+    Main is treated like a pull request: a newer push to main cancels the run still going on the older commit. Deploy ships the newest main anyway (its trigger needs a successful push run, and a cancelled run only gives a skipped Deploy run, as any unsuccessful run does today). The cost is that an intermediate commit of main gets no artifacts and no run of its own. This is the owner's call and is stated in the design for approval.
+  - |-
+    Manual runs (workflow_dispatch) are never cancelled and never cancel another run: each has its own group.
+  - A closed pull request is handled by a small separate workflow on the pull_request closed event, not by adding closed to the types of ci-pipeline.yml, because that would put a skip condition on all fifteen jobs. Deleting the head branch of an open pull request closes it, so the closed event also covers a deleted branch.
+  - |-
+    Known limit, left for the owner: cr-lifecycle (gen-code-push, revise-code-push) and cr-complete watch one CI run with gh run watch and report a failure when it ends. If a newer push cancels the run they watch, they report a failure for a run that was only superseded. These flows are used only when the owner asks for CI; teaching the three watchers to follow the newest run is not part of this CR and is recorded as a follow-up.
+  - |-
+    No DHF item changes: no requirement describes when CI runs start or stop, and SWDD-007 does not either.
+  anchors:
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: CIPipeline, paths list the client and API configuration, scripts/ci and docker; .github/ is listed under unowned_paths in DHF/config/global.yaml
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the phases of .github/workflows/ci-pipeline.yml and the smoke job; item list --match concurrency finds no item about run scheduling
+  unchanged:
+  - id: MODULE-009
+    reason: CIPipeline owns the build and test configuration; `.github/` is outside every module's paths (unowned_paths in DHF/config/global.yaml), so no source file of a module changes and verify impact reaches no requirement.
+  - id: SWDD-007
+    reason: SWDD-007 describes the four phases and the smoke job, not when a run starts or stops; the reason for the concurrency setting is written next to it in the workflow, as cr-lifecycle does for its own, as CR-060 left SWDD-007 alone for a job condition.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the change is to when automatic checks start and stop.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes the scheduling of CI runs, and none changes meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The CI phases, their order and the deployed product are unchanged; one concurrency block and one small workflow are added.
+    items:
+    - SWDD-007
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes. The check that matters, the run on the head commit of a pull request and on main, is never cancelled by anything but a newer run on the same commit line, so no commit that is merged goes unchecked.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded; the new workflow uses the gh CLI that the runner image already provides, as the other workflows do.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes. A workflow test pins the concurrency group and cancellation rule and runs the cancel step against a stubbed gh, as CR-060 and CR-057 did for their workflow changes.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected; the verification evidence of a merged commit is still produced by its own run.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: |-
+      The new workflow's token has actions: write, to cancel runs, which no workflow had before beyond actions: read. It is limited to that one job, runs no checked-out code, takes the branch and commit from the event through environment variables, and skips pull requests from forks, whose token is read-only anyway. No secrets are added.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different; the checks list of a pull request shows an older run as cancelled once a newer one starts.
+    items: []
+implementation_notes: Stop CI runs that no longer matter. `ci-pipeline.yml` has no `concurrency`, so each push to a pull request starts a full run while the earlier run keeps going, runs of main queue behind each other, and the runs of a pull request that was merged, closed or lost its branch run to the end. This CR cancels a run when a newer run of the same pull request or of main replaces it, and cancels the runs of a pull request when it is closed. No product behaviour changes. It touches only CI workflow files and a new workflow test; the plan is `docs/reviews/CR-073-Implementation-Plan.md`.

@@ -59,8 +59,10 @@ medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-pr
 - **TypeScript**: strict mode throughout, no `any`
 - **Styling**: Tailwind only, no inline styles, dark clinical theme (see `/ux-design`)
 - **DHF**: DHF items live at `DHF/items/`. Use `medharness --dhf DHF ...` for everything: item
-  CRUD (`item`), checks (`verify`) and generation (`build`). The CR design plan lives in the
-  CR's `implementation_notes` field — read it with `medharness --dhf DHF item get CR-NNN`.
+  CRUD (`item`), checks (`verify`) and generation (`build`). The CR design plan is the file
+  `docs/reviews/CR-NNN-Implementation-Plan.md`; the CR's `implementation_notes` field is its short summary
+  (read it with `medharness --dhf DHF item get CR-NNN`). A CR designed before MedHarness 0.101.0 has its
+  plan in `implementation_notes` and no plan file: run `build plan --cr CR-NNN` before `build code`.
   - **Read** DHF items only with `medharness item list --type <TYPE>` and `medharness item get <ID>`
     (`get` includes every ID the item links to).
   - **Write** only with `medharness item create|update|transition`, never by editing files under
@@ -163,8 +165,9 @@ Design and implementation live on the same branch, each committed separately.
    - For numbered test points (`T1:`, `T2:` on a requirement): embed `@testing:T1` in the test
      name (JS/TS) or use `@pytest.mark.dhf_testing("T1")` (Python) so the CI gate
      `medharness verify tests` can confirm every test point has passing coverage.
-4. **Design** — `build plan` writes the implementation plan into the CR item's
-   `implementation_notes`; treat that as the primary input for `build code`. Invoke
+4. **Design** — `build plan` writes the implementation plan to
+   `docs/reviews/CR-NNN-Implementation-Plan.md` and a short summary into the CR's `implementation_notes`;
+   treat the plan file as the primary input for `build code`. Invoke
    `/ux-design` before any UI work.
 5. **Modify** — keep changes in the workspace that owns the behavior; shared types first.
 6. **Validate locally**:
@@ -192,7 +195,7 @@ pushing, ask the user whether to open a PR or merge locally — do not decide un
 
 ### Failure and Replan
 
-- If implementation review invalidates the approved plan: return to `design`, revise the DHF items and `implementation_notes`, and get re-approval before continuing
+- If implementation review invalidates the approved plan: return to `design`, revise the DHF items, the plan file and the summary in `implementation_notes`, and get re-approval before continuing
 - If agent cannot produce a viable plan: surface the blocker to the human, do not enter implementation
 - Never merge without human approval; never advance stages based on AI-generated comments alone
 
@@ -229,7 +232,7 @@ pushing, ask the user whether to open a PR or merge locally — do not decide un
 ## Skills
 
 **CR workflow**
-- `/cr-implement <CR-ID>` — **primary entry point**: read the CR `implementation_notes`, implement, write tests, update DHF, open PR
+- `/cr-implement <CR-ID>` — **primary entry point**: read the CR's plan file, implement, write tests, update DHF, open PR
 - `/cr-status` — list all CRs and their current lifecycle states
 
 **DHF operations**

@@ -241,7 +241,8 @@ jobs:
           if [ "$(medharness --dhf DHF item get "$CR_ID" | jq -r .status)" = "new" ]; then
             medharness --dhf DHF item transition "$CR_ID" design
           fi
-          git add DHF/
+          # The implementation plan is a file under docs/reviews/ (MedHarness 0.101.0); build code needs it on the branch.
+          git add DHF/ docs/reviews/
           if ! git diff --staged --quiet; then
             # What this run staged; files_changed/items_changed span the whole branch.
             COMMIT_BODY="$(git diff --cached --stat | tail -1)"$'\n'"Outcome: $(jq -r '.outcome // "unknown"' /tmp/build-plan-out.json)"
@@ -250,14 +251,20 @@ jobs:
           fi
 
       # The plan is read here, from the committed tree, because the push job has no medharness and a tree
-      # from before the push.
+      # from before the push: the plan file under docs/reviews/, else the CR's implementation_notes.
       - name: Collect the implementation plan
         if: steps.build_plan.outcome == 'success'
         env:
           CR_ID: ${{ needs.create-cr.outputs.cr_id }}
         run: |
-          CR_JSON=$(medharness --dhf DHF item get "$CR_ID") || { echo "::warning::medharness item get $CR_ID failed, skipping plan comment"; exit 0; }
-          echo "$CR_JSON" | jq -r '(.implementation_notes // "") | ltrimstr("\n") | rtrimstr("\n")' > /tmp/cr-plan.md
+          PLAN_FILE="docs/reviews/$CR_ID-Implementation-Plan.md"
+          if [ -f "$PLAN_FILE" ]; then
+            cp "$PLAN_FILE" /tmp/cr-plan.md
+          else
+            # A CR designed before MedHarness 0.101.0 kept its plan in implementation_notes.
+            CR_JSON=$(medharness --dhf DHF item get "$CR_ID") || { echo "::warning::medharness item get $CR_ID failed, skipping plan comment"; exit 0; }
+            echo "$CR_JSON" | jq -r '(.implementation_notes // "") | ltrimstr("\n") | rtrimstr("\n")' > /tmp/cr-plan.md
+          fi
 
       - name: Upload design payload
         if: always()

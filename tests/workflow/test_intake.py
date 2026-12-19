@@ -208,6 +208,66 @@ case "$1 $2" in "pr create") echo https://example.test/pull/1 ;; esac
         self.assertNotIn("ACTIONS_PAT", json.dumps(env))
 
 
+PLAN_FILE = "docs/reviews/CR-099-Implementation-Plan.md"
+
+
+class ImplementationPlanFile(s.Scratch):
+    """MedHarness 0.101.0 writes the plan to docs/reviews/<CR>-Implementation-Plan.md and build code needs it on the
+    branch, so the design commit must include that file and the plan comment must read it (CR-078)."""
+
+    COMMIT_DESIGN = s.step_script("issue-to-cr.yml", "create-cr-design", step_name="Commit design")
+    COLLECT_PLAN = s.step_script("issue-to-cr.yml", "create-cr-design", step_name="Collect the implementation plan")
+
+    def repo(self) -> Path:
+        remote = self.tmp / "remote.git"
+        s.run(["git", "init", "--bare", "-q", "-b", "main", str(remote)], cwd=self.tmp)
+        work = self.tmp / "work"
+        s.run(["git", "clone", "-q", str(remote), str(work)], cwd=self.tmp)
+        (work / "README.md").write_text("x\n")
+        for cmd in (["git", "add", "."], ["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
+                    ["git", "push", "-q", "-u", "origin", "main"]):
+            s.run(cmd, cwd=work)
+        return work
+
+    def stub_medharness(self, notes: str = "A short summary.") -> dict[str, str]:
+        bin_dir = self.tmp / "bin"
+        s.stub_bin(bin_dir, "medharness", f"""case "$*" in
+  *"item get"*) printf '%s' '{json.dumps({"status": "design", "implementation_notes": notes})}' ;;
+esac
+""")
+        return {"PATH": f"{bin_dir}:{s.os.environ['PATH']}", **s.NO_BACKGROUND_GIT}
+
+    def test_the_design_commit_contains_the_plan_file(self):
+        work = self.repo()
+        (work / "docs" / "reviews").mkdir(parents=True)
+        (work / "docs" / "reviews" / "CR-099-Implementation-Plan.md").write_text("# plan\n")
+        (work / "DHF" / "items").mkdir(parents=True)
+        (work / "DHF" / "items" / "CR-099.yaml").write_text("id: CR-099\n")
+        s.run(["bash", "-e", "-c", self.COMMIT_DESIGN], cwd=work, env={**self.stub_medharness(), "CR_ID": "CR-099"})
+        committed = s.run(["git", "show", "--name-only", "--format=", "HEAD"], cwd=work).stdout.split()
+        self.assertIn(PLAN_FILE, committed)
+        self.assertIn("DHF/items/CR-099.yaml", committed)
+
+    def collect(self, work: Path, notes: str) -> str:
+        out = self.tmp / "cr-plan.md"
+        script = self.COLLECT_PLAN.replace("/tmp/cr-plan.md", str(out))
+        s.run(["bash", "-e", "-c", script], cwd=work, env={**self.stub_medharness(notes), "CR_ID": "CR-099"})
+        return out.read_text()
+
+    def test_the_plan_comment_is_the_plan_file(self):
+        work = self.repo()
+        (work / "docs" / "reviews").mkdir(parents=True)
+        (work / PLAN_FILE).write_text("# the plan file\n")
+        self.assertEqual(self.collect(work, "The summary."), "# the plan file\n")
+
+    def test_a_cr_without_a_plan_file_still_shows_its_implementation_notes(self):
+        self.assertEqual(self.collect(self.repo(), "Plan kept in the notes."), "Plan kept in the notes.\n")
+
+    def test_the_revision_commit_stages_the_plan_file_too(self):
+        step = s.step_script("cr-lifecycle.yml", "revise-design", step_name="Commit revision")
+        self.assertIn("git add DHF/ docs/reviews/", step)
+
+
 if __name__ == "__main__":
     import unittest
     unittest.main()

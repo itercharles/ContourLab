@@ -10,10 +10,11 @@ Given a CR ID, execute the full implementation cycle end-to-end.
 
 ## Step 1: Read the Plan
 
-Read the approved plan on the CR itself (the design stage wrote it there):
+Read the approved plan: the design stage wrote it to a file beside the design review, and the CR holds a short summary:
 
 ```bash
-medharness --dhf DHF item get <CR-ID>      # the plan is the implementation_notes field
+cat docs/reviews/<CR-ID>-Implementation-Plan.md      # the plan
+medharness --dhf DHF item get <CR-ID>                # the CR, with its summary in implementation_notes
 ```
 
 Extract:
@@ -23,7 +24,7 @@ Extract:
 - **Test plan** — what automated tests are required
 - **DHF items** — which items need to be created or updated
 
-If the CR has no `implementation_notes` or is not in `develop` state, stop and tell the user.
+If `docs/reviews/<CR-ID>-Implementation-Plan.md` does not exist or the CR is not in `develop` state, stop and tell the user. A CR designed before MedHarness 0.101.0 has its plan in `implementation_notes` and no plan file: it needs `medharness --dhf DHF build plan --cr <CR-ID>` first.
 
 ## Step 2: Check CR State
 
