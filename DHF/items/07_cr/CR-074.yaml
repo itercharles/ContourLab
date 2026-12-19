@@ -2,7 +2,7 @@ id: CR-074
 title: Move the MedHarness pin from 0.99.12 to 0.100.0
 description: |-
   MedHarness 0.100.0 is published. It holds the post-1.0 fixes and two checks that become more lenient: a CRS or SYS with no test points is covered through its children (#540), and a SYS may be implemented by an SWDD directly (#542). Several fixes are stricter than 0.99.12: build release refuses a known vulnerability that no SOUP item accepts (#551); a release signature covers the evidence bundle and the quality lead signs the CR specification (#550, #553); a lifecycle with no initial state or doc_types in global.yaml is a configuration error (#576, #577); verify impact refuses a follows_up that names no follow-up to take up (#572). The pin is a toolchain change. Move it in requirements.txt, in the medharness-setup action and in docs/medharness_integration.md, record the new version in SOUP-002, and report what the new gates change for this repository. Adopting #540 and #542 in existing items is not part of this CR.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
