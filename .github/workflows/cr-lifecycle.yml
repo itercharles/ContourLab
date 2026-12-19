@@ -264,7 +264,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add DHF/
+          git add DHF/ docs/reviews/
           if ! git diff --staged --quiet; then
             # What this run staged; files_changed/items_changed span the whole branch.
             COMMIT_BODY="$(git diff --cached --stat | tail -1)"
