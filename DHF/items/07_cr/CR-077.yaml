@@ -2,7 +2,7 @@ id: CR-077
 title: Move the MedHarness pin from 0.100.0 to 0.101.0
 description: |-
   MedHarness 0.101.0 moves the implementation plan out of the DHF (build plan writes docs/reviews/<CR>-Implementation-Plan.md and build code follows that file; implementation_notes becomes a 3 to 8 sentence summary), and adds two warnings that never block: verify dhf names a sentence that repeats its parent's almost word for word, and verify impact --cr names items that changed together with the CR's items in earlier CRs. Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, record the new SOUP-002 version, run the checks on 0.101.0 and report what the new warnings find. The repository changes how it records a design plan only from the next CR on; closed CRs keep their notes.
-status: design
+status: develop
 affected_items:
 - SOUP-002
 reviewed_items:
@@ -111,3 +111,10 @@ implementation_notes: |-
 
   ## Tests
   No new tests. Evidence: contract check, workflow tests, `verify dhf`, `verify soup`, `verify impact --cr CR-077`, `build release` dry run.
+
+  ## Implementation record
+  Built as designed, no deviation. The checks ran on 0.101.0 in a scratch Python 3.11 environment (the repository's own `.venv` is still on 0.100.0 until the owner installs the pin):
+  - `check_medharness_contract.py` passes; `verify dhf` and `--strict`, `verify soup --strict`, `verify tests --cr CR-077` exit 0; module ownership passes; 196 workflow tests pass.
+  - `verify impact --cr CR-077 --since-ref origin/main` exit 0. In the local (shallow) clone it only warns that history was not read; in a full clone made in a scratch directory it passes with no history hint, so #555 had nothing to name for this CR.
+  - `verify dhf` shows the two new `repeats` warnings, SRS-009 (repeats SYS-005) and SRS-015 (repeats SYS-008): not fixed here.
+  - Release dry run (`build release`, PDF, 36 CRs, 37 files) with the six JUnit artifacts of main CI run 50459466625 exits 0; its two warnings are the expected ones for a branch with uncommitted changes and a CR still in `develop`.
