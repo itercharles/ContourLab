@@ -21,7 +21,7 @@ interface StructureState {
   updateStructure: (setId: string, structureId: string, patch: Partial<Structure>) => void;
   deleteStructure: (setId: string, structureId: string) => void;
   /** Records a volume derived from the contours. It is not an edit, so it does not mark the series unsaved. */
-  setStructureVolume: (setId: string, structureId: string, volume_cc: number) => void;
+  setStructureVolume: (setId: string, structureId: string, volume_cc: number, seriesUID?: string) => void;
   addContourSlice: (setId: string, structureId: string, slice: ContourSlice) => void;
   updateContourSlice: (
     setId: string,
@@ -143,10 +143,12 @@ export const useStructureStore = create<StructureState>()(
         }
       }),
 
-    setStructureVolume: (setId, structureId, volume_cc) =>
+    // Sets of different image sets can share an id (imported RTSTRUCT objects with one label), so the caller
+    // names the image set when it knows it.
+    setStructureVolume: (setId, structureId, volume_cc, seriesUID) =>
       set((state) => {
         const structure = state.structureSets
-          .find((x) => x.id === setId)
+          .find((x) => x.id === setId && (seriesUID === undefined || x.referencedSeriesUID === seriesUID))
           ?.structures.find((s) => s.id === structureId);
         if (structure) structure.volume_cc = volume_cc;
       }),

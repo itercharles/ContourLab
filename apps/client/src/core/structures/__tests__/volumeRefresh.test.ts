@@ -112,3 +112,24 @@ describe('volume on an image set @links:SRS-006', () => {
     expect(volumeOf()).toBeCloseTo((100 * 3.75) / 1000, 10);
   });
 });
+
+describe('installVolumeRefresh with structure sets of different image sets that share an id @links:SRS-006', () => {
+  // Two RTSTRUCT objects with the same label give imported sets the same id; opening a second patient while the
+  // first one's set is still in the store used to recurse until "Maximum call stack size exceeded" (CR-081).
+  const setFor = (seriesUID: string, side: number): StructureSet => ({
+    ...structureSet([square(side)]),
+    referencedSeriesUID: seriesUID,
+  });
+  const volumeIn = (seriesUID: string, id = 'st-1') =>
+    useStructureStore.getState().structureSets.find((s) => s.referencedSeriesUID === seriesUID)?.structures.find((s) => s.id === id)?.volume_cc;
+
+  it('settles and writes each volume to the set of its own image set', () => {
+    const second = { ...loadedSeries([0, 3, 6]), seriesUID: 'series-2' } as LoadedSeries;
+    useVolumeStore.setState({ loadedSeries: [loadedSeries([0, 3, 6]), second], activeSeriesUID: 'series-2' });
+    expect(() => {
+      useStructureStore.setState({ structureSets: [setFor('series-1', 10), setFor('series-2', 20)] });
+    }).not.toThrow();
+    expect(volumeIn('series-1')).toBeCloseTo((100 * 3) / 1000, 10);
+    expect(volumeIn('series-2')).toBeCloseTo((400 * 3) / 1000, 10);
+  });
+});
