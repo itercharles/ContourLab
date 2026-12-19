@@ -70,10 +70,19 @@ jobs:
       # exits non-zero when any module fails.
       # Skipped for a pull request that cannot change their result (product code only, see `changes`); main and
       # manual runs always run them, so a miss shows there.
+      # The four slowest modules start first, then every other module once: in alphabetical order the slowest
+      # (test_release_signing) started about 65 s late and the step waited for it. The list is a speed hint only: a
+      # stale list costs time, never a test, because the second loop runs every module it does not name and a
+      # listed module that no longer exists is skipped (CR-085).
       - name: Run CR workflow tests
         if: needs.changes.outputs.workflow_tests == 'true'
         run: |
-          (cd tests/workflow && printf '%s\0' test_*.py) | xargs -0 -P 4 -I {} python -m unittest discover -s tests/workflow -p {}
+          slow="test_release_signing.py test_agent_hooks.py test_cr_lifecycle.py test_code_approved.py"
+          (
+            cd tests/workflow
+            for f in $slow; do [ -f "$f" ] && printf '%s\0' "$f"; done
+            for f in test_*.py; do case " $slow " in *" $f "*) ;; *) printf '%s\0' "$f" ;; esac; done
+          ) | xargs -0 -P 4 -I {} python -m unittest discover -s tests/workflow -p {}
 
       # Syntax and expression errors in the workflow files themselves (a misspelled context, a bad
       # run-name, a step that references a missing id), and shellcheck on their scripts. SC2129 is a

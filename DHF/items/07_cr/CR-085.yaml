@@ -1,0 +1,76 @@
+id: CR-085
+title: Start the slowest CR workflow test modules first so that the four parallel workers finish together
+description: |-
+  The step 'Run CR workflow tests' in ci-pipeline.yml starts one process per tests/workflow module, four at a time, in alphabetical order. Three modules take 130 to 170 s locally (test_release_signing, test_agent_hooks, test_cr_lifecycle) and the next takes 53 s, while the other modules take 27 s or less. test_release_signing starts 19th of 21, about 65 s after the run began, so the step ends when it ends and the other workers sit idle: the step takes about 235 s locally against about 171 s when it starts first (measured by simulation), and about 500 s on the hosted runner. Start the four slowest modules first and the rest after them, each module exactly once, so that the step is bounded by the slowest module alone. No test changes. The main cause of the slow tests is in MedHarness (YAML loading), which is a separate matter for the MedHarness maintainers.
+status: develop
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+implementation_notes: |-
+  The step `Run CR workflow tests` starts the tests/workflow modules four at a time in alphabetical order. Three modules take 130 to 170 s locally and the longest, test_release_signing, starts 19th of 21, about 65 s late, so the step ends when it ends while the other workers wait: about 235 s locally against about 171 s when the slow modules start first, and about 500 s on the hosted runner. This CR starts the four slowest modules first and the rest after them, each module once, by changing the one command in `ci-pipeline.yml`. No test, requirement or MedHarness setting changes. The main cause of the slowness is in MedHarness's YAML loading and is reported to its maintainers. The plan is `docs/reviews/CR-085-Implementation-Plan.md`.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: non-functional (CI process). Behaviour delta: the CR workflow test modules start in alphabetical order, so the slowest module starts late and the step takes longer than its slowest module needs; after the change the four slowest modules start first and the others after them, each module exactly once.
+  - The tests share no state (own temporary directories, git identity passed with -c, no ports, no HOME), so a different start order cannot change any result; this was checked by the analysis of the test code.
+  - |-
+    The list of slow modules is a speed hint: a stale list costs time and never skips or repeats a test, because the second loop runs every module not named in it and a missing listed module is skipped.
+  - The saving on the hosted runner (about 130 s) is an estimate scaled from a local simulation (235 s to 171 s); the measured value comes from the pull request's own run and is reported with it.
+  - |-
+    Out of scope: the slow YAML loading and repeated DHF loading inside MedHarness 0.101.0 (the main cause), the work done by individual tests, caching. These are reported to the MedHarness maintainers.
+  - |-
+    No DHF item changes: no requirement describes the order in which CI tests run, and SWDD-007 describes phases, not the order of test modules.
+  anchors:
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: CIPipeline; the workflow file is under .github/, listed in unowned_paths in DHF/config/global.yaml
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the phases of ci-pipeline.yml; item list --match 'test order' finds no item about the order of the workflow test modules
+  unchanged:
+  - id: MODULE-009
+    reason: |-
+      `.github/` and `tests/workflow` are outside every module's paths, so no module source changes and verify impact reaches no requirement.
+  - id: SWDD-007
+    reason: It describes the four phases and the smoke job, not the order of the workflow test modules; the reason is written next to the command in the workflow, as for CR-073, CR-080 and CR-083.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes; the change is to the order in which CI test modules start.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes the order of CI tests, and none changes meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The phases, their order and the deployed product are unchanged; one shell command changes.
+    items:
+    - SWDD-007
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; every test still runs once with the same assertions.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes. A workflow test runs the real command against a stub and checks the start order and that each module runs once.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected; the same tests produce the same evidence.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret, token or network exposure changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different; the CI run is shorter.
+    items: []
