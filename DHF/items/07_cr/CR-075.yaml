@@ -1,0 +1,118 @@
+id: CR-075
+title: Record what became of the open follow-ups of CR-044, CR-055 and CR-071
+description: |-
+  verify dhf and build release warn about follow-ups that no CR takes up. Three of the five are settled and only need to be recorded. CR-044's risk follow-up (upgrade the images, make the scan block, re-assess RISK-010 and RISK-011) was done by CR-045. CR-055's security follow-up (the kernel flaws that remain in the deployment host's kernel) is the owner's host patching and no change in this repository. CR-071's regulatory follow-up asked whether reviewing a sum of two doses changes the IEC 62083 assessment: the owner decided on 2026-12-19 that it does not. This CR changes no requirement, design item, risk or code; it names the three CRs under follows_up on the matching dimension. CR-045's security follow-up (block HIGH findings, per-package acceptance) waits for MedHarness and CR-068's test follow-up becomes its own CR; neither is taken up here.
+status: develop
+affected_items: []
+reviewed_items:
+- CR-044
+- CR-055
+- CR-071
+- RISK-010
+- RISK-011
+affected_risk_items:
+- RISK-010
+- RISK-011
+impact_analysis:
+  assumptions:
+  - |-
+    Category: process record. Behaviour delta: three completed CRs have a follow_up that no CR names under follows_up, so verify dhf and build release warn about each; after this CR the warnings for CR-044, CR-055 and CR-071 are gone. Nothing in the product, the requirements or the risk file changes.
+  - CR-044's follow-up is recorded as done by CR-045 because CR-045's title and its risk dimension say it upgraded the nginx and Orthanc images, made the scan block fixable CRITICAL findings, and assessed RISK-010, RISK-011, RCM-010 and RCM-016.
+  - CR-055's follow-up is recorded as the owner's host patching and not a change in this repository, in the words CR-055 used. The CR does not say the host was patched; that is the owner's operation outside the DHF.
+  - CR-071's follow-up is recorded as the owner's decision of 2026-12-19 in chat, that the IEC 62083 assessment does not change. The development plan's sentence on which parts of IEC 62083 apply in Phase B already covers a sum, so no document changes.
+  - |-
+    CR-045's security follow-up and CR-068's test follow-up stay open on purpose and keep their warnings: the first waits for a MedHarness feature, the second becomes its own CR.
+  anchors:
+  - id: CR-044
+    evidence: |-
+      verify dhf on MedHarness 0.100.0 warns: its risk follow-up is taken up by no CR; item get CR-044 shows the risk dimension with verdict follow_up
+  - id: CR-055
+    evidence: verify dhf on 0.100.0 warns for its security follow-up; item get CR-055 shows the host-kernel reason
+  - id: CR-071
+    evidence: verify dhf and build release on 0.100.0 warn for its regulatory follow-up; item get CR-071 shows the IEC 62083 question
+  unchanged:
+  - id: CR-044
+    reason: Its risk follow-up is the one this CR records as done by CR-045; the CR itself (image scan in CI) is completed and stays as written.
+  - id: CR-055
+    reason: Its security follow-up is the one this CR records as the owner's host patching; the CR itself (accepting the linux-libc-dev findings in SOUP-038) is completed and stays as written.
+  - id: CR-071
+    reason: Its regulatory follow-up is the one this CR records as decided; the CR itself (compare two doses and review their sum) is completed and stays as written.
+  - id: RISK-010
+    reason: Assessed under CR-045 when the images were upgraded and left as written; nothing here changes how it is controlled.
+  - id: RISK-011
+    reason: Assessed under CR-045 for the Orthanc database migration and left as written; nothing here changes it.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the CR records decisions about earlier changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes meaning; the conclusion on IEC 62083 leaves the Phase B scope as the development plan words it.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    follows_up:
+    - CR-044
+    reason: CR-044 left the re-assessment of RISK-010 and RISK-011 to the CR that upgrades the images and makes the scan block. CR-045 did that and recorded RISK-010, RISK-011, RCM-010 and RCM-016 as assessed, so nothing remains open; no hazard or control changes here.
+    items:
+    - RISK-010
+    - RISK-011
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added, upgraded or accepted; SOUP-038's acceptance stays as CR-055 recorded it.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes. CR-068's follow-up about five CRS without tagged workflow tests is not taken up here; it becomes its own CR.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    follows_up:
+    - CR-071
+    reason: The owner decided on 2026-12-19 that reviewing a sum or difference of two loaded doses does not change the IEC 62083 assessment. The parts of the standard on displaying dose with its units, on identifying the patient, image set and plan, and on coordinates apply to it as to any reviewed dose; those on dose calculation and plan creation apply from Phase C. ContourLab adds and subtracts doses a planning system calculated and calculates none from a plan.
+    items: []
+  - dimension: security
+    verdict: not_required
+    follows_up:
+    - CR-055
+    reason: |-
+      CR-055 left the kernel flaws that remain in the deployment host's kernel; updating that kernel is the owner's host patching and changes nothing in this repository, which accepted the findings in SOUP-038. CR-045's security follow-up (block HIGH findings, accept per package) is not taken up: it waits for MedHarness to support a per-package acceptance.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: |-
+  ## Overview
+  Record what became of three open follow-ups so that `verify dhf` and `build release` stop warning about them: CR-044 (risk, done by CR-045), CR-055 (security, the owner's host patching, no change in this repository) and CR-071 (regulatory, the owner's decision that a sum of doses does not change the IEC 62083 assessment). The record is the CR's own `impact_analysis`, each dimension naming the CR it settles under `follows_up`. Nothing else changes.
+
+  ## Current State
+  - On MedHarness 0.100.0 `verify dhf` warns of five follow-ups no CR takes up: CR-044, CR-045, CR-055, CR-068 and CR-071. A CR takes a follow-up up by listing it under `follows_up` on the same dimension (`medharness/services/verify_dhf.py`).
+  - CR-045 upgraded the images, made the scan block and assessed RISK-010, RISK-011, RCM-010 and RCM-016. CR-055 accepted the linux-libc-dev findings in SOUP-038 and said the kernel flaws are the host's. CR-071's IEC 62083 question had no answer recorded.
+
+  ## Changes Required
+  - **`DHF/items/07_cr/CR-075.yaml`** (this CR): `impact_analysis.dimensions` risk, security and regulatory carry `follows_up` for CR-044, CR-055 and CR-071.
+  - No other file. No code, no requirement, no design item, no document.
+
+  ## Implementation Steps
+  1. Write the design record (done at the design stage; the dimensions above are the change).
+  2. Run `medharness --dhf DHF verify dhf` and check that exactly CR-045 and CR-068 remain in the follow-up warnings.
+  3. Run `verify impact --cr CR-075 --since-ref origin/main`.
+
+  ## Edge Cases & Constraints
+  - A follow-up is taken up on the same dimension it was left on: risk for CR-044, security for CR-055, regulatory for CR-071.
+  - Do not claim CR-045 (waits for MedHarness) or CR-068 (its own CR): the warnings for them are true.
+  - Do not edit the completed CRs.
+
+  ## Tests
+  No tests. Evidence: `verify dhf` exit 0 with the three warnings gone, and `verify impact --cr CR-075`.
+
+  ## Implementation record
+  - Built as designed, no deviation: the design record is the change. The dimensions risk, security and regulatory name CR-044, CR-055 and CR-071 under `follows_up`; no file other than this CR changes.
+  - Verified: `verify dhf` exit 0 on MedHarness 0.100.0 with the follow-up warnings for CR-044, CR-055 and CR-071 gone; the warnings for CR-045 and CR-068 remain on purpose (CR-045 waits for MedHarness, CR-068 is taken up by CR-076) and one for CR-074 (the release signing procedure of ADR-004, left for before the next release) is listed. `verify impact --cr CR-075 --since-ref origin/main` exit 0.
