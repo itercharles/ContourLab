@@ -1,7 +1,7 @@
 id: CR-080
 title: Run the tests when a pull request changes a requirement, so that its closure check has JUnit evidence
 description: ci-pipeline.yml decides from the changed paths whether a pull request has product code. A pull request that changes only DHF items (for example the wording of SRS-009 and SRS-015, CR-079) has none, so the build, test and coverage jobs are skipped and the step 'CR closure gate (no product code changed)' runs `medharness verify tests --cr` without JUnit. Since MedHarness 0.101.0 that command needs JUnit evidence when an affected item is a requirement verified by Test, so the step fails with 'no JUnit files found' and a requirement-only change request cannot pass CI. A change to the text of a requirement should run the tests that verify it. Treat a change under the CRS, SYS or SRS requirement folders of the DHF as a change that needs the test phase, so the existing jobs run and the coverage gate judges the CR with the JUnit results.
-status: design
+status: develop
 implementation_notes: A pull request that changes only DHF items has no product code in `ci-pipeline.yml`, so its tests are skipped and the closure step runs `verify tests --cr` without JUnit; since MedHarness 0.101.0 that fails for a CR that affects a Test-verified requirement (CR-079 is blocked on it). This CR makes a change under `DHF/items/01_req_crs`, `02_req_sys` or `03_req_srs` set the client and API flags, so the existing test jobs run and the coverage gate judges the CR with real JUnit. Other DHF changes behave as today. It touches only the workflow file and a new workflow test; the plan is `docs/reviews/CR-080-Implementation-Plan.md`.
 impact_analysis:
   assumptions:
@@ -71,3 +71,5 @@ impact_analysis:
 reviewed_items:
 - MODULE-009
 - SWDD-007
+affected_items: []
+affected_risk_items: []

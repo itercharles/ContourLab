@@ -134,6 +134,9 @@ jobs:
               apps/client/*)                 client=true ;;
               apps/api/* | apps/api.tests/*) api=true ;;
               packages/shared-types/*)       shared_types=true ;;
+              # A requirement changed: its tests must run, because the CR closure check needs JUnit evidence for an
+              # affected requirement (MedHarness 0.101.0) and a run with no code has none (CR-080).
+              DHF/items/01_req_crs/* | DHF/items/02_req_sys/* | DHF/items/03_req_srs/*) dhf=true; client=true; api=true ;;
               DHF/*)                         dhf=true ;;
               requirements.txt | pnpm-lock.yaml) dhf=true; client=true; api=true ;;  # dependency bump: SOUP scan + full build
               .github/* | *.md | LICENSE)    ;;  # CI/docs only — no code impact
