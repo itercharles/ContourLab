@@ -9,11 +9,12 @@ export interface StudyRtplans {
 }
 
 /** The RT Plans of a study, read from series metadata only; shared by the plan rows and the dose rows (SRS-070, SRS-059). */
-export function useStudyRtplans(studyInstanceUID: string): StudyRtplans {
+export function useStudyRtplans(studyInstanceUID: string | null): StudyRtplans {
   const [listing, setListing] = useState<DicomWebRtplanListing | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if (studyInstanceUID === null) return;
     try {
       setListing(await queryRtplanInstancesForStudy(studyInstanceUID));
       setQueryError(null);

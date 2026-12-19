@@ -108,7 +108,7 @@ test.describe('RTSTRUCT exchange with the repository @links:CRS-005,CRS-006,CRS-
     // A new session: nothing of the structure set is left in the workspace but what the repository holds.
     await loadPhantom(page);
     await openRepositoryPanel(page);
-    await expect(page.getByText('Active in workspace')).toBeVisible();
+    await expect(page.getByTestId('rtstruct-entry')).toHaveAttribute('aria-label', /in workspace/);
     // The newest version holds the structure and its copy (the eye button reads Hide or Show, by visibility).
     await expect(page.getByRole('button', { name: new RegExp(`^(Hide|Show) ${STRUCTURE}`) })).toHaveCount(2);
     await expect(page.getByRole('button', { name: `Duplicate ${STRUCTURE}_copy` })).toBeVisible();
@@ -121,14 +121,13 @@ test.describe('RTSTRUCT exchange with the repository @links:CRS-005,CRS-006,CRS-
     await openRepositoryPanel(page);
 
     // The workspace holds what was just pushed, so it differs from the newest version in nothing.
-    await page.getByRole('button', { name: /^More actions for / }).click();
-    await page.getByRole('menuitem', { name: 'Compare', exact: true }).click();
+    await page.getByTestId('rtstruct-entry').click();
+    await page.getByRole('button', { name: 'Compare with workspace', exact: true }).click();
     await expect(page.getByText('RTSS Compare')).toBeVisible();
     await expect(page.getByText('No ROI volume or slice-count differences detected.')).toBeVisible();
 
     // The second save added a copy of the structure to the first version's.
-    await page.getByRole('button', { name: /^More actions for / }).click();
-    await page.getByRole('menuitem', { name: 'Compare previous', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare previous version', exact: true }).click();
     await expect(page.getByText(/vs previous version/)).toBeVisible();
     await expect(page.getByText('+1 / -0 / Δ0')).toBeVisible();
   });

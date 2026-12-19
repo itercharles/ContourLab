@@ -254,11 +254,12 @@ async function loadPhantomPlanDose(page: Page) {
   });
 
   await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
-  const doseList = page.getByTestId('rtdose-list');
+  const doseList = page.getByTestId('repo-tree');
   await expect(doseList.getByTestId('rtdose-entry')).toHaveCount(4, { timeout: 30_000 });
-  await doseList.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
+  await doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) }).click();
+  await page.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
 
-  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('LOADED', { timeout: 30_000 });
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText('Phantom plan dose', { exact: true }) })).toContainText('Loaded', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Close selector' }).click();
 
 }
@@ -400,9 +401,10 @@ test.describe('Dose review on the phantom (CR-064)', () => {
 /** Chooses another phantom dose as the second dose, from the repository panel. */
 async function useSecondDose(page: Page, label: string) {
   await page.getByRole('button', { name: 'Choose image set and RTSS' }).click();
-  const doseList = page.getByTestId('rtdose-list');
-  await doseList.getByRole('button', { name: `Use dose ${label} as second dose`, exact: true }).click();
-  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) })).toContainText('SECOND', { timeout: 30_000 });
+  const doseList = page.getByTestId('repo-tree');
+  await doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) }).click();
+  await page.getByRole('button', { name: `Use dose ${label} as second dose`, exact: true }).click();
+  await expect(doseList.getByTestId('rtdose-entry').filter({ has: page.getByText(label, { exact: true }) })).toContainText('Second dose', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Close selector' }).click();
 }
 
