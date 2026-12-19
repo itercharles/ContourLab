@@ -2,7 +2,7 @@ id: CR-083
 title: Run the CR workflow tests only on pull requests that can change their result
 description: |-
   The job 'Check | MedHarness Contract' runs the contract check, more than two hundred CR workflow tests and actionlint on every pull request. The workflow tests take about 6 to 8 minutes and are the longest job of a run: the other jobs end in one to two minutes, so a run takes 8 to 10 minutes because of them. These tests exercise the CR workflows, the MedHarness commands against a copy of the DHF, the CI scripts and the agent documents; they do not exercise the product. A pull request that changes only product code (apps/, packages/) cannot change their result. Run the workflow tests only when a pull request changes a path they read, and always on main and on manual runs. The job keeps its name and still runs the contract check and actionlint on every pull request, so the required check and the coverage gate are unchanged.
-status: design
+status: develop
 affected_items: []
 affected_risk_items: []
 reviewed_items:
