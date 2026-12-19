@@ -1,0 +1,36 @@
+name: CI · Cancel runs of a closed pull request
+
+# A pull request that is merged or closed (also by deleting its branch) no longer needs the CI runs still queued
+# or running on its head commit. ci-pipeline.yml cancels a run that a newer push replaces; this workflow cancels
+# the runs nothing replaces. It checks out nothing and runs no code from the pull request.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    name: Cancel the CI runs of the closed pull request
+    # A pull request from a fork gets a read-only token, which cannot cancel anything.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON != '' && fromJSON(vars.CONTOURLAB_DEFAULT_RUNS_ON_JSON) || fromJSON('["ubuntu-latest"]') }}
+    steps:
+      - name: Cancel queued and running CI runs of the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Match the head commit, not only the branch: two pull requests can share a branch name.
+          for status in queued in_progress waiting pending; do
+            ids=$(gh run list --repo "$REPO" --workflow ci-pipeline.yml --branch "$BRANCH" --event pull_request \
+              --status "$status" --json databaseId,headSha --jq ".[] | select(.headSha == \"$HEAD_SHA\") | .databaseId")
+            for id in $ids; do
+              echo "Cancelling CI run $id ($status)"
+              gh run cancel "$id" --repo "$REPO"
+            done
+          done
