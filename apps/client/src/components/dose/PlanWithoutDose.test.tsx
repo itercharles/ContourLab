@@ -14,12 +14,17 @@ function plan() {
 afterEach(() => act(() => { useDoseStore.getState().clear(); useDoseStore.getState().unloadPlan(); }));
 
 describe('a plan shown without a dose', () => {
-  it('@links:SRS-071 @testing:T1 shows the plan in the dose panel, says it has no dose, and withholds the reference dose (T5)', () => {
+  it('@links:SRS-071 @testing:T1 shows the plan in the dose panel and says it has no dose', () => {
     act(() => useDoseStore.getState().setPlanAlone({ status: 'loaded', plan: plan() }));
     render(<DosePanel />);
     expect(screen.getByTestId('plan-identity').textContent).toContain('PLAN1');
     expect(screen.getByTestId('plan-without-dose').textContent).toBe('Shown without a dose.');
     expect(screen.queryByTestId('dose-name')).toBeNull();
+  });
+
+  it('@links:SRS-071 @testing:T5 withholds the reference dose, with the reason, when no dose is loaded', () => {
+    act(() => useDoseStore.getState().setPlanAlone({ status: 'loaded', plan: plan() }));
+    render(<DosePanel />);
     expect((screen.getByRole('button', { name: /prescription as reference dose/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('plan-reference-withheld').textContent).toContain('No dose is loaded');
   });

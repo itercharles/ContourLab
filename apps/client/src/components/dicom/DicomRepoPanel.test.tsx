@@ -1294,6 +1294,22 @@ describe('DicomRepoPanel RT Plan and RT Dose rows (CR-084)', () => {
     expect(row('rtplan-entry', 1).textContent).toContain('Not shown');
   });
 
+  it('@links:SYS-027 @testing:T7 shows a plan of the study loaded without a dose, and refuses one that cannot be read, with the reason', async () => {
+    mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [planInst('plan-a', '01_ADPEL'), planInst('plan-b', '02_BOOST')], failures: [] });
+    mocks.findRtplanMetadata.mockImplementation(async (_study: string, sop: string) => {
+      if (sop === 'plan-b') throw new Error('Failed to query RT Plan metadata (500)');
+      return makeTestPlanMetadata({ sopInstanceUID: sop });
+    });
+    render(<DicomRepoPanel />);
+    await waitFor(() => expect(screen.getAllByTestId('rtplan-entry')).toHaveLength(2));
+    fireEvent.click(row('rtplan-entry', 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Load plan 01_ADPEL' }));
+    await waitFor(() => expect(row('rtplan-entry', 0).textContent).toContain('Shown'));
+    fireEvent.click(row('rtplan-entry', 1));
+    fireEvent.click(screen.getByRole('button', { name: 'Load plan 02_BOOST' }));
+    await waitFor(() => expect(screen.getByTestId('repo-inspector').textContent).toContain('The RT Plan could not be read'));
+  });
+
   it('@links:SRS-071 @testing:T3 loads the plan and then its dose with Load plan + dose, and keeps the plan', async () => {
     mocks.queryRtplanInstancesForStudy.mockResolvedValue({ plans: [planInst('plan-a', '01_ADPEL')], failures: [] });
     mocks.queryRtdoseInstancesForStudy.mockResolvedValue([doseInst('d1', 'Plan dose', 'plan-a')]);

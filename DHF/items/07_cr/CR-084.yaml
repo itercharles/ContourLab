@@ -29,6 +29,22 @@ reviewed_items:
 - SWDD-006
 - SYSARCH-001
 - SYSARCH-002
+- SRS-001
+- SRS-002
+- SWDD-015
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-067
+- SRS-068
+- SRS-069
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-026
+- SWDD-027
 affected_risk_items:
 - RCM-024
 - RISK-012
@@ -95,6 +111,38 @@ impact_analysis:
     reason: It describes the system's components and interfaces; no component or interface is added, the plan is read through the same DICOMweb client.
   - id: SYSARCH-002
     reason: It describes the deployment and data flow between client, API and repository; no flow is added, loading a plan is one more read-only query of the repository.
+  - id: SRS-001
+    reason: It requires image metadata to be extracted from DICOMweb responses; the panel reads the same responses and the new rows add no extraction.
+  - id: SRS-002
+    reason: It requires WADO-RS identifiers and metadata registration; loading an image set from a row uses the same path.
+  - id: SWDD-015
+    reason: It describes RTSTRUCT version grouping; the versions are still grouped under the latest set, now listed in the inspector.
+  - id: SRS-060
+    reason: It requires the loaded dose to be drawn on the planar views; drawing is unchanged.
+  - id: SRS-061
+    reason: It requires DVH and dose statistics from the loaded dose; not touched by the panel or the plan-alone state.
+  - id: SRS-062
+    reason: It requires the DVH plot in the fourth viewport; not touched.
+  - id: SRS-063
+    reason: It requires clinical goals to be evaluated from the DVH; not touched.
+  - id: SRS-064
+    reason: It requires goal protocols in browser-local storage; not touched.
+  - id: SRS-067
+    reason: It requires a second dose held beside the first; the second dose is now chosen with the inspector button, its store behaviour is unchanged.
+  - id: SRS-068
+    reason: It requires doses to be combined on the first dose's grid; unchanged. A combined dose keeps a plan shown alone, stated in SRS-065.
+  - id: SRS-069
+    reason: It requires the dose shown to be named; the name is unchanged and the new doseName fallback applies only to list rows.
+  - id: SWDD-022
+    reason: It describes the dose grid model, loading and the dose layer; none of these change, the store only gains the plan-alone flag recorded in SWDD-025.
+  - id: SWDD-023
+    reason: It describes the DVH worker and dose statistics; not touched.
+  - id: SWDD-024
+    reason: It describes goal evaluation and protocol storage; not touched.
+  - id: SWDD-026
+    reason: It describes beam axes from the IEC 61217 chain; the projection is unchanged, a plan shown alone feeds it as a plan with a dose does.
+  - id: SWDD-027
+    reason: It describes the second dose, combined grid and dose shown; unchanged, the store only gains the plan-alone flag recorded in SWDD-025.
   created:
   - id: SRS-071
     reason: |-
