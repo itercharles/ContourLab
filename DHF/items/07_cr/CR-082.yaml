@@ -1,0 +1,141 @@
+id: CR-082
+title: |-
+  Structure list: keyboard, input-method and focus accessibility fixes
+description: |-
+  GitHub issue #369. StructurePanel.tsx (the structure list rows) has accessibility defects found by reading it against the accessibility guidance of modern-web-guidance; none is checked yet with a screen reader. (1) The rename field commits on Enter with no input-method composition check, so confirming a candidate in a Chinese, Japanese or Korean input method commits the rename early. (2) The delete button is invisible until hover and has no focus-visible opacity, so a keyboard user tabs to a control they cannot see. (3) The show/hide, lock and delete buttons have no focus ring. (4) These buttons are 16 px, below the 24 px target of WCAG 2.5.8 unless their spacing makes up for it (to be measured). (5) A row cannot be selected or renamed from the keyboard: it is a div with a click handler and rename is double-click only. (6) The show/hide and lock toggles do not expose their state with aria-pressed. The fix keeps the project's dark clinical theme, text sizes and Tailwind-only rule.
+status: develop
+implementation_notes: |-
+  The structure list rows in `StructurePanel.tsx` have accessibility defects: the rename field commits on an input-method confirming Enter, the delete button is invisible when focused by keyboard, three row buttons have no focus ring and may be under the 24 px target, a row cannot be selected or renamed from the keyboard, and the list has no list semantics. This CR fixes these inside `StructureRow` (labels stay as they are, no `aria-pressed`), keeps the project's dark theme and 28 px rows, and adds colocated tests. No requirement changes: SRS-040 keeps its meaning. The plan is `docs/reviews/CR-082-Implementation-Plan.md`; the 24 px item is decided after measuring the running app.
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- MODULE-004
+- SRS-040
+- SRS-037
+- SWDD-004
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-016
+- SWDD-021
+impact_analysis:
+  assumptions:
+  - |-
+    Category: defect (accessibility). Behaviour delta: the rename field commits on an input-method confirming Enter, the delete button cannot be seen when it has keyboard focus, three row buttons have no focus ring and are 16 px, a row can be neither selected nor renamed from the keyboard, and the rows are not a list for assistive technology; after the change none of these holds.
+  - No requirement is changed. SRS-040 says a structure can be renamed without changing its type or contours; renaming with F2 or with an input method does not change that or its test points T1 to T5. No requirement mentions how a row is selected or renamed, so a keyboard path is a way of reaching existing behaviour, not a new capability. The owner may prefer a new requirement for keyboard operation of the structure list; if so, the design returns to this step.
+  - |-
+    The external guidance (modern-web-guidance: accessibility, icons, ime-safe-enter-submit) was read, not added to the project; the project's own rules win where they differ: dark clinical theme, small text, Tailwind only, 28 px rows.
+  - |-
+    aria-pressed is not added to show/hide and lock: their aria-label already changes with the state, and both together would be announced twice; the labels are also what the tests and e2e specs look up.
+  - The 24 px target size (WCAG 2.5.8) is not measured yet; the code stage measures it in the running app first and tells the owner before changing the layout if the name column would become too narrow.
+  - The delete confirmation uses window.confirm, which the UX rules discourage; it is out of scope and left as it is.
+  - Nothing was checked with a screen reader; the findings come from reading the code against the guidance.
+  anchors:
+  - id: MODULE-004
+    evidence: |-
+      item get MODULE-004: ContourEngine; paths include apps/client/src/components/structures/, where StructurePanel.tsx lives
+  - id: SRS-040
+    evidence: |-
+      item get SRS-040: renaming a structure; StructurePanel.test.tsx tests rename on double-click with @links:SRS-040; the rename field is code that changes
+  - id: SRS-037
+    evidence: |-
+      item get SRS-037: contour editing controls are withheld in the QA stage; the row buttons are in the same component and must keep their behaviour
+  - id: SWDD-004
+    evidence: |-
+      item get SWDD-004: ContourEngine and UndoRedoManager command pattern; rename and delete go through UndoRedoManager and are not changed
+  unchanged:
+  - id: MODULE-004
+    reason: The module's paths already cover the component; no path is added or removed.
+  - id: SRS-040
+    reason: |-
+      What the requirement says and its test points T1 to T5 do not change: rename still keeps type, contours, colour and lock, refuses duplicates and blank names, is undoable and marks unsaved changes. Only how rename is started and committed with the keyboard and an input method changes.
+  - id: SRS-037
+    reason: The QA-stage withholding of editing controls is not touched; the same buttons keep their conditions.
+  - id: SWDD-004
+    reason: The command pattern is unchanged; rename and delete still push their commands to UndoRedoManager.
+  - id: SRS-007
+    reason: SRS-007 (Software shall maintain a 50-level undo/redo stack for all contour edits) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-008
+    reason: SRS-008 (Software shall add a drawn contour to the contours on the slice, never replacing those it does not cover) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-011
+    reason: SRS-011 (Software shall support contour review navigation by structure) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-012
+    reason: SRS-012 (Software shall keep contour overlays registered during viewport transforms) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-014
+    reason: SRS-014 (Software shall provide contour review micro-editing and interpolation) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-050
+    reason: SRS-050 (Software shall apply an edit made in a sagittal or coronal view to the axial contours of the structure) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-051
+    reason: SRS-051 (Software shall provide the brush, eraser, freehand and polygon tools in the sagittal and coronal views) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-052
+    reason: SRS-052 (Software shall let the user move, insert and delete the vertices of the structure's outline on a sagittal or coronal plane) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-053
+    reason: SRS-053 (Software shall show the contour tools in the tool rail and name the active structure on the axial view) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-054
+    reason: SRS-054 (Software shall let the user create a structure on the image when a drawing tool is chosen without a structure to draw on) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-055
+    reason: SRS-055 (Software shall clear the active structure's contour on the current slice as one undoable step) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-056
+    reason: SRS-056 (Software shall copy the contours of the previous slice onto the current slice as one undoable step) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-057
+    reason: SRS-057 (Software shall show the axial view's current slice in the status bar and show only readings it computes) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SRS-058
+    reason: SRS-058 (Software shall paint and erase the active structure by dragging the Brush or the Eraser) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SWDD-016
+    reason: SWDD-016 (Slice mask geometry for boolean, margin and plane edit operations) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  - id: SWDD-021
+    reason: SWDD-021 (Contour tools in the tool rail, active structure label, quick structure creation and slice actions) is reached through MODULE-004, which owns the structure list component; this CR changes only how a structure row is focused, selected and renamed from the keyboard and an input method, and none of what this item requires or tests.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No new user workflow; the structure list becomes usable from the keyboard and with an input method.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes meaning or test points; whether keyboard operation deserves its own requirement is left to the owner (see assumptions).
+    items:
+    - SRS-040
+    - SRS-037
+  - dimension: architecture
+    verdict: not_required
+    reason: Only the markup and event handling of one component change; no module, interface or data flow.
+    items:
+    - SWDD-004
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes. The change lowers the chance of a wrong structure name from an early commit; it does not touch contours, volumes or dose.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes; new component tests are added next to the existing ones.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data, permission or network path changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: |-
+      The whole change is a usability one: keyboard operation, input-method safety and visible focus on the structure list. It is verified by component tests and by checking the running app; use with a real input method and a screen reader is left to a manual test.
+    items:
+    - SRS-040
