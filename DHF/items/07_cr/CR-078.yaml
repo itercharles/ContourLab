@@ -1,0 +1,66 @@
+id: CR-078
+title: Read the design plan from the plan file (MedHarness 0.101.0) instead of implementation_notes
+description: |-
+  Since MedHarness 0.101.0 (#547), build plan writes the implementation plan to docs/reviews/<CR>-Implementation-Plan.md, implementation_notes is a 3 to 8 sentence summary, and build code follows the plan file and refuses a CR without one. CLAUDE.md, the cr-implement skill, docs/medharness_integration.md and the issue-to-cr and cr-lifecycle workflows still treat implementation_notes as the plan: the intake workflow posts it as the plan comment and stages only DHF/ after build plan, so the plan file would never reach the branch. Move these readers to the plan file. No product behaviour changes.
+status: develop
+affected_items: []
+reviewed_items:
+- CR-077
+- SWDD-007
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    Category: process and tooling. Behaviour delta: the design plan of a CR is read from implementation_notes today (CLAUDE.md, the cr-implement skill, the plan comment of the intake workflow) and from docs/reviews/<CR>-Implementation-Plan.md after the change, because MedHarness 0.101.0 (#547, pinned by CR-077) writes it there and refuses build code without it. Nothing in the product, its requirements or its risk file changes.
+  - In CI the intake workflow runs build plan without --pr and stages only DHF/ for its design commit, and the revise workflow stages DHF/ after build plan --pr. A plan file under docs/reviews/ would be left out of both commits, so build code on the branch would find no plan and refuse; both steps therefore stage docs/reviews/ as well. That the pipeline works end to end on 0.101.0 can be shown only by a CI run, which the owner starts; the workflow tests show the steps stage and read the file.
+  - Closed CRs keep their long implementation_notes (no migration); the plan comment falls back to implementation_notes when a CR has no plan file, so a CR designed before 0.101.0 still shows its plan.
+  - DHF items name no reader of implementation_notes as the plan (a search of DHF/items finds none), so no requirement or design item is changed or reviewed.
+  anchors:
+  - id: CR-077
+    evidence: |-
+      item get CR-077: pins MedHarness 0.101.0 and records that CLAUDE.md, the cr-implement skill and issue-to-cr.yml still read implementation_notes as the plan
+  unchanged:
+  - id: CR-077
+    reason: The pin it made is the cause of this change and is not edited.
+  - id: SWDD-007
+    reason: SWDD-007 describes the CI phases of the product pipeline; the CR workflows that change here are not among them.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; this is how the project's own design plan is stored and read.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment of the product changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes; the change moves where a design plan is kept, not the plan's review.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded; the pin was moved by CR-077.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes; workflow tests for the changed CI steps are added in tests/workflow.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and identification do not move. The design plan stays a reviewed file in the repository, now beside the design review.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No credential, permission or network surface changes; the steps keep the token they have.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: |-
+  The design plan of a CR moves from the CR's implementation_notes field to docs/reviews/<CR>-Implementation-Plan.md, which MedHarness 0.101.0 writes and which build code now requires. This CR moves the project's own readers to the file: CLAUDE.md and the cr-implement skill say where the plan is and what to do without one, docs/medharness_integration.md records the change, and the intake and revise workflows stage docs/reviews/ with DHF/ so the plan reaches the branch, with the plan comment read from the file. implementation_notes stays as the CR's short summary. It touches no product code, requirement or risk; it is the first CR designed with a plan file. Built as planned, with one difference from the plan: the tests run the real step scripts in a scratch git repository (design commit contains the plan file, plan comment reads the plan file or falls back to implementation_notes) and a text check for the revise step, and they fail when the workflow changes are removed. actionlint, the contract check, 200 workflow tests, module ownership, verify dhf and verify impact (shallow clone: no history hint) pass on 0.101.0. The pipeline itself is not run here; the first CI design run on 0.101.0 will show it end to end.
