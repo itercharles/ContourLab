@@ -108,3 +108,25 @@ Vitest, colocated, with the test point in the name (`@links:SRS-0nn @testing:Tn`
 - Keyboard: Up/Down, Enter, Esc, Left/Right on an image set.
 Manual (owner): load BRTO25A11EL, select the plan and press Load plan with no dose loaded: summary and beams appear; load the
 dose that names it: plan stays; open BRTO25A11VA: no plan, one calm line; check nothing wraps at the panel width.
+
+## Design alignment (read from the canvas on 2026-12-19)
+
+The canvas files `Main`, `Spec` and `States` were read in full. They refine the plan above; where they differ, the canvas wins.
+
+- **Header:** `REPOSITORY` label, patient name, `Switch patient`, refresh and close icon buttons (aria-labelled). A 2 px progress bar under it while anything loads.
+- **Study line** (26 px, a collapsible row with a chevron, sticky while scrolling): description, date, `N image sets` (or `loading`). Study lines are selectable only to expand or collapse. This replaces the "not selectable" wording above.
+- **Object line** (28 px): `[mark] [type tag, 34 px mono] name [fact]`, indentation CT 6 px, RTSS and PLAN 20 px, DOSE 34 px. Loaded rows get a 2 px blue left bar and a dark-blue background; the selected row a 1 px inset blue outline.
+- **Facts:** CT `221 slices`; RTSS `N versions` (or `1 version`); PLAN approval word (`Unapproved`, `Approved`), the plan name dimmed after the label (`01_ADPEL DPEL`); DOSE `Physical · plan sum` (dose type · summation type) with the date as its fact. Loaded state replaces the fact: plan `Shown`, dose `Loaded`, second dose `Second dose` with a hollow ring, loading `Loading plan…`. Not the earlier `Dose <date> <type>` fallback.
+- **Marks:** `●` blue loaded; `○` ring second dose; spinner while loading; `⚠` yellow (missing predecessor `v3 · v2 missing`, other frame `Other frame`); `⊗` red unreadable (`Unreadable`, name `RT Plan could not be read`).
+- **Collapsed image set:** `▸ CT name   88 slices · 2 objects`; `Re-plan` study collapsed shows `1 image set`.
+- **Empty:** one muted line under the CT, `No structure set, RT Plan or RT Dose for this study.` (nothing is listed under a section header any more); with a plan missing only: `No RT Plan for this study.`
+- **Footer bar** (26 px): hint `↑↓ move · → ← open/close · Enter load · ⋯ / Shift+F10 more`; during a load `Loading 01_ADPEL · Esc cancels`; with many objects `21 objects in 4 studies · Home/End · type to find`. The inspector replaces it while an object is selected.
+- **Query error:** inline red line `RT Dose query failed: 502 Bad Gateway` with a `Retry` button, under the objects it concerns.
+- **Inspector** (bottom, border-top, `bg-gray-950`): title row `[TYPE] name … [Esc]`; a two-column grid (92 px label column).
+  - PLAN: Plan name, Approval (yellow when not approved), Frame of ref. (`Same as CT Series`), RT Dose (`1 · Physical · plan sum`), SOP instance (tail). Buttons `Load plan` (primary) and `Load plan + dose`.
+  - Unreadable PLAN: Reason, Series, Effect (`Its dose can still be loaded; no plan summary`); buttons `Retry`, `Copy details`.
+  - RTSS: version list newest first (`● v2  date  4 ROI · in workspace`, `○ v1 …`), the compare result (`v2 vs v1  +1 −0 Δ2`, `Clear`, ROI rows with colour swatch, name, change text, `z` position that jumps to the slice), buttons `Compare with v1` and `Compare with workspace` (disabled and `same as workspace` when identical). These are the labels of Compare previous and Compare with active.
+  - Nothing selected: the footer hint only.
+- **Keyboard:** adds Home/End, type-ahead on names, Shift+Enter on a dose = use as second dose, Shift+F10 opens the `⋯` menu, Esc closes the menu, else clears the selection, else cancels a running load; shortcuts L load, C compare with workspace, P compare previous, R refresh, shown in tooltips. `aria-live=polite` region announces status changes; row `aria-label` e.g. `RT Plan 01_ADPEL, DPEL, unapproved, not loaded`.
+- **`Load plan + dose`:** in the canvas, so it is included: it loads the plan, then the dose that names it (one action, two existing loads; no new requirement, covered by SRS-071 T1 and SRS-059).
+- **Cancel with Esc** is new relative to the plan: cancelling a running plan or dose load discards its result (the existing "result applies only while still current" guards already do this); no new requirement text, one test.
