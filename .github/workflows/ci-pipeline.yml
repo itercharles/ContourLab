@@ -22,6 +22,17 @@ env:
 permissions:
   contents: read
 
+# A run that a newer run has replaced is cancelled: a pull request has one group (its number) and main has one,
+# so a new push stops the older run on the same pull request or on main instead of queueing behind it. A manual
+# run has a group of its own (the run id) and is never cancelled. The run of the newest commit is never cancelled
+# by anything else, so a commit that is merged is still checked by its own run, and Deploy still ships the newest
+# main (a cancelled run only gives a skipped Deploy run). The runs of a closed pull request are stopped by
+# ci-cancel-closed.yml. cr-lifecycle and cr-complete watch one run with `gh run watch`; they report a failure
+# if a newer push cancels the run they watch (known limit, CR-073).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && 'main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
 
   # ── MEDHARNESS CONTRACT ────────────────────────────────────────────────────
