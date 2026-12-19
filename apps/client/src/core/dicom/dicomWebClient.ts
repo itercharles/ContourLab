@@ -64,6 +64,27 @@ export interface DicomWebRtdoseInstance extends DicomWebInstanceRef {
   doseType: string;
   summationType: string;
   frameOfReferenceUID: string;
+  /** SOP Instance UID of the RT Plan the dose names (ReferencedRTPlanSequence), '' when it names none. */
+  referencedPlanSopInstanceUID: string;
+}
+
+/** An RT Plan held by the repository, read from its series metadata alone (SRS-070). */
+export interface DicomWebRtplanInstance extends DicomWebInstanceRef {
+  label: string;
+  name: string;
+  approvalStatus: string;
+  frameOfReferenceUID: string;
+}
+
+/** An RT Plan series whose metadata could not be read, listed with the reason (SRS-070). */
+export interface DicomWebRtplanFailure {
+  seriesInstanceUID: string;
+  error: string;
+}
+
+export interface DicomWebRtplanListing {
+  plans: DicomWebRtplanInstance[];
+  failures: DicomWebRtplanFailure[];
 }
 
 const DICOMWEB_BASE_URL_STORAGE_KEY = 'contourlab.dicomweb.baseUrl';
@@ -409,11 +430,80 @@ export async function queryRtdoseInstancesForStudy(studyInstanceUID: string): Pr
           doseType: getStringValue(dataset, '30040004'),
           summationType: getStringValue(dataset, '3004000A'),
           frameOfReferenceUID: getStringValue(dataset, '00200052'),
+          referencedPlanSopInstanceUID: getStringValue(
+            getSequenceItems(dataset, '300C0002')[0] ?? {},
+            '00081155'
+          ),
         }];
       });
     })
   );
   return instances.flat().sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+}
+
+/**
+ * The RT Plans of a study with their label, name and approval status, read from series metadata without loading
+ * the plans (SRS-070). A series whose metadata cannot be read is reported in `failures`; the others are still listed.
+ */
+export async function queryRtplanInstancesForStudy(studyInstanceUID: string): Promise<DicomWebRtplanListing> {
+  const seriesUrl = new URL(`${getDicomWebBaseUrl()}/series`, window.location.origin);
+  seriesUrl.searchParams.append('StudyInstanceUID', studyInstanceUID);
+  seriesUrl.searchParams.append('Modality', 'RTPLAN');
+  for (const field of ['StudyInstanceUID', 'SeriesInstanceUID', 'Modality']) {
+    seriesUrl.searchParams.append('includefield', field);
+  }
+  const seriesResponse = await fetch(seriesUrl, { headers: { Accept: 'application/dicom+json' } });
+  if (!seriesResponse.ok) {
+    throw new Error(`Failed to query RT Plan series (${seriesResponse.status})`);
+  }
+  const seriesPayload = (await seriesResponse.json()) as DicomWebDataset[];
+  const planSeries = buildSeriesSummaries(seriesPayload).filter(
+    (series) => series.studyInstanceUID === studyInstanceUID && series.modality === 'RTPLAN'
+  );
+
+  const results = await Promise.all(
+    planSeries.map(async (series): Promise<{ plans: DicomWebRtplanInstance[] } | DicomWebRtplanFailure> => {
+      try {
+        const metadataUrl = `${getDicomWebBaseUrl()}/studies/${encodeURIComponent(
+          studyInstanceUID
+        )}/series/${encodeURIComponent(series.seriesInstanceUID)}/metadata`;
+        const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/dicom+json' } });
+        if (!metadataResponse.ok) {
+          return { seriesInstanceUID: series.seriesInstanceUID, error: `metadata request failed (${metadataResponse.status})` };
+        }
+        const metadataPayload = (await metadataResponse.json()) as DicomWebDataset[];
+        return {
+          plans: metadataPayload.flatMap((dataset): DicomWebRtplanInstance[] => {
+            const sopInstanceUID = getStringValue(dataset, '00080018');
+            if (!sopInstanceUID) return [];
+            return [{
+              studyInstanceUID,
+              seriesInstanceUID: series.seriesInstanceUID,
+              sopInstanceUID,
+              label: getStringValue(dataset, '300A0002'),
+              name: getStringValue(dataset, '300A0003'),
+              approvalStatus: getStringValue(dataset, '300E0002'),
+              frameOfReferenceUID: getStringValue(dataset, '00200052'),
+            }];
+          }),
+        };
+      } catch (error) {
+        return {
+          seriesInstanceUID: series.seriesInstanceUID,
+          error: error instanceof Error ? error.message : 'metadata could not be read',
+        };
+      }
+    })
+  );
+
+  const plans: DicomWebRtplanInstance[] = [];
+  const failures: DicomWebRtplanFailure[] = [];
+  for (const result of results) {
+    if ('plans' in result) plans.push(...result.plans);
+    else failures.push(result);
+  }
+  plans.sort((a, b) => a.label.localeCompare(b.label) || a.sopInstanceUID.localeCompare(b.sopInstanceUID));
+  return { plans, failures };
 }
 
 /**

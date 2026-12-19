@@ -8,7 +8,9 @@ content: |-
      selector, and keeps the persistent repository panel scoped to the current
      patient workspace with focused study and image-set choices.
      RTSTRUCT objects for the selected patient's studies are shown inline with
-     the study context rather than hidden behind a separate find step.
+     the study context rather than hidden behind a separate find step; the RT Dose
+       and RT Plan objects of the active image set's study are listed the same way,
+       a plan from its series metadata alone.
      The title-bar refresh icon triggers an explicit repository sync; the
      worklist also refreshes in the background at a lower frequency, with
      selected-patient image-set updates checked more frequently than the full
@@ -33,5 +35,8 @@ content: |-
 
   Local development uses an Orthanc DICOMweb repository running via Docker,
   but the client-side repository contract is vendor-neutral DICOMweb.
-implements: [SRS-001, SRS-002]
+implements:
+- SRS-001
+- SRS-002
+- SRS-070
 module: [MODULE-002]
