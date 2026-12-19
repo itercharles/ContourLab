@@ -1,0 +1,150 @@
+id: CR-076
+title: |-
+  Add workflow tests (Test-CRS) for the RTSTRUCT exchange, reaching the system and local-only access: CRS-005, CRS-006, CRS-007, CRS-010, CRS-015
+description: |-
+  The validation plan lists five clinician requirements that have no workflow test: CRS-005 (push the active structure set to the repository), CRS-006 (load an RTSTRUCT from the repository), CRS-007 (compare a repository RTSTRUCT with the workspace or with its previous version), CRS-010 (reach the system and verify it is operational) and CRS-015 (patient images and structure sets reachable only from the workstation). Unit and component tests carry their tags, but the validation scenarios 'Patient and study selection' and 'RTSTRUCT exchange' are not exercised end to end in the Test-CRS job. Add Playwright tests tagged to the five requirements that run in that job against the seeded repository, and remove the sentence from the validation plan that names the gap. This is the follow-up CR-068 recorded. No product behaviour changes.
+status: develop
+affected_items: []
+reviewed_items:
+- CRS-005
+- CRS-006
+- CRS-007
+- CRS-010
+- CRS-015
+- UC-004
+- UC-005
+- SWDD-007
+- SWDD-018
+- SRS-017
+- SRS-035
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    Category: tests only. Behaviour delta: five CRS have a unit or component test but no workflow test in the Test-CRS job, so the validation plan's scenarios 'RTSTRUCT exchange' (CRS-005, 006, 007) and 'Patient and study selection' (CRS-010, 015) are not exercised end to end; after the CR each has a Playwright test tagged @links:CRS-0nn @testing:T1.
+  - The tests run against the stack the Test-CRS job already starts (repository on 8042, API on 4000, Vite on 3000) and the seeded phantom (`pnpm repo:seed`). The push writes a new RTSTRUCT version into that repository.
+  - A push changes which RTSTRUCT is newest for the phantom series, and the repository panel loads the newest one by default; a test that pushes while other specs run would change what they load. The exchange tests therefore run in their own Playwright project, `crs-exchange`, that depends on `crs` and runs one worker, and each test deletes the RTSTRUCT versions it created. If cleanup through the repository's REST interface (reachable through the Vite proxy in the test stack) proves not to be possible, the project's isolation is the fallback and the choice is reported before the pull request.
+  - The CI command of the Test-CRS job names the project (`--project=crs`); it changes to run both projects. The JUnit file then holds both, and the evidence artifact is the same file.
+  - CRS-015's test lists the machine's network interfaces with Node's os module, takes the first non-loopback IPv4 address and expects a refused connection on ports 3000, 4000 and 8042. A machine with no such address skips the test with the reason; a CI runner has one. This complements the listener check (SYS-018, SRS-035) that reads the listening sockets.
+  - CRS-010's test calls GET /api/health through the application origin (the Vite proxy) and checks the status 200 and a service name and status in the body, with no credentials.
+  - The validation plan's sentence naming the five CRS as lacking a workflow test is removed or reworded to say they have one; that is a document change, not a DHF item.
+  anchors:
+  - id: CRS-005
+    evidence: |-
+      item get CRS-005: testing T1 on the Save Changes action; git grep @links:CRS-005 finds only Toolbar.test.tsx, none in apps/client/e2e
+  - id: CRS-015
+    evidence: |-
+      item get CRS-015: testing T1 on non-loopback addresses; git grep @links:CRS-015 finds no test at all; the validation plan names the gap
+  unchanged:
+  - id: CRS-005
+    reason: Its text and T1 stay as written; the new test verifies T1 end to end (the Save changes button pushes and the workspace is synced) on the seeded repository.
+  - id: CRS-006
+    reason: Its text and T1 stay as written; the new test verifies T1 end to end by loading the RTSTRUCT from the repository panel.
+  - id: CRS-007
+    reason: Its text and T1 stay as written; the new test compares a pushed version with the workspace and with its previous version.
+  - id: CRS-010
+    reason: Its text and T1 stay as written; the new test reads GET /api/health through the application origin.
+  - id: CRS-015
+    reason: Its text and T1 stay as written; the new test shows the services refuse a connection on the workstation's non-loopback address.
+  - id: UC-004
+    reason: The use case describes the push, load and compare flows the tests walk through; it is not edited.
+  - id: UC-005
+    reason: The use case covers selecting a patient and reaching the system; it is not edited.
+  - id: SWDD-007
+    reason: SWDD-007 describes the CI phases; the Test-CRS job gains a project and a command line option but its place in the pipeline is unchanged.
+  - id: SWDD-018
+    reason: The loopback-only deployment design is what CRS-015's test checks; it is not edited.
+  - id: SRS-017
+    reason: The health endpoint requirement belongs to the API; the test only reads the endpoint.
+  - id: SRS-035
+    reason: The loopback requirement is what CRS-015's test checks; it is not edited.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the tests walk existing flows.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; the five CRS keep their text and their one test point.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary or data flow changes; a Playwright project is added to the test configuration.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes. The tests exercise the identity checks of the push and the local-only publishing but do not change them.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded; the tests use Playwright and Node's net module already in use.
+    items: []
+  - dimension: test
+    verdict: required
+    follows_up:
+    - CR-068
+    reason: |-
+      CR-068 left five CRS without a workflow test tagged to them and named a follow-up CR in the validation plan. This CR adds one test per requirement point T1 in the Test-CRS job: CRS-005, CRS-006 and CRS-007 on the repository, CRS-010 on the health endpoint, CRS-015 on the non-loopback address.
+    items:
+    - CRS-005
+    - CRS-006
+    - CRS-007
+    - CRS-010
+    - CRS-015
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and identification do not move; the validation evidence gets stronger.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface or data handling changes. The CRS-015 test only tries to connect to the workstation's own non-loopback address and expects a refusal.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: |-
+  ## Overview
+  Close CR-068's test follow-up: add workflow tests to the Test-CRS job for CRS-005, CRS-006, CRS-007, CRS-010 and CRS-015, tag each `@links:CRS-0nn @testing:T1`, and fix the validation plan's sentence that names the gap. No product code changes.
+
+  ## Current State
+  - `apps/client/e2e/crs/*.spec.ts` hold the Test-CRS specs; the job `validate-crs` in `.github/workflows/ci-pipeline.yml` starts Orthanc (`pnpm repo:up`), the API and Vite, seeds the phantom with `pnpm repo:seed` and runs `playwright test --project=crs --workers=2 --fully-parallel`; `apps/client/playwright.config.ts` has projects `sys` and `crs`.
+  - CRS-005, 006, 007 and 010 are tagged only in unit or component tests (`Toolbar.test.tsx`, `rtstructImport.test.ts`, `structureSetCompare.test.ts`, `DicomRepoPanel.test.tsx`, `HealthEndpoint.test.ts`); CRS-015 has no test. `DHF/documents/plans/validation_plan.md` §4 says so.
+  - UI hooks: the toolbar button `aria-label="Save changes"` (Toolbar.tsx), the repository panel opened with the 'Choose image set and RTSTRUCT' control, and per-RTSTRUCT buttons `Compare` (with the workspace) and `Compare previous` (DicomRepoPanel.tsx) with status lines such as `Compared <name> with its previous version.`
+  - Repository state: the panel loads the newest RTSTRUCT of a series by default, so a pushed version changes what other specs see.
+
+  ## Changes Required
+  - **`apps/client/e2e/crs-exchange/rtstruct-exchange.spec.ts`** (new): a serial describe, helper to load the phantom as `real-dicom.spec.ts` does. T-tests: CRS-005 push: load the phantom with its structure set, change a structure (rename), click Save changes, expect the workspace to show Synced and a new RTSTRUCT version listed for the image set. CRS-006 load: open the repository panel, load that RTSTRUCT, expect its structures (names, colours) in the structure panel. CRS-007 compare: push a second version, `Compare previous` reports what the save changed, `Compare` against the workspace reports no difference; use the status line and the comparison result. Each test deletes the versions it created in a `finally`.
+  - **`apps/client/e2e/crs/system-access.spec.ts`** (new): CRS-010 (GET /api/health through the application origin, 200, service name and status, no credentials) and CRS-015 (non-loopback address of the host refuses a connection on 3000, 4000 and 8042).
+  - **`apps/client/playwright.config.ts`** (modify): add project `crs-exchange` (`testMatch: 'crs-exchange/**/*.spec.ts'`, `dependencies: ['crs']`, one worker).
+  - **`.github/workflows/ci-pipeline.yml`** (modify): the Test-CRS command runs `--project=crs --project=crs-exchange`.
+  - **`DHF/documents/plans/validation_plan.md`** (modify): replace the sentence that says the five lack a workflow test with one that names the tests.
+
+  ## Implementation Steps
+  1. Start a scratch Orthanc on another port and seed it (`ORTHANC_URL=... scripts/dev/seed-phantom.sh`); start the API and a Vite pointed at it (`CONTOURLAB_ORTHANC_PORT`). Never write to the deployed repository.
+  2. Write `system-access.spec.ts`, run it, then `rtstruct-exchange.spec.ts`, using the repository panel's real controls; add stable `data-testid` only if a control cannot be reached by role or name (that would touch product code and is reported first).
+  3. Add the project and the CI command change; run the whole Test-CRS suite twice (parallel `crs`, then `crs-exchange`) and confirm other specs are unaffected.
+  4. Update the validation plan; run `verify dhf`, `verify impact --cr CR-076 --since-ref origin/main`, `verify tests --cr CR-076 --junit` with the new JUnit, actionlint and the workflow tests.
+
+  ## Edge Cases & Constraints
+  - Writing to the repository: scratch Orthanc locally; the CI repository is created for the job. A failed test must not leave a pushed version behind (cleanup in `finally`).
+  - The tests tag only point T1 of each CRS, and must not claim a point the requirement does not have.
+  - CRS-015: a runner without a non-loopback address skips with the reason; the test must not pass by default when it skipped (the gate counts a skipped test as not passing, so a skip on CI fails the gate, which is intended).
+  - `--fully-parallel` on the CI command applies to both projects; the serial describe in the exchange spec keeps its tests in order on one worker.
+  - A change to `playwright.config.ts` needs the module's reviewed items (SWDD-007, SWDD-018, SRS-017, SRS-035), which are listed.
+
+  ## Tests
+  The deliverable is the tests: five Playwright tests, one per CRS point T1, tagged `@links:CRS-005`, `CRS-006`, `CRS-007`, `CRS-010`, `CRS-015` with `@testing:T1`. Evidence: the new JUnit file with these five passing, `verify tests --cr CR-076`, and two clean full runs of the Test-CRS suite.
+
+  ## Implementation record
+  Built as designed except for these deviations, none of which changes a requirement or a design item:
+  - **Cleanup goes to Orthanc's own REST interface, not through the Vite proxy.** DICOMweb has no delete (a `DELETE` on a series answers 405) and the proxy has no route for Orthanc's REST. The tests run on the machine that runs the repository, so `rtstruct-exchange.spec.ts` deletes the RTSTRUCT series it created with `DELETE /series/<id>` on `127.0.0.1:$CONTOURLAB_ORTHANC_PORT` (default 8042). A test never deletes a series that existed before it started. After five repeats and two full runs the scratch repository held no RTSTRUCT.
+  - **A pause of 1.1 s between the two pushes.** A version is dated to the second, and the order of two versions dated alike is decided by their SOP instance UIDs. Without the pause CRS-006 intermittently found only the first version's structure after reopening the patient (the cause was not traced further than this ordering); with the pause 15 of 15 runs passed.
+  - **CRS-006 loads by reopening the patient**, not by choosing an older row: versions of one structure set form one history group and the panel shows one row for the group, newest version, so the newest RTSTRUCT is what a new session loads. The test checks the structure and its copy came back.
+  - **The project has no `workers` option** (Playwright has none per project); the exchange spec runs in `serial` mode, so its tests stay in order on one worker whatever `--workers` says.
+  - CRS-015's test was checked by mutation: with a service listening on all interfaces in place of the repository, it fails with "the repository answers on <address>:<port>".
+
+  Verified, in a scratch stack (Orthanc 8043, API 4010, Vite 3010; the deployed repository was not touched), with Chrome:
+  - Test-CRS suite as CI runs it (`--project=crs --project=crs-exchange --workers=2 --fully-parallel`), twice: 38 of 38 passed both times; the exchange tests five more times: 15 of 15.
+  - `verify tests --cr CR-076` exit 0; `verify dhf` exit 0 (the follow-up warning for CR-068 is gone); `verify impact --cr CR-076 --since-ref origin/main` exit 0; module ownership, MedHarness contract check, actionlint, `tsc` and `eslint` exit 0.
