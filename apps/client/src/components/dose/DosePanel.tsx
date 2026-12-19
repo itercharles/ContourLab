@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import { partialSummationWarning } from '../../core/dose/rtdoseImport';
-import { unloadDose } from '../../core/dose/doseReview';
+import { doseLabel, doubleCountingWarning } from '../../core/dose/doseCombine';
+import { chooseView, removeSecondDose, unloadDose } from '../../core/dose/doseReview';
 import { volumeAtLeast } from '../../core/dose/dvh';
-import { formatDose, isDvhResult, useDoseStore } from '../../core/store/doseStore';
+import { formatDifference, formatDose, isDvhResult, useDoseStore, type DoseView } from '../../core/store/doseStore';
 import ClinicalGoalsSection from './ClinicalGoalsSection';
 import PlanSummary from './PlanSummary';
 import { rgb, useDoseStructures } from './useDoseStructures';
 
 const INPUT =
   'w-16 border border-[var(--color-border)] bg-[var(--color-elevated)] px-1 py-0.5 text-xs text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+const HEADING = 'text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]';
+const VIEW_CHOICES: { view: DoseView; label: string }[] = [
+  { view: 'first', label: 'First' },
+  { view: 'second', label: 'Second' },
+  { view: 'sum', label: 'Sum' },
+  { view: 'difference', label: 'Second − first' },
+];
 
 function parseOptional(text: string): number | null {
   const trimmed = text.trim();
@@ -20,6 +29,12 @@ function parseOptional(text: string): number | null {
 /** Settings of the loaded dose, the DVH statistics of the selected structures and the clinical goals (SRS-060, SRS-061, SRS-063). */
 export default function DosePanel() {
   const grid = useDoseStore((s) => s.grid);
+  const first = useDoseStore((s) => s.first);
+  const second = useDoseStore((s) => s.second);
+  const secondLoading = useDoseStore((s) => s.secondLoading);
+  const secondError = useDoseStore((s) => s.secondError);
+  const view = useDoseStore((s) => s.view);
+  const combination = useDoseStore((s) => s.combination);
   const loading = useDoseStore((s) => s.loading);
   const loadError = useDoseStore((s) => s.loadError);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
@@ -36,7 +51,12 @@ export default function DosePanel() {
 
   if (!grid && !loading && !loadError) return null;
 
-  const warning = grid ? partialSummationWarning(grid.summationType) : null;
+  const isDifference = grid?.derived?.operation === 'difference';
+  // A combination carries its own label, not the warning of one of its doses; a sum of two doses of one plan counts it twice.
+  const warning = !grid ? null : grid.derived ? null : partialSummationWarning(grid.summationType);
+  const doubleCounting = grid?.derived?.operation === 'sum' && first && second ? doubleCountingWarning(first, second) : null;
+  // The dose being asked for while a combination is made; the name and the image stay those of the dose drawn.
+  const chosen: DoseView = combination.status === 'combining' ? combination.view : view;
   // Typing a reference replaces one taken from the plan; leaving the field unchanged keeps its source (SYS-027 T3).
   const commitReference = (value: string) => {
     const gy = parseOptional(value);
@@ -59,16 +79,54 @@ export default function DosePanel() {
       {grid ? (
         <div className="space-y-2 px-3 py-2">
           <div>
-            <div className="truncate text-[var(--color-text)]">{grid.description || grid.sopInstanceUID}</div>
+            <div className="truncate text-[var(--color-text)]" data-testid="dose-name" title={grid.description || grid.sopInstanceUID}>{grid.description || grid.sopInstanceUID}</div>
             <div className="text-[11px] text-[var(--color-text-muted)]" data-testid="dose-summary">
-              Gy · max {grid.maxDoseGy.toFixed(2)} Gy · {grid.doseType} · {grid.summationType || 'summation not given'}
+              {isDifference
+                ? `Gy · ${formatDifference(grid.minDoseGy)} to ${formatDifference(grid.maxDoseGy)} · ${grid.doseType} · ${grid.summationType}`
+                : `Gy · max ${grid.maxDoseGy.toFixed(2)} Gy · ${grid.doseType} · ${grid.summationType || 'summation not given'}`}
             </div>
+            {doubleCounting ? <p className="mt-1 text-yellow-400" data-testid="dose-double-count-warning">{doubleCounting}</p> : null}
             {warning ? <p className="mt-1 text-yellow-400" data-testid="dose-summation-warning">{warning}</p> : null}
           </div>
+
+          {first ? (
+            <div className="border-t border-[var(--color-border)] pt-2" data-testid="dose-compare">
+              <div className={HEADING}>Compare</div>
+              {second ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate" data-testid="second-dose-name">Second: {doseLabel(second)}</span>
+                  <button type="button" onClick={removeSecondDose} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[var(--color-text-muted)]">Choose a second dose with &quot;Use as second dose&quot; in the RT Dose list.</p>
+              )}
+              {secondLoading ? <p className="text-blue-400">Loading second dose…</p> : null}
+              {secondError ? <p role="alert" className="text-red-400" data-testid="second-dose-error">{secondError}</p> : null}
+              <div className="mt-1 flex" role="group" aria-label="Dose shown">
+                {VIEW_CHOICES.map((choice) => (
+                  <button
+                    key={choice.view}
+                    type="button"
+                    aria-pressed={chosen === choice.view}
+                    disabled={choice.view !== 'first' && !second}
+                    onClick={() => void chooseView(choice.view)}
+                    className={`border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-40 ${chosen === choice.view ? 'bg-blue-600 text-white' : 'bg-[var(--color-elevated)] text-[var(--color-text-sec)] hover:bg-[var(--color-hover)]'}`}
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+              {combination.status === 'combining' ? <p className="text-blue-400" data-testid="dose-combining">Combining the doses…</p> : null}
+              {combination.status === 'failed' ? <p role="alert" className="text-red-400" data-testid="dose-combination-error">{combination.reason}</p> : null}
+            </div>
+          ) : null}
 
           <PlanSummary />
 
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
+            {isDifference ? null : (<>
             <label htmlFor="dose-reference" className="text-[var(--color-text-sec)]">Reference (Gy)</label>
             <input
               id="dose-reference"
@@ -85,9 +143,10 @@ export default function DosePanel() {
                 from {referenceSource.planLabel}, {referenceSource.targetDescription}
               </span>
             ) : null}
+            </>)}
             <label htmlFor="dose-opacity" className="text-[var(--color-text-sec)]">Opacity</label>
             <input id="dose-opacity" type="range" min={0} max={100} value={Math.round(opacity * 100)} onChange={(e) => store.setOpacity(Number(e.target.value) / 100)} aria-valuetext={`${Math.round(opacity * 100)}%`} />
-            <label htmlFor="dose-threshold" className="text-[var(--color-text-sec)]">Threshold (% max)</label>
+            <label htmlFor="dose-threshold" className="text-[var(--color-text-sec)]">{isDifference ? 'Threshold (% of largest)' : 'Threshold (% max)'}</label>
             <input
               id="dose-threshold"
               className={INPUT}
@@ -96,6 +155,7 @@ export default function DosePanel() {
               key={`thr-${grid.sopInstanceUID}`}
               onBlur={(e) => { const v = parseOptional(e.target.value); if (v !== null) store.setThresholdFraction(v / 100); }}
             />
+            {isDifference ? null : (<>
             <label htmlFor="dose-levels" className="text-[var(--color-text-sec)]">Isodose levels (%)</label>
             <input
               id="dose-levels"
@@ -107,7 +167,14 @@ export default function DosePanel() {
                 setLevelsText(null);
               }}
             />
+            </>)}
           </div>
+
+          {isDifference ? (
+            <p className="text-[var(--color-text-muted)]" data-testid="difference-not-available">
+              DVH, dose statistics and clinical goals are not available for a difference: it is not a dose.
+            </p>
+          ) : (<>
 
           <div>
             <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">DVH structures</div>
@@ -177,6 +244,7 @@ export default function DosePanel() {
           ) : null}
 
           <ClinicalGoalsSection />
+          </>)}
         </div>
       ) : null}
     </section>

@@ -18,8 +18,8 @@ by driving the browser through complete clinical workflows using Playwright (Tes
 
 **Intended use:** ContourLab is intended for use by qualified radiation therapy staff to contour
 structures on DICOM images, exchange structure sets with the repository, and review a dose and its
-RT Plan calculated by another treatment planning system. It does not calculate dose or create plans,
-and is not intended for direct patient-facing use.
+RT Plan calculated by another treatment planning system. It does not calculate dose from a plan or create plans (it only adds or subtracts
+doses calculated elsewhere, for review), and is not intended for direct patient-facing use.
 
 **Intended users:** Radiation therapists, radiation oncologists and dosimetrists select studies, view
 images and review structures; radiation oncologists and dosimetrists draw contours and exchange
@@ -62,8 +62,11 @@ Validation scenarios map to the clinical workflow phases of ContourLab:
 | Release history | UC-006, CRS-013 | Open the release notes page → confirm the version history |
 | Dose review | UC-007, CRS-016 | Load a series and its RT Dose → confirm isodoses, DVH and statistics, goals, the plan summary and the beams on the views |
 
-Of these, CRS-005, CRS-006, CRS-007, CRS-010 and CRS-015 have no workflow test tagged to them yet (no
-`@links:CRS-` tag in `apps/client/e2e`); adding Test-CRS for them is a follow-up change request.
+Every CRS in these scenarios has a workflow test tagged to it in `apps/client/e2e`. The RTSTRUCT exchange
+tests (CRS-005, CRS-006, CRS-007) write to the repository, so they run in their own project, `crs-exchange`, after the
+others and on one worker, and each deletes the RTSTRUCT series it created. CRS-010 and CRS-015 are in
+`e2e/crs/system-access.spec.ts`; the second connects to the machine's own non-loopback address and expects
+every service to refuse it.
 
 ## 5. Test Environment
 

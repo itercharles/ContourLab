@@ -2,10 +2,11 @@ import type { DoseGrid, Structure } from '@contourlab/shared-types';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
 import { findRtplanMetadata, retrieveDicomWebInstance, type DicomWebInstanceRef } from '../dicom/dicomWebClient';
 import { slicePositionZ } from '../dicom/slicePosition';
-import { useDoseStore, type PlanState } from '../store/doseStore';
+import { useDoseStore, type DoseView, type PlanState } from '../store/doseStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
 import { matchStructure } from './clinicalGoals';
+import { createDoseCombineWorker, DoseCombineClient, type CombineWorkerLike } from './doseCombineClient';
 import { createDvhWorker, DvhClient, type WorkerLike } from './dvhClient';
 import { importRtdoseArrayBuffer } from './rtdoseImport';
 import { parseRtplanMetadata } from './rtplanSummary';
@@ -28,7 +29,8 @@ export async function loadRtdose(instance: DicomWebInstanceRef): Promise<void> {
     if (useVolumeStore.getState().activeSeriesUID !== activeSeriesUID) return;
     const result = await importRtdoseArrayBuffer(buffer, frameOfReferenceUID);
     if (result.ok) {
-      useDoseStore.getState().setGrid(result.grid);
+      cancelCombination();
+      useDoseStore.getState().setGrid(result.grid, instance.studyInstanceUID);
       void loadPlanForDose(result.grid, instance.studyInstanceUID);
     } else {
       useDoseStore.getState().setLoadError(result.reason);
@@ -68,7 +70,97 @@ export async function loadPlanForDose(grid: DoseGrid, studyInstanceUID: string):
 }
 
 export function unloadDose(): void {
+  cancelCombination();
   useDoseStore.getState().clear();
+}
+
+let combiner: DoseCombineClient | null = null;
+let combineWorkerFactory: (() => CombineWorkerLike) | null = null;
+// The second dose last asked for; a retrieval answers only while it is still this one (SRS-067 T4).
+let secondRequest = 0;
+
+function cancelCombination(): void {
+  secondRequest += 1;
+  combiner?.cancel();
+}
+
+/**
+ * Retrieves a second RT Dose of the active image set and holds it beside the first (SRS-067). It
+ * passes the same checks as a first dose; a refusal is shown beside the list and the first dose and
+ * what is drawn stay as they are.
+ */
+export async function loadSecondRtdose(instance: DicomWebInstanceRef): Promise<void> {
+  const store = useDoseStore.getState();
+  const first = store.first;
+  const activeSeriesUID = useVolumeStore.getState().activeSeriesUID;
+  if (!first || !activeSeriesUID) {
+    store.setSecondError('Load a dose first.');
+    return;
+  }
+  const frameOfReferenceUID = DicomMetadataStore.getFirstImageMetadataForSeries(activeSeriesUID)?.frameOfReferenceUID ?? '';
+  secondRequest += 1;
+  const request = secondRequest;
+  store.setSecondLoading(true);
+  const current = () => request === secondRequest && useDoseStore.getState().first === first && useVolumeStore.getState().activeSeriesUID === activeSeriesUID;
+  try {
+    const buffer = await retrieveDicomWebInstance(instance);
+    if (!current()) return;
+    const result = await importRtdoseArrayBuffer(buffer, frameOfReferenceUID);
+    if (!current()) return;
+    if (result.ok) {
+      combiner?.cancel();
+      useDoseStore.getState().setSecond(result.grid, instance.studyInstanceUID);
+      showFirstPlan();
+    } else {
+      useDoseStore.getState().setSecondError(result.reason);
+    }
+  } catch (error) {
+    if (!current()) return;
+    const message = error instanceof Error ? error.message : String(error);
+    useDoseStore.getState().setSecondError(`The second RT Dose could not be retrieved: ${message}`);
+  }
+}
+
+/** After the dose drawn returns to the first dose, its plan is read again. */
+function showFirstPlan(): void {
+  const { first, grid, firstStudyUID } = useDoseStore.getState();
+  if (first && grid === first && firstStudyUID !== null && useDoseStore.getState().plan === null) void loadPlanForDose(first, firstStudyUID);
+}
+
+export function removeSecondDose(): void {
+  secondRequest += 1;
+  combiner?.cancel();
+  useDoseStore.getState().removeSecond();
+  showFirstPlan();
+}
+
+/**
+ * Draws the first dose, the second dose, their sum or the second minus the first (SYS-029). A sum or
+ * difference is made in a worker; until it arrives the dose drawn does not change, and an answer for
+ * a choice that is no longer current is dropped (SRS-068 T4).
+ */
+export async function chooseView(view: DoseView): Promise<void> {
+  const store = useDoseStore.getState();
+  const { first, second } = store;
+  combiner?.cancel();
+  if (!first) return;
+  if (view === 'first' || view === 'second') {
+    const grid = view === 'first' ? first : second;
+    const study = view === 'first' ? store.firstStudyUID : store.secondStudyUID;
+    if (!grid) return;
+    store.showDose(view, grid);
+    if (study !== null) void loadPlanForDose(grid, study);
+    return;
+  }
+  if (!second || !combineWorkerFactory) return;
+  combiner ??= new DoseCombineClient(combineWorkerFactory());
+  store.setCombination({ status: 'combining', view });
+  const result = await combiner.combine(first, second, view);
+  if (result === null) return;
+  const now = useDoseStore.getState();
+  if (now.first !== first || now.second !== second) return;
+  if (result.ok) now.showDose(view, result.grid);
+  else now.setCombination({ status: 'failed', reason: result.reason });
 }
 
 /** Structures of the active image set's active structure set: the ones a DVH can be computed for. */
@@ -84,7 +176,9 @@ export function activeStructures(): Structure[] {
  * matches by name (SWDD-024), so a goal is evaluated whether or not its structure is selected.
  */
 export function dvhTargetIds(): string[] {
-  const { selectedStructureIds, goals } = useDoseStore.getState();
+  const { selectedStructureIds, goals, grid } = useDoseStore.getState();
+  // A difference is not a dose: it has no DVH (SYS-029).
+  if (grid?.derived?.operation === 'difference') return [];
   const structures = activeStructures();
   const ids = new Set(selectedStructureIds);
   for (const goal of goals) {
@@ -99,8 +193,9 @@ export function dvhTargetIds(): string[] {
  * changes, posts the grid to the worker, and recomputes a target structure's DVH when its
  * contours change (SWDD-023, SWDD-024). Call once at startup; returns the uninstaller.
  */
-export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker): () => void {
+export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker, makeCombineWorker: () => CombineWorkerLike = createDoseCombineWorker): () => void {
   let client: DvhClient | null = null;
+  combineWorkerFactory = makeCombineWorker;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const ensureClient = () => {
@@ -115,7 +210,7 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
 
   const schedule = (structureId: string, delay: number) => {
     const dose = useDoseStore.getState();
-    if (!dose.grid) return;
+    if (!dose.grid || dose.grid.derived?.operation === 'difference') return;
     const revision = dose.bumpRevision(structureId);
     dose.setDvhEntry(structureId, { status: 'recomputing' });
     const pending = timers.get(structureId);
@@ -124,7 +219,8 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
       timers.delete(structureId);
       const structure = activeStructures().find((candidate) => candidate.id === structureId);
       const series = useVolumeStore.getState().loadedSeries.find((s) => s.seriesUID === useVolumeStore.getState().activeSeriesUID);
-      if (!structure || !series || !useDoseStore.getState().grid) return;
+      const shown = useDoseStore.getState().grid;
+      if (!structure || !series || !shown || shown.derived?.operation === 'difference') return;
       const { dimensions, spacing, origin, directionCosines } = series.volume;
       ensureClient().compute({
         structureId,
@@ -153,7 +249,8 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
 
   const unsubscribeDose = useDoseStore.subscribe((state, previous) => {
     if (state.grid !== previous.grid) {
-      ensureClient().setGrid(state.grid);
+      // A difference is never given to the DVH worker (SWDD-027).
+      ensureClient().setGrid(state.grid?.derived?.operation === 'difference' ? null : state.grid);
       if (state.grid) dvhTargetIds().forEach((id) => schedule(id, 0));
     } else if (state.selectedStructureIds !== previous.selectedStructureIds || state.goals !== previous.goals) {
       scheduleMissing();
@@ -184,5 +281,8 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     timers.forEach((timer) => clearTimeout(timer));
     client?.dispose();
     client = null;
+    combiner?.dispose();
+    combiner = null;
+    combineWorkerFactory = null;
   };
 }

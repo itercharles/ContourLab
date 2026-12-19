@@ -1,6 +1,7 @@
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDoseStore } from '../../core/store/doseStore';
+import { combineDoses } from '../../core/dose/doseCombine';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { linearDvh, seedStructures } from '../dose/doseTestState';
 import FourthViewport from './FourthViewport';
@@ -78,5 +79,23 @@ describe('DVH plot', () => {
     expect(cord.getAttribute('stroke-dasharray')).toBe('5 3');
     const legend = screen.getAllByTestId('dvh-legend-entry').map((e) => e.textContent);
     expect(legend).toEqual(['PTV', 'Cord (incomplete)']);
+  });
+});
+
+describe('DVH plot, a difference', () => {
+  it('@links:SYS-029 @testing:T5 says a DVH is not available for a difference instead of drawing curves', () => {
+    const first = makeTestGrid({ sopInstanceUID: 'a', dose: () => 2 });
+    const second = makeTestGrid({ sopInstanceUID: 'b', dose: () => 3 });
+    const result = combineDoses(first, second, 'difference');
+    if (!result.ok) throw new Error(result.reason);
+    act(() => {
+      useDoseStore.getState().setGrid(first);
+      useDoseStore.getState().setSecond(second, 's');
+      useDoseStore.getState().showDose('difference', result.grid);
+      useDoseStore.getState().setFourthViewMode('dvh');
+    });
+    render(<FourthViewport />);
+    expect(screen.getByTestId('dvh-not-available').textContent).toContain('not available for a difference');
+    expect(screen.queryByTestId('dvh-plot')).toBeNull();
   });
 });

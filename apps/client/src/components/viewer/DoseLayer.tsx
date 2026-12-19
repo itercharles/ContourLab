@@ -4,6 +4,7 @@ import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import {
   createDoseSampler,
+  differenceColour,
   doseColour,
   gridEdgeSegments,
   ISODOSE_COLOURS,
@@ -11,8 +12,9 @@ import {
   sampleDose,
   samplePlane,
   segmentsToPath,
+  washColour,
 } from '../../core/dose/doseSampling';
-import { formatDose, percentBase, useDoseStore } from '../../core/store/doseStore';
+import { formatDifference, formatDose, largestDifference, percentBase, useDoseStore } from '../../core/store/doseStore';
 
 interface PlanarViewportLike {
   canvasToWorld: (canvasPoint: [number, number]) => [number, number, number];
@@ -25,6 +27,7 @@ interface DoseLayerProps {
 
 const LATTICE_STEP_PX = 2;
 const WASH_SWATCHES = Array.from({ length: 12 }, (_, i) => `rgb(${doseColour(i / 11).join(', ')})`);
+const DIFFERENCE_SWATCHES = Array.from({ length: 13 }, (_, i) => `rgb(${differenceColour((i - 6) / 6).join(', ')})`);
 
 function viewportSize(viewportElement: HTMLDivElement): { width: number; height: number } {
   const rect = viewportElement.getBoundingClientRect();
@@ -67,7 +70,8 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
     if (box.width <= 0 || box.height <= 0) return null;
     const plane = samplePlane(sampler, (p) => viewport.canvasToWorld(p), box.width, box.height, LATTICE_STEP_PX);
     const base = percentBase(grid, referenceDoseGy);
-    const lines = isodoseLevels.map((level, index) => ({
+    // A difference is not a dose: no isodose lines (SRS-069 T2).
+    const lines = grid.derived?.operation === 'difference' ? [] : isodoseLevels.map((level, index) => ({
       level,
       gy: (level / 100) * base.gy,
       colour: ISODOSE_COLOURS[index % ISODOSE_COLOURS.length],
@@ -85,12 +89,9 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
     const context = canvas.getContext('2d');
     if (!context) return;
     const image = new ImageData(plane.nx, plane.ny);
-    const threshold = thresholdFraction * grid.maxDoseGy;
     for (let i = 0; i < plane.values.length; i += 1) {
-      const dose = plane.values[i];
-      if (Number.isNaN(dose) || dose < threshold || grid.maxDoseGy <= threshold) continue;
-      const [r, g, b] = doseColour((dose - threshold) / (grid.maxDoseGy - threshold));
-      image.data.set([r, g, b, Math.round(opacity * 255)], i * 4);
+      const colour = washColour(grid, plane.values[i], thresholdFraction);
+      if (colour) image.data.set([colour[0], colour[1], colour[2], Math.round(opacity * 255)], i * 4);
     }
     const lattice = document.createElement('canvas');
     lattice.width = plane.nx;
@@ -114,7 +115,8 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
       const rect = viewportElement.getBoundingClientRect();
       const point: [number, number] = [event.clientX - rect.left, event.clientY - rect.top];
       const dose = sampleDose(sampler, viewport.canvasToWorld(point));
-      setReadout(dose === null ? 'Dose: outside dose' : `Dose: ${formatDose(dose, referenceDoseGy)}`);
+      const difference = grid.derived?.operation === 'difference';
+      setReadout(dose === null ? 'Dose: outside dose' : difference ? `Difference: ${formatDifference(dose)}` : `Dose: ${formatDose(dose, referenceDoseGy)}`);
     };
     const onLeave = () => setReadout(null);
     panel.addEventListener('pointermove', onMove);
@@ -127,6 +129,8 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
 
   if (!grid || !drawing) return null;
   const { box, lines, edge } = drawing;
+  const isDifference = grid.derived?.operation === 'difference';
+  const largest = isDifference ? largestDifference(grid) : 0;
   return (
     <div className="pointer-events-none absolute inset-0" data-testid="dose-layer">
       <canvas ref={washRef} data-testid="dose-wash" className="absolute inset-0 h-full w-full" />
@@ -151,20 +155,34 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
         ))}
       </svg>
       <div className="absolute right-1 top-7 bg-black/60 px-1.5 py-1 font-mono text-[11px] text-orange-200" data-testid="dose-legend">
-        <div className="text-[10px] text-[var(--color-text-sec)]">{referenceDoseGy === null ? 'Isodose (Gy)' : `Isodose (% of ${referenceDoseGy.toFixed(2)} Gy)`}</div>
+        <div className="text-[10px] text-[var(--color-text-sec)]">{isDifference ? 'Difference (second − first, Gy)' : referenceDoseGy === null ? 'Isodose (Gy)' : `Isodose (% of ${referenceDoseGy.toFixed(2)} Gy)`}</div>
         {lines.map((line) => (
           <div key={line.level} className="flex items-center gap-1" data-testid="dose-legend-entry">
             <span className="inline-block h-0.5 w-3" style={{ backgroundColor: line.colour }} />
             <span>{referenceDoseGy === null ? `${line.gy.toFixed(2)} Gy (${line.level}% max)` : `${line.level}% (${line.gy.toFixed(2)} Gy)`}</span>
           </div>
         ))}
-        <div className="mt-1 flex h-1.5 w-24" aria-hidden="true">
-          {WASH_SWATCHES.map((colour) => <span key={colour} className="flex-1" style={{ backgroundColor: colour }} />)}
-        </div>
-        <div className="flex w-24 justify-between text-[10px]">
-          <span>{formatDose(thresholdFraction * grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
-          <span>{formatDose(grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
-        </div>
+        {isDifference ? (
+          <>
+            <div className="mt-1 flex h-1.5 w-32" aria-hidden="true">
+              {DIFFERENCE_SWATCHES.map((colour, index) => <span key={index} className="flex-1" style={{ backgroundColor: colour }} />)}
+            </div>
+            <div className="flex w-32 justify-between whitespace-nowrap text-[10px]" data-testid="difference-legend-range">
+              <span>{formatDifference(-largest)}</span>
+              <span>{formatDifference(largest)}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mt-1 flex h-1.5 w-24" aria-hidden="true">
+              {WASH_SWATCHES.map((colour) => <span key={colour} className="flex-1" style={{ backgroundColor: colour }} />)}
+            </div>
+            <div className="flex w-24 justify-between text-[10px]">
+              <span>{formatDose(thresholdFraction * grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
+              <span>{formatDose(grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
+            </div>
+          </>
+        )}
       </div>
       {readout ? (
         <div className="absolute bottom-6 right-2 bg-black/60 px-1.5 py-0.5 font-mono text-xs text-orange-200" data-testid="dose-readout">

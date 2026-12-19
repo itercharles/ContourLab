@@ -10,8 +10,9 @@ workspace for radiation therapy. Clinicians view DICOM images, draw and edit con
 structure sets and exchange them (RTSTRUCT) with the clinic's DICOM repository. The structure
 sets are the geometric input to treatment planning, which is done in other systems. From Phase B
 (CR-064) clinicians also review, on the planning images, a dose that a treatment planning system
-calculated: dose display, dose-volume histograms and dose statistics. ContourLab does not calculate
-dose and does not send plans to treatment equipment; planning (Phase C) is future scope. When it
+calculated: dose display, dose-volume histograms and dose statistics, and the comparison of two doses
+and the review of their sum (CR-071). ContourLab does not calculate dose from a plan and does not send
+plans to treatment equipment; it only adds or subtracts doses calculated elsewhere. Planning (Phase C) is future scope. When it
 comes, it will integrate an existing dose calculation engine rather than build one (owner decision,
 2026-12-12).
 

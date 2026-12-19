@@ -157,7 +157,16 @@ export interface DoseGrid {
   frameOffsets: number[];                     // along rowDirection x columnDirection, first is 0, mm
   doseGy: Float32Array;                       // column fastest, then row, then frame
   maxDoseGy: number;
+  minDoseGy: number;                          // lowest value; negative only for a difference (SWDD-027)
   referencedPlanSopInstanceUID: string | null; // DICOM (300C,0002) Referenced RT Plan; null when the dose names none
+  derived: DerivedDoseInfo | null;            // null for a dose read from the repository
+}
+
+/** What a combined dose is: the sum of two doses, or the second minus the first (SYS-029). */
+export interface DerivedDoseInfo {
+  operation: 'sum' | 'difference';
+  firstLabel: string;
+  secondLabel: string;
 }
 
 // ---------------------------------------------------------------------------

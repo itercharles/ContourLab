@@ -12,6 +12,9 @@ export interface TestGridOptions {
   dose?: (point: Vec3) => number;
   sopInstanceUID?: string;
   summationType?: string;
+  doseType?: string;
+  description?: string;
+  frameOfReferenceUID?: string;
   referencedPlanSopInstanceUID?: string | null;
 }
 
@@ -39,26 +42,30 @@ export function makeTestGrid(options: TestGridOptions = {}): DoseGrid {
   const [columns, rows, frames] = dimensions;
   const doseGy = new Float32Array(columns * rows * frames);
   let maxDoseGy = 0;
+  let minDoseGy = Infinity;
   for (let k = 0; k < frames; k += 1) {
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < columns; i += 1) {
         const value = dose(voxelPosition(base, i, j, k));
         doseGy[k * rows * columns + j * columns + i] = value;
         maxDoseGy = Math.max(maxDoseGy, value);
+        minDoseGy = Math.min(minDoseGy, value);
       }
     }
   }
   return {
     sopInstanceUID: options.sopInstanceUID ?? '1.2.3.dose',
     seriesInstanceUID: '1.2.3.dose.series',
-    frameOfReferenceUID: '1.2.3.for',
-    description: 'Test dose',
-    doseType: 'PHYSICAL',
+    frameOfReferenceUID: options.frameOfReferenceUID ?? '1.2.3.for',
+    description: options.description ?? 'Test dose',
+    doseType: options.doseType ?? 'PHYSICAL',
     summationType: options.summationType ?? 'PLAN',
     dimensions,
     ...base,
     doseGy,
     maxDoseGy,
+    minDoseGy: doseGy.length > 0 ? minDoseGy : 0,
     referencedPlanSopInstanceUID: options.referencedPlanSopInstanceUID ?? null,
+    derived: null,
   };
 }
