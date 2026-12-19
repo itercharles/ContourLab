@@ -1,0 +1,199 @@
+id: CR-084
+title: Repository panel as a quiet list with a selection inspector, and a Load plan action
+description: |-
+  The repository panel (after CR-081) is still crowded: five header bands frame four objects, 'Active' is shown three times, the RTSS meta line wraps to three lines, actions are uneven (Load on the dose, a clipped menu on the RTSS, nothing on the plan), the dose is named by its raw UID and compare results sit at the top, away from the RTSS they describe; and an RT Plan cannot be loaded on its own (the owner, 2026-12-19: 'still crowded, and there is no Load plan button'). Redesign it as design B of the Claude Design canvas https://claude.ai/artifact/JnWdS792vMTDsg5v8jCChk: one 28 px line per object in a Study > CT > RTSS and Plan > Dose tree, the loaded state shown once, the main action (including Load plan) on the selected row, and a fixed inspector at the bottom with details, versions, all actions and the compare result. Loading a plan shows its summary in the dose panel without a dose.
+status: develop
+affected_items:
+- SYS-027
+- SYS-028
+- SRS-047
+- SRS-065
+- SRS-071
+- SWDD-025
+- RCM-024
+reviewed_items:
+- SRS-033
+- SRS-043
+- SRS-015
+- SRS-059
+- SRS-070
+- SRS-066
+- CRS-008
+- CRS-016
+- SYS-007
+- SYS-024
+- SWDD-002
+- MODULE-002
+- MODULE-011
+- RCM-025
+- SWDD-006
+- SYSARCH-001
+- SYSARCH-002
+- SRS-001
+- SRS-002
+- SWDD-015
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-067
+- SRS-068
+- SRS-069
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-026
+- SWDD-027
+affected_risk_items:
+- RCM-024
+- RISK-012
+- RCM-025
+- RISK-005
+implementation_notes: Make the repository panel a quiet list with a selection inspector (design B of the 2026-12-19 Claude Design canvas) and let an RT Plan be loaded on its own. Each object is one 28 px line in a Study > CT > RTSS and Plan > Dose tree with its loaded state shown once; the selected row shows its main action and a fixed inspector at the bottom holds the details, versions, every action and the compare result. A new Load plan action shows a plan's summary and beams in the dose panel without a dose; the plan is kept when a dose that names it is loaded and replaced otherwise, so the plan-with-dose control RCM-024 is extended for a plan shown alone. It touches MODULE-002 (repository panel), MODULE-011 (dose panel, dose store and plan loading); the plan is docs/reviews/CR-084-Implementation-Plan.md.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: new capability and changed behaviour. Delta: the repository panel shows four header bands, wrapped meta lines and uneven actions, and a plan exists only as part of a loaded dose; the CR asks for one quiet line per object, a bottom inspector with the actions and the compare result, and a Load plan action that shows a plan without a dose.
+  - |-
+    The owner asked on 2026-12-19 to follow the recommendation of the design review: design B, a plan can be shown without a dose and loading a dose that names it keeps it, the inspector replaces the top-of-panel compare result position, and Load plan is its own requirement (SRS-071) beside SRS-070. The combined 'Load plan + dose' action and a fallback name for a dose whose description is a UID were options in the review: the fallback name is included, the combined action is not.
+  - |-
+    A plan shown without a dose is a new way to see a plan, so the risk control RCM-024 (a plan is shown for a dose only when the dose names it) is extended: such a plan is labelled as shown without a dose, is replaced by a dose that names another plan, and gives no reference dose.
+  - Compare and Compare previous keep their behaviour and texts (SRS-015, SRS-043); only the place where their result is shown moves into the inspector, which is inside the repository panel.
+  anchors:
+  - id: SYS-027
+    evidence: |-
+      item get SYS-027 and SRS-065: the plan is shown only for a loaded dose and 'goes with its dose'; DosePanel.tsx returns null without a grid
+  - id: SRS-047
+    evidence: item get SRS-047 says each RTSTRUCT row shows timestamp, SOP identifier and ROI count; the one-line row of design B shows name and timestamp, the rest for the selected row
+  - id: SRS-065
+    evidence: |-
+      item get SRS-065 T1 and content: the plan is replaced or removed whenever the dose is; doseStore.setGrid and clear reset plan
+  - id: SYS-028
+    evidence: item get SYS-028 draws beams 'when the plan of the loaded dose is shown'; a plan shown alone must draw them too
+  - id: SWDD-025
+    evidence: item get SWDD-025 describes plan reading for the loaded dose in doseReview.loadPlanForDose and the dose panel
+  - id: RCM-024
+    evidence: |-
+      item get RCM-024: a plan is shown for a dose only when the dose names it, and the plan goes with its dose
+  unchanged:
+  - id: SRS-033
+    reason: It requires the version histories under the latest structure set, loading by double-click and the active mark; the new rows and inspector keep all of that.
+  - id: SRS-043
+    reason: It requires each version to offer Compare previous and the inline summary; the summary moves into the inspector inside the repository panel, its content and rules are unchanged.
+  - id: SRS-015
+    reason: It requires the comparison with the active structure set from the repository panel with the inline result; neither the comparison nor its content changes, only where the result sits in the panel.
+  - id: SRS-059
+    reason: It requires the dose list, loading and naming; the dose line shows its name and one fact and the rest in the inspector, which the requirement text does not prevent, and the fallback name is a display choice.
+  - id: SRS-070
+    reason: It requires the plans to be listed with label, name and approval status read from metadata; the line and the inspector together still show all three and listing still loads nothing.
+  - id: SRS-066
+    reason: It requires the central axes to be projected and removed with the plan; they keep following the shown plan, which SYS-028 now says is any plan shown.
+  - id: CRS-008
+    reason: It states the clinician's need to browse and select a patient and study; a clearer panel serves it without changing the need.
+  - id: CRS-016
+    reason: It states the need to review a dose with its plan; loading the plan alone serves that need and SYS-027 carries the added behaviour.
+  - id: SYS-007
+    reason: It requires RTSTRUCT objects to be retrieved and loaded from the repository; only the way their rows look changes.
+  - id: SYS-024
+    reason: It requires an RT Dose to be loadable and shown on the planar views; loading, display and refusals are unchanged.
+  - id: SWDD-002
+    reason: It describes the QIDO-RS, STOW-RS and WADO-RS loading pipeline and the repository panel's role; the panel still lists the same objects from the same queries.
+  - id: MODULE-002
+    reason: The client source it owns changes in layout, but its design items stay as written; its paths do not change.
+  - id: MODULE-011
+    reason: The dose store, dose review and dose panel it owns gain the plan-on-its-own behaviour described in SWDD-025; the module record and its paths do not change.
+  - id: RCM-025
+    reason: The control keeps beams from being drawn when their geometry or patient position cannot be trusted; a plan shown alone is checked against the image set's frame of reference and drawn by the same code, so the control and its test points hold as written.
+  - id: SWDD-006
+    reason: It describes draft persistence and the RTSTRUCT push and load exchange; only the rows that list the objects change in look.
+  - id: SYSARCH-001
+    reason: It describes the system's components and interfaces; no component or interface is added, the plan is read through the same DICOMweb client.
+  - id: SYSARCH-002
+    reason: It describes the deployment and data flow between client, API and repository; no flow is added, loading a plan is one more read-only query of the repository.
+  - id: SRS-001
+    reason: It requires image metadata to be extracted from DICOMweb responses; the panel reads the same responses and the new rows add no extraction.
+  - id: SRS-002
+    reason: It requires WADO-RS identifiers and metadata registration; loading an image set from a row uses the same path.
+  - id: SWDD-015
+    reason: It describes RTSTRUCT version grouping; the versions are still grouped under the latest set, now listed in the inspector.
+  - id: SRS-060
+    reason: It requires the loaded dose to be drawn on the planar views; drawing is unchanged.
+  - id: SRS-061
+    reason: It requires DVH and dose statistics from the loaded dose; not touched by the panel or the plan-alone state.
+  - id: SRS-062
+    reason: It requires the DVH plot in the fourth viewport; not touched.
+  - id: SRS-063
+    reason: It requires clinical goals to be evaluated from the DVH; not touched.
+  - id: SRS-064
+    reason: It requires goal protocols in browser-local storage; not touched.
+  - id: SRS-067
+    reason: It requires a second dose held beside the first; the second dose is now chosen with the inspector button, its store behaviour is unchanged.
+  - id: SRS-068
+    reason: It requires doses to be combined on the first dose's grid; unchanged. A combined dose keeps a plan shown alone, stated in SRS-065.
+  - id: SRS-069
+    reason: It requires the dose shown to be named; the name is unchanged and the new doseName fallback applies only to list rows.
+  - id: SWDD-022
+    reason: It describes the dose grid model, loading and the dose layer; none of these change, the store only gains the plan-alone flag recorded in SWDD-025.
+  - id: SWDD-023
+    reason: It describes the DVH worker and dose statistics; not touched.
+  - id: SWDD-024
+    reason: It describes goal evaluation and protocol storage; not touched.
+  - id: SWDD-026
+    reason: It describes beam axes from the IEC 61217 chain; the projection is unchanged, a plan shown alone feeds it as a plan with a dose does.
+  - id: SWDD-027
+    reason: It describes the second dose, combined grid and dose shown; unchanged, the store only gains the plan-alone flag recorded in SWDD-025.
+  created:
+  - id: SRS-071
+    reason: |-
+      No existing requirement lets a plan be loaded without a dose: SRS-065 keeps the plan with the dose and SRS-070 only lists plans, so the load action, its replacement rules and its refusals need their own requirement under SYS-027.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The clinician's needs in CRS-008 and CRS-016 are unchanged; the panel becomes clearer and a plan can be reviewed before its dose.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SYS-027, SYS-028, SRS-047 and SRS-065 change by a clause each and SRS-071 is new.
+    items:
+    - SYS-027
+    - SYS-028
+    - SRS-047
+    - SRS-065
+    - SRS-071
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-025 gains the plan-on-its-own flow in the dose store, dose review and dose panel; no module, interface or data flow between modules changes.
+    items:
+    - SWDD-025
+  - dimension: risk
+    verdict: required
+    reason: A plan shown without a dose is a new way to see a plan that a later dose may not have been calculated for, so RCM-024 now says such a plan is labelled, replaced by a dose naming another plan, and gives no reference dose; RISK-012 was examined and keeps its hazard and ratings. RCM-025 and RISK-005 (beams drawn wrongly) were examined and stay as written because a plan shown alone is frame-checked and drawn by the same code.
+    items:
+    - RCM-024
+    - RCM-025
+    - RISK-012
+    - RISK-005
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: The panel and dose tests are rewritten for the new structure and new tests cover SRS-071 T1 to T5, SRS-065 T1 and the changed SRS-047 T2.
+    items:
+    - SRS-071
+    - SRS-065
+    - SRS-047
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are unaffected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The panel makes the same read-only queries to the loopback repository and adds no endpoint or stored data.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The layout, the state marks, the inspector and the keyboard model change what the clinician sees and does; checked by the manual test plan in the design review.
+    items: []

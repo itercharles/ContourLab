@@ -40,6 +40,8 @@ interface DoseState {
   referenceDoseGy: number | null;
   referenceSource: ReferenceSource | null;
   plan: PlanState | null;
+  /** True when the plan was loaded from the repository on its own, not read for a dose (SRS-071). */
+  planAlone: boolean;
   /** Whether the plan's beams are drawn on the planar views (SYS-028 T5); shown for each new dose. */
   showBeams: boolean;
   opacity: number;
@@ -67,6 +69,9 @@ interface DoseState {
   clear: () => void;
   setReferenceDoseGy: (gy: number | null, source?: ReferenceSource | null) => void;
   setPlan: (plan: PlanState) => void;
+  /** Holds a plan loaded on its own; it stays when a dose that names it is loaded (SRS-071). */
+  setPlanAlone: (plan: PlanState) => void;
+  unloadPlan: () => void;
   setShowBeams: (show: boolean) => void;
   setOpacity: (opacity: number) => void;
   setThresholdFraction: (fraction: number) => void;
@@ -88,11 +93,18 @@ const settingsDefaults = {
   referenceDoseGy: null,
   referenceSource: null,
   plan: null,
+  planAlone: false,
   showBeams: true,
   opacity: DEFAULT_OPACITY,
   thresholdFraction: DEFAULT_THRESHOLD_FRACTION,
   isodoseLevels: DEFAULT_ISODOSE_LEVELS,
 };
+
+/** A plan loaded on its own stays for a dose that names it, or for a combination of doses (SRS-071 T3). */
+function keepsPlanAlone(s: DoseState, grid: DoseGrid | null): boolean {
+  if (!s.planAlone || s.plan?.status !== 'loaded') return false;
+  return grid === null || Boolean(grid.derived) || s.plan.plan.sopInstanceUID === grid.referencedPlanSopInstanceUID;
+}
 
 const COMBINED_PLAN_REASON = 'The shown dose combines two doses, so it has no single plan.';
 
@@ -107,7 +119,10 @@ function applyShown(s: DoseState, view: DoseView, grid: DoseGrid): void {
   s.view = view;
   s.referenceDoseGy = null;
   s.referenceSource = null;
-  s.plan = (view === 'sum' || view === 'difference' ? { status: 'none', reason: COMBINED_PLAN_REASON } : null) as never;
+  if (!keepsPlanAlone(s, grid)) {
+    s.plan = (view === 'sum' || view === 'difference' ? { status: 'none', reason: COMBINED_PLAN_REASON } : null) as never;
+    s.planAlone = false;
+  }
   s.dvh = {};
 }
 
@@ -147,7 +162,10 @@ export const useDoseStore = create<DoseState>()(
         s.combination = { status: 'idle' };
         s.loading = false;
         s.loadError = null;
+        const keep = keepsPlanAlone(s, grid);
+        const plan = s.plan;
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
+        if (keep) { s.plan = plan as never; s.planAlone = true; }
         s.dvh = {};
       }),
     setLoadError: (message) => set((s) => { s.loadError = message; s.loading = false; }),
@@ -191,14 +209,19 @@ export const useDoseStore = create<DoseState>()(
         s.loadError = null;
         s.dvh = {};
         s.fourthViewMode = '3d';
+        const keep = keepsPlanAlone(s, null);
+        const plan = s.plan;
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
+        if (keep) { s.plan = plan as never; s.planAlone = true; }
       }),
     setReferenceDoseGy: (gy, source = null) =>
       set((s) => {
         s.referenceDoseGy = gy !== null && gy > 0 ? gy : null;
         s.referenceSource = s.referenceDoseGy !== null && source ? source : null;
       }),
-    setPlan: (plan) => set((s) => { s.plan = plan as never; }),
+    setPlan: (plan) => set((s) => { s.plan = plan as never; s.planAlone = false; }),
+    setPlanAlone: (plan) => set((s) => { s.plan = plan as never; s.planAlone = true; }),
+    unloadPlan: () => set((s) => { s.plan = null; s.planAlone = false; }),
     setShowBeams: (show) => set((s) => { s.showBeams = show; }),
     setOpacity: (opacity) => set((s) => { s.opacity = Math.min(1, Math.max(0, opacity)); }),
     setThresholdFraction: (fraction) => set((s) => { s.thresholdFraction = Math.min(1, Math.max(0, fraction)); }),

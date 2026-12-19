@@ -1,0 +1,14 @@
+id: SRS-071
+title: Software shall load an RT Plan from the repository panel and show it without a dose
+derives_from:
+- SYS-027
+verification_method:
+- Test
+content: The repository panel shall offer Load plan on a listed RT Plan whose frame of reference matches the image set's, and the plan shall then be shown in the dose panel as the plan of a loaded dose is, with its beams drawn on the planar views. Loading a plan, or a dose that names another plan, shall replace it; loading a dose that names the shown plan shall keep it. Unloading the plan, or opening another image set, shall remove it from the panel and the views. The plan whose summary is shown shall be marked in the list, and the dose panel shall say that it is shown without a dose. A plan that cannot be read, or whose frame of reference differs from the image set's, shall not be shown and the panel shall say why. A reference dose shall not be taken from a plan shown without a dose.
+testing: |-
+  T1: Load plan on a listed plan shows its label, prescription and beams in the dose panel with no dose loaded, says it is shown without a dose, and draws its beams on the planar views.
+  T2: Loading another plan replaces it; unloading it, or opening another image set, removes it from the panel and every view.
+  T3: Loading a dose that names the shown plan keeps the plan; loading a dose that names another plan replaces it.
+  T4: A plan that cannot be read, and one whose frame of reference differs from the image set's, are refused with the reason and Load plan is withheld for the second.
+  T5: With a plan shown and no dose, taking a prescription dose as the reference is withheld and the reason is shown.
+verification_criteria: Each test point passes against the repository panel, the plan reader and the dose panel with mocked DICOMweb plan metadata.

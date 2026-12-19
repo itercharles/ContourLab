@@ -9,6 +9,7 @@ import {
   gantryLabel,
   referenceWithheldReason,
 } from '../../core/dose/rtplanSummary';
+import { unloadPlan } from '../../core/dose/doseReview';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
@@ -80,7 +81,7 @@ function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
     () => new Map(beamAxes(plan, imagePatientPosition).notDrawn.map((entry) => [entry.beamName, entry.reason])),
     [plan, imagePatientPosition]
   );
-  const withheld = grid ? referenceWithheldReason(grid.summationType) : null;
+  const withheld = grid ? referenceWithheldReason(grid.summationType) : 'No dose is loaded, so no reference dose is taken from the plan.';
   const approved = plan.approvalStatus === 'APPROVED';
   const groups = plan.fractionGroups;
   const beamsOf = (numbers: (number | null)[]) => plan.beams.filter((beam) => beam.number !== null && numbers.includes(beam.number));
@@ -171,13 +172,23 @@ function BeamsToggle() {
 /** The RT Plan of the loaded dose, read-only (SYS-027, SRS-065). */
 export default function PlanSummary() {
   const plan = useDoseStore((s) => s.plan);
+  const planAlone = useDoseStore((s) => s.planAlone);
+  const hasDose = useDoseStore((s) => s.grid !== null);
   if (!plan) return null;
   return (
     <div className="border-t border-[var(--color-border)] pt-2" data-testid="plan-summary">
       <div className="flex items-center justify-between">
         <div className={HEADING}>Plan</div>
-        {plan.status === 'loaded' ? <BeamsToggle /> : null}
+        <div className="flex items-center gap-2">
+          {plan.status === 'loaded' ? <BeamsToggle /> : null}
+          {planAlone ? (
+            <button type="button" onClick={unloadPlan} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              Unload plan
+            </button>
+          ) : null}
+        </div>
       </div>
+      {planAlone && !hasDose ? <p className="text-[11px] text-[var(--color-text-muted)]" data-testid="plan-without-dose">Shown without a dose.</p> : null}
       {plan.status === 'loading' ? <p className="text-blue-400">Reading plan…</p> : null}
       {plan.status === 'none' ? <p className="text-[var(--color-text-muted)]" data-testid="plan-none">No plan: {plan.reason}</p> : null}
       {plan.status === 'loaded' ? <LoadedPlan plan={plan.plan} /> : null}

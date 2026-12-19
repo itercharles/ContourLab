@@ -50,6 +50,9 @@ export async function loadPlanForDose(grid: DoseGrid, studyInstanceUID: string):
   const apply = (state: PlanState) => {
     if (useDoseStore.getState().grid === grid) useDoseStore.getState().setPlan(state);
   };
+  // A plan loaded on its own that this dose names is kept as it is (SRS-071 T3).
+  const held = useDoseStore.getState();
+  if (held.planAlone && held.plan?.status === 'loaded' && held.plan.plan.sopInstanceUID === grid.referencedPlanSopInstanceUID) return;
   if (!grid.referencedPlanSopInstanceUID) {
     apply({ status: 'none', reason: 'The dose names no RT Plan.' });
     return;
@@ -67,6 +70,52 @@ export async function loadPlanForDose(grid: DoseGrid, studyInstanceUID: string):
     const message = error instanceof Error ? error.message : String(error);
     apply({ status: 'none', reason: `The RT Plan could not be read: ${message}` });
   }
+}
+
+// The plan last asked for; a read answers only while it is still this one (SRS-071 T2).
+let planRequest = 0;
+
+/**
+ * Loads an RT Plan of the repository on its own, without a dose (SRS-071): it is shown in the dose
+ * panel and its beams on the views. A plan that cannot be read, or whose frame of reference differs
+ * from the active image set's, is refused with the reason.
+ */
+export async function loadPlan(ref: { studyInstanceUID: string; sopInstanceUID: string }): Promise<void> {
+  const activeSeriesUID = useVolumeStore.getState().activeSeriesUID;
+  const store = useDoseStore.getState();
+  if (!activeSeriesUID) {
+    store.setPlanAlone({ status: 'none', reason: 'Open an image set before loading a plan.' });
+    return;
+  }
+  const frameOfReferenceUID = DicomMetadataStore.getFirstImageMetadataForSeries(activeSeriesUID)?.frameOfReferenceUID ?? '';
+  planRequest += 1;
+  const request = planRequest;
+  store.setPlanAlone({ status: 'loading' });
+  const current = () => request === planRequest && useVolumeStore.getState().activeSeriesUID === activeSeriesUID;
+  try {
+    const dataset = await findRtplanMetadata(ref.studyInstanceUID, ref.sopInstanceUID);
+    if (!current()) return;
+    if (!dataset) {
+      useDoseStore.getState().setPlanAlone({ status: 'none', reason: 'The RT Plan is not in this study in the repository.' });
+      return;
+    }
+    const result = parseRtplanMetadata(dataset, frameOfReferenceUID);
+    useDoseStore.getState().setPlanAlone(
+      result.ok
+        ? { status: 'loaded', plan: result.plan }
+        : { status: 'none', reason: result.reason.replace('from the dose, so it is not the plan of this dose', 'from the image set') },
+    );
+  } catch (error) {
+    if (!current()) return;
+    const message = error instanceof Error ? error.message : String(error);
+    useDoseStore.getState().setPlanAlone({ status: 'none', reason: `The RT Plan could not be read: ${message}` });
+  }
+}
+
+/** Removes a plan loaded on its own, and cancels a read that is still running. */
+export function unloadPlan(): void {
+  planRequest += 1;
+  useDoseStore.getState().unloadPlan();
 }
 
 export function unloadDose(): void {
@@ -236,7 +285,10 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
   };
 
   const unsubscribeVolume = useVolumeStore.subscribe((state, previous) => {
-    if (state.activeSeriesUID !== previous.activeSeriesUID && useDoseStore.getState().grid) unloadDose();
+    if (state.activeSeriesUID !== previous.activeSeriesUID) {
+      if (useDoseStore.getState().grid) unloadDose();
+      unloadPlan();
+    }
   });
 
   // A target with no DVH entry yet (newly selected, newly matched by a goal after a rename, an added
