@@ -1,0 +1,74 @@
+id: CR-083
+title: Run the CR workflow tests only on pull requests that can change their result
+description: |-
+  The job 'Check | MedHarness Contract' runs the contract check, more than two hundred CR workflow tests and actionlint on every pull request. The workflow tests take about 6 to 8 minutes and are the longest job of a run: the other jobs end in one to two minutes, so a run takes 8 to 10 minutes because of them. These tests exercise the CR workflows, the MedHarness commands against a copy of the DHF, the CI scripts and the agent documents; they do not exercise the product. A pull request that changes only product code (apps/, packages/) cannot change their result. Run the workflow tests only when a pull request changes a path they read, and always on main and on manual runs. The job keeps its name and still runs the contract check and actionlint on every pull request, so the required check and the coverage gate are unchanged.
+status: develop
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+implementation_notes: The job `Check | MedHarness Contract` runs more than two hundred CR workflow tests on every pull request and takes 390 to 470 s, while every other job of a run takes 20 to 130 s, so a run lasts 8 to 10 minutes because of it. The tests read the CR workflows, the DHF, the CI scripts and the agent documents, not the product. This CR runs the `Run CR workflow tests` step only when a pull request changes a path the tests read (and always on main and manual runs), by adding a `workflow_tests` output to the scope step and a condition to the step. The job name, the contract check and actionlint do not change, so the required check and the coverage gate stay as they are. The plan is `docs/reviews/CR-083-Implementation-Plan.md`.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: non-functional (CI process). Behaviour delta: every pull request runs the CR workflow tests (about 6 to 8 minutes, the longest job of a run); after the change a pull request runs them only when it changes a path they read, and main and manual runs always do.
+  - The workflow tests exercise the CR workflows, MedHarness against a copy of the DHF, the CI scripts and the agent documents; they do not exercise product source, so a pull request that changes only product code cannot change their result.
+  - The trigger list is derived from what tests/workflow reads from the repository, with a guard test so that a new test reading a new directory fails until the list is extended; an unlisted, non-product path counts as a match.
+  - A pull request that breaks a workflow test without touching a listed path would be caught by the full run on main after the merge. This residual risk is the owner's choice and is stated in the design for approval.
+  - |-
+    Out of scope: splitting the slowest test modules, caching dependencies, the Playwright jobs. Recorded as further options only.
+  - |-
+    No DHF item changes: no requirement describes which tests run on a pull request, and SWDD-007 describes phases, not path rules.
+  anchors:
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: CIPipeline; the workflow file is under .github/, listed in unowned_paths in DHF/config/global.yaml
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the phases of ci-pipeline.yml; item list --match 'workflow tests' finds no item about which tests run when
+  unchanged:
+  - id: MODULE-009
+    reason: |-
+      `.github/` and `tests/workflow` are outside every module's paths, so no module source changes and verify impact reaches no requirement.
+  - id: SWDD-007
+    reason: It describes the four phases and the smoke job, not which steps run for which paths; the reason is written next to the rule in the workflow, as for CR-073 and CR-080.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow changes; the change is to which automatic checks run on a pull request.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes which CI tests run on a pull request, and none changes meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The phases, their order and the deployed product are unchanged; a step condition and an output are added.
+    items:
+    - SWDD-007
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes. The product's verification (frontend, API, Test-SRS, Test-SYS, Test-CRS, coverage gate) is untouched; main still runs every test.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes. Workflow tests run the real scope step and guard the trigger list, as CR-080 did.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected; the release evidence still comes from the full run on main.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret, token or network exposure changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different; a product-code-only pull request is checked sooner.
+    items: []
