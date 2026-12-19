@@ -1,7 +1,7 @@
 id: CR-086
 title: Move the MedHarness pin from 0.101.0 to 0.101.2
 description: MedHarness 0.101.2 parses each DHF file once per process and uses libyaml when it is installed (#613). On a copy of this DHF the MedHarness maintainers measured verify dhf at 14.5 s on 0.101.1 and 1.3 s on 0.101.2, and build release at 92 s and 9 s. The CR workflow tests, the DHF validation job and the local Stop hook run these commands many times, and the CR workflow test step takes 400 to 700 s on the hosted runner. 0.101.1 also stops history hints from naming SOUP items (#610), which removes two hints judged noise on CR-073 and CR-078, and reports a build plan diff error alone (#604). Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, record the new SOUP-002 version, run the checks on 0.101.2 and measure the CI step with several runs.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 affected_risk_items: []
