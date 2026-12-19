@@ -2,7 +2,7 @@ id: CR-084
 title: Repository panel as a quiet list with a selection inspector, and a Load plan action
 description: |-
   The repository panel (after CR-081) is still crowded: five header bands frame four objects, 'Active' is shown three times, the RTSS meta line wraps to three lines, actions are uneven (Load on the dose, a clipped menu on the RTSS, nothing on the plan), the dose is named by its raw UID and compare results sit at the top, away from the RTSS they describe; and an RT Plan cannot be loaded on its own (the owner, 2026-12-19: 'still crowded, and there is no Load plan button'). Redesign it as design B of the Claude Design canvas https://claude.ai/artifact/JnWdS792vMTDsg5v8jCChk: one 28 px line per object in a Study > CT > RTSS and Plan > Dose tree, the loaded state shown once, the main action (including Load plan) on the selected row, and a fixed inspector at the bottom with details, versions, all actions and the compare result. Loading a plan shows its summary in the dose panel without a dose.
-status: design
+status: develop
 affected_items:
 - SYS-027
 - SYS-028
