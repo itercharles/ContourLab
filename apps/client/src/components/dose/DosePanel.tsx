@@ -45,11 +45,12 @@ export default function DosePanel() {
   const selected = useDoseStore((s) => s.selectedStructureIds);
   const dvh = useDoseStore((s) => s.dvh);
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
+  const hasPlan = useDoseStore((s) => s.plan !== null);
   const store = useDoseStore.getState();
   const structures = useDoseStructures();
   const [levelsText, setLevelsText] = useState<string | null>(null);
 
-  if (!grid && !loading && !loadError) return null;
+  if (!grid && !loading && !loadError && !hasPlan) return null;
 
   const isDifference = grid?.derived?.operation === 'difference';
   // A combination carries its own label, not the warning of one of its doses; a sum of two doses of one plan counts it twice.
@@ -67,7 +68,7 @@ export default function DosePanel() {
   return (
     <section className="max-h-[55%] shrink-0 overflow-y-auto border-t border-[var(--color-border)] text-xs" aria-label="Dose" data-testid="dose-panel">
       <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-header)] px-3 py-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">Dose</span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">{grid || loading || loadError ? 'Dose' : 'Plan'}</span>
         {grid ? (
           <button type="button" onClick={unloadDose} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             Unload
@@ -76,6 +77,7 @@ export default function DosePanel() {
       </div>
       {loading ? <p className="px-3 py-2 text-blue-400">Loading dose…</p> : null}
       {loadError ? <p role="alert" className="px-3 py-2 text-red-400" data-testid="dose-load-error">{loadError}</p> : null}
+      {!grid && hasPlan ? <div className="px-3 py-2"><PlanSummary /></div> : null}
       {grid ? (
         <div className="space-y-2 px-3 py-2">
           <div>
