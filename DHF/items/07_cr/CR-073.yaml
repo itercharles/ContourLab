@@ -2,7 +2,7 @@ id: CR-073
 title: |-
   Stop CI runs that no longer matter: cancel a run when a newer one starts on the same pull request or on main, and when its pull request is closed
 description: ci-pipeline.yml has no concurrency setting. A new push to a pull request starts a full run while the previous run of the same pull request keeps going; several runs of main queue behind each other; and the runs of a pull request that was merged or closed, or whose branch was deleted, keep running to the end. The runs use runner time and the queue delays the run that matters. Cancel a run that a newer run on the same pull request or on main has replaced, and cancel the runs of a pull request when it is closed. The runs that other workflows wait for (cr-lifecycle and cr-complete watch the pull request's CI run with gh run watch) and the deploy that follows a successful run on main must keep working.
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - MODULE-009
