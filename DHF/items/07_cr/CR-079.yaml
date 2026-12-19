@@ -1,0 +1,84 @@
+id: CR-079
+title: Reword SRS-009 and SRS-015 so they do not repeat their parent requirements
+description: |-
+  MedHarness 0.101.0 warns (verify dhf, repeats, #541) that one sentence of SRS-009 repeats SYS-005 almost word for word and that three sentences of SRS-015 repeat SYS-008. A repeated sentence has to be reviewed, signed and kept in step twice. Remove the repeat from SRS-009 and reword SRS-015 to say what the client does, without changing what either requirement demands, and re-run the checks.
+status: design
+affected_items:
+- SRS-009
+- SRS-015
+reviewed_items:
+- SYS-005
+- SYS-008
+- CRS-002
+- CRS-007
+- SWDD-006
+affected_risk_items: []
+impact_analysis:
+  assumptions:
+  - |-
+    Category: documentation of requirements, wording only. Behaviour delta: SRS-009 states the restore of a local draft in a sentence that repeats SYS-005, and SRS-015 states the repository comparison in three sentences that repeat SYS-008; after the change SRS-009 no longer has the repeated sentence and SRS-015 says the same in other words. What each requirement demands, its test points and the code do not change.
+  - The sentence removed from SRS-009 ('when the same series is loaded again and no in-memory structure data exists, the software shall attempt to restore the local draft') stays required by its parent SYS-005, and SRS-009's own later sentences (the repository check before a draft is restored, T6 and T7) still presuppose the restore. Whether a child requirement should keep a restated parent sentence so that it reads alone is the owner's call; the design drops it because MedHarness 0.101.0 treats it as a repeat.
+  - |-
+    SRS-015's reworded text is checked against the code and tests only by reading: the comparison without replacing the workspace, the added, removed and changed ROI names, the contour-bearing slice-count and volume deltas where known, and the inline result are all in the text; nothing is added or dropped. The tests tagged @links:SRS-015 and @links:SRS-009 are not changed.
+  - Changing the content of an approved requirement makes it need a new review and signature; the owner reviews both in the pull request.
+  - |-
+    verify impact warns that the testing points of SRS-009 and SRS-015 did not change although their text did. That is intended: the wording changes, what is required and tested does not, so no point is edited.
+  anchors:
+  - id: SRS-009
+    evidence: |-
+      verify dhf on 0.101.0: 1 sentence repeats SYS-005 almost word for word, starting 'When the same series is loaded again and no in-memory structure data exists'
+  - id: SRS-015
+    evidence: |-
+      verify dhf on 0.101.0: 3 sentences repeat SYS-008 almost word for word, starting 'The client software shall allow a repository RTSTRUCT object to be compared'
+  unchanged:
+  - id: SYS-005
+    reason: The parent keeps the restore of a draft in its own words; it is the source of the sentence SRS-009 drops.
+  - id: SYS-008
+    reason: The parent is the statement SRS-015 repeated; it is not edited.
+  - id: CRS-002
+    reason: The clinician requirement above SYS-005 states the need, not the wording of its child.
+  - id: CRS-007
+    reason: The clinician requirement above SYS-008 states the need, not the wording of its child.
+  - id: SWDD-006
+    reason: The design implements both requirements in code; it describes the behaviour, which is the same, and not the wording of the requirements.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-009 and SRS-015 change wording so they no longer repeat SYS-005 and SYS-008; their meaning, test points and links do not change.
+    items:
+    - SRS-009
+    - SRS-015
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; the tests tagged to the two requirements are untouched and are run to show the wording change broke none.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and identification do not move; the two requirements are signed again after review.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No credential, permission or network surface changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: MedHarness 0.101.0 warns that a sentence of SRS-009 repeats its parent SYS-005 and that three sentences of SRS-015 repeat SYS-008. This CR removes the repeated restore sentence from SRS-009, which SYS-005 still holds, and rewords SRS-015 so it says the same in other words. What either requirement demands does not change, nor do their test points or any code; both are reviewed and signed again. The DHF requirement items for the draft storage and the repository comparison are the only files touched.
