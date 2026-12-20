@@ -78,6 +78,8 @@ content: |-
 
   ContourEngine.copyContoursFromSlice() copies the given contours onto a target slice of the same structure as one undo command through the same lock guard as addContour(); SWDD-021 describes how the Copy previous slice action uses it.
   Keys: while the Brush or Eraser is active and contour editing is allowed, a capture-phase keydown handler takes [ and ] for the brush size and calls preventDefault, and StructurePanel's review navigation, which ignores defaultPrevented events, keeps the keys otherwise. Shift with the wheel over a view changes the size in ImageViewer's wheel handler instead of scrolling.
+
+  Margin (CR-091): StructurePanel's margin apply no longer calls replaceContours() on the active structure. It computes the contours with computeMarginContoursForStructure(), then adds a new structure to the same set (named from the source and the signed margin, made unique under the creation/rename comparison; source type; a colour different from the source's; unlocked and visible; made active) as one undo command built like the duplicate command, so the source's contours, name and lock are never touched. The new structure's volume is not copied from the source: it starts at 0 and installVolumeRefresh (MODULE-007) computes it from the new contours through VolumeCalculator, and addStructure marks the series unsaved. A zero margin or an empty result adds nothing.
 implements:
 - SRS-007
 - SRS-008
