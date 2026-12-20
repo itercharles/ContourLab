@@ -1,0 +1,16 @@
+id: SRS-072
+title: Software shall create a margin structure from the active structure as one undoable step
+content: |-
+  The structure added by a margin shall have the source's type, a colour different from the source's, and a name made of the source name and the signed margin, such as "PTV +5mm", made unique in the set under the comparison that creation and rename use. It shall be unlocked and visible, shall become the active structure, and shall be added even when the source is locked. A margin of zero, or a contraction that leaves no contour, shall add nothing and shall say why. Applying a margin shall be one undo step: undo removes the new structure and is refused with the reason shown once it has been locked or deleted; redo adds it back.
+testing: |
+  T1: Given a structure of type OAR with contours, applying +5 adds a structure of type OAR with a different colour, named "<source> +5mm", which is active, unlocked and visible.
+  T2: Given "PTV +5mm" already in the set, a second +5 on "PTV" gives a name that is still unique; a name differing only by case or spacing counts as taken.
+  T3: Given a locked source, the margin structure is added and the source stays locked.
+  T4: Given a margin of 0, or a contraction larger than the structure, no structure is added and the reason is shown.
+  T5: Given an applied margin, undo removes the new structure and redo restores it with the same contours; given a new structure since locked or deleted, undo is refused and the reason is shown.
+  T6: Given a negative margin of 2 mm, the new structure's name ends in "-2mm".
+derives_from:
+- SYS-003
+verification_method:
+- Test
+verification_criteria: Each margin applied adds exactly one structure with the stated type, colour, name and state; one undo removes it and one redo restores it.

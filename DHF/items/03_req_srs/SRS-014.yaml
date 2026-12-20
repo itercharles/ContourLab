@@ -9,8 +9,7 @@ content: |-
   when the current slice has no contour, and batch interpolation that fills
   missing image slices between adjacent contour-bearing slices, and slice-level
   boolean structure operations (union, intersection, subtract) against another
-  structure on the same image set, and slice-level margin
-  expansion/contraction on the active image grid. Corrections shall use the
+  structure on the same image set. Slice-level margin expansion/contraction on the active image grid is not a correction of the active structure: its result is a new structure (SRS-072), computed as T8 checks. Corrections shall use the
   shared contour command path so contour changes remain undoable and update
   derived structure volume. Active contour tools
   shall expose contextual secondary controls where relevant, namely the brush and eraser size, on the image views while that tool is active (SRS-053 says where).

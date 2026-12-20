@@ -21,12 +21,14 @@ content: |-
   7. User may duplicate a structure to start a new one from its contours; the copy is independent, has a unique name and a different colour, and becomes the active structure
   8. User may rename a structure; its type does not change, and a name already used in the structure set is refused
   9. User may clear the active structure's contour on the current slice, or copy it from the previous slice
+  10. User may apply a margin to the active structure; the expanded or contracted contour appears as a new, named structure that becomes active, and the original structure is not changed
 
   Postconditions:
   - The user has drawn the contours of the structures in the structure set
   - The user's edits are kept as an editable local draft
   - A locked structure keeps its contours and type, and is not deleted, until the user unlocks it
   - A duplicated structure is independent of its source: later edits to one do not change the other
+  - A margin is a new structure: the structure it was made from keeps its contours
 
   Related use cases:
   - UC-003: Review Structure Quality (quality review after editing)

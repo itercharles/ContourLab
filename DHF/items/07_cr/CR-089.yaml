@@ -3,5 +3,203 @@ title: the margin should tool should create another structure instead of modifyi
 description: "### Requested change\n\nthe margin tool should create a different structure, instead modifying the current one. Otherwise, it should be names as \"expand\" or something. Learn from the main stream TPS about these typical contouring tools. \n\n### User value / justification\n\nit's confusion. \n\n### Acceptance criteria\n\n_No response_\n\n### Change category\n\nFeature\n\nSource issue: https://github.com/itercharles/ContourLab/issues/380"
 requested_by: itercharles
 priority: Medium
-status: new
+status: design
 target_version: 2026-W41
+affected_items:
+- SRS-014
+- SRS-072
+- SWDD-004
+- SYS-003
+- UC-002
+reviewed_items:
+- CRS-002
+- SWDD-016
+- SRS-037
+- SRS-053
+- SRS-039
+- SRS-006
+- MODULE-004
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- SRS-007
+- SRS-008
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-058
+- SYSARCH-001
+- SWDD-021
+- SYS-004
+- RCM-001
+- RCM-006
+- RCM-015
+- SRS-005
+- SRS-040
+affected_risk_items:
+- RISK-006
+- RISK-007
+- RISK-001
+- RCM-006
+- RCM-008
+- RCM-019
+- RCM-005
+- RCM-018
+- RCM-001
+- RCM-015
+impact_analysis:
+  assumptions:
+  - The tool keeps the name Margin (it already reads 'Expand / contract' in the panel) and creates a new structure, as Eclipse margin-for-structure and RayStation ROI expand do; renaming alone was the CR's alternative.
+  - The new structure takes the source's type, a different colour, and the name '<source> +5mm'; the CR does not specify these, so they follow the Duplicate behaviour (SRS-039).
+  - Boolean and Interpolate are not in the CR and keep modifying the active structure.
+  - The margin sentence sits in SYS-003 (structure operations, with Duplicate), not SYS-004 (drawing tools), so SYS-004 stays one capability.
+  anchors:
+  - id: SRS-014
+    evidence: Its text lists margin among corrections of the active unlocked structure and T8 tests computeMarginContoursForStructure; the panel margin tests carry @links:SRS-014. Updated so margin is no longer a correction.
+  - id: SYS-004
+    evidence: SRS-014 derives from it and its QA sentence names the margin controls; examined and left unchanged because a margin result is a structure operation (SYS-003).
+  - id: SWDD-004
+    evidence: Covers StructurePanel operations and the replaceContours command path that handleMarginApply uses today.
+  - id: UC-002
+    evidence: Step 7 describes duplicate as starting a new structure; margin workflow is not described.
+  - id: SRS-039
+    evidence: Duplicate is the existing precedent for a derived, one-undo-step new structure.
+  - id: SYS-003
+    evidence: It covers structure creation, duplication as a new undoable structure, and renaming; a margin structure is the same kind of operation.
+  unchanged:
+  - id: CRS-002
+    reason: The need to draw and edit contours stays accurate; the margin result being a new structure does not change it.
+  - id: SWDD-016
+    reason: It describes the margin engine's mask geometry, which does not change; only what is done with its result changes.
+  - id: SRS-037
+    reason: QA-stage withholding of the margin control is unchanged.
+  - id: SRS-053
+    reason: The tool rail still has no Margin control; the Margin button stays in the structure panel.
+  - id: SRS-039
+    reason: Duplicate behaviour is unchanged; its undo command is reused by refactor only.
+  - id: SRS-006
+    reason: Volume is still recomputed whenever contours change by any route, including a new structure's contours.
+  - id: MODULE-004
+    reason: Its paths already own StructurePanel and the contouring files; its responsibility is unchanged.
+  - id: RISK-006
+    reason: |-
+      The wrong-contour hazard is unchanged: the same engine and shared slice mask compute the margin.
+  - id: RCM-008
+    reason: Control covers the margin computation on the shared voxel mask, which is untouched.
+  - id: RCM-006
+    reason: Its stale-command refusal applies to the new command through the same canApply pattern, tested in SRS-072 T5; its text needs no change.
+  - id: RISK-001
+    reason: The new command follows the undo guard that mitigates it; no new corruption path.
+  - id: RISK-007
+    reason: The change removes a silent overwrite of the active structure by margin; the hazard is reduced and the controls stand.
+  - id: RCM-019
+    reason: It governs slice actions only; margin no longer overwrites, so nothing here moves.
+  - id: RCM-005
+    reason: Tests micro-editing and interpolation; margin placement of its result does not alter them.
+  - id: RCM-018
+    reason: Governs sagittal/coronal edits; margin is not a plane edit and nothing there moves.
+  - id: SRS-007
+    reason: Contour add/undo command rules are unchanged; the new command only reuses the guard.
+  - id: SRS-008
+    reason: Drawing on a slice is unchanged by where the margin result goes.
+  - id: SRS-050
+    reason: Plane edits of the sagittal and coronal views are unaffected by margin.
+  - id: SRS-051
+    reason: Plane edit display behaviour is unaffected by margin.
+  - id: SRS-052
+    reason: Plane edit behaviour is unaffected by margin.
+  - id: SRS-054
+    reason: Tool rail contour group is unchanged; margin is not in the rail.
+  - id: SRS-055
+    reason: Clear slice behaviour is unchanged by margin.
+  - id: SRS-056
+    reason: Copy previous slice behaviour is unchanged by margin.
+  - id: SRS-058
+    reason: Brush and eraser strokes are unaffected by margin.
+  - id: SYSARCH-001
+    reason: The architecture decision is client-side contouring state; margin stays inside it.
+  - id: SWDD-021
+    reason: It covers brush and slice actions, not the margin result handling.
+  - id: SYS-004
+    reason: Its tools and QA sentence are unchanged; the margin result is a structure operation and belongs with SYS-003.
+  - id: RCM-001
+    reason: Covers undo/redo stack invariants; the new command uses the same stack unchanged.
+  - id: RCM-015
+    reason: Delete confirmation is unaffected; margin deletes nothing.
+  - id: SRS-005
+    reason: Structure creation and naming rules are unchanged; SRS-072 reuses the same name comparison.
+  - id: SRS-040
+    reason: Type inference from name is not applied to margin structures, which take the source type.
+  created:
+  - id: SRS-072
+    reason: SYS-003 holds only a clause for Duplicate, and SRS-039 is specific to Duplicate; the margin's naming, type, colour, locked-source, refusal and undo rules need their own requirement with test points.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: |-
+      The margin workflow changes: the result is a new structure, not an edit of the current one.
+    items:
+    - UC-002
+  - dimension: requirements
+    verdict: required
+    reason: SYS-003 gains the observable new-structure behaviour, SRS-072 adds the type, colour, name, locked-source, refusal and undo rules, and SRS-014 no longer lists margin as a correction of the active unlocked structure.
+    items:
+    - SYS-003
+    - SRS-014
+    - SRS-072
+  - dimension: architecture
+    verdict: not_required
+    reason: Local change inside the structure panel and structure set manager of one module; no boundary or data flow moves.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard or control is weakened; margin no longer overwrites the source (RISK-007 reduced), and RISK-001, RISK-006, RCM-006, RCM-008 and RCM-019 were assessed and stand.
+    items:
+    - RISK-001
+    - RISK-006
+    - RISK-007
+    - RCM-006
+    - RCM-008
+    - RCM-019
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or changed.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-072 T1-T6 and SYS-003 T8 are new; existing panel margin tests that expect in-place modification must change.
+    items:
+    - SYS-003
+    - SRS-072
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and identification are unchanged.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface or data handling changes; everything is client-side.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: |-
+      What the user sees after Apply changes: a new named structure, a preview line naming it, and refusal messages for zero or empty margins; the CR exists to remove this confusion.
+    items:
+    - UC-002
+    - SRS-072
+implementation_notes: The Margin operation in the structure panel currently overwrites the active structure's contours with the expanded or contracted result, which users find confusing. It will instead add a new structure to the set, named from the source and the signed margin, with the source's type and a different colour, active and unlocked, leaving the source unchanged, as mainstream planning systems do. Applying is one undoable step that follows the existing duplicate-structure undo rules, and a zero margin or an empty result adds nothing and says why. The change is in the ContourEngine module (structure panel and structure set manager); the margin computation is unchanged. SYS-003 and UC-002 describe the behaviour, SRS-072 is new, and SWDD-004 records the design.
+ai_runs:
+- stage: plan
+  date: '2026-12-20'
+  model:
+  - claude-sonnet-5-5
+  changed:
+  - CR-089
+  - SRS-014
+  - SRS-072
+  - SWDD-004
+  - SYS-003
+  - UC-002
