@@ -1,0 +1,85 @@
+id: CR-088
+title: Move the MedHarness pin from 0.101.2 to 0.101.3
+description: |-
+  MedHarness 0.101.3 fixes #616: the fix pass of build plan took every verify dhf finding that was not on a hand-kept list of advisory kinds, so a warning that never blocks verify dhf failed the design of a new CR. In this repository the open follow-ups of CR-045 and CR-074 (kind follow-up) made the intake design of CR-087 end with 'completed_with_errors, errors: 2', so the design was not pushed and pull request #381 holds only the intake commit. completed (without --strict) and config-key leaked the same way. 0.101.3 removes the list: the fix pass takes verify dhf's errors, except cr-fields, plus uncovered items, which a design closes. Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, record the version in SOUP-002, run the checks on 0.101.3, and rerun the design of CR-087 afterwards. The follow-ups of CR-045 and CR-074 stay open as warnings until the owner decides what becomes of them; they no longer block anything.
+status: develop
+affected_items:
+- SOUP-002
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+- SWDD-018
+- SRS-017
+- SRS-035
+implementation_notes: |-
+  MedHarness 0.101.3 fixes #616: the fix pass of build plan failed a new CR's design on verify dhf warnings that never block, so the open follow-ups of CR-045 and CR-074 ended the intake design of CR-087 with two errors and nothing was pushed. This CR moves the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, records the version in SOUP-002 and runs the checks on 0.101.3. On current main, in a scratch environment, the contract check, verify dhf (also --strict) and verify soup --strict pass. After it merges the design of CR-087 is rerun. The plan is `docs/reviews/CR-088-Implementation-Plan.md`.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: dependency (toolchain pin). Behaviour delta: the DHF tooling pinned in requirements.txt, the medharness-setup action and docs/medharness_integration.md moves from MedHarness 0.101.2 to 0.101.3, the release the MedHarness session published and named. The pin is the delegated decision of the two sessions; the owner approves the design and merges.
+  - |-
+    0.101.3 changes what the fix pass of build plan counts as an error (#616): verify dhf's errors except cr-fields, plus uncovered items, instead of every finding not on a hand-kept list. A warning that never blocks verify dhf no longer fails build plan. Nothing in the product, the CI workflows or the DHF records changes.
+  - |-
+    Checked on 0.101.3 in a scratch Python 3.11 environment against this repository on main: check_medharness_contract.py passes; verify dhf exits 0 in 2 s with the two follow-up warnings that exist on 0.101.2 too (CR-045 and CR-074); verify dhf --strict and verify soup --strict exit 0.
+  - |-
+    Not yet checked and run in the code stage: the workflow tests, verify impact and verify tests for this CR, and actionlint. That build plan now completes for CR-087 can only be shown by rerunning its intake design after the merge.
+  - What becomes of the follow-ups of CR-045 (security) and CR-074 (regulatory) is the owner's decision and is not part of this CR; they stay warnings.
+  - The owner installs 0.101.3 in .venv with .venv/bin/python -m pip install -r requirements.txt.
+  anchors:
+  - id: SOUP-002
+    evidence: |-
+      item get SOUP-002: name medharness, version 0.101.2; requirements.txt and the medharness-setup action carry the same pin
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: paths list requirements.txt; CLAUDE.md says a dependency manifest change needs a CR that lists the module's design items and requirements as reviewed
+  unchanged:
+  - id: MODULE-009
+    reason: CIPipeline owns requirements.txt; only the pinned version in it changes, and the module's other paths and responsibilities stay as they are.
+  - id: SWDD-007
+    reason: It describes the CI phases and the smoke job; it names no MedHarness version, and the phases run unchanged.
+  - id: SWDD-018
+    reason: The loopback-only deployment design concerns ports and nginx.conf; the MedHarness version does not touch it.
+  - id: SRS-017
+    reason: The health endpoint requirement belongs to the API; the DHF tooling does not touch it.
+  - id: SRS-035
+    reason: The loopback and no-orthanc-proxy requirement concerns the compose files and nginx.conf; the DHF tooling version does not change either.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; MedHarness is a development tool outside the delivered software.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; the product behaves as before.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: Same tool, one patch step; no boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; the tool does not run in the product.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 (medharness) records the pinned version, which moves from 0.101.2 to 0.101.3.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes; the existing contract check and workflow tests are run on the new version.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret or network exposure changes; the new version is installed from PyPI by pinned version, as before.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different; a new CR's automatic design is no longer stopped by another CR's open follow-up.
+    items: []
