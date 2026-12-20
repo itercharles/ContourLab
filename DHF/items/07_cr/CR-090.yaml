@@ -1,7 +1,7 @@
 id: CR-090
 title: Write every DHF item in the current YAML style
 description: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings; any later edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, so later edits show only the lines that changed.
-status: develop
+status: completed
 affected_risk_items:
 - RCM-001
 - RCM-002
