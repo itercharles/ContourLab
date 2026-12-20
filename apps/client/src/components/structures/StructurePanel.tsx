@@ -2,10 +2,11 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
-import { StructureSetManager } from '../../core/structures/StructureSetManager';
+import { StructureSetManager, nextUniqueName } from '../../core/structures/StructureSetManager';
 import { createStructureForSeries } from '../../core/structures/createStructureForSeries';
 import { computeStructureExtent } from '../../core/structures/structureExtent';
 import type {
+  ContourSlice,
   Structure,
   StructureSet,
   StructureType,
@@ -167,6 +168,57 @@ function pushStructureDuplicateCommand(setId: string, sourceId: string): Structu
 
   if (!made.snapshot) throw new Error('Failed to duplicate structure.');
   return made.snapshot;
+}
+
+// A margin result is one undo step that adds a new structure and leaves the source alone. It follows the
+// duplicate pattern: the first run builds the structure, redo puts the same one back (refused if its name has
+// been taken), and undo removes it (refused if it has since been locked or deleted).
+function pushMarginStructureCommand(
+  setId: string,
+  sourceId: string,
+  contours: ContourSlice[],
+  nameBase: string
+): Structure {
+  const store = useStructureStore.getState();
+  const made: { snapshot: Structure | null; present: boolean } = { snapshot: null, present: false };
+
+  UndoRedoManager.push({
+    description: 'Create margin structure',
+    canApply: () => {
+      const { snapshot, present } = made;
+      if (!snapshot) return null;
+      if (present) return structureEditBlock(setId, snapshot.id);
+      return StructureSetManager.isStructureNameAvailable(setId, snapshot.name)
+        ? null
+        : `A structure named ${snapshot.name} already exists.`;
+    },
+    execute: () => {
+      if (!made.snapshot) {
+        made.snapshot = cloneStructure(
+          StructureSetManager.createStructureFromContours(setId, sourceId, contours, nameBase)
+        );
+      } else {
+        store.addStructure(setId, cloneStructure(made.snapshot));
+        store.setActiveStructure(made.snapshot.id);
+      }
+      made.present = true;
+    },
+    undo: () => {
+      if (made.snapshot) store.deleteStructure(setId, made.snapshot.id);
+      made.present = false;
+    },
+  });
+
+  if (!made.snapshot) throw new Error('Failed to create margin structure.');
+  return made.snapshot;
+}
+
+function formatMargin(margin: number): string {
+  return `${margin > 0 ? '+' : ''}${margin}mm`;
+}
+
+function marginStructureName(sourceName: string, margin: number): string {
+  return `${sourceName.trim()} ${formatMargin(margin)}`;
 }
 
 function formatSourceLabel(structureSet: StructureSet): string {
@@ -1121,6 +1173,11 @@ export default function StructurePanel() {
       return;
     }
 
+    if (marginValue === 0) {
+      setStatusMessage('Choose a margin other than 0 mm.');
+      return;
+    }
+
     const nextContours = computeMarginContoursForStructure(
       activeStructure.contours,
       frames,
@@ -1128,18 +1185,22 @@ export default function StructurePanel() {
       marginValue
     );
 
-    const applied = ContourEngine.replaceContours(
-      activeSeriesStructureSet.id,
-      activeStructure.id,
-      nextContours,
-      `Margin ${marginValue > 0 ? '+' : ''}${marginValue} mm`
-    );
+    if (nextContours.length === 0) {
+      setStatusMessage(`A ${formatMargin(marginValue)} margin leaves no contour, so no structure was created.`);
+      return;
+    }
 
-    setStatusMessage(
-      applied
-        ? `Applied ${marginValue > 0 ? '+' : ''}${marginValue} mm margin.`
-        : 'Unable to apply the margin.'
-    );
+    try {
+      const created = pushMarginStructureCommand(
+        activeSeriesStructureSet.id,
+        activeStructure.id,
+        nextContours,
+        marginStructureName(activeStructure.name, marginValue)
+      );
+      setStatusMessage(`Created ${created.name}.`);
+    } catch {
+      setStatusMessage('Unable to create the margin structure.');
+    }
     setActiveStructureOperationPanel(null);
   };
 
@@ -1529,7 +1590,7 @@ export default function StructurePanel() {
                 <div className="border-b border-[var(--color-border)] bg-[var(--color-surface-alt)] px-3 py-2.5">
                   {activePop === 'margin' && (
                     <>
-                      <p className="mb-2 text-[11px] uppercase tracking-widest text-[var(--color-text-muted)]">Expand / contract</p>
+                      <p className="mb-2 text-[11px] uppercase tracking-widest text-[var(--color-text-muted)]">Create margin structure</p>
                       <div className="mb-2 flex items-center gap-2">
                         <input
                           type="range"
@@ -1562,7 +1623,7 @@ export default function StructurePanel() {
                         ))}
                       </div>
                       <div className="mb-2.5 flex justify-between font-mono text-[12px] text-[var(--color-text-muted)]">
-                        <span>{'→ '}{activeStructure.name}{marginValue !== 0 ? ` ${marginValue > 0 ? '+' : ''}${marginValue}mm` : ''}</span>
+                        <span>{'→ new structure: '}{marginValue !== 0 ? nextUniqueName(activeSeriesStructureSet, marginStructureName(activeStructure.name, marginValue)) : '—'}</span>
                       </div>
                     </>
                   )}
@@ -1668,7 +1729,7 @@ export default function StructurePanel() {
                       }}
                       className="h-6 rounded bg-blue-600 px-2.5 text-[11px] text-white hover:bg-blue-500"
                     >
-                      Apply
+                      {activePop === 'margin' ? 'Create' : 'Apply'}
                     </button>
                   </div>
                 </div>

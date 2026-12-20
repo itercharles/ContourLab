@@ -1,0 +1,241 @@
+id: CR-091
+title: the margin should tool should create another structure instead of modifying the existing one
+description: "### Requested change\n\nthe margin tool should create a different structure, instead modifying the current one. Otherwise, it should be names as \"expand\" or something. Learn from the main stream TPS about these typical contouring tools. \n\n### User value / justification\n\nit's confusion. \n\n### Acceptance criteria\n\n_No response_\n\n### Change category\n\nFeature\n\nSource issue: https://github.com/itercharles/ContourLab/issues/380"
+requested_by: itercharles
+priority: Medium
+status: completed
+target_version: 2026-W41
+affected_items:
+- SRS-014
+- SWDD-004
+reviewed_items:
+- SYS-004
+- SYS-003
+- SRS-037
+- SRS-039
+- SWDD-016
+- MODULE-004
+- SRS-053
+- SWDD-021
+- UC-002
+- RISK-006
+- RCM-005
+- RISK-003
+- RCM-003
+- SWDD-006
+- MODULE-005
+- MODULE-007
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-041
+- SRS-042
+- SRS-047
+- SRS-048
+- SRS-049
+- SWDD-020
+affected_risk_items:
+- RISK-003
+- RISK-006
+- RISK-007
+- RCM-003
+- RCM-005
+- RCM-008
+- RCM-019
+implementation_notes: The Margin operation in the structure panel currently overwrites the active structure with its expanded or contracted contours, which users find confusing. After this change Margin leaves the source structure untouched and creates a new structure holding the result, as mainstream planning systems do for margin/expand tools. The new structure has a unique name showing the margin, the source type, a distinct colour, becomes active, and the whole step is undoable. A zero margin or an empty result creates nothing and tells the user. The change lands in the structure panel and structure set manager (ContourEngine module, SRS-014 and SWDD-004); the margin engine itself is unchanged.
+impact_analysis:
+  assumptions:
+  - The CR offers two alternatives (create a new structure, or rename the tool as expand); the reading used is to create a new structure and keep the name Margin, since the CR names that as the primary request.
+  - The new structure takes the source type and a colour different from the source, and is made active, mirroring Duplicate (SRS-039).
+  - A zero margin and an empty result create nothing, because an identical copy or empty structure would only add clutter.
+  - The new structure's volume is computed from its own contours by the existing volume refresh (MODULE-007), not copied from the source; slices of the source that match no image frame are carried into the result unchanged.
+  anchors:
+  - id: SRS-014
+    evidence: SRS-014 content lists slice-level margin expansion/contraction and T8; tests tagged @links:SRS-014 @testing:T8 in StructurePanel.test.tsx and MarginContourEngine.test.ts
+  - id: SWDD-004
+    evidence: SWDD-004 describes the StructurePanel interpolate/margin/boolean apply controls and ContourEngine commands; handleMarginApply is in StructurePanel.tsx
+  unchanged:
+  - id: SYS-004
+    reason: Its text only mentions margin controls being withheld in QA, which remains true; margin result handling is an SRS-level detail.
+  - id: SYS-003
+    reason: Structure creation by the system stays as stated; the new structure follows the same rules as other created structures.
+  - id: SRS-037
+    reason: Margin controls are still withheld in the QA stage; gating is not changed.
+  - id: SRS-039
+    reason: Duplicate behaviour is unchanged; margin only reuses its undo-command pattern.
+  - id: MODULE-004
+    reason: Responsibility and interfaces (writes to structureStore via commands) still hold.
+  - id: RCM-008
+    reason: The shared voxel-space slice mask still produces the margin contours and is unaffected.
+  - id: RCM-019
+    reason: Covers slice actions only; margin is not one, and the new behaviour is consistent with its never-overwrite principle.
+  - id: RISK-007
+    reason: The change removes an in-place overwrite of a structure, lowering the exposure; no control weakens.
+  - id: RCM-005
+    reason: Covers micro-editing and interpolation tests; the margin engine and its tests are unchanged.
+  - id: SRS-053
+    reason: Concerns where the contour tools sit in the tool rail and the active-structure label; margin is not in the rail and this is unchanged.
+  - id: SWDD-021
+    reason: Describes the tool rail slice actions; margin is not one, so unaffected.
+  - id: UC-002
+    reason: The draw-and-refine workflow stays accurate; margin is one refinement step whose outcome moves to a new structure.
+  - id: SWDD-016
+    reason: Its statement that the engine keeps the source's contours on slices matching no image frame still holds; those contours now land in the new structure, as SRS-014 T8 says.
+  - id: RISK-006
+    reason: Contour computation is unchanged so the hazard and its controls still hold.
+  - id: RISK-003
+    reason: The volume of the new structure comes from the existing VolumeCalculator and volume refresh, which this CR does not alter; T12 now checks the volume.
+  - id: RCM-003
+    reason: Its shoelace and automatic recomputation tests still cover the calculation the new structure's volume uses.
+  - id: SWDD-006
+    reason: Describes draft persistence and repository exchange; the new structure is saved and pushed like any structure, with no change.
+  - id: MODULE-005
+    reason: Owns StructureSetManager.ts, where a structure-creation helper is added; its responsibility and interfaces are unchanged.
+  - id: MODULE-007
+    reason: Owns volumeRefresh and VolumeCalculator, which compute the new structure's volume unchanged.
+  - id: SRS-007
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-008
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-011
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-012
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-050
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-051
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-052
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-054
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-055
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-056
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-057
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-058
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-009
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-010
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-013
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-015
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-041
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-042
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-047
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-048
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-049
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SWDD-020
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Existing use cases and needs (draw and refine contours) stay accurate; this is a behaviour change inside one operation.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-014 margin behaviour changes from modifying the active structure to creating a new one, with a new test point T12.
+    items:
+    - SRS-014
+  - dimension: architecture
+    verdict: not_required
+    reason: Local behaviour inside the client contour module; no boundary, data flow or contract changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard added or control weakened; the source is no longer overwritten. Assessed RISK-003, RISK-006, RISK-007, RCM-003, RCM-005, RCM-008 and RCM-019, all unchanged.
+    items:
+    - RISK-003
+    - RISK-006
+    - RISK-007
+    - RCM-003
+    - RCM-005
+    - RCM-008
+    - RCM-019
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software added or changed.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test point SRS-014 T12 (including volume and unsaved state), a reworded T8, and updates to existing StructurePanel margin tests at component level.
+    items:
+    - SRS-014
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, API surface, data handling or parsing change; client-only state edit.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The popover heading, preview line, button label and status message change so users see that a new structure is created and the source is kept.
+    items:
+    - SRS-014
+    - SWDD-004
+ai_runs:
+- stage: plan
+  date: '2026-12-20'
+  model:
+  - claude-sonnet-5-5
+  changed:
+  - CR-091
+  - SRS-014
+  - SWDD-004
+- stage: code
+  date: '2026-12-20'
+  model:
+  - claude-sonnet-5-5
+  changed:
+  - apps/client/src/components/structures/StructurePanel.test.tsx
+  - apps/client/src/components/structures/StructurePanel.tsx
+  - apps/client/src/core/structures/StructureSetManager.ts
+  - apps/client/src/core/structures/__tests__/StructureSetManager.test.ts
