@@ -17,5 +17,5 @@ testing: |
   T3: Given rotation controls, the camera is rotated by the expected azimuth and elevation amounts.
   T4: Given a 3D view that is rotated, each of R, L, A, P, S and I is shown where its direction points on the screen and follows the rotation.
 satisfies:
-  - CRS-012
+- CRS-012
 verification_criteria: With a series and structures active, the fourth quadrant shows a 3D viewport with the CT context and the structure count; the camera reset control frames the scene and returns a rotated view to its default direction, and the rotation controls rotate it by the expected azimuth and elevation. Each patient direction is marked where it points on the screen and the markers follow a rotation.

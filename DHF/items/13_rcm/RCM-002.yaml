@@ -5,5 +5,7 @@ content: |-
   representative DICOM datasets including edge cases: missing optional tags,
   single-instance series, negative z-coordinates, and non-unit pixel spacing.
   Slice ordering shall be verified for both instance-number and z-position sorting.
-mitigates: [RISK-002]
-implements: [SYS-001]
+mitigates:
+- RISK-002
+implements:
+- SYS-001

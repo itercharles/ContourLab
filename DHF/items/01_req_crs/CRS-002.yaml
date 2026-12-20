@@ -6,12 +6,10 @@ content: |-
   ability to undo/redo up to 50 actions.
 user_group: Physician / Dosimetrist
 derives_from:
-  - UC-002
+- UC-002
 testing: |
   T1: Given an active structure set, the structure panel is visible and lists all structures.
 priority: Critical
 verification_method:
 - Test
-verification_criteria: With an active structure set, the structure panel lists every
-  structure and the clinician can draw, edit and remove contours on a slice with the
-  contouring tools.
+verification_criteria: With an active structure set, the structure panel lists every structure and the clinician can draw, edit and remove contours on a slice with the contouring tools.

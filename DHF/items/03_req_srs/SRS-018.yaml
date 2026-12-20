@@ -1,12 +1,8 @@
 id: SRS-018
 derives_from:
 - SYS-002
-title: Software shall render a context menu on viewport right-click with Maximize
-  View option
-content: When a user right-clicks on a viewport canvas, a context menu shall appear
-  with text "Maximize View" (or "Restore View" if the viewport is already maximized).
-  The menu shall disappear when clicked outside or when an option is selected. The
-  menu shall be positioned near the cursor location.
+title: Software shall render a context menu on viewport right-click with Maximize View option
+content: When a user right-clicks on a viewport canvas, a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside or when an option is selected. The menu shall be positioned near the cursor location.
 verification_method:
 - Test
 testing: |
@@ -16,6 +12,4 @@ testing: |
   T4: Given a click on "Restore View", onMaximize is called with null and the menu closes.
   T5: Given a mousedown outside the menu, the menu closes.
 type: SRS
-verification_criteria: The context menu shows Maximize View, or Restore View when
-  already maximized; clicking either calls onMaximize with the viewport orientation
-  or null and closes the menu; a mousedown outside closes it.
+verification_criteria: The context menu shows Maximize View, or Restore View when already maximized; clicking either calls onMaximize with the viewport orientation or null and closes the menu; a mousedown outside closes it.

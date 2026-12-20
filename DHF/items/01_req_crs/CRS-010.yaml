@@ -6,11 +6,10 @@ content: |-
   on it for patient-specific treatment planning work.
 user_group: Radiation Therapist / Physician / Dosimetrist
 derives_from:
-  - UC-005
+- UC-005
 testing: |
   T1: Given the health endpoint, it is accessible at GET /api/health without authentication and returns a service name and status.
 priority: High
 verification_method:
 - Test
-verification_criteria: GET /api/health can be reached without authentication and returns
-  the service name and a status.
+verification_criteria: GET /api/health can be reached without authentication and returns the service name and a status.

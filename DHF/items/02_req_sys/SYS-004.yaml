@@ -23,6 +23,6 @@ testing: |-
   T10: Given contours of the structure on slice 40 and none on 42, Copy previous slice on 42 gives 42 the contours of 40; Clear slice on 42 then removes them and leaves 40 unchanged; one undo restores the copy on 42 and a second undo removes it, leaving only slice 40.
   T11: Given Shift held, a shape drawn across a contour's edge removes only the part it covers, and one drawn around a whole contour removes it; other slices are unchanged.
 satisfies:
-  - CRS-002
+- CRS-002
 verification_criteria: |-
   Adding a contour goes through the undo stack and adds to the contours already on that slice; a locked structure rejects the edit; deleting a contour can be undone; interpolating several slices is one undoable step. T6: in the QA stage no contour editing control or Undo/Redo is displayed or reachable by shortcut; in the Edit stage they are. T7, T8: a contour tool used in the sagittal or coronal view edits the active structure on the slices it reaches, in every view, and leaves other slices as they were. T9, T10: a drawing tool chosen with no structure creates one on the image and draws on it; Clear slice and Copy previous slice each change only the slice shown, once undoably.

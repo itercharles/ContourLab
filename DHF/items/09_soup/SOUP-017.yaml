@@ -9,8 +9,6 @@ license: MIT
 source: pnpm-lock.yaml
 homepage: https://github.com/uuidjs/uuid#readme
 risk_rating: Low
-safety_class: C (runs in the clinical application; identifiers for new structures;
-  no clinical data)
-verification_method: Structure creation is covered by structure-management tests.
-  Scanned against OSV on every CI run (verify soup --strict); no unresolved vulnerabilities.
+safety_class: C (runs in the clinical application; identifiers for new structures; no clinical data)
+verification_method: Structure creation is covered by structure-management tests. Scanned against OSV on every CI run (verify soup --strict); no unresolved vulnerabilities.
 cve_count: '0'

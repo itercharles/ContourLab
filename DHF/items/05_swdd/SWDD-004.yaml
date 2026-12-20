@@ -86,4 +86,5 @@ implements:
 - SRS-014
 - SRS-037
 - SRS-058
-module: [MODULE-004]
+module:
+- MODULE-004

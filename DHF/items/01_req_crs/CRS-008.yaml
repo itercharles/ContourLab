@@ -6,7 +6,7 @@ content: |-
   activate a patient and image series as my working context.
 user_group: Radiation Therapist / Physician
 derives_from:
-  - UC-005
+- UC-005
 testing: |
   T1: Given the workspace, the clinician can open the patient browser and it shows a search input and filter tabs.
   T2: Given a search query entered, the search input reflects the value.
@@ -14,5 +14,4 @@ testing: |
 priority: Critical
 verification_method:
 - Test
-verification_criteria: The clinician can open the patient browser from the workspace,
-  search and filter patients and studies, and close it again.
+verification_criteria: The clinician can open the patient browser from the workspace, search and filter patients and studies, and close it again.

@@ -19,4 +19,5 @@ content: |
 implements:
 - SRS-006
 - SRS-044
-module: [MODULE-007]
+module:
+- MODULE-007

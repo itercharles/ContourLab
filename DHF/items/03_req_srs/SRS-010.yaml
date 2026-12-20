@@ -6,72 +6,22 @@ derives_from:
 - SYS-006
 verification_method:
 - Test
-testing: 'T1: Given a manual structure set with no repository source, the exported
-  RTSTRUCT omits a PredecessorStructureSetSequence.
-
-  T2: Given a structure set with a repository RTSTRUCT source, the exported RTSTRUCT
-  includes the predecessor SOP reference.
-
-  T3: Given a valid structure set and loaded series, exportRtstructBlob resolves to
-  a Blob instance.
-
-  T4: Given a successful export, the returned identifiers include studyInstanceUID,
-  seriesInstanceUID, sopInstanceUID, and seriesDescription.
-
-  T5: Given a series dirty flag set, the structureStore marks both draft and repository
-  dirty for that series.
-
-  T6: Given markSeriesClean called for a series, only the draft dirty flag is cleared;
-  repository dirty state is preserved.
-
-  T7: Given markSeriesRepositoryClean called, the repository dirty state is cleared
-  independently.
-
-  T8: Given a structure set added to the store, the referenced series is marked as
-  both draft and repository dirty.
-
-  T9: Given an upload that fails, the user is shown the failure and the series stays
-  marked as unsynchronized.
-
-  T10: Given a successful upload, the series is marked saved and the user is told;
-  given edits made while the upload was in flight, the edits are kept, the series
-  stays unsynchronized and the user is told to push again.
-
-  T11: Given the repository response, a 2xx without failures is accepted, an HTTP
-  error is a failure, and a 2xx that lists a failed instance in the Failed SOP Sequence
-  is a failure.
-
-  T12: Given an image series with no Frame of Reference UID (missing, empty or blank),
-  the export is refused with a reason and nothing is written; otherwise the images''
-  Frame of Reference UID is written.
-
-  T13: Given images with no Patient ID, the export is refused and the study UID is
-  not used instead; otherwise the patient ID, birth date and sex of the images are
-  written, and the metadata builder carries them and leaves the MRN empty when there
-  is no Patient ID.
-
-  T14: Given contours with an image reference, with none but lying on an image, and
-  lying on no image, the exported references are the contour''s own, the image at
-  its position, and none; an empty reference is never written.
-
-  T15: Given structures of every type, the types are exported and read back unchanged,
-  including avoidance and support.
-
-  T16: Given an exported structure set about to be pushed, a confirmation lists the
-  patient name, Patient ID, birth date and sex, study, image series, structure set
-  and repository address, and nothing is sent until it is confirmed; Cancel or Escape
-  sends nothing, leaves the changes unsaved and says so; an export that is refused
-  shows no confirmation and gives its reason.
-
-  '
-verification_criteria: 'An exported RTSTRUCT omits PredecessorStructureSetSequence
-  for a manual structure set and includes the predecessor SOP reference for one loaded
-  from the repository; export yields a Blob and the study, series and SOP instance
-  UIDs and series description; the draft and repository dirty flags are set and cleared
-  independently as specified. T9 to T11: a failed or rejected upload is shown to the
-  user and leaves the series unsynchronized; edits made during an upload are not marked
-  saved. T12 to T15: an export that cannot name the images'' frame of reference or
-  patient is refused rather than made up, the patient''s birth date and sex are carried,
-  every contour references the image it lies on or none, and avoidance and support
-  survive a round trip. T16: the push names the patient, series and repository and
-  sends nothing until the clinician confirms.'
+testing: |
+  T1: Given a manual structure set with no repository source, the exported RTSTRUCT omits a PredecessorStructureSetSequence.
+  T2: Given a structure set with a repository RTSTRUCT source, the exported RTSTRUCT includes the predecessor SOP reference.
+  T3: Given a valid structure set and loaded series, exportRtstructBlob resolves to a Blob instance.
+  T4: Given a successful export, the returned identifiers include studyInstanceUID, seriesInstanceUID, sopInstanceUID, and seriesDescription.
+  T5: Given a series dirty flag set, the structureStore marks both draft and repository dirty for that series.
+  T6: Given markSeriesClean called for a series, only the draft dirty flag is cleared; repository dirty state is preserved.
+  T7: Given markSeriesRepositoryClean called, the repository dirty state is cleared independently.
+  T8: Given a structure set added to the store, the referenced series is marked as both draft and repository dirty.
+  T9: Given an upload that fails, the user is shown the failure and the series stays marked as unsynchronized.
+  T10: Given a successful upload, the series is marked saved and the user is told; given edits made while the upload was in flight, the edits are kept, the series stays unsynchronized and the user is told to push again.
+  T11: Given the repository response, a 2xx without failures is accepted, an HTTP error is a failure, and a 2xx that lists a failed instance in the Failed SOP Sequence is a failure.
+  T12: Given an image series with no Frame of Reference UID (missing, empty or blank), the export is refused with a reason and nothing is written; otherwise the images' Frame of Reference UID is written.
+  T13: Given images with no Patient ID, the export is refused and the study UID is not used instead; otherwise the patient ID, birth date and sex of the images are written, and the metadata builder carries them and leaves the MRN empty when there is no Patient ID.
+  T14: Given contours with an image reference, with none but lying on an image, and lying on no image, the exported references are the contour's own, the image at its position, and none; an empty reference is never written.
+  T15: Given structures of every type, the types are exported and read back unchanged, including avoidance and support.
+  T16: Given an exported structure set about to be pushed, a confirmation lists the patient name, Patient ID, birth date and sex, study, image series, structure set and repository address, and nothing is sent until it is confirmed; Cancel or Escape sends nothing, leaves the changes unsaved and says so; an export that is refused shows no confirmation and gives its reason.
+verification_criteria: |-
+  An exported RTSTRUCT omits PredecessorStructureSetSequence for a manual structure set and includes the predecessor SOP reference for one loaded from the repository; export yields a Blob and the study, series and SOP instance UIDs and series description; the draft and repository dirty flags are set and cleared independently as specified. T9 to T11: a failed or rejected upload is shown to the user and leaves the series unsynchronized; edits made during an upload are not marked saved. T12 to T15: an export that cannot name the images' frame of reference or patient is refused rather than made up, the patient's birth date and sex are carried, every contour references the image it lies on or none, and avoidance and support survive a round trip. T16: the push names the patient, series and repository and sends nothing until the clinician confirms.

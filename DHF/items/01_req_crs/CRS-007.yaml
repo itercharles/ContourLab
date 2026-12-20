@@ -7,11 +7,10 @@ content: |-
   I also need to compare a saved version with the version before it, to see what each save changed.
 user_group: Physician / Dosimetrist
 derives_from:
-  - UC-004
+- UC-004
 testing: |
   T1: Given two structure set versions, compareStructureSets reports added, removed, and changed structures with volume and slice-count deltas.
 priority: Medium
 verification_method:
 - Test
-verification_criteria: Comparing a repository RTSTRUCT with the active workspace reports
-  the added, removed and changed structures with their volume and slice-count differences.
+verification_criteria: Comparing a repository RTSTRUCT with the active workspace reports the added, removed and changed structures with their volume and slice-count differences.

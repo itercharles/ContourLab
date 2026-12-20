@@ -13,8 +13,7 @@ included_items:
 - CR-011
 - CR-012
 - CR-013
-release_notes: 'Completed before the closure criteria (implementation_notes, affected_items,
-  triage_result) existed; accepted as they are. Their closure fields are not backfilled:
-  a triage approval written afterwards would not be a record of anything.'
+release_notes: |-
+  Completed before the closure criteria (implementation_notes, affected_items, triage_result) existed; accepted as they are. Their closure fields are not backfilled: a triage approval written afterwards would not be a record of anything.
 type: REL
 status: draft

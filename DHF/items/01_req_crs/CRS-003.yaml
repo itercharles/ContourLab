@@ -7,7 +7,7 @@ content: |
   I also need to see how far the structure reaches along each patient axis, so I can check it against a target or a field.
 user_group: Physician / Dosimetrist / Radiation Therapist
 derives_from:
-  - UC-003
+- UC-003
 testing: |
   T1: Given a structure with multiple contour slices, the structure panel displays the contour slice count.
   T2: Given a structure with contours, the structure panel shows how far it reaches along each patient axis.
