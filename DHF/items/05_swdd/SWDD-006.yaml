@@ -234,4 +234,5 @@ implements:
 - SRS-047
 - SRS-048
 - SRS-049
-module: [MODULE-005]
+module:
+- MODULE-005

@@ -9,9 +9,6 @@ license: MIT
 source: pnpm-lock.yaml
 homepage: https://github.com/postcss/autoprefixer#readme
 risk_rating: Low
-safety_class: Not part of the delivered software (development tool); no safety class
-  assigned.
-verification_method: The production build runs in CI; the dark-mode contrast spec
-  reads the built tokens. Scanned against OSV on every CI run (verify soup --strict);
-  no unresolved vulnerabilities.
+safety_class: Not part of the delivered software (development tool); no safety class assigned.
+verification_method: The production build runs in CI; the dark-mode contrast spec reads the built tokens. Scanned against OSV on every CI run (verify soup --strict); no unresolved vulnerabilities.
 cve_count: '0'

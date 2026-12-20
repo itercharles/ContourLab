@@ -6,11 +6,10 @@ content: |-
   editing or reviewing existing structures.
 user_group: Physician / Dosimetrist / Radiation Therapist
 derives_from:
-  - UC-004
+- UC-004
 testing: |
   T1: Given an RTSTRUCT dataset, the import produces a structure set with correct structure names, types, colors, and contour point data.
 priority: Critical
 verification_method:
 - Test
-verification_criteria: Loading an RTSTRUCT from the repository gives a structure set
-  whose structure names, types, colours and contour points match the dataset.
+verification_criteria: Loading an RTSTRUCT from the repository gives a structure set whose structure names, types, colours and contour points match the dataset.

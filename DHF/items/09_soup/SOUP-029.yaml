@@ -9,9 +9,7 @@ license: MIT
 source: pnpm-lock.yaml
 homepage: https://react.dev/
 risk_rating: Low
-safety_class: Not part of the delivered software (development tool); no safety class
-  assigned.
-verification_method: 'Its output is checked by CI: lint, typecheck, build and the
-  client test suites must pass. Scanned against OSV on every CI run (verify soup --strict);
-  no unresolved vulnerabilities.'
+safety_class: Not part of the delivered software (development tool); no safety class assigned.
+verification_method: |-
+  Its output is checked by CI: lint, typecheck, build and the client test suites must pass. Scanned against OSV on every CI run (verify soup --strict); no unresolved vulnerabilities.
 cve_count: '0'

@@ -3,15 +3,12 @@ name: orthancteam/orthanc (Orthanc DICOM server)
 version: 26.11.1@sha256:25738bcd515926ac8d33cacf09729a410a32c0a65d6cb8e61bd86fce81a4cd30
 manufacturer: Orthanc Team (Osimis; Sebastien Jodogne, University Hospital of Liege)
 purpose: DICOM repository that stores the CT images and the RTSTRUCT structure sets pushed from ContourLab and serves them over DICOMweb (QIDO/WADO/STOW) and its REST interface. Container image holding Orthanc 1.13.1 on an Ubuntu 26.04 base.
-license: 'Orthanc server: GPL-3.0-or-later. The image also bundles Orthanc plugins
-  (the DICOMweb plugin is licensed AGPL-3.0-or-later) and Ubuntu packages under their
-  own licences; the licence text of each component should be taken from the image
-  before a release.'
+license: |-
+  Orthanc server: GPL-3.0-or-later. The image also bundles Orthanc plugins (the DICOMweb plugin is licensed AGPL-3.0-or-later) and Ubuntu packages under their own licences; the licence text of each component should be taken from the image before a release.
 source: docker-compose.yml, docker-compose.deploy.yml
 homepage: https://www.orthanc-server.com
 risk_rating: High
-safety_class: C (holds the only copy of the images and structure sets that were pushed;
-  a fault could lose or alter data the clinician relies on)
+safety_class: C (holds the only copy of the images and structure sets that were pushed; a fault could lose or alter data the clinician relies on)
 verification_method: |-
   The image is pinned by version tag and digest, which the MedHarness contract check enforces; the deployment backs up its data directory before the container is recreated (scripts/deploy/backup-orthanc.sh). Behaviour is exercised by the real-DICOM end-to-end tests against a seeded repository (pnpm repo:seed) and controlled by RCM-010 and RCM-016. Scanned in CI against the pinned digest by Trivy (SOUP-050) on every run: the build fails on a CRITICAL finding that has a fixed version and is not accepted; HIGH findings are reported in the step summary and do not fail the build. A finding that has been assessed is accepted by id with its rationale under accepted_vulns on this item. Review the Orthanc release notes and security advisories when upgrading; the upgrade from 26.1.0 (Orthanc 1.12.10) was run on a copy of a seeded data directory and kept all 84 instances and 7 studies, with the database schema version unchanged. The 18 CRITICAL findings in linux-libc-dev 7.0.0-43.43 that the scan reported on 2026-12-11 are accepted under accepted_vulns (CR-055): the package holds kernel headers only and the flaws are in the host kernel, not in the image.
 type: SOUP

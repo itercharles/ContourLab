@@ -6,12 +6,10 @@ content: |-
   systems and users in the clinical workflow.
 user_group: Physician / Dosimetrist
 derives_from:
-  - UC-004
+- UC-004
 testing: |
   T1: Given unsynchronized changes, the Save Changes action triggers export and upload and clears the repository dirty state.
 priority: Critical
 verification_method:
 - Test
-verification_criteria: With unsynchronized changes, Save Changes exports the structure
-  set as RTSTRUCT and uploads it to the DICOM repository, after which the repository
-  dirty state is cleared.
+verification_criteria: With unsynchronized changes, Save Changes exports the structure set as RTSTRUCT and uploads it to the DICOM repository, after which the repository dirty state is cleared.

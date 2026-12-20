@@ -10,7 +10,8 @@ content: |-
   where stored axial contour polygons cross the current sagittal or coronal
   plane. Editing interactions shall remain restricted to the axial contour
   overlay until non-axial editing tools are explicitly implemented.
-derives_from: [SYS-002]
+derives_from:
+- SYS-002
 verification_method:
 - Test
 testing: |
@@ -18,6 +19,4 @@ testing: |
   T2: Given axial contour polygons and a sagittal plane value, intersectContourWithPlane returns the correct intersection points.
   T3: Given axial contour polygons and a coronal plane value, intersectContourWithPlane returns the correct intersection points.
   T4: Given cross-plane contour slices, buildCrossPlaneBoundaryPath produces the correct SVG boundary path string.
-verification_criteria: Each distinct camera, zoom or canvas change gives a different
-  transform signature, and the sagittal and coronal intersections and the cross-plane
-  boundary path of axial contours are correct.
+verification_criteria: Each distinct camera, zoom or canvas change gives a different transform signature, and the sagittal and coronal intersections and the cross-plane boundary path of axial contours are correct.

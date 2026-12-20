@@ -39,4 +39,5 @@ implements:
 - SRS-001
 - SRS-002
 - SRS-070
-module: [MODULE-002]
+module:
+- MODULE-002

@@ -7,11 +7,10 @@ content: |-
   spatial context without leaving the contouring workflow.
 user_group: Radiation Therapist / Physician / Dosimetrist
 derives_from:
-  - UC-001
+- UC-001
 testing: |
   T1: Given an active series with structures, the workspace shows a 3D viewport with CT context and the count of visible structures.
 priority: High
 verification_method:
 - Test
-verification_criteria: With an active series and structures, the workspace shows a
-  3D viewport containing the CT context and the count of visible structures.
+verification_criteria: With an active series and structures, the workspace shows a 3D viewport containing the CT context and the count of visible structures.

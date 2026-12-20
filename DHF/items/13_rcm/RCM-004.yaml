@@ -6,5 +6,7 @@ content: |-
   relative to the current slice position, wraps at the first and last
   contour-bearing slices, and exposes structure-list current-slice contour
   indicators.
-mitigates: [RISK-001]
-implements: [SYS-009]
+mitigates:
+- RISK-001
+implements:
+- SYS-009

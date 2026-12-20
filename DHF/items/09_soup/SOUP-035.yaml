@@ -4,15 +4,12 @@ name: typescript-eslint
 version: 8.59.0
 ecosystem: npm
 manufacturer: typescript-eslint contributors
-purpose: Connects ESLint to TypeScript so lint rules can understand typed code. Development
-  and CI only.
+purpose: Connects ESLint to TypeScript so lint rules can understand typed code. Development and CI only.
 license: MIT
 source: pnpm-lock.yaml
 homepage: https://typescript-eslint.io/packages/typescript-eslint
 risk_rating: Low
-safety_class: Not part of the delivered software (development tool); no safety class
-  assigned.
-verification_method: 'Its output is checked by CI: lint, typecheck, build and the
-  client test suites must pass. Scanned against OSV on every CI run (verify soup --strict);
-  no unresolved vulnerabilities.'
+safety_class: Not part of the delivered software (development tool); no safety class assigned.
+verification_method: |-
+  Its output is checked by CI: lint, typecheck, build and the client test suites must pass. Scanned against OSV on every CI run (verify soup --strict); no unresolved vulnerabilities.
 cve_count: '0'

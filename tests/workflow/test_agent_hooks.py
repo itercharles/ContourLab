@@ -81,8 +81,9 @@ class StopOnABrokenDhf(s.Scratch):
         """A hand edit of the kind the other hook forbids: a requirement derived from an item that is not there."""
         path = next(self.root.glob("DHF/items/*/SRS-001.yaml"))
         text = path.read_text(encoding="utf-8")
-        self.assertIn("derives_from: [SYS-001]", text)
-        path.write_text(text.replace("derives_from: [SYS-001]", "derives_from: [SYS-999]", 1), encoding="utf-8")
+        broken, replaced = re.subn(r"(derives_from:(?:\s*\[|\n- ))SYS-001", r"\1SYS-999", text, count=1)
+        self.assertEqual(replaced, 1, "SRS-001 must derive from SYS-001, in flow or block style")
+        path.write_text(broken, encoding="utf-8")
         self.assertFalse(s.medharness(self.root, "verify", "dhf", check=False)["passed"], "the edit must break the DHF")
 
     def test_a_clean_dhf_lets_the_agent_stop(self):

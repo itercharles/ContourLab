@@ -1,11 +1,10 @@
 id: CR-002
 title: The contrast between the text an background in the dark mode should be increased.
 type: CR
-description: 'The contrast between the text an background in the dark mode should
-  be increased.
+description: |-
+  The contrast between the text an background in the dark mode should be increased.
 
-
-  Source issue: https://github.com/itercharles/ContourLab/issues/24'
+  Source issue: https://github.com/itercharles/ContourLab/issues/24
 justification: Low contrast causes difficulties reading text in dark mode.
 priority: Medium
 requested_by: itercharles

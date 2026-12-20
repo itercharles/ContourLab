@@ -13,6 +13,5 @@ testing: |
   T1: Given a dirty series state, the workspace context bar shows the unsaved/dirty indicator.
   T2: Given a clean series state, the workspace context bar shows the "Synced" indicator.
 satisfies:
-  - CRS-002
-verification_criteria: The workspace context bar shows the unsaved indicator when
-  the series has unsaved changes and Synced when it is clean.
+- CRS-002
+verification_criteria: The workspace context bar shows the unsaved indicator when the series has unsaved changes and Synced when it is clean.

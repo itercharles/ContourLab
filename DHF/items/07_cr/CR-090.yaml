@@ -2,7 +2,38 @@ id: CR-090
 title: Write every DHF item in the current YAML style
 description: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings; any later edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, so later edits show only the lines that changed.
 status: develop
-affected_risk_items: []
+affected_risk_items:
+- RCM-001
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-010
+- RCM-011
+- RCM-012
+- RCM-013
+- RCM-014
+- RCM-015
+- RCM-016
+- RCM-017
+- RCM-018
+- RCM-019
+- RCM-025
+- RISK-001
+- RISK-002
+- RISK-003
+- RISK-004
+- RISK-005
+- RISK-006
+- RISK-007
+- RISK-008
+- RISK-009
+- RISK-010
+- RISK-011
 implementation_notes: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings, and the first edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, using a one-off script that writes each file through the writer item update uses and asserts that the parsed data is equal. In a scratch copy of main with 0.101.3 it restyled 185 files, a second run changed nothing and verify dhf passed. The 185 files are listed as affected items and the 29 items that depend on them as reviewed, because verify impact reads every restyled file as changed. The script is not committed. After the merge, CR-089's design pull request is closed and its issue re-triggered.
 impact_analysis:
   assumptions:
@@ -21,29 +52,244 @@ impact_analysis:
   - |-
     The design commit records no affected or reviewed items on purpose: verify impact fails a CR that lists an item the branch has not changed, and the restyle is made in the code stage. The code stage lists the restyled items (SYS-003, which the CR-089 review showed, among them) as affected_items and the items that depend on them as reviewed_items, from the diff, and then runs verify impact. In the scratch copy that was 185 and 29.
   anchors: []
-  unchanged: []
+  unchanged:
+  - id: RCM-008
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: RCM-017
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: RCM-018
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: RCM-019
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: RCM-025
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-045
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-047
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-048
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-049
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-050
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-051
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-052
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-053
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-054
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-055
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-056
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-057
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SRS-058
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SWDD-013
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SWDD-015
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SWDD-016
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYS-012
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYS-019
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYS-020
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYS-021
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYS-022
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYSARCH-001
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYSARCH-002
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: SYSARCH-003
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-001
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-002
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-003
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-004
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-005
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
+  - id: UC-006
+    reason: Its own text, links and test points are not changed; it depends on, or is the parent of, an item whose file is restyled, and was read for that reason.
   created: []
   dimensions:
   - dimension: product
-    verdict: not_required
-    reason: No user workflow or need changes; the change is to how the design records are stored.
-    items: []
+    verdict: required
+    reason: These items' files are restyled in this CR; no field value, link or test point changes.
+    items:
+    - CRS-001
+    - CRS-002
+    - CRS-003
+    - CRS-004
+    - CRS-005
+    - CRS-006
+    - CRS-007
+    - CRS-008
+    - CRS-009
+    - CRS-010
+    - CRS-012
+    - CRS-013
+    - CRS-014
+    - CRS-015
   - dimension: requirements
-    verdict: not_required
-    reason: No requirement's wording, links or test points change; only the YAML style of files that hold them.
-    items: []
+    verdict: required
+    reason: These items' files are restyled in this CR; no field value, link or test point changes.
+    items:
+    - SRS-001
+    - SRS-002
+    - SRS-005
+    - SRS-006
+    - SRS-007
+    - SRS-008
+    - SRS-009
+    - SRS-010
+    - SRS-011
+    - SRS-012
+    - SRS-013
+    - SRS-014
+    - SRS-015
+    - SRS-017
+    - SRS-018
+    - SRS-019
+    - SRS-028
+    - SRS-029
+    - SRS-031
+    - SRS-032
+    - SRS-033
+    - SRS-034
+    - SRS-035
+    - SRS-037
+    - SRS-038
+    - SRS-039
+    - SRS-040
+    - SYS-001
+    - SYS-002
+    - SYS-003
+    - SYS-004
+    - SYS-005
+    - SYS-006
+    - SYS-007
+    - SYS-008
+    - SYS-009
+    - SYS-010
+    - SYS-011
+    - SYS-013
+    - SYS-014
+    - SYS-015
+    - SYS-016
+    - SYS-017
+    - SYS-018
   - dimension: architecture
-    verdict: not_required
-    reason: No boundary or data flow changes; SYSARCH items are only restyled.
-    items: []
+    verdict: required
+    reason: These items' files are restyled in this CR; no field value, link or test point changes.
+    items:
+    - SWDD-001
+    - SWDD-002
+    - SWDD-003
+    - SWDD-004
+    - SWDD-005
+    - SWDD-006
+    - SWDD-007
+    - SWDD-008
+    - SWDD-009
+    - SWDD-010
+    - SWDD-011
+    - SWDD-014
+    - SWDD-017
+    - SWDD-018
+    - SWDD-019
   - dimension: risk
-    verdict: not_required
-    reason: No hazard, risk or control changes; the risk and RCM files are restyled with equal data.
-    items: []
+    verdict: required
+    reason: These items' files are restyled in this CR; no field value, link or test point changes.
+    items:
+    - RCM-001
+    - RCM-002
+    - RCM-003
+    - RCM-004
+    - RCM-005
+    - RCM-006
+    - RCM-007
+    - RCM-009
+    - RCM-010
+    - RCM-011
+    - RCM-012
+    - RCM-013
+    - RCM-014
+    - RCM-015
+    - RCM-016
+    - RISK-001
+    - RISK-002
+    - RISK-003
+    - RISK-004
+    - RISK-005
+    - RISK-007
+    - RISK-008
+    - RISK-009
+    - RISK-010
+    - RISK-011
   - dimension: soup
-    verdict: not_required
-    reason: No library or version changes; SOUP files are restyled with equal data.
-    items: []
+    verdict: required
+    reason: These items' files are restyled in this CR; no field value, link or test point changes.
+    items:
+    - SOUP-001
+    - SOUP-002
+    - SOUP-003
+    - SOUP-004
+    - SOUP-005
+    - SOUP-006
+    - SOUP-007
+    - SOUP-008
+    - SOUP-009
+    - SOUP-010
+    - SOUP-012
+    - SOUP-013
+    - SOUP-014
+    - SOUP-015
+    - SOUP-016
+    - SOUP-017
+    - SOUP-018
+    - SOUP-019
+    - SOUP-020
+    - SOUP-021
+    - SOUP-022
+    - SOUP-023
+    - SOUP-024
+    - SOUP-026
+    - SOUP-027
+    - SOUP-028
+    - SOUP-029
+    - SOUP-030
+    - SOUP-031
+    - SOUP-032
+    - SOUP-033
+    - SOUP-034
+    - SOUP-035
+    - SOUP-036
+    - SOUP-037
+    - SOUP-038
+    - SOUP-039
+    - SOUP-040
+    - SOUP-041
+    - SOUP-042
+    - SOUP-043
+    - SOUP-044
+    - SOUP-045
+    - SOUP-046
+    - SOUP-047
+    - SOUP-048
+    - SOUP-049
   - dimension: test
     verdict: not_required
     reason: No test point changes. The code stage checks that every restyled file parses to the same data as before, that a second run changes nothing, and that verify dhf, verify dhf --strict and a build release dry run give the same result before and after.
@@ -60,5 +306,225 @@ impact_analysis:
     verdict: not_required
     reason: Product users see nothing different; reviewers of later DHF changes see only the lines that changed.
     items: []
-affected_items: []
-reviewed_items: []
+affected_items:
+- CR-001
+- CR-002
+- CR-003
+- CR-004
+- CR-005
+- CR-006
+- CR-007
+- CR-008
+- CR-009
+- CR-010
+- CR-011
+- CR-012
+- CR-013
+- CR-014
+- CR-015
+- CR-016
+- CR-017
+- CR-018
+- CR-019
+- CR-020
+- CR-021
+- CR-023
+- CR-024
+- CR-025
+- CR-026
+- CR-027
+- CR-028
+- CR-029
+- CR-030
+- CR-031
+- CR-032
+- CR-033
+- CR-034
+- CR-035
+- CR-036
+- CR-037
+- CRS-001
+- CRS-002
+- CRS-003
+- CRS-004
+- CRS-005
+- CRS-006
+- CRS-007
+- CRS-008
+- CRS-009
+- CRS-010
+- CRS-012
+- CRS-013
+- CRS-014
+- CRS-015
+- RCM-001
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-007
+- RCM-009
+- RCM-010
+- RCM-011
+- RCM-012
+- RCM-013
+- RCM-014
+- RCM-015
+- RCM-016
+- REL-001
+- REL-002
+- REL-003
+- REL-004
+- RISK-001
+- RISK-002
+- RISK-003
+- RISK-004
+- RISK-005
+- RISK-007
+- RISK-008
+- RISK-009
+- RISK-010
+- RISK-011
+- SOUP-001
+- SOUP-002
+- SOUP-003
+- SOUP-004
+- SOUP-005
+- SOUP-006
+- SOUP-007
+- SOUP-008
+- SOUP-009
+- SOUP-010
+- SOUP-012
+- SOUP-013
+- SOUP-014
+- SOUP-015
+- SOUP-016
+- SOUP-017
+- SOUP-018
+- SOUP-019
+- SOUP-020
+- SOUP-021
+- SOUP-022
+- SOUP-023
+- SOUP-024
+- SOUP-026
+- SOUP-027
+- SOUP-028
+- SOUP-029
+- SOUP-030
+- SOUP-031
+- SOUP-032
+- SOUP-033
+- SOUP-034
+- SOUP-035
+- SOUP-036
+- SOUP-037
+- SOUP-038
+- SOUP-039
+- SOUP-040
+- SOUP-041
+- SOUP-042
+- SOUP-043
+- SOUP-044
+- SOUP-045
+- SOUP-046
+- SOUP-047
+- SOUP-048
+- SOUP-049
+- SRS-001
+- SRS-002
+- SRS-005
+- SRS-006
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-017
+- SRS-018
+- SRS-019
+- SRS-028
+- SRS-029
+- SRS-031
+- SRS-032
+- SRS-033
+- SRS-034
+- SRS-035
+- SRS-037
+- SRS-038
+- SRS-039
+- SRS-040
+- SWDD-001
+- SWDD-002
+- SWDD-003
+- SWDD-004
+- SWDD-005
+- SWDD-006
+- SWDD-007
+- SWDD-008
+- SWDD-009
+- SWDD-010
+- SWDD-011
+- SWDD-014
+- SWDD-017
+- SWDD-018
+- SWDD-019
+- SYS-001
+- SYS-002
+- SYS-003
+- SYS-004
+- SYS-005
+- SYS-006
+- SYS-007
+- SYS-008
+- SYS-009
+- SYS-010
+- SYS-011
+- SYS-013
+- SYS-014
+- SYS-015
+- SYS-016
+- SYS-017
+- SYS-018
+reviewed_items:
+- RCM-008
+- RCM-017
+- RCM-018
+- RCM-019
+- RCM-025
+- SRS-045
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-013
+- SWDD-015
+- SWDD-016
+- SYS-012
+- SYS-019
+- SYS-020
+- SYS-021
+- SYS-022
+- SYSARCH-001
+- SYSARCH-002
+- SYSARCH-003
+- UC-001
+- UC-002
+- UC-003
+- UC-004
+- UC-005
+- UC-006

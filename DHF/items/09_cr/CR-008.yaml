@@ -28,9 +28,7 @@ description: |-
 
   - SWDD-006: `uploadDicomWebStudies` removed; new `getOrthancUiUrl` helper
     derives the redirect target from the existing DICOMweb endpoint config.
-justification: Eliminates a class of silent-failure bugs (RTSTRUCT drop, unhandled
-  STOW-RS response) by delegating to Orthanc's mature upload flow. Net code deletion
-  in the client.
+justification: Eliminates a class of silent-failure bugs (RTSTRUCT drop, unhandled STOW-RS response) by delegating to Orthanc's mature upload flow. Net code deletion in the client.
 priority: Medium
 requested_by: itercharles
 target_version: 2026-W19

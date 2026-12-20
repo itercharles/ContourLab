@@ -20,6 +20,6 @@ testing: |-
   T7: Given the contour overlay of a planar view fails while it draws, that view shows a message that contours cannot be shown and that structures that exist are hidden, with a Retry control; pressing Retry draws the overlay again, and the message stays if it fails again.
   T8: Given a CT series loaded, scrolling the axial view to another slice changes the shown slice number and position to those of the image the axial view now displays.
 satisfies:
-  - CRS-001
+- CRS-001
 verification_criteria: |-
   With a series loaded, three viewport panels labelled axial, sagittal and coronal are visible; with a structure set active, contours appear in the correct plane in each; the window-level tool offers its presets, and selecting one makes it active and shows its window width and level; with a real CT series loaded, each of the three planar views shows image data, including after a viewport is maximized and the layout restored, and the maximized view shows image data. T6: for each of the four patient positions the markers read A/P/R/L (axial), S/I/R/L (coronal) and S/I/A/P (sagittal), the patient position is shown, and the left-anterior marker, the spine and the superior end are drawn where the letters say. T7: when the contour overlay of a view fails, the view says that contours cannot be shown, and Retry draws them again. T8: the slice number and position shown are those of the image the axial view displays.

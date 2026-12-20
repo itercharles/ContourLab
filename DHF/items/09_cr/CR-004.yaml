@@ -13,15 +13,11 @@ description: |
   (Submitted → In Review → Designing → Implementing → Completed).
 
   Source: feat/issues-page PR #44
-justification: >
-  Clinical users have no in-app mechanism to report issues or track the status
-  of change requests. This closes the feedback loop without requiring direct
-  GitHub access.
+justification: |
+  Clinical users have no in-app mechanism to report issues or track the status of change requests. This closes the feedback loop without requiring direct GitHub access.
 priority: Medium
 requested_by: itercharles
 target_version: 2026-W20
-content: >
-  Submit form + CR status board accessible from the LeftSidebar footer.
-  Backend proxy to GitHub Issues API; GITHUB_TOKEN injected at deploy time
-  via ISSUES_TOKEN repository secret.
+content: |
+  Submit form + CR status board accessible from the LeftSidebar footer. Backend proxy to GitHub Issues API; GITHUB_TOKEN injected at deploy time via ISSUES_TOKEN repository secret.
 status: completed

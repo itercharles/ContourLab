@@ -5,5 +5,7 @@ content: |-
   undo() calls undo() on the last command and moves it to redoStack; redo()
   re-executes and moves back to undoStack; stack depth is capped at 50;
   new push() clears the redoStack; empty stack operations are no-ops.
-mitigates: [RISK-001]
-implements: [SYS-003]
+mitigates:
+- RISK-001
+implements:
+- SYS-003
