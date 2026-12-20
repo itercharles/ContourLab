@@ -2,7 +2,7 @@ id: CR-088
 title: Move the MedHarness pin from 0.101.2 to 0.101.3
 description: |-
   MedHarness 0.101.3 fixes #616: the fix pass of build plan took every verify dhf finding that was not on a hand-kept list of advisory kinds, so a warning that never blocks verify dhf failed the design of a new CR. In this repository the open follow-ups of CR-045 and CR-074 (kind follow-up) made the intake design of CR-087 end with 'completed_with_errors, errors: 2', so the design was not pushed and pull request #381 holds only the intake commit. completed (without --strict) and config-key leaked the same way. 0.101.3 removes the list: the fix pass takes verify dhf's errors, except cr-fields, plus uncovered items, which a design closes. Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, record the version in SOUP-002, run the checks on 0.101.3, and rerun the design of CR-087 afterwards. The follow-ups of CR-045 and CR-074 stay open as warnings until the owner decides what becomes of them; they no longer block anything.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 affected_risk_items: []
