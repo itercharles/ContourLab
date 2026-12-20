@@ -1,7 +1,7 @@
 id: CR-090
 title: Write every DHF item in the current YAML style
 description: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings; any later edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, so later edits show only the lines that changed.
-status: design
+status: develop
 affected_risk_items: []
 implementation_notes: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings, and the first edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, using a one-off script that writes each file through the writer item update uses and asserts that the parsed data is equal. In a scratch copy of main with 0.101.3 it restyled 185 files, a second run changed nothing and verify dhf passed. The 185 files are listed as affected items and the 29 items that depend on them as reviewed, because verify impact reads every restyled file as changed. The script is not committed. After the merge, CR-089's design pull request is closed and its issue re-triggered.
 impact_analysis:
