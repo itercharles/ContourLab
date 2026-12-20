@@ -1,0 +1,64 @@
+id: CR-090
+title: Write every DHF item in the current YAML style
+description: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings; any later edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, so later edits show only the lines that changed.
+status: design
+affected_risk_items: []
+implementation_notes: Items written before MedHarness 0.99.2 keep long fields as quoted, folded strings, and the first edit of such a field rewrites the whole field as a literal block, so a one-sentence change shows as a whole-field diff (seen in the CR-089 design review). This CR restyles all DHF item files once, with no change to any item's data, using a one-off script that writes each file through the writer item update uses and asserts that the parsed data is equal. In a scratch copy of main with 0.101.3 it restyled 185 files, a second run changed nothing and verify dhf passed. The 185 files are listed as affected items and the 29 items that depend on them as reviewed, because verify impact reads every restyled file as changed. The script is not committed. After the merge, CR-089's design pull request is closed and its issue re-triggered.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: non-functional (format of the Design History File). Behaviour delta: every DHF item file whose long fields are still in the pre-0.99.2 style (quoted, folded at 80 columns) is rewritten once in the current style (literal blocks, no folding). No field value changes. The product does not change.
+  - |-
+    Cause, from the MedHarness session: before 0.99.2 (#527) items were written with PyYAML's defaults; since then a changed field is written as a literal block, and item update and build plan rewrite only the keys whose value changed. The first edit to an old-style field converts the whole field, so one added sentence shows as a diff of the whole field (seen in the CR-089 design review, SYS-003). On main 132 item files have at least one old-style field.
+  - |-
+    Method, from the MedHarness session and reproduced in a scratch copy of main (b280ee8) with 0.101.3: a one-off script parses each item file, writes it back through the writer item update uses, and asserts that the parsed data is equal. Result: 185 files restyled (1,676 lines added, 4,709 removed), a second run changes nothing, verify dhf exits 0 (326 items, only the two known follow-up warnings). The writer is a private function of MedHarness, so the script is run once, in the code stage, from the scratchpad, and is not committed.
+  - |-
+    verify impact reads each restyled file as a changed item, although its data is equal: with the 185 files in affected_items and the 29 items that depend on them in reviewed_items it passes in the scratch copy except for the missing impact_analysis, which this record supplies. The lists are recomputed from the diff in the code stage.
+  - |-
+    Whether this pull request can be reviewed: the diff is large (about 6,400 lines over 185 files) but mechanical. The check that matters is not the diff but that every file parses to the same data, which the script asserts and the code stage repeats independently.
+  - |-
+    Order: this CR lands before CR-089's design is redone. The CR-089 design pull request (#384, bot-generated) is closed and its issue re-triggered after this CR merges, so that SYS-003 and the other items it touches show only the changed lines.
+  - |-
+    The design commit records no affected or reviewed items on purpose: verify impact fails a CR that lists an item the branch has not changed, and the restyle is made in the code stage. The code stage lists the restyled items (SYS-003, which the CR-089 review showed, among them) as affected_items and the items that depend on them as reviewed_items, from the diff, and then runs verify impact. In the scratch copy that was 185 and 29.
+  anchors: []
+  unchanged: []
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the change is to how the design records are stored.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's wording, links or test points change; only the YAML style of files that hold them.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary or data flow changes; SYSARCH items are only restyled.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, risk or control changes; the risk and RCM files are restyled with equal data.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library or version changes; SOUP files are restyled with equal data.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes. The code stage checks that every restyled file parses to the same data as before, that a second run changes nothing, and that verify dhf, verify dhf --strict and a build release dry run give the same result before and after.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: The records keep every value; intended use, labelling and device identification do not change. The Design History File changes in representation only, and the change is recorded in this CR.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret or network exposure changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Product users see nothing different; reviewers of later DHF changes see only the lines that changed.
+    items: []
+affected_items: []
+reviewed_items: []
