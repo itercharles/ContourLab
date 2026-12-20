@@ -28,7 +28,7 @@ vi.mock('../../store/structureStore', () => ({
   },
 }));
 
-import { StructureSetManager } from '../StructureSetManager';
+import { StructureSetManager, nextUniqueName } from '../StructureSetManager';
 
 function makeStructure(id: string): Structure {
   return {
@@ -340,5 +340,59 @@ describe('StructureSetManager.duplicateStructure', () => {
     expect(StructureSetManager.isStructureNameAvailable('ss-1', 'ptv', 'a')).toBe(true);
     expect(StructureSetManager.isStructureNameAvailable('ss-1', 'Liver')).toBe(true);
     expect(StructureSetManager.isStructureNameAvailable('nope', 'Liver')).toBe(false);
+  });
+});
+
+describe('StructureSetManager.createStructureFromContours', () => {
+  const contours = [
+    {
+      referencedSOPInstanceUID: 'sop-1',
+      slicePosition: 10,
+      points: new Float32Array([0, 0, 10, 10, 0, 10, 10, 10, 10]),
+      isClosed: true,
+    },
+  ];
+
+  function setUp(structures: Structure[]): void {
+    mockStore.structureSets = [makeStructureSet('ss-1', 'series-a', structures)];
+    mockStore.addStructure.mockImplementation((setId: string, structure: Structure) => {
+      mockStore.structureSets.find((set) => set.id === setId)?.structures.push(structure);
+    });
+  }
+
+  it('adds an unlocked, visible structure of the source type with a new colour, copied points and no volume @links:SRS-014 @testing:T12', () => {
+    const source = { ...makeStructure('a'), name: 'PTV', type: 'PTV' as const, color: [0, 0, 255] as [number, number, number], volume_cc: 7 };
+    setUp([source]);
+
+    const created = StructureSetManager.createStructureFromContours('ss-1', 'a', contours, 'PTV +5mm');
+
+    expect(mockStore.structureSets[0].structures).toHaveLength(2);
+    expect(created.name).toBe('PTV +5mm');
+    expect(created.type).toBe('PTV');
+    expect(created.color).not.toEqual(source.color);
+    expect(created.isLocked).toBe(false);
+    expect(created.isVisible).toBe(true);
+    expect(created.volume_cc).toBe(0);
+    expect(created.contours[0].points).not.toBe(contours[0].points);
+    expect(created.contours[0].points).toEqual(contours[0].points);
+    expect(mockStore.setActiveStructure).toHaveBeenCalledWith(created.id);
+  });
+
+  it('numbers the name when taken, ignoring case and spacing @links:SRS-014 @testing:T12', () => {
+    setUp([
+      { ...makeStructure('a'), name: 'PTV' },
+      { ...makeStructure('b'), name: 'ptv  +5mm' },
+    ]);
+
+    expect(StructureSetManager.createStructureFromContours('ss-1', 'a', contours, 'PTV +5mm').name).toBe('PTV +5mm 2');
+    expect(nextUniqueName(mockStore.structureSets[0], 'PTV +5mm')).toBe('PTV +5mm 3');
+    expect(nextUniqueName(mockStore.structureSets[0], 'Liver')).toBe('Liver');
+  });
+
+  it('refuses a missing structure set or source', () => {
+    setUp([makeStructure('a')]);
+
+    expect(() => StructureSetManager.createStructureFromContours('nope', 'a', contours, 'x')).toThrow('Structure set not found');
+    expect(() => StructureSetManager.createStructureFromContours('ss-1', 'nope', contours, 'x')).toThrow('Structure not found');
   });
 });

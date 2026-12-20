@@ -6,8 +6,10 @@ import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore'
 import { useUIStore } from '../../core/store/uiStore';
 import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { resetQaRuleConfig } from '../../core/qa/qaRuleConfig';
+import { StructureSetManager } from '../../core/structures/StructureSetManager';
+import { installVolumeRefresh } from '../../core/structures/volumeRefresh';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
-import type { ContourSlice, StructureSet } from '@contourlab/shared-types';
+import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
 
 const mocks = vi.hoisted(() => ({
   checkDraftAgainstRepository: vi.fn(),
@@ -931,11 +933,13 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     const { container } = render(<StructurePanel />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
-    expect(screen.getByText('Expand / contract')).toBeTruthy();
+    expect(screen.getByText('Create margin structure')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Margin value'), { target: { value: '7' } });
     expect(screen.getByText('+7 mm')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(screen.getByText('Applied +7 mm margin.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByText('Created PTV +7mm.')).toBeTruthy();
+    expect(useStructureStore.getState().structureSets[0].structures[0].contours).toHaveLength(1);
+    act(() => useStructureStore.getState().setActiveStructure(structureSet.structures[0].id));
 
     fireEvent.click(screen.getByRole('button', { name: 'Interpolate' }));
     expect(screen.getByText('Fill missing slices')).toBeTruthy();
@@ -1070,47 +1074,222 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     expect(screen.getByText('Interpolated 2 contour slices.')).toBeTruthy();
   });
 
-  it('applies a positive margin to the active structure @links:SRS-014 @testing:T8', async () => {
-    const loadedSeries = makeLoadedSeries();
-    loadedSeries.volume.dimensions = [32, 32, 2];
-    loadedSeries.volume.pixelData = new Float32Array(32 * 32 * 2);
-    loadedSeries.series.instances = [
-      { sopInstanceUID: 'sop-0', instanceNumber: 1, sliceLocation: 0 },
-      { sopInstanceUID: 'sop-10', instanceNumber: 2, sliceLocation: 10 },
-    ];
-    useVolumeStore.setState({
-      loadedSeries: [loadedSeries],
-      activeSeriesUID: loadedSeries.seriesUID,
-      isLoading: false,
-      loadError: null,
+  describe('Margin creates a new structure @links:SRS-014 @testing:T12', () => {
+    function setUpMargin(options: { locked?: boolean } = {}): Structure {
+      const loadedSeries = makeLoadedSeries();
+      loadedSeries.volume.dimensions = [32, 32, 2];
+      loadedSeries.volume.pixelData = new Float32Array(32 * 32 * 2);
+      loadedSeries.series.instances = [
+        { sopInstanceUID: 'sop-0', instanceNumber: 1, sliceLocation: 0 },
+        { sopInstanceUID: 'sop-10', instanceNumber: 2, sliceLocation: 10 },
+      ];
+      useVolumeStore.setState({
+        loadedSeries: [loadedSeries],
+        activeSeriesUID: loadedSeries.seriesUID,
+        isLoading: false,
+        loadError: null,
+      });
+
+      const structureSet = makeStructureSet();
+      const source = structureSet.structures[0];
+      source.contours = [
+        {
+          referencedSOPInstanceUID: 'sop-0',
+          slicePosition: 0,
+          points: new Float32Array([8, 8, 0, 16, 8, 0, 16, 16, 0, 8, 16, 0]),
+          isClosed: true,
+        },
+      ];
+      source.isLocked = options.locked ?? false;
+      useStructureStore.setState({
+        structureSets: [structureSet],
+        activeStructureSetId: structureSet.id,
+        activeStructureId: source.id,
+        dirtySeriesUIDs: [],
+      });
+      return source;
+    }
+
+    const list = () => useStructureStore.getState().structureSets[0].structures;
+
+    function createMargin(value: string): void {
+      fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
+      fireEvent.change(screen.getByLabelText('Margin value'), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    }
+
+    it('adds a +5 mm structure of the source type, active, and leaves the source unchanged', () => {
+      const source = setUpMargin();
+      const before = Array.from<number>(source.contours[0].points);
+      render(<StructurePanel />);
+
+      createMargin('5');
+
+      expect(list()).toHaveLength(2);
+      const created = list()[1];
+      expect(created.name).toBe(`${source.name} +5mm`);
+      expect(created.type).toBe(source.type);
+      expect(created.color).not.toEqual(source.color);
+      expect(created.isLocked).toBe(false);
+      expect(created.contours).toHaveLength(1);
+      expect(created.contours[0].points.length).toBeGreaterThan(0);
+      expect(created.contours[0].points).not.toBe(source.contours[0].points);
+      expect(useStructureStore.getState().activeStructureId).toBe(created.id);
+      expect(list()[0].contours[0].points).toEqual(new Float32Array(before));
+      expect(list()[0].name).toBe(source.name);
+      expect(screen.getByText(`Created ${created.name}.`)).toBeTruthy();
+      expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
     });
 
-    const structureSet = makeStructureSet();
-    structureSet.structures[0].contours = [
-      {
-        referencedSOPInstanceUID: 'sop-0',
-        slicePosition: 0,
-        points: new Float32Array([8, 8, 0, 16, 8, 0, 16, 16, 0, 8, 16, 0]),
-        isClosed: true,
-      },
-    ];
-    useStructureStore.setState({
-      structureSets: [structureSet],
-      activeStructureSetId: structureSet.id,
-      activeStructureId: structureSet.structures[0].id,
+    it('computes the new structure volume from its own contours', () => {
+      const source = setUpMargin();
+      source.volume_cc = 999;
+      const uninstall = installVolumeRefresh();
+      try {
+        render(<StructurePanel />);
+        createMargin('5');
+
+        const created = list()[1];
+        expect(created.volume_cc).toBeGreaterThan(0);
+        expect(created.volume_cc).not.toBe(999);
+      } finally {
+        uninstall();
+      }
     });
 
-    render(<StructurePanel />);
+    it('creates a −2 mm structure and works from a locked source, with an unlocked result', () => {
+      const before = setUpMargin({ locked: true }).contours.map((c) => ({ ...c, points: new Float32Array(c.points) }));
+      render(<StructurePanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
-    fireEvent.change(screen.getByLabelText('Margin value'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      createMargin('-2');
 
-    await waitFor(() =>
-      expect(useStructureStore.getState().structureSets[0].structures[0].contours).toHaveLength(1)
-    );
-    expect(useStructureStore.getState().structureSets[0].structures[0].contours[0].points.length).toBeGreaterThan(0);
-    expect(screen.getByText('Applied +2 mm margin.')).toBeTruthy();
+      expect(list()).toHaveLength(2);
+      expect(list()[1].name).toMatch(/ -2mm$/);
+      expect(list()[1].isLocked).toBe(false);
+      expect(list()[0].isLocked).toBe(true);
+      expect(list()[0].contours).toEqual(before);
+    });
+
+    it('adds nothing and says so for a 0 mm margin', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+
+      createMargin('0');
+
+      expect(list()).toHaveLength(1);
+      expect(screen.getByText('Choose a margin other than 0 mm.')).toBeTruthy();
+      expect(screen.getByLabelText('Margin value')).toBeTruthy();
+    });
+
+    it('adds nothing and says so when the contraction leaves no contour', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+
+      createMargin('-10');
+
+      expect(list()).toHaveLength(1);
+      expect(screen.getByText(/leaves no contour/)).toBeTruthy();
+      expect(screen.getByLabelText('Margin value')).toBeTruthy();
+    });
+
+    it('gives a numbered name when the margin name is taken', () => {
+      const source = setUpMargin();
+      render(<StructurePanel />);
+
+      createMargin('5');
+      act(() => useStructureStore.getState().setActiveStructure(source.id));
+      createMargin('5');
+
+      expect(list().map((structure) => structure.name)).toEqual([
+        source.name,
+        `${source.name} +5mm`,
+        `${source.name} +5mm 2`,
+      ]);
+    });
+
+    it('undo removes the new structure and redo puts the same one back', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+      createMargin('5');
+      const createdId = list()[1].id;
+
+      expect(UndoRedoManager.undo()).toEqual({ applied: true });
+      expect(list()).toHaveLength(1);
+
+      expect(UndoRedoManager.redo()).toEqual({ applied: true });
+      expect(list()).toHaveLength(2);
+      expect(list()[1].id).toBe(createdId);
+    });
+
+    it('refuses to undo once the new structure has been locked', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+      createMargin('5');
+      const createdId = list()[1].id;
+      act(() => useStructureStore.getState().updateStructure('ss-1', createdId, { isLocked: true }));
+
+      const locked = UndoRedoManager.undo();
+      expect(locked.applied).toBe(false);
+      expect(locked.reason).toContain('is locked');
+      expect(list()).toHaveLength(2);
+    });
+
+    it('refuses to undo once the new structure has been deleted', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+      createMargin('5');
+      act(() => useStructureStore.getState().deleteStructure('ss-1', list()[1].id));
+
+      const deleted = UndoRedoManager.undo();
+      expect(deleted.applied).toBe(false);
+      expect(deleted.reason).toBe('The structure no longer exists.');
+    });
+
+    it('refuses to redo when the structure name has been taken since', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+      createMargin('5');
+      const name = list()[1].name;
+      UndoRedoManager.undo();
+      act(() =>
+        useStructureStore.getState().addStructure('ss-1', {
+          id: 'taken',
+          name: name.toLowerCase(),
+          type: 'OAR',
+          color: [1, 2, 3],
+          contours: [],
+          isVisible: true,
+          isLocked: false,
+          volume_cc: 0,
+        })
+      );
+
+      const result = UndoRedoManager.redo();
+
+      expect(result.applied).toBe(false);
+      expect(result.reason).toContain('already exists');
+      expect(list()).toHaveLength(2);
+    });
+
+    it('reports a failure instead of throwing when the source structure is gone', () => {
+      setUpMargin();
+      render(<StructurePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
+      fireEvent.change(screen.getByLabelText('Margin value'), { target: { value: '5' } });
+      const spy = vi
+        .spyOn(StructureSetManager, 'createStructureFromContours')
+        .mockImplementation(() => {
+          throw new Error('Structure not found.');
+        });
+      try {
+        fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(list()).toHaveLength(1);
+      expect(screen.getByText('Unable to create the margin structure.')).toBeTruthy();
+    });
   });
 
   it('shows the active structure set source when it came from repository RTSTRUCT @links:SRS-047 @testing:T5', () => {
@@ -1379,7 +1558,7 @@ describe('StructurePanel QA stage gating', () => {
     expect(screen.queryByRole('button', { name: 'Margin' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Interpolate' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Boolean' })).toBeNull();
-    expect(screen.queryByText('Expand / contract')).toBeNull();
+    expect(screen.queryByText('Create margin structure')).toBeNull();
     unmount();
 
     useUIStore.setState({ workflowStage: 'edit', activeStructureOperationPanel: null });

@@ -3,7 +3,7 @@ title: the margin should tool should create another structure instead of modifyi
 description: "### Requested change\n\nthe margin tool should create a different structure, instead modifying the current one. Otherwise, it should be names as \"expand\" or something. Learn from the main stream TPS about these typical contouring tools. \n\n### User value / justification\n\nit's confusion. \n\n### Acceptance criteria\n\n_No response_\n\n### Change category\n\nFeature\n\nSource issue: https://github.com/itercharles/ContourLab/issues/380"
 requested_by: itercharles
 priority: Medium
-status: design
+status: develop
 target_version: 2026-W41
 affected_items:
 - SRS-014
@@ -25,6 +25,28 @@ reviewed_items:
 - SWDD-006
 - MODULE-005
 - MODULE-007
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-041
+- SRS-042
+- SRS-047
+- SRS-048
+- SRS-049
+- SWDD-020
 affected_risk_items:
 - RISK-003
 - RISK-006
@@ -84,6 +106,72 @@ impact_analysis:
     reason: Owns StructureSetManager.ts, where a structure-creation helper is added; its responsibility and interfaces are unchanged.
   - id: MODULE-007
     reason: Owns volumeRefresh and VolumeCalculator, which compute the new structure's volume unchanged.
+  - id: SRS-007
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-008
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-011
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-012
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-050
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-051
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-052
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-054
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-055
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-056
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-057
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-058
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-009
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-010
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-013
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-015
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-041
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-042
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-047
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-048
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SRS-049
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
+  - id: SWDD-020
+    reason: |-
+      Reviewed against the change: it adds a structure-creation helper in StructureSetManager and makes the margin handler in StructurePanel create a new structure; behaviour this item describes is not touched.
   created: []
   dimensions:
   - dimension: product
@@ -142,3 +230,12 @@ ai_runs:
   - CR-091
   - SRS-014
   - SWDD-004
+- stage: code
+  date: '2026-12-20'
+  model:
+  - claude-sonnet-5-5
+  changed:
+  - apps/client/src/components/structures/StructurePanel.test.tsx
+  - apps/client/src/components/structures/StructurePanel.tsx
+  - apps/client/src/core/structures/StructureSetManager.ts
+  - apps/client/src/core/structures/__tests__/StructureSetManager.test.ts

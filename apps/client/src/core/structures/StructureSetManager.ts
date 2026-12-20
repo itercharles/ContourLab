@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { Structure, StructureSet, StructureType } from '@contourlab/shared-types';
+import type { ContourSlice, Structure, StructureSet, StructureType } from '@contourlab/shared-types';
 import {
   DEFAULT_COLORS_BY_TYPE,
   getSequentialColor,
@@ -143,6 +143,43 @@ export const StructureSetManager = {
     return structure;
   },
 
+  // A new structure holding `contours` (e.g. a margin result), typed like its source. The volume is left at 0
+  // for installVolumeRefresh to compute from the new contours.
+  createStructureFromContours(
+    setId: string,
+    sourceId: string,
+    contours: ContourSlice[],
+    nameBase: string
+  ): Structure {
+    const store = useStructureStore.getState();
+    const ss = store.structureSets.find((s) => s.id === setId);
+    if (!ss) {
+      throw new Error('Structure set not found.');
+    }
+    const source = ss.structures.find((s) => s.id === sourceId);
+    if (!source) {
+      throw new Error('Structure not found.');
+    }
+
+    const structure: Structure = {
+      id: uuidv4(),
+      name: nextUniqueName(ss, nameBase),
+      type: source.type,
+      color: nextColorDifferentFrom(source.color, ss.structures.length),
+      contours: contours.map((contour) => ({
+        ...contour,
+        points: new Float32Array(contour.points),
+      })),
+      isVisible: true,
+      isLocked: false,
+      volume_cc: 0,
+    };
+
+    store.addStructure(setId, structure);
+    store.setActiveStructure(structure.id);
+    return structure;
+  },
+
   isStructureNameAvailable(setId: string, name: string, exceptStructureId?: string): boolean {
     const ss = useStructureStore.getState().structureSets.find((s) => s.id === setId);
     return !!ss && isUniqueStructureName(ss, name, exceptStructureId);
@@ -179,6 +216,15 @@ function isUniqueStructureName(
       structure.id !== exceptStructureId &&
       normalizeStructureName(structure.name) === normalized
   );
+}
+
+export function nextUniqueName(structureSet: StructureSet, base: string): string {
+  const trimmed = base.trim();
+  if (isUniqueStructureName(structureSet, trimmed)) return trimmed;
+  for (let n = 2; ; n += 1) {
+    const candidate = `${trimmed} ${n}`;
+    if (isUniqueStructureName(structureSet, candidate)) return candidate;
+  }
 }
 
 function nextCopyName(structureSet: StructureSet, sourceName: string): string {
