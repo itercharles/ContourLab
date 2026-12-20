@@ -203,3 +203,15 @@ ai_runs:
   - SWDD-004
   - SYS-003
   - UC-002
+- stage: plan
+  date: '2026-12-20'
+  model:
+  - claude-sonnet-5-5
+  changed:
+  - CR-089
+  - SRS-014
+  - SRS-072
+  - SWDD-004
+  - SYS-003
+  - UC-002
+  pr: 384

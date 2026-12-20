@@ -1,27 +1,22 @@
 # Design Review: CR-089
 
-**Verdict:** Approved
+**Verdict:** Needs Revision
 
 ## Summary
-Margin now adds a new structure instead of overwriting the active one, which is what the CR asks for. The observable behaviour sits once, in SYS-003 with test point T8. SRS-072 adds only what the SYS does not say: type, colour, name, locked-source, refusals and undo and redo. SRS-014 no longer lists margin as a correction of the active unlocked structure, so it no longer conflicts with SRS-072. UC-002's new step and postcondition are in the actor's voice. SWDD-004 records the design decision, reusing the Duplicate undo pattern. The plan is concrete and its test list now matches the requirements. The impact record is consistent: every `unchanged` reason holds, and the `not_required` verdicts (architecture, risk, SOUP, regulatory, security) hold because the margin computation, its controls and the data paths are untouched. The implementation notes are a proper summary.
+The CR makes the structure-panel Margin tool add a new structure instead of overwriting the active one. The design is well scoped. The previous round's gap is closed: SRS-014's `content` states the margin computation again, so T8 and the `verification_criteria` have a sentence to check. The plan and `implementation_notes` are clear, and the `unchanged` reasons and dimension verdicts hold. One wording point remains. The restored SRS-014 clause names "(SRS-072)" in the requirement text. The PR review on this CR (SWDD-004) asked that links appear only in the item's link fields, not in its prose, and the SWDD-004 text was changed to follow that.
 
 ## Repetition
 | Item | Sentence or test point | adds / repeats |
 |------|----------|----------------|
-| `SYS-003` | "Applying a margin to a structure adds the expanded or contracted structure to the set as a new structure and leaves the original unchanged." | adds: the margin result; CRS-002 says nothing about margin |
-| `SYS-003` | T8 (+5 mm adds a second, larger structure; first unchanged) | adds: the system-level check of that sentence |
-| `SRS-072` | S1 type, different colour, name "<source> +5mm" made unique | adds: type, colour and naming rules; SYS-003 gives none for margin |
-| `SRS-072` | S2 unlocked, visible, active, added even when the source is locked | adds: initial state and locked-source rule |
-| `SRS-072` | S3 zero margin or empty contraction adds nothing and says why | adds: refusals |
-| `SRS-072` | S4 one undo step; undo refused once locked or deleted; redo | adds: undo and redo rules |
-| `SRS-072` | T1 type, colour, name, state | adds: S1 and S2 checks; SYS-003 T8 does not check them |
-| `SRS-072` | T2 unique name | adds: name uniqueness |
-| `SRS-072` | T3 locked source | adds: locked-source rule |
-| `SRS-072` | T4 zero or vanishing margin | adds: refusals |
-| `SRS-072` | T5 undo and redo, stale undo refused | adds: undo and redo rules |
-| `SRS-072` | T6 negative margin name ends "-2mm" | adds: signed name |
-| `SRS-014` | "Slice-level margin expansion/contraction ... is not a correction of the active structure: its result is a new structure (SRS-072) ..." | adds: scopes margin out of the active-structure corrections; its parent SYS-004 does not mention it |
-| `UC-002` | Step 10 and the new postcondition | adds: the user's side of the margin workflow, in the actor's voice |
+| `SYS-003` | "Applying a margin to a structure adds the expanded or contracted structure to the set as a new structure and leaves the original unchanged." | adds: the margin result is a new structure and the source is unchanged; no parent sentence says this |
+| `SYS-003` | T8 (+5 mm adds a larger second structure, first unchanged) | adds: black-box check that the source is untouched; CRS-002 has no test points |
+| `SRS-072` | Sentence 1 (type, different colour, unique signed-margin name) | adds: margin naming, type and colour; SYS-003 says only "new structure" |
+| `SRS-072` | Sentence 2 (unlocked, visible, active, added even if source locked) | adds: state of the result and locked-source rule |
+| `SRS-072` | Sentence 3 (zero or empty result adds nothing and says why) | adds: refusal behaviour |
+| `SRS-072` | Sentence 4 (one undo step; undo refused when locked or deleted; redo) | adds: undo behaviour for margin; SYS-003 states undo only for delete and duplicate |
+| `SRS-072` | T1–T6 | adds: each checks a rule SYS-003 does not state; SYS-003 T8 checks only "new structure, source unchanged" |
+| `UC-002` | Step 10 and the postcondition | adds: margin workflow in the user's terms; not described before |
+| `SRS-014` | Clause "slice-level margin expansion/contraction on the active image grid, whose result is added as a new structure (SRS-072)" | adds: scopes the margin computation that T8 tests, and says its result is a new structure; the clause mentions SRS-072 in prose |
 
 ## Issues
-No issues found.
+- [ ] `SRS-014`: the restored margin clause contains "(SRS-072)" in the text. The PR review asked that links to other items appear only in the link fields, not in prose. Remove the parenthetical so the clause ends "…whose result is added as a new structure." The text keeps the same meaning, and SRS-072 stays traceable through SWDD-004's `implements` and the CR's `affected_items`. The older "(SRS-058)" and "(SRS-053 says where)" in the same item predate this CR and are not part of this issue.
