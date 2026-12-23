@@ -1,7 +1,7 @@
 id: CR-095
 title: Link risk controls to the software requirements that carry them out, on MedHarness 0.104.0
 description: Risk controls link only to a system requirement, so a change to the software requirement that carries a control out does not lead a reviewer to that control or its risk. MedHarness accepts a software requirement beside the system requirement since 0.103.0, and verify impact then fails a change to it that leaves the control out. Add the link to each control where the software requirement carries it out, not where its text only mentions it. Correct a sentence in RCM-019 that still calls the control Planned although CR-056 is completed. Move the MedHarness pin from 0.103.0 to 0.104.0, which reports every item a CR leaves out in one run.
-status: develop
+status: completed
 affected_items:
 - RCM-001
 - RCM-002
