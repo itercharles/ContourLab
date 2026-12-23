@@ -1,7 +1,7 @@
 id: CR-098
 title: Describe who decides, approves and merges a change, now that the owner has delegated it
 description: On 2026-12-23 the owner delegated to the development agent the opening and merging of pull requests and then the approval of designs, removed the required review on main, and stated that ContourLab is a test project whose goal is to build MedHarness. The plans still say that the owner approves each design and merges each pull request, and CLAUDE.md and the medharness skill still tell an agent to wait. Make the texts match what is done, without presenting a decision of the agent as an approval by a person. Signing and releasing stay with the owner.
-status: develop
+status: completed
 affected_items: []
 affected_risk_items: []
 reviewed_items:
