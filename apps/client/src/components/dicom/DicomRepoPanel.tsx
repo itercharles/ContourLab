@@ -23,6 +23,8 @@ import {
   type StructureComparisonRow,
 } from '../../core/structures/structureSetCompare';
 import {
+  buildRtstructHistoryGroups,
+  compareRtstructVersions,
   findRtstructPredecessor,
   type RtstructHistoryGroup,
 } from '../../core/dicom/rtstructHistory';
@@ -102,13 +104,6 @@ function formatDicomDate(date: string): string {
   return date.length === 8 ? `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}` : 'unknown date';
 }
 
-function compareRtstructInstances(a: DicomWebRtstructInstance, b: DicomWebRtstructInstance): number {
-  const timeCompare = `${b.seriesDate}${b.seriesTime}`.localeCompare(`${a.seriesDate}${a.seriesTime}`);
-  if (timeCompare !== 0) return timeCompare;
-
-  return b.sopInstanceUID.localeCompare(a.sopInstanceUID);
-}
-
 function getRtstructSignature(instances: DicomWebRtstructInstance[]): string {
   return instances
     .map((instance) => `${instance.sopInstanceUID}:${instance.seriesDate}:${instance.seriesTime}`)
@@ -157,13 +152,13 @@ function getLatestRtstructForSeries(
   studySeriesCount: number,
   rtstructs: DicomWebRtstructInstance[]
 ): DicomWebRtstructInstance | null {
-  return rtstructs
-    .filter((instance) => (
-      instance.referencedSeriesInstanceUIDs.length > 0
-        ? instance.referencedSeriesInstanceUIDs.includes(imageSeries.seriesInstanceUID)
-        : studySeriesCount === 1
-    ))
-    .sort(compareRtstructInstances)[0] ?? null;
+  const matching = rtstructs.filter((instance) => (
+    instance.referencedSeriesInstanceUIDs.length > 0
+      ? instance.referencedSeriesInstanceUIDs.includes(imageSeries.seriesInstanceUID)
+      : studySeriesCount === 1
+  ));
+  // By version history, not by time: two versions can carry the same second, or clocks that disagree (SRS-033 T6).
+  return buildRtstructHistoryGroups(matching)[0]?.latest ?? null;
 }
 
 function groupSeriesByPatient(series: DicomWebSeriesSummary[]): PatientGroup[] {
@@ -418,7 +413,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                   (instance) => instance.sopInstanceUID === currentInstance.sopInstanceUID
                 )
               ),
-            ].sort(compareRtstructInstances),
+            ].sort(compareRtstructVersions),
           }));
           if (hasRtstructUpdate) {
             addUserActivity({
@@ -844,7 +839,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
                   (instance) => instance.sopInstanceUID === currentInstance.sopInstanceUID
                 )
               ),
-            ].sort(compareRtstructInstances),
+            ].sort(compareRtstructVersions),
           }));
           return instances;
         } finally {

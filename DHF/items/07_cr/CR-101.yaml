@@ -1,0 +1,105 @@
+id: CR-101
+title: Load the latest version of a structure set by its version history, not by its time alone
+description: When a patient is opened, the structure set loaded is the one with the latest series time, and among equal times the one with the higher SOP Instance UID, which is random. The recorded predecessor is not used. When two versions are saved within one second, or the newer one was saved on a workstation whose clock is behind, the older version can be loaded as the latest without notice. The repository panel orders by another rule (version history, structure set time), so it can show one version as the latest while another is loaded. Take the latest from the version history in both places.
+status: develop
+affected_items:
+- RCM-027
+- RISK-007
+- SRS-033
+- SWDD-006
+- SWDD-015
+reviewed_items:
+- RCM-009
+- RCM-015
+- RCM-019
+- SRS-001
+- SRS-002
+- SRS-043
+- SRS-070
+- SWDD-002
+- SYS-007
+affected_risk_items:
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-027
+- RISK-006
+- RISK-007
+implementation_notes: When a patient is opened, the structure set loaded was chosen by time alone, so an older version could be loaded when two versions carried the same second or came from workstations whose clocks disagree. The latest is now taken from the recorded version history, with the function the repository panel already uses, so the panel and the loading agree. The risk of an outdated structure set used without notice names this cause and its control covers it. The change is in the repository panel of the DICOM loading module.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: today the structure set with the latest series time is loaded, and the higher UID among equal times; after the change it is the latest version of the most recent history, which another version never names as its predecessor.
+  - |-
+    The defect is real, not only a matter of order: both new tests load the older version on the old code.
+  - Two versions made from the same predecessor with equal times cannot be told apart from what is recorded; one of them is loaded, as before.
+  - |-
+    SWDD-006 was found by reading, not by the impact check: it describes the same behaviour from another module.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-033
+    evidence: DicomRepoPanel.test.tsx, 'loads the latest matching RTSTRUCT when a patient is selected', tagged SRS-033 T5, covers only versions with different times
+  - id: RISK-007
+    evidence: Its hazard says that an older version replaces a newer one without the clinician knowing, but no cause named the choice on opening
+  unchanged:
+  - id: RCM-009
+    reason: It covers failed pushes and the check of a draft against the repository; neither depends on which version is chosen on opening.
+  - id: RCM-015
+    reason: It asks before a structure with contours is deleted; loading is not involved.
+  - id: RCM-019
+    reason: It covers the slice actions on contours in the workspace; loading is not involved.
+  - id: SRS-001
+    reason: The metadata read from the repository is the same; the predecessor was read already (SRS-033 T1).
+  - id: SRS-002
+    reason: Image identifiers and their order are not touched.
+  - id: SRS-043
+    reason: Compare previous finds the predecessor in the same history groups, which are built as before.
+  - id: SRS-070
+    reason: RT Plans are listed by their own query and order.
+  - id: SWDD-002
+    reason: It describes loading the image series; the choice of the structure set is in SWDD-015 and SWDD-006.
+  - id: SYS-007
+    reason: It asks for candidates newest first and loading a selected object; the list order by history stays, and the automatic choice now agrees with it.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user opens a patient in the same way and gets the latest structure set, as CRS-006 expects.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-033 says what the latest version is and gains test point T6.
+    items:
+    - SRS-033
+  - dimension: architecture
+    verdict: not_required
+    reason: The panel uses a function that exists; no interface changes.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: |-
+      RISK-007 gains the cause of an older version loaded as the latest, and RCM-027 covers it through SRS-033. The severity and the probabilities stay: the cause was present before and is now controlled.
+    items:
+    - RISK-007
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-033 T6 is verified by component tests with equal and with reversed times.
+    items:
+    - SRS-033
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: No control or text changes.
+    items: []

@@ -149,8 +149,8 @@ content: |-
   from the Orthanc tab.
   Selecting a patient in the browser is a workflow-open action: DicomRepoPanel
   resolves the newest planning CT series by study date, queries RTSTRUCT objects
-  for the patient's studies, selects the newest RTSTRUCT that references that
-  image series, then loads the image series and RTSTRUCT into the workspace. If
+  for the patient's studies, selects the latest RTSTRUCT that references that
+  image series by its version history (SWDD-015), then loads the image series and RTSTRUCT into the workspace. If
   no matching RTSTRUCT exists, it loads only the newest image series. This keeps
   image and RTSS loading as implementation details for the common clinical
   workflow.
