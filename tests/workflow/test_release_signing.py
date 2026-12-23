@@ -7,11 +7,13 @@ runs the real medharness with a throwaway key made in the test's temporary direc
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import shutil
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import _support as s
@@ -133,11 +135,13 @@ class ReleaseBaselineDraft(Env):
               env=self.env(VERSION="1.0.0", GITHUB_SHA="abc123", GITHUB_RUN_ID="9"))
         return {p.name: p.read_bytes() for p in (self.tmp / "release-assets").iterdir()}
 
-    def test_the_documents_are_uploaded_byte_for_byte_and_the_rest_is_zipped_or_named(self):
+    def test_the_bundle_is_one_archive_and_the_specifications_are_attached_for_reading(self):
         assets = self.render()
         self.assertEqual(assets["SRS.html"], b"srs bytes")
-        self.assertIn("traceability-1.0.0.zip", assets)
-        self.assertIn("contourlab-1.0.0-sbom.cdx.json", assets)
+        self.assertEqual(set(assets), {"SRS.html", "contourlab-1.0.0-evidence.zip"})
+        with zipfile.ZipFile(io.BytesIO(assets["contourlab-1.0.0-evidence.zip"])) as bundle:
+            packed = {name: bundle.read(name) for name in bundle.namelist() if not name.endswith("/")}
+        self.assertEqual(packed, {"specifications/SRS.html": b"srs bytes", "traceability/T.html": b"t", "sbom.cdx.json": b"{}"})
         (call,) = self.calls()
         self.assertTrue(call.startswith("gh release create v1.0.0 release-assets/"))
         self.assertIn("--draft", call)
@@ -284,13 +288,22 @@ class Finalize(Env):
         self.assertEqual(len(set(pos.values())), 5)
 
     def play(self, *, draft: str = "true", verify: int = 0, approvals: int = 0, edit: int = 0,
-             assets: tuple[str, ...] = ("SRS.html", "contourlab-1.2.0-evidence-manifest.json", "approval-sheet.html"),
+             assets: dict[str, str] | None = None, packed: tuple[str, ...] = ("evidence-manifest.json", "specifications/SRS.html"),
              download: int = 0) -> tuple[list[str], str]:
         """Run the job's steps in order, as Actions does: stop at the first failing step."""
+        draft_files = self.tmp / "draft-files"
+        shutil.rmtree(draft_files, ignore_errors=True)
+        draft_files.mkdir()
+        for name, text in ({"SRS.html": "", "approval-sheet.html": "earlier attempt"} if assets is None else assets).items():
+            (draft_files / name).write_text(text)
+        if packed:
+            with zipfile.ZipFile(draft_files / "contourlab-1.2.0-evidence.zip", "w") as bundle:
+                for name in packed:
+                    bundle.writestr(name, "")
         self.stub("gh", f'''case "$1 $2" in
   "release list") echo "{draft}" ;;
   "release view") printf 'Draft release 1.2.0: the documents to sign.\\n\\n<!-- release-changes -->\\n## CR\\n\\nAdded (1)\\n' ;;
-  "release download") (cd release-assets && touch {" ".join(assets)}); exit {download} ;;
+  "release download") cp "{draft_files}"/* release-assets/; exit {download} ;;
   "release edit") exit {edit} ;;
 esac
 ''')
@@ -347,11 +360,13 @@ esac
         self.assertEqual([c for c in calls if "release edit" in c], [])
 
     def test_a_draft_whose_files_cannot_be_checked_is_not_published(self):
-        for name, args in {"no evidence manifest": {"assets": ("SRS.html",)}, "failed download": {"download": 1}}.items():
+        for name, args in {"no archive": {"packed": ()}, "no evidence manifest": {"packed": ("specifications/SRS.html",)},
+                           "altered copy": {"assets": {"SRS.html": "altered"}}, "unknown file": {"assets": {"SRS.html": "", "Other.html": ""}},
+                           "failed download": {"download": 1}}.items():
             with self.subTest(name):
                 self.log.write_text("")
                 calls, failed = self.play(**args)
-                self.assertIn("Rebuild the evidence bundle", failed)
+                self.assertIn("Unpack the evidence bundle", failed)
                 self.assertEqual([c for c in calls if "build approvals" in c or "release upload" in c or "release edit" in c], [])
 
     def test_there_is_nothing_to_publish_without_a_draft(self):
@@ -471,20 +486,31 @@ class SignedRelease(s.Scratch):
         # The scratch release is not merged: compare with main, the base of its branch, not with a merge commit's parent.
         render = step(FINALIZE, "finalize-release", "Check the evidence bundle and render the approval sheet")["run"]
         self.assertIn("${MERGE_SHA}^1", render)
-        scripts = [step(FINALIZE, "finalize-release", "Rebuild the evidence bundle from the draft release")["run"],
+        scripts = [step(FINALIZE, "finalize-release", "Unpack the evidence bundle of the draft release")["run"],
                    render.replace("${MERGE_SHA}^1", "main")]
 
         def finalize():
             return [s.run(["bash", "-e", "-c", text], cwd=self.root, env=env, check=False) for text in scripts]
 
-        rebuilt, sheet = finalize()
-        self.assertEqual((rebuilt.returncode, sheet.returncode), (0, 0), sheet.stdout + (sheet.stderr or ""))
+        unpacked, sheet = finalize()
+        self.assertEqual((unpacked.returncode, sheet.returncode), (0, 0), unpacked.stdout + sheet.stdout + (sheet.stderr or ""))
         self.assertNotIn("was not checked", sheet.stdout + (sheet.stderr or ""))
         self.assertTrue((self.root / "evidence" / "approval-sheet.html").is_file())
         altered = next(published.glob("SRS_Specification*"))
-        altered.write_text(altered.read_text() + "altered")
-        rebuilt, sheet = finalize()
-        self.assertEqual(rebuilt.returncode, 0)
+        original = altered.read_bytes()
+        altered.write_bytes(original + b"altered")
+        unpacked, _ = finalize()
+        self.assertNotEqual(unpacked.returncode, 0)
+        self.assertIn(altered.name, unpacked.stdout)
+        # The same change in the archive too: the copy agrees with it, and only the signed hash can tell.
+        with zipfile.ZipFile(published / f"contourlab-{self.VERSION}-evidence.zip") as bundle:
+            files = {name: bundle.read(name) for name in bundle.namelist() if not name.endswith("/")}
+        files[f"specifications/{altered.name}"] = altered.read_bytes()
+        with zipfile.ZipFile(published / f"contourlab-{self.VERSION}-evidence.zip", "w") as bundle:
+            for name, data in files.items():
+                bundle.writestr(name, data)
+        unpacked, sheet = finalize()
+        self.assertEqual(unpacked.returncode, 0, unpacked.stdout)
         self.assertNotEqual(sheet.returncode, 0)
         self.assertIn(altered.name, sheet.stdout + (sheet.stderr or ""))
         self.assertFalse((self.root / "evidence" / "approval-sheet.html").exists())

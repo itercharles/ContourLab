@@ -141,18 +141,14 @@ jobs:
           STAGE=release-assets
           rm -rf "$STAGE"
           mkdir "$STAGE"
-          # The specifications keep their file names: those are the files the manifest's file_hash covers.
+          # The specifications keep the file names that the manifest records.
           find artifacts/specifications -maxdepth 1 -type f -exec cp -p {} "$STAGE"/ \;
-          # Everything else of the bundle: directories zipped, files copied under a recognisable name.
-          for entry in artifacts/*; do
-            name=$(basename "$entry")
-            if [ -d "$entry" ]; then
-              [ "$name" = specifications ] && continue
-              (cd artifacts && zip -qr "../$STAGE/$name-$VERSION.zip" "$name")
-            else
-              cp -p "$entry" "$STAGE/contourlab-$VERSION-$name"
-            fi
-          done
+          if [ -f artifacts/validation-report.html ]; then
+            cp -p artifacts/validation-report.html "$STAGE/contourlab-$VERSION-validation-report.html"
+          fi
+          # The signed hash covers the bundle, which is this one archive. The files above are copies for reading;
+          # release-finalize.yml compares them with the archive.
+          (cd artifacts && zip -qr "../$STAGE/contourlab-$VERSION-evidence.zip" .)
           {
             echo "Draft release $VERSION: the documents to sign, rendered by the release-baseline run $GITHUB_RUN_ID."
             echo
