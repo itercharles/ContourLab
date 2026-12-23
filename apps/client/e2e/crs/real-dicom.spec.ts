@@ -426,6 +426,7 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     for (const id of VIEWPORTS) {
       const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
       await expect(view.getByTestId('dose-legend')).toContainText('Difference (second − first, Gy)');
+      await expect(view.getByTestId('dose-legend')).toContainText('No difference of 0.01 Gy or more');
       await expect(view.locator('[data-testid="isodose-line"]')).toHaveCount(0);
     }
   });

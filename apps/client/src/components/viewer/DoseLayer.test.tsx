@@ -158,6 +158,20 @@ describe('DoseLayer, a difference', () => {
     expect(screen.getByTestId('dose-readout').textContent).toContain('Difference: +12.00 Gy');
     expect(screen.getByTestId('dose-readout').textContent).not.toContain('%');
   });
+
+  it('@links:SRS-069 @testing:T4 says there is no difference of 0.01 Gy or more instead of showing a scale', () => {
+    const same = makeTestGrid({ dimensions: [21, 21, 5], dose: ([x, y, z]) => x + y + z + 0.0001, sopInstanceUID: 'same' });
+    const result = combineDoses(grid, same, 'difference');
+    if (!result.ok) throw new Error(result.reason);
+    act(() => {
+      useDoseStore.getState().setGrid(grid);
+      useDoseStore.getState().setSecond(same, 's');
+      useDoseStore.getState().showDose('difference', result.grid);
+    });
+    const { container } = renderLayer('axial');
+    expect(within(container).getByTestId('dose-legend').textContent).toContain('No difference of 0.01 Gy or more');
+    expect(within(container).queryByTestId('difference-legend-range')).toBeNull();
+  });
 });
 
 describe('washColour', () => {
@@ -179,6 +193,28 @@ describe('washColour', () => {
     expect(high?.[0]).toBe(255);
     expect(low?.[2]).toBe(255);
     expect(high).not.toEqual(low);
+  });
+
+  it('@links:SRS-069 @testing:T4 never colours a difference below 0.01 Gy, whatever the threshold and the sign', () => {
+    const differenceOf = (largest: number) => {
+      const result = combineDoses(
+        makeTestGrid({ dimensions: [5, 5, 5], dose: () => 5, sopInstanceUID: 'a' }),
+        makeTestGrid({ dimensions: [5, 5, 5], dose: ([x]) => 5 + ((x - 2) / 2) * largest, sopInstanceUID: 'b' }),
+        'difference'
+      );
+      if (!result.ok) throw new Error(result.reason);
+      return result.grid;
+    };
+    const wide = differenceOf(4);
+    for (const sign of [1, -1]) {
+      expect(washColour(wide, sign * 0.009, 0)).toBeNull();
+      expect(washColour(wide, sign * 0.011, 0)).not.toBeNull();
+    }
+    const rounding = differenceOf(0.0001);
+    expect(washColour(rounding, rounding.maxDoseGy, 0)).toBeNull();
+    expect(washColour(rounding, rounding.minDoseGy, 0)).toBeNull();
+    const atFloor = { ...wide, minDoseGy: 0, maxDoseGy: 0.01 };
+    expect(washColour(atFloor, 0.01, 0)?.every(Number.isFinite)).toBe(true);
   });
 
   it('keeps the wash of a dose unchanged: below the threshold is hidden, the maximum is drawn', () => {

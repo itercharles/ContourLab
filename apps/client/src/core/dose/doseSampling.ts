@@ -184,17 +184,21 @@ export function differenceColour(fraction: number): [number, number, number] {
   return fraction < 0 ? [0, fade, 255] : [255, fade, 0];
 }
 
+/** A smaller difference is storage rounding, not a difference: 0.01 Gy is the precision dose is shown at (SRS-069 T4). */
+export const DIFFERENCE_FLOOR_GY = 0.01;
+
 /**
  * Colour of one wash pixel, or null when it is not drawn: outside the grid, or below the display
  * threshold. A dose is thresholded against its maximum; a difference against its largest absolute
- * value, whatever its sign (SRS-069 T2).
+ * value, whatever its sign (SRS-069 T2), and never drawn below DIFFERENCE_FLOOR_GY.
  */
 export function washColour(grid: DoseGrid, value: number, thresholdFraction: number): [number, number, number] | null {
   if (Number.isNaN(value)) return null;
   if (grid.derived?.operation === 'difference') {
     const largest = Math.max(Math.abs(grid.minDoseGy), Math.abs(grid.maxDoseGy));
-    const threshold = thresholdFraction * largest;
-    if (Math.abs(value) < threshold || largest <= threshold) return null;
+    const threshold = Math.max(thresholdFraction * largest, DIFFERENCE_FLOOR_GY);
+    if (Math.abs(value) < threshold) return null;
+    if (largest <= threshold) return differenceColour(Math.sign(value));
     return differenceColour(Math.sign(value) * ((Math.abs(value) - threshold) / (largest - threshold)));
   }
   const threshold = thresholdFraction * grid.maxDoseGy;

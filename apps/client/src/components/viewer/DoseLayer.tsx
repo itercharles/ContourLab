@@ -4,6 +4,7 @@ import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import {
   createDoseSampler,
+  DIFFERENCE_FLOOR_GY,
   differenceColour,
   doseColour,
   gridEdgeSegments,
@@ -162,7 +163,9 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
             <span>{referenceDoseGy === null ? `${line.gy.toFixed(2)} Gy (${line.level}% max)` : `${line.level}% (${line.gy.toFixed(2)} Gy)`}</span>
           </div>
         ))}
-        {isDifference ? (
+        {isDifference && largest < DIFFERENCE_FLOOR_GY ? (
+          <div className="text-[10px]" data-testid="difference-legend-none">{`No difference of ${DIFFERENCE_FLOOR_GY} Gy or more`}</div>
+        ) : isDifference ? (
           <>
             <div className="mt-1 flex h-1.5 w-32" aria-hidden="true">
               {DIFFERENCE_SWATCHES.map((colour, index) => <span key={index} className="flex-1" style={{ backgroundColor: colour }} />)}
