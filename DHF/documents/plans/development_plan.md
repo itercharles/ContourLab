@@ -98,9 +98,9 @@ For Phase B, the parts of IEC 62083 on displaying dose with its units, identifyi
 ## 5. Document Lifecycle
 
 All documents are version-controlled in ContourLab DHF. Each follows the GitOps document
-control procedure: draft on a feature branch → approval of the design by the owner → required checks on the
+control procedure: draft on a feature branch → decision on the design → required checks on the
 GitHub pull request → merge to `main` → modification via a new pull request referencing the applicable CR item.
-Who approves and who merges is in section 4 of the configuration management plan.
+Who decides and who merges is in section 4 of the configuration management plan.
 
 | Document | Purpose |
 |---|---|

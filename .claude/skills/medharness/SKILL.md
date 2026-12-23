@@ -40,10 +40,12 @@ These come from `CLAUDE.md` and apply on top of the steps above:
   The CI pipeline (`docs/cr_spec_workflow.md`: setting an issue's milestone creates the CR, the `feat/CR-NNN`
   branch and the design) runs only when the user asks to use CI; a request typed in chat is not started that way.
 - In CI a CR's status is moved by the pipeline (design approved, code approved). Locally nobody does that for
-  you: move it to `design` when you start designing, and to `develop` or `completed` only when the user says the
-  design or the code is approved.
+  you: move it to `design` when you start designing, and to `develop` when you have read the finished design
+  against the CR and found it right. The owner has delegated that decision (`CLAUDE.md`), so step 4 above does not
+  stop here: report the design with the result. The close-out PR moves the CR to `completed`.
 - After the code, run the checks in `CLAUDE.md` (client test, lint and typecheck; `dotnet build` for API
   changes; `pnpm -r typecheck` for shared types) as well as the `verify` commands above.
 - Tests that verify a requirement carry `@links:SRS-xxx` (or `SYS-`/`CRS-`); numbered test points use
   `@testing:Tn` in the test name.
-- Never commit to `main`; work on a branch, and ask before opening a PR or merging.
+- Never commit to `main`; work on a branch. Opening the PR and merging it are delegated to the agent under the
+  conditions in `CLAUDE.md`, "PR Conventions".

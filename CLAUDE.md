@@ -72,13 +72,15 @@ medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-pr
 - **Commits**: in CI, `build plan` / `build code` leave their work uncommitted and the workflow
   commits it. An agent running those stages must not commit, push, or open a PR itself.
 - **Local by default**: a change asked for in chat is done in the working tree: `medharness item create
-  --type CR`, then `medharness build plan --cr CR-NNN --prompt` and the checks. The CI pipeline (a GitHub
-  issue with a milestone, a workflow run, a push or a PR) starts only when the user says to use CI. If it is
+  --type CR`, then `medharness build plan --cr CR-NNN --prompt` and the checks. The CI pipeline that
+  designs and codes a CR (a GitHub issue with a milestone, a workflow run) starts only when the user says to use CI;
+  pushing the finished branch and opening its PR follow "PR Conventions". If it is
   unclear which is meant, ask before creating anything outside the working tree.
-- **Design first, then code**: after the design (`build plan --prompt`, `verify dhf`, `verify impact`), show the
-  user the design and wait for their approval before any code is written. This holds when work is handed to
-  another session: say so in its brief ("design it, report the design, and stop; implement only after the user
-  approves"), and point it at the `/medharness` skill instead of restating the steps.
+- **Design first, then code**: after the design (`build plan --prompt`, `verify dhf`, `verify impact`), read the
+  finished design against the CR once more, fix what is wrong, and only then write code. Since 2026-12-23 the owner
+  has delegated this decision: do not wait for an approval, and report the design with the result. Never record the
+  decision as the owner's approval. When work is handed to another session, point it at the `/medharness` skill
+  instead of restating the steps.
 
 ### DHF Facade API Quick Reference
 
@@ -118,8 +120,9 @@ medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-pr
 
 ## Change Workflow
 
-Every non-trivial change starts from a CR in this repo and passes through three stages,
-each gated by human approval:
+Every non-trivial change starts from a CR in this repo and passes through three stages. The design is
+decided before code is written (by the agent, delegated by the owner); the implementation is gated by the required CI checks (in the CI pipeline,
+`cr-lifecycle.yml`, also by the owner's code review):
 
 | Stage | Branch | Produced by |
 |---|---|---|
@@ -183,8 +186,17 @@ Design and implementation live on the same branch, each committed separately.
 
 ### PR Conventions
 
-**Never commit directly to `main`.** Always work on a branch. Before merging or
-pushing, ask the user whether to open a PR or merge locally — do not decide unilaterally.
+**Never commit directly to `main`.** Always work on a branch. Since 2026-12-23 the owner has delegated
+the design decision and the opening and merging of pull requests to the agent (configuration management plan, section 4): push, open the PR
+and merge it without asking, when all of these hold:
+
+- the design of its CR is decided and the CR is in `develop` (a close-out PR or a PR that needs no CR has none);
+- it is a PR the agent opened, or a `chore/complete-CR-NNN` close-out PR;
+- every required check has passed on its latest commit; never bypass one (`--admin`);
+- no CI run or deploy of `main` is in progress: a merge cancels the run and skips its deploy.
+
+Reserved to the owner: signing, tagging and issuing a release, changing branch protection
+or `approvers.yaml`. A release PR is merged only after the owner has signed it.
 
 - Branch: `feature/`, `fix/`, `refactor/`, or `feat/CR-NNN`
 - Title: `feat(CR-042): description` — always include CR ID for CR-backed changes; use `chore(<scope>):` or `fix(<scope>):` for infra/housekeeping PRs with no CR
@@ -195,9 +207,9 @@ pushing, ask the user whether to open a PR or merge locally — do not decide un
 
 ### Failure and Replan
 
-- If implementation review invalidates the approved plan: return to `design`, revise the DHF items, the plan file and the summary in `implementation_notes`, and get re-approval before continuing
+- If implementation review invalidates the approved plan: return to `design`, revise the DHF items, the plan file and the summary in `implementation_notes`, and decide the design again before continuing
 - If agent cannot produce a viable plan: surface the blocker to the human, do not enter implementation
-- Never merge without human approval; never advance stages based on AI-generated comments alone
+- Never merge a change whose design was not decided first, or that the owner has rejected; never advance stages based on AI-generated comments alone
 
 ## CI Phases
 

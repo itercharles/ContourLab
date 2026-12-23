@@ -44,7 +44,7 @@ Each CR is evaluated to determine:
 Changes to released software follow the full CR-driven development process:
 
 1. CR item created in ContourLab DHF
-2. Design reviewed and approved by the owner
+2. Design reviewed and decided (configuration management plan, section 4)
 3. Implementation PR merged once every required check has passed
 4. Affected verification/validation tests re-executed
 5. Traceability report confirms no new gaps introduced
