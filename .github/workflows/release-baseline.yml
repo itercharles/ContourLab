@@ -199,9 +199,13 @@ jobs:
           git add DHF/approvals DHF/items && git commit -m "chore: sign and release @VERSION@" && git push
           ```
 
+          The signature covers every document, the CR specification included, and the hash of the evidence bundle attached to the draft release.
+
+          **Until this PR is merged, merge nothing to main that changes the DHF:** an item or plan edited after the manifest was written makes the signatures fail, and the release has to be built and signed again. Merge this PR with "Create a merge commit".
+
           `DHF/releases/@VERSION@/changes.md` lists what changed in each document; `item approve` shows the changes of the documents your roles own before it signs. `item transition ... released` is refused until every signature is in. The `DHF Validation` check runs `verify approval --release @VERSION@` and turns green once every role, and the release role, have signed.
 
-          The rendered documents are attached to the draft GitHub Release `v@VERSION@` (and to the workflow run for 90 days). Merging this PR issues the release: `release-finalize.yml` attaches the approval sheet and publishes it. To re-verify the release later, check out this PR's merge commit on main (where the signatures live), not the tag.
+          The rendered documents are attached to the draft GitHub Release `v@VERSION@` (and to the workflow run for 90 days). Merging this PR issues the release: `release-finalize.yml` compares the attached files with the signed hash, attaches the approval sheet and publishes it. To re-verify the release later, check out this PR's merge commit on main (where the signatures live), not the tag, and use the MedHarness version its `requirements.txt` pins.
           EOF
             gh pr create --base main --head "$BRANCH" \
               --title "chore: release $VERSION" \

@@ -6,8 +6,8 @@ run-name: >-
     || format('PR #{0} · not a release, ignored', github.event.pull_request.number) }}
 
 # When the signed release PR (opened by release-baseline.yml) merges: check the signatures once more on
-# main, render the approval sheet, attach it to the draft GitHub Release and publish that release. The
-# release stays on its tag, the commit whose tests are the evidence; the signatures live at the merge commit. This workflow merges nothing and never pushes to main. If a step fails the release stays a
+# main, compare the evidence bundle attached to the draft GitHub Release with the hash that was signed,
+# render the approval sheet, attach it to the draft and publish that release. The release stays on its tag, the commit whose tests are the evidence; the signatures live at the merge commit. This workflow merges nothing and never pushes to main. If a step fails the release stays a
 # draft; fix what the message names and re-run the failed job.
 on:
   pull_request:
@@ -71,22 +71,51 @@ jobs:
             exit 1
           fi
 
-      - name: Render the approval sheet
+      # The signed manifest holds the hash of evidence-manifest.json, which hashes every file of the bundle.
+      # `build approvals` compares them only when the bundle lies in its --out-dir, and only warns when it does
+      # not, so the bundle is rebuilt here from the release files (the inverse of the packing in
+      # release-baseline.yml) and a missing evidence-manifest.json is an error.
+      - name: Rebuild the evidence bundle from the draft release
+        env:
+          GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          rm -rf release-assets evidence
+          mkdir -p release-assets evidence/specifications
+          if ! gh release download "v$VERSION" --repo "$REPO" --dir release-assets; then
+            echo "::error::Could not download the files of the draft release v$VERSION. The release stays a draft."
+            exit 1
+          fi
+          for file in release-assets/*; do
+            name=$(basename "$file")
+            case "$name" in
+              approval-sheet.html) ;;   # of an earlier attempt of this job
+              "contourlab-$VERSION-"*) cp -p "$file" "evidence/${name#"contourlab-$VERSION-"}" ;;
+              *"-$VERSION.zip") unzip -q "$file" -d evidence ;;
+              *) cp -p "$file" evidence/specifications/ ;;
+            esac
+          done
+          if [ ! -f evidence/evidence-manifest.json ]; then
+            echo "::error::The draft release v$VERSION has no contourlab-$VERSION-evidence-manifest.json, so its files cannot be compared with what was signed. The release stays a draft."
+            exit 1
+          fi
+
+      - name: Check the evidence bundle and render the approval sheet
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          if ! medharness --dhf DHF build approvals --since-ref "${MERGE_SHA}^1" --release "$VERSION" --out-dir approval-out; then
-            echo "::error::Could not render the approval sheet for $VERSION. The release v$VERSION stays a draft."
+          if ! medharness --dhf DHF build approvals --since-ref "${MERGE_SHA}^1" --release "$VERSION" --out-dir evidence; then
+            echo "::error::The files of the release differ from what was signed, or the approval sheet for $VERSION could not be rendered (see above). The release v$VERSION stays a draft."
             exit 1
           fi
-          test -f approval-out/approval-sheet.html
+          test -f evidence/approval-sheet.html
 
       - name: Attach the approval sheet to the draft release
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          if ! gh release upload "v$VERSION" approval-out/approval-sheet.html --repo "$REPO" --clobber; then
+          if ! gh release upload "v$VERSION" evidence/approval-sheet.html --repo "$REPO" --clobber; then
             echo "::error::Could not attach approval-sheet.html to the draft release v$VERSION (does ACTIONS_PAT have contents: write?). The release stays a draft."
             exit 1
           fi
