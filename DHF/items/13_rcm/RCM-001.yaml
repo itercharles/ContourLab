@@ -8,5 +8,5 @@ content: |-
 mitigates:
 - RISK-001
 implements:
-- SYS-003
+- SYS-004
 - SRS-007
