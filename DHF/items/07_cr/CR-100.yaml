@@ -2,7 +2,7 @@ id: CR-100
 title: Attach the release evidence bundle as one archive
 description: |-
   release-baseline.yml attaches the evidence bundle to the draft release in pieces: specifications as single files, other files renamed, other folders zipped one by one. release-finalize.yml has to undo that naming before it can compare the bundle with the signed hash, so the two workflows must agree on a naming rule, and a person who checks a release later has to apply the rule by hand. Attach the whole bundle as one zip file and unpack that before the check. Keep the specifications and the tool validation report as single files for reading, and refuse to publish when one of them differs from the file in the bundle.
-status: develop
+status: completed
 affected_items: []
 reviewed_items:
 - MODULE-009
