@@ -76,9 +76,10 @@ maintenance (`chore:`, `fix:`, ...) pull request may not change the DHF.
   pipeline created it for pull request #203, which was closed unmerged, and the pull request it opened to
   cancel it (#206) was closed too, so no CR-022 ever reached `main`.
 - **Releases**: identified by Git tag `vX.Y.Z` on `main`, recorded as a REL item. A release's documents are
-  signed before issue by the roles that own them, with the release itself signed by the quality lead
-  (`DHF/config/approvers.yaml`, MedHarness ADR-004); the REL reaches `released` only once every signature is in,
-  and merging the signed release pull request issues it. The rendered documents and the approval sheet are kept
+  signed before issue by the roles that own them, with the CR specification, the plans and the release itself
+  signed by the quality lead (`DHF/config/approvers.yaml`, MedHarness ADR-004). The signed manifest holds the hash
+  of the evidence bundle, and the release is published only if the bundle attached to it matches that hash. The
+  REL reaches `released` only once every signature is in, and merging the signed release pull request issues it. The rendered documents and the approval sheet are kept
   as the GitHub Release on the tag; the signatures are kept in `DHF/approvals/` at the release PR's merge commit,
   where a release is re-verified (see `docs/medharness_integration.md`, "Signing a release").
 
@@ -142,4 +143,7 @@ Releases are approved by signature (MedHarness ADR-004; `DHF/config/approvers.ya
 - **Compromise**: signing stops. Releases signed after the suspected date are treated as unsigned; a new
   release is issued and signed with a new key, and the event is recorded as a defect item.
 - **Re-verifying a past release**: check out its merge commit on `main`, where its signatures and the
-  approvers list in force at the time are, and run `medharness verify approval --release <version>`.
+  approvers list in force at the time are, install the MedHarness version that commit pins in
+  `requirements.txt` in an environment of its own, and run `medharness verify approval --release <version>`.
+  A later version can ask for signatures that were not required when the release was signed (since 0.100.0 the
+  CR specification needs one), and then reports a sound release as unsigned.
