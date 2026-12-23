@@ -1,7 +1,7 @@
 id: CR-099
 title: Do not colour a dose difference smaller than the displayed precision
 description: The colour scale of a dose difference is relative to the largest difference. When two doses are the same but for storage rounding (about 0.0001 Gy, seen with the phantom dose on two grids in CR-071), the rounding is drawn as coloured stripes under a legend of -0.00 to +0.00 Gy, so two equal doses look different. A difference smaller than 0.01 Gy, the precision at which dose is shown, shall not be coloured, and when no difference is that large the legend shall say so instead of showing a scale.
-status: develop
+status: completed
 affected_items:
 - SRS-069
 - SWDD-027
