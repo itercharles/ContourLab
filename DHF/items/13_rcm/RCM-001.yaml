@@ -9,3 +9,4 @@ mitigates:
 - RISK-001
 implements:
 - SYS-003
+- SRS-007

@@ -6,6 +6,7 @@ mitigates:
 - RISK-005
 implements:
 - SYS-002
+- SRS-034
 control_type: Information for Safety
 implementation_status: Implemented
 type: RCM

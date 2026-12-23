@@ -7,5 +7,7 @@ mitigates:
 implements:
 - SYS-024
 - SYS-025
+- SRS-060
+- SRS-061
 control_type: Protective Measure
 implementation_status: Implemented
