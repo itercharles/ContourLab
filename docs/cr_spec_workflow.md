@@ -20,10 +20,11 @@ sends a notification.
 | 3 | Code and CI | automatic | `CR lifecycle` generates the code, pushes it and CI runs the full test set. | Nothing; wait for CI to be green. |
 | 4 | Code review | **you** | The PR is at `cr:stage/code`. | Read the code. **Approve**, or **Request changes** with comments. You can still **Request changes** after approving: the CR is reopened first (see Stage 2). |
 | 5 | Complete the CR | automatic | Your approval records the CR as `completed` in a commit on the branch (one line of the CR file changes) and CI runs again. | Nothing; wait for the checklist to say it is ready. |
-| 6 | Merge | **you** | `CR lifecycle` says the CR is completed and CI passed. | **Squash-merge** the PR. The completion commit merges with the code, so there is no second PR. |
+| 6 | Merge | you or the agent | `CR lifecycle` says the CR is completed and CI passed. | **Squash-merge** the PR, or leave it to the agent. The completion commit merges with the code, so there is no second PR. |
 
-You act at three points: approve the design, approve the code, merge. Step 5 pushes a commit, which makes
-GitHub dismiss your approval; the PR may show as not approved, and you merge it with your admin bypass.
+You act at two points: approve the design and approve the code. Step 5 pushes a commit, which makes
+a new head commit, and CI runs on it again. `main` requires no approval (since 2026-12-23), so no admin bypass is
+needed: the PR can be merged, by you or by the agent you delegated merging to, once the required checks pass.
 If you request changes after approving, the CR is reopened, the code is revised, and you approve again.
 
 A failure shows as a red step in the checklist, with what failed and a link to the run.

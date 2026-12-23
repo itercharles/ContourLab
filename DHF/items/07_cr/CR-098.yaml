@@ -1,0 +1,66 @@
+id: CR-098
+title: Describe who decides, approves and merges a change, now that the owner has delegated it
+description: On 2026-12-23 the owner delegated to the development agent the opening and merging of pull requests and then the approval of designs, removed the required review on main, and stated that ContourLab is a test project whose goal is to build MedHarness. The plans still say that the owner approves each design and merges each pull request, and CLAUDE.md and the medharness skill still tell an agent to wait. Make the texts match what is done, without presenting a decision of the agent as an approval by a person. Signing and releasing stay with the owner.
+status: develop
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the texts say the owner approves every design and merges every pull request; since 2026-12-23 the agent decides designs and merges, by delegation of the owner.
+  - The owner approved the first version of this design, which kept design approval with the owner, and then delegated that too while it was being built; this version was decided by the agent.
+  - Signing, tagging and issuing a release, branch protection and the approvers list stay with the owner.
+  - |-
+    Branch protection read on 2026-12-23: 0 required approvals, 13 required checks, branches must be up to date, administrators not included. Consequence stated in the plan: a change can reach main without a person having read it.
+  - Only plan documents and working instructions change; no DHF item other than this CR.
+  anchors:
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the CI phases, which are the checks a merge now rests on; the merge procedure itself is in section 4 of the configuration management plan
+  unchanged:
+  - id: SWDD-007
+    reason: The CI phases and the required checks stay as they are.
+  - id: MODULE-009
+    reason: It owns the build and test configuration, of which no file changes.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the product is not touched.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes the change procedure.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; that no person reads a design or its code before a merge is stated in the plan, and the checks and the release signature stay.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test expectation changes.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: The change control procedure and the record of approval in the configuration management plan are corrected to what is done. Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: The plan states that the agent merges to main with the account of the owner without a second person; the required checks, the signing key and releases stay out of its reach by rule, and branch protection still lets an administrator bypass checks.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: On 2026-12-23 the owner delegated design decisions, pull requests and merging to the development agent. The configuration management plan now states the purpose of the project, that the agent decides designs and merges once the required checks pass, that a change can reach main without a person having read it, and that signing and releasing stay with the owner, whose release signature is the only approval by a person. The other plans, CLAUDE.md, the medharness skill and the workflow documents match. No product code, workflow or DHF item changes.

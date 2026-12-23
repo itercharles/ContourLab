@@ -43,23 +43,33 @@ ContourLab DHF. The change control procedure is:
 1. A change starts as a CR item (`medharness item create --type CR`, or a GitHub issue with a milestone
    that the pipeline turns into one). The CR moves `new` → `design` → `develop` → `completed`.
 2. In `design` the DHF items, the impact record and the implementation plan are drafted
-   (`build plan`) and checked (`verify dhf`, `verify impact`). The owner reads the design and approves it
-   before any code is written.
+   (`build plan`) and checked (`verify dhf`, `verify impact`). The design is decided before any code is
+   written, by the agent or by the owner (below).
 3. The code and tests are written on branch `feat/CR-NNN` (`build code`), and checked locally with the
    commands in `CLAUDE.md`.
 4. A pull request carries the CR ID in its title. The required CI checks must pass before merge: DHF
    validation (`verify dhf --strict`, `verify approval`), the CR rules (`verify impact`, `verify tests --cr`),
    the contract check and workflow tests, and the product test suites. Branch protection enforces the
    required checks.
-5. The owner merges. A close-out pull request then moves the CR to `completed`.
+5. The pull request is merged, by the agent or by the owner, once the design
+   is decided and every required check has passed on its latest commit. A close-out pull request then moves the
+   CR to `completed`.
 
-Development is done by one person (the owner), with agents drafting under the owner's direction. The
-owner reviews and approves each design and merges each pull request: author and reviewer are the same
-person, no independent reviewer exists, and branch protection does not require a second human approval
-(the owner can merge their own pull request). The controls that stand in for independent review are the CI
-gates above, which are code and not a person, the CR-ID rule that ties every DHF change to a CR, and the
-signed release approval, which is the formal approval of the released documents (section 10). Approval
-of a development change is the merge event (author, timestamp, merge commit in the GitHub audit log).
+ContourLab is a test project: its purpose is to develop and exercise MedHarness. It has one owner, and a
+development agent does the work. Since 2026-12-23 the owner has delegated the approval of designs and the opening
+and merging of pull requests to that agent, and branch protection requires no review. A change can therefore reach
+`main` without a person having read its design or its code. The controls that remain are the CI gates above, which
+are code and not a person, the CR-ID rule that ties every DHF change to a CR, and the signed release approval by
+the owner, which is the only approval by a person and the formal approval of the released documents (section 10).
+
+- **Design decision**: the agent reads its finished design against the CR once more before writing code. The CR's
+  move from `design` to `develop` records that decision. From 2026-12-23 on it is not the approval of a person,
+  unless the CR or its implementation plan says that the owner approved the design.
+- **Merge**: it needs that decision and every required check passed. The agent bypasses no check and merges no
+  pull request it did not open, other than the close-out pull request of a CR. It uses the owner's GitHub account,
+  so the audit log names the owner for the agent's merges too.
+- **Reserved to the owner**: signing a release, tagging and issuing it, and changing branch protection or the
+  approvers list. The owner can take back the delegation, or decide a design, at any time.
 
 Every pull request that changes a DHF item other than a CR or REL, a SOUP version
 included, comes from a branch named for its CR (`feat/CR-NNN`) and carries the CR ID
