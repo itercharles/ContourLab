@@ -178,6 +178,7 @@ class ReleaseBaselineDraft(Env):
         self.assertIn("verify approval --release 1.0.0", body)
         self.assertIn("item transition REL-002 approved", body)
         self.assertIn("item transition REL-002 released", body)
+        self.assertIn("merge nothing to main that changes the DHF", body)
         self.assertIn("merge commit", body, "says where to re-verify the release")
         self.assertIn("git add DHF/approvals DHF/items &&", body, "adds only the signatures and the REL, not stray files under DHF/")
         self.assertNotIn("@VERSION@", body)
@@ -278,22 +279,25 @@ class Finalize(Env):
     def test_publishing_comes_after_the_verification_and_the_sheet(self):
         runs = [st.get("run", "") for st in steps(FINALIZE, "finalize-release")]
         pos = {key: next(i for i, r in enumerate(runs) if key in r)
-               for key in ("verify approval", "build approvals", "release upload", "release edit")}
+               for key in ("verify approval", "release download", "build approvals", "release upload", "release edit")}
         self.assertEqual(sorted(pos.values()), list(pos.values()))
-        self.assertEqual(len(set(pos.values())), 4)
+        self.assertEqual(len(set(pos.values())), 5)
 
-    def play(self, *, draft: str = "true", verify: int = 0, approvals: int = 0, edit: int = 0) -> tuple[list[str], str]:
+    def play(self, *, draft: str = "true", verify: int = 0, approvals: int = 0, edit: int = 0,
+             assets: tuple[str, ...] = ("SRS.html", "contourlab-1.2.0-evidence-manifest.json", "approval-sheet.html"),
+             download: int = 0) -> tuple[list[str], str]:
         """Run the job's steps in order, as Actions does: stop at the first failing step."""
         self.stub("gh", f'''case "$1 $2" in
   "release list") echo "{draft}" ;;
   "release view") printf 'Draft release 1.2.0: the documents to sign.\\n\\n<!-- release-changes -->\\n## CR\\n\\nAdded (1)\\n' ;;
+  "release download") (cd release-assets && touch {" ".join(assets)}); exit {download} ;;
   "release edit") exit {edit} ;;
 esac
 ''')
         s.stub_bin(self.bin, "git", 'echo cafe1234\n')
         self.stub("medharness", f'''case "$*" in
   *"verify approval"*) exit {verify} ;;
-  *"build approvals"*) mkdir -p approval-out; echo sheet > approval-out/approval-sheet.html; exit {approvals} ;;
+  *"build approvals"*) test -f evidence/evidence-manifest.json && test ! -e evidence/approval-sheet.html && test -f evidence/specifications/SRS.html || exit 9; echo sheet > evidence/approval-sheet.html; exit {approvals} ;;
 esac
 ''')
         out = self.tmp / "out"
@@ -315,8 +319,9 @@ esac
         self.assertEqual(failed, "")
         self.assertEqual(calls[1:], [
             "medharness --dhf DHF verify approval --since-ref deadbeef^1 --release 1.2.0",
-            "medharness --dhf DHF build approvals --since-ref deadbeef^1 --release 1.2.0 --out-dir approval-out",
-            "gh release upload v1.2.0 approval-out/approval-sheet.html --repo o/r --clobber",
+            "gh release download v1.2.0 --repo o/r --dir release-assets",
+            "medharness --dhf DHF build approvals --since-ref deadbeef^1 --release 1.2.0 --out-dir evidence",
+            "gh release upload v1.2.0 evidence/approval-sheet.html --repo o/r --clobber",
             "gh release view v1.2.0 --repo o/r --json body --jq .body",
             "gh release edit v1.2.0 --repo o/r --draft=false --notes-file release-notes.md",
         ])
@@ -338,8 +343,16 @@ esac
 
     def test_a_sheet_that_cannot_be_rendered_leaves_the_draft(self):
         calls, failed = self.play(approvals=1)
-        self.assertIn("Render the approval sheet", failed)
+        self.assertIn("render the approval sheet", failed)
         self.assertEqual([c for c in calls if "release edit" in c], [])
+
+    def test_a_draft_whose_files_cannot_be_checked_is_not_published(self):
+        for name, args in {"no evidence manifest": {"assets": ("SRS.html",)}, "failed download": {"download": 1}}.items():
+            with self.subTest(name):
+                self.log.write_text("")
+                calls, failed = self.play(**args)
+                self.assertIn("Rebuild the evidence bundle", failed)
+                self.assertEqual([c for c in calls if "build approvals" in c or "release upload" in c or "release edit" in c], [])
 
     def test_there_is_nothing_to_publish_without_a_draft(self):
         for draft in ("", "false"):
@@ -442,6 +455,39 @@ class SignedRelease(s.Scratch):
         self.assertTrue(self.approval()["passed"])
         s.medharness(self.root, "build", "approvals", "--since-ref", "main", "--release", self.VERSION, "--out-dir", "sheet")
         self.assertTrue((self.root / "sheet" / "approval-sheet.html").is_file())
+
+    def test_the_published_files_are_compared_with_the_signed_bundle(self):
+        # Packed by release-baseline.yml, unpacked by release-finalize.yml, compared by the real medharness.
+        s.medharness(self.root, "item", "approve", "--release", self.VERSION, "--key", str(self.root / "key"), "--yes")
+        shutil.copytree(self.root / "out", self.root / "artifacts")
+        (self.root / "artifacts" / "validation-report.html").write_text("not part of the signed bundle")
+        env = {"PATH": f"{self.tmp / 'bin'}:{s.os.environ['PATH']}", "GH_TOKEN": "t", "REPO": "o/r",
+               "VERSION": self.VERSION, "GITHUB_RUN_ID": "9", "MERGE_SHA": "HEAD"}
+        s.stub_bin(self.tmp / "bin", "gh", ":\n")
+        s.run(["bash", "-e", "-c", step(BASELINE, "release-baseline", ReleaseBaselineDraft.CREATE)["run"]], cwd=self.root, env=env)
+        published = self.tmp / "published"
+        shutil.move(self.root / "release-assets", published)
+        s.stub_bin(self.tmp / "bin", "gh", f'[ "$2" = download ] && cp "{published}"/* release-assets/\n')
+        # The scratch release is not merged: compare with main, the base of its branch, not with a merge commit's parent.
+        render = step(FINALIZE, "finalize-release", "Check the evidence bundle and render the approval sheet")["run"]
+        self.assertIn("${MERGE_SHA}^1", render)
+        scripts = [step(FINALIZE, "finalize-release", "Rebuild the evidence bundle from the draft release")["run"],
+                   render.replace("${MERGE_SHA}^1", "main")]
+
+        def finalize():
+            return [s.run(["bash", "-e", "-c", text], cwd=self.root, env=env, check=False) for text in scripts]
+
+        rebuilt, sheet = finalize()
+        self.assertEqual((rebuilt.returncode, sheet.returncode), (0, 0), sheet.stdout + (sheet.stderr or ""))
+        self.assertNotIn("was not checked", sheet.stdout + (sheet.stderr or ""))
+        self.assertTrue((self.root / "evidence" / "approval-sheet.html").is_file())
+        altered = next(published.glob("SRS_Specification*"))
+        altered.write_text(altered.read_text() + "altered")
+        rebuilt, sheet = finalize()
+        self.assertEqual(rebuilt.returncode, 0)
+        self.assertNotEqual(sheet.returncode, 0)
+        self.assertIn(altered.name, sheet.stdout + (sheet.stderr or ""))
+        self.assertFalse((self.root / "evidence" / "approval-sheet.html").exists())
 
     def test_a_plan_edited_after_the_manifest_fails_the_signatures(self):
         s.medharness(self.root, "item", "approve", "--release", self.VERSION, "--key", str(self.root / "key"), "--yes")
