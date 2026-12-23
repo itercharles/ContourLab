@@ -11,7 +11,7 @@ export interface FreehandContourData {
 
 export type CopyContoursResult =
   | { ok: true; copied: number }
-  | { ok: false; reason: 'no-structure' | 'locked' | 'no-source' | 'occupied' };
+  | { ok: false; reason: 'no-structure' | 'locked' | 'loading' | 'no-source' | 'occupied' };
 
 export const ContourEngine = {
   /**
@@ -25,7 +25,7 @@ export const ContourEngine = {
     const store = useStructureStore.getState();
     const ss = store.structureSets.find((s) => s.id === structureSetId);
     const structure = ss?.structures.find((s) => s.id === structureId);
-    if (!structure || (structure.isLocked ?? false)) return false;
+    if (!structure || structureEditBlock(structureSetId, structureId)) return false;
 
     // A drawn contour is added beside the slice's other contours, never in place of them (SRS-008);
     // combining it with contours it overlaps is the caller's, through sliceEdit and replaceContours.
@@ -70,7 +70,7 @@ export const ContourEngine = {
     const structure = store.structureSets
       .find((s) => s.id === structureSetId)
       ?.structures.find((s) => s.id === structureId);
-    if (!structure || (structure.isLocked ?? false)) return false;
+    if (!structure || structureEditBlock(structureSetId, structureId)) return false;
     const index = structure.contours.indexOf(original);
     if (index < 0) return false;
 
@@ -103,7 +103,7 @@ export const ContourEngine = {
     const store = useStructureStore.getState();
     const ss = store.structureSets.find((s) => s.id === structureSetId);
     const structure = ss?.structures.find((s) => s.id === structureId);
-    if (!structure || (structure.isLocked ?? false)) return false;
+    if (!structure || structureEditBlock(structureSetId, structureId)) return false;
 
     const oldContours = structure.contours.map((contour) => ({
       ...contour,
@@ -141,7 +141,7 @@ export const ContourEngine = {
     const store = useStructureStore.getState();
     const ss = store.structureSets.find((s) => s.id === structureSetId);
     const structure = ss?.structures.find((s) => s.id === structureId);
-    if (!structure || (structure.isLocked ?? false)) return false;
+    if (!structure || structureEditBlock(structureSetId, structureId)) return false;
 
     const oldContours = structure.contours.map((contour) => ({
       ...contour,
@@ -178,7 +178,7 @@ export const ContourEngine = {
     const store = useStructureStore.getState();
     const ss = store.structureSets.find((s) => s.id === structureSetId);
     const structure = ss?.structures.find((s) => s.id === structureId);
-    if (!structure || (structure.isLocked ?? false)) return false;
+    if (!structure || structureEditBlock(structureSetId, structureId)) return false;
 
     const removed = structure.contours.filter((c) => c.slicePosition === slicePosition);
     if (removed.length === 0) return false;
@@ -214,6 +214,7 @@ export const ContourEngine = {
     const structure = ss?.structures.find((s) => s.id === structureId);
     if (!structure) return { ok: false, reason: 'no-structure' };
     if (structure.isLocked ?? false) return { ok: false, reason: 'locked' };
+    if (structureEditBlock(structureSetId, structureId)) return { ok: false, reason: 'loading' };
     if (source.length === 0) return { ok: false, reason: 'no-source' };
     const occupied = structure.contours.some(
       (c) =>

@@ -54,13 +54,31 @@ describe('structureStore dirty tracking @links:SRS-010', () => {
     expect(useStructureStore.getState().repositoryDirtySeriesUIDs).toEqual(['series-2']);
   });
 
-  it('can mark a draft dirty without enabling repository push state', () => {
+  it('ends only the load whose token is given, also when two loads overlap @links:SRS-073 @testing:T1', () => {
     const store = useStructureStore.getState();
+    const first = store.beginStructureLoad('series-1', 'repository');
+    const second = store.beginStructureLoad('series-2', 'repository');
+    const nested = store.beginStructureLoad('series-1', 'repository');
 
-    store.markSeriesDraftDirty('series-1');
+    store.endStructureLoad(first);
+    expect(useStructureStore.getState().structureLoads.map((load) => load.seriesUID)).toEqual(['series-2', 'series-1']);
+    store.endStructureLoad(nested);
+    store.endStructureLoad(second);
+    expect(useStructureStore.getState().structureLoads).toEqual([]);
+  });
 
-    expect(useStructureStore.getState().dirtySeriesUIDs).toEqual(['series-1']);
-    expect(useStructureStore.getState().repositoryDirtySeriesUIDs).toEqual([]);
+  it('counts edits per series, and does not count a volume refresh @links:SRS-073 @testing:T2', () => {
+    const revision = () => useStructureStore.getState().editRevisions['series-revision'] ?? 0;
+    const store = useStructureStore.getState();
+    store.addStructureSet({ ...makeStructureSet('series-revision'), id: 'ss-revision' });
+    expect(revision()).toBe(1);
+
+    store.addStructure('ss-revision', {
+      id: 's', name: 'Cord', type: 'OAR', color: [0, 255, 0], contours: [], isVisible: true, isLocked: false, volume_cc: 0,
+    });
+    expect(revision()).toBe(2);
+    store.setStructureVolume('ss-revision', 's', 3);
+    expect(revision()).toBe(2);
   });
 });
 

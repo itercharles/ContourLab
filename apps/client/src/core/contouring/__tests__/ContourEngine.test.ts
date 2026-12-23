@@ -20,6 +20,7 @@ vi.mock('../UndoRedoManager', () => ({
 // Store mock state — shared between the mock factory and the tests
 const mockStore = {
   structureSets: [] as StructureSet[],
+  structureLoads: [] as Array<{ seriesUID: string }>,
   addContourSlice: vi.fn(),
   updateContourSlice: vi.fn(),
   updateStructure: vi.fn(),
@@ -71,6 +72,31 @@ beforeEach(() => {
   capturedCommands.length = 0;
   vi.clearAllMocks();
   mockStore.structureSets = [];
+  mockStore.structureLoads = [];
+});
+
+describe('ContourEngine while a structure set is loading @links:SRS-073', () => {
+  const contour: ContourSlice = {
+    referencedSOPInstanceUID: 'sop-1', slicePosition: 0, points: new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0]), isClosed: true,
+  };
+  const drawn = { points: contour.points, slicePosition: 0, sopInstanceUID: 'sop-1' };
+
+  it('refuses every contour change of that image set and allows them for another @testing:T1', () => {
+    mockStore.structureSets = [makeStructureSet([makeStructure([contour])])];
+    mockStore.structureLoads = [{ seriesUID: '1.2.3' }];
+
+    expect(ContourEngine.addContour('ss-1', 'struct-1', drawn)).toBe(false);
+    expect(ContourEngine.replaceContour('ss-1', 'struct-1', contour, drawn)).toBe(false);
+    expect(ContourEngine.addContours('ss-1', 'struct-1', [contour])).toBe(false);
+    expect(ContourEngine.replaceContours('ss-1', 'struct-1', [])).toBe(false);
+    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 0)).toBe(false);
+    expect(ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [contour], { slicePosition: 5, sopInstanceUID: 'sop-5' }))
+      .toEqual({ ok: false, reason: 'loading' });
+    expect(UndoRedoManager.push).not.toHaveBeenCalled();
+
+    mockStore.structureLoads = [{ seriesUID: 'other-series' }];
+    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 0)).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------

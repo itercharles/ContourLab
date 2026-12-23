@@ -4,6 +4,7 @@ import { addUserActivity, useActivityStore, type ActivityItem } from '../../core
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
+import { useStructuresLoading } from '../../core/contouring/structureGuard';
 import { exportRtstructObject } from '../../core/structures/rtstructExport';
 import { getDicomWebBaseUrl, uploadDicomBlobToRepository } from '../../core/dicom/dicomWebClient';
 import { describePushDestination, type PushDestinationRow } from '../../core/structures/pushDestination';
@@ -124,14 +125,16 @@ export default function Toolbar() {
   const activeLoadedSeries = loadedSeries.find((series) => series.seriesUID === activeSeriesUID);
   const isActiveSeriesRepositoryDirty =
     !!activeSeriesUID && repositoryDirtySeriesUIDs.includes(activeSeriesUID);
+  const structuresLoading = useStructuresLoading();
   const canPushChanges =
     !!activeLoadedSeries &&
     !!activeStructureSet &&
     isActiveSeriesRepositoryDirty &&
+    !structuresLoading &&
     !isPushingChanges;
   void undoRedoRevision;
-  const canUndo = UndoRedoManager.canUndo();
-  const canRedo = UndoRedoManager.canRedo();
+  const canUndo = !structuresLoading && UndoRedoManager.canUndo();
+  const canRedo = !structuresLoading && UndoRedoManager.canRedo();
 
   const handleUndo = () => {
     const result = UndoRedoManager.undo();

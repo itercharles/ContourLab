@@ -68,3 +68,13 @@ No shared type, API or dependency changes.
 | Patient selection without a draft | Vitest (existing, wording changed) | SRS-033 T5 |
 
 Manual: open a patient with an unpushed draft, check the message and the Unsynced state, and push.
+
+## Changes made while implementing
+
+- `resolveDraft` is in its own file, `core/structures/draftFreshnessDecision.ts` (MODULE-005 owns it through its existing path), so that the repository check stays testable on its own. It asks the question itself instead of taking an `ask` argument.
+- The store holds a list, `structureLoads`, instead of one `structureLoad`: with a single value, a second load would have dropped the lock of the first. Each load is ended by its own token.
+- The loading check is `structureLoadBlock()` / `useStructuresLoading()`, beside `canEditContours()` instead of combined with it: in the QA stage the tools are hidden, during a load they are disabled in place.
+- The structure panel's own draft lookup holds the lock too. A structure added during the lookup took the draft's place.
+- Opening the patient whose image set is in the workspace with unpushed changes keeps them and loads nothing over them.
+- When the user agrees to replace unpushed changes, their stored draft is deleted, so that it is not restored later.
+- The repository panel shows only error statuses, so what was kept or not loaded is reported in the activity list.

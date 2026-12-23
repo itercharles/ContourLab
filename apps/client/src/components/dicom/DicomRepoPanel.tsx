@@ -16,6 +16,8 @@ import { useUIStore } from '../../core/store/uiStore';
 import { addUserActivity } from '../../core/store/activityStore';
 import { importRtstructArrayBuffer } from '../../core/structures/rtstructImport';
 import { replaceStructureSetsForSeries } from '../../core/structures/structurePersistence';
+import { applyDraft, resolveDraft, type DraftDecision } from '../../core/structures/draftFreshnessDecision';
+import { deleteStructureDraftForSeries, loadStructureDraftForSeries } from '../../core/structures/structureDraftStore';
 import {
   compareStructureSets,
   type StructureComparisonRow,
@@ -232,6 +234,15 @@ function RepoSectionHeader({ label, meta }: { label: string; meta?: string }) {
   );
 }
 
+function reportUnreadableDraft(error: unknown): void {
+  const reason = error instanceof Error ? error.message : 'unknown error';
+  addUserActivity({
+    title: 'Local draft not read',
+    message: `The local draft of this image set could not be read (${reason}). It has not been deleted.`,
+    tone: 'warning',
+  });
+}
+
 export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshStateChange }: DicomRepoPanelProps) {
   const lastRefreshRequestTokenRef = useRef(refreshRequestToken);
   const lastSeriesSignatureRef = useRef('');
@@ -246,7 +257,8 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
   const replaceStructureSets = useStructureStore((s) => s.replaceStructureSets);
   const setActiveStructureSet = useStructureStore((s) => s.setActiveStructureSet);
   const setActiveStructure = useStructureStore((s) => s.setActiveStructure);
-  const markSeriesDraftDirty = useStructureStore((s) => s.markSeriesDraftDirty);
+  const beginStructureLoad = useStructureStore((s) => s.beginStructureLoad);
+  const endStructureLoad = useStructureStore((s) => s.endStructureLoad);
   const repositoryDirtySeriesUIDs = useStructureStore((s) => s.repositoryDirtySeriesUIDs);
   const setLeftSidebarOpen = useUIStore((s) => s.setLeftSidebarOpen);
   const setRtstructHistoryInstances = useRtstructHistoryStore((s) => s.setInstances);
@@ -554,7 +566,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
   }, [refreshRepository, selectedPatient]);
 
   const onLoadSeries = useCallback(
-    async (seriesUID: string, options?: { keepNavigatorOpen?: boolean; skipUnsyncedConfirm?: boolean }) => {
+    async (seriesUID: string, options?: { skipUnsyncedConfirm?: boolean }) => {
       if (
         !options?.skipUnsyncedConfirm &&
         activeSeriesUID !== seriesUID &&
@@ -580,9 +592,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           tone: 'muted',
           message: 'Series already loaded. Activated existing viewport volume.',
         });
-        if (!options?.keepNavigatorOpen) {
-          setLeftSidebarOpen(false);
-        }
+        setLeftSidebarOpen(false);
         return true;
       }
 
@@ -608,9 +618,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           tone: 'muted',
           message: `Loaded ${target.seriesDescription || target.seriesInstanceUID}.`,
         });
-        if (!options?.keepNavigatorOpen) {
-          setLeftSidebarOpen(false);
-        }
+        setLeftSidebarOpen(false);
         return true;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to load series from repository.';
@@ -639,7 +647,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
     async (
       instance: DicomWebRtstructInstance,
       imageSeries: DicomWebSeriesSummary[],
-      options?: { skipUnsyncedConfirm?: boolean }
+      options?: { skipUnsyncedConfirm?: boolean; draftResolved?: boolean }
     ) => {
       const activeSeriesInStudy = activeSeriesUID
         ? imageSeries.some((entry) => entry.seriesInstanceUID === activeSeriesUID)
@@ -658,11 +666,43 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         return;
       }
 
+      const before = useStructureStore.getState();
+      const revisionBefore = before.editRevisions[targetSeriesUID] ?? 0;
+      const hadChanges = before.repositoryDirtySeriesUIDs.includes(targetSeriesUID);
+      // The question above is about the image set shown; the target may be another one in the workspace.
+      const askedAboutTarget = targetSeriesUID === activeSeriesUID;
+      const inWorkspace = useVolumeStore.getState().loadedSeries.some((entry) => entry.seriesUID === targetSeriesUID);
+      // The structure panel was still looking for the draft; this load interrupts it.
+      const draftPending = before.structureLoads.some(
+        (entry) => entry.seriesUID === targetSeriesUID && entry.kind === 'draft'
+      );
+      const label = instance.seriesDescription || 'RTSTRUCT';
+      const load = beginStructureLoad(targetSeriesUID, 'repository');
+
       try {
         setImportingRtstructSop(instance.sopInstanceUID);
+        if ((!inWorkspace || draftPending) && !options?.draftResolved) {
+          const draft = await loadStructureDraftForSeries(targetSeriesUID).catch((error: unknown) => {
+            reportUnreadableDraft(error);
+            return null;
+          });
+          if (
+            draft && draft.structureSets.length > 0 &&
+            !window.confirm(
+              `This image set has a local draft from ${new Date(draft.exportedAt).toLocaleString()} with changes that have not been pushed to the DICOM repository.\n\n` +
+              `Load "${label}" from the repository instead of the draft?`
+            )
+          ) {
+            addUserActivity({
+              title: 'Structure set not loaded',
+              message: 'Load the image set to restore its local draft.',
+              tone: 'info',
+            });
+            return;
+          }
+        }
         setStatus({ tone: 'muted', message: `Loading image set and structures from RTSTRUCT ${instance.sopInstanceUID}...` });
         const imageSetLoaded = await onLoadSeries(targetSeriesUID, {
-          keepNavigatorOpen: true,
           skipUnsyncedConfirm: true,
         });
         if (!imageSetLoaded) return;
@@ -695,6 +735,18 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
             importedAt: new Date().toISOString(),
           },
         };
+        // The structures are locked during the load; this check does not rely on that lock.
+        const changedSince = (useStructureStore.getState().editRevisions[targetSeriesUID] ?? 0) !== revisionBefore;
+        if (
+          (changedSince || (hadChanges && !askedAboutTarget)) &&
+          !window.confirm(
+            'The structures of this image set have changes that have not been pushed to the DICOM repository.\n\n' +
+            `Replace them with "${label}" from the repository?`
+          )
+        ) {
+          addUserActivity({ title: 'Local changes kept', message: `"${label}" was not loaded.`, tone: 'info' });
+          return;
+        }
         // Read the store now: `structureSets` is from before the download.
         replaceStructureSets(
           replaceStructureSetsForSeries(
@@ -703,14 +755,23 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
             targetSeriesUID
           )
         );
-        setActiveStructureSet(sourcedStructureSet.id);
-        setActiveStructure(sourcedStructureSet.structures[0]?.id ?? null);
-        markSeriesDraftDirty(targetSeriesUID);
+        const store = useStructureStore.getState();
+        if (useVolumeStore.getState().activeSeriesUID === targetSeriesUID) {
+          store.setActiveStructureSet(sourcedStructureSet.id);
+          store.setActiveStructure(sourcedStructureSet.structures[0]?.id ?? null);
+        }
+        store.markSeriesClean(targetSeriesUID);
+        store.markSeriesRepositoryClean(targetSeriesUID);
+        if (hadChanges || changedSince) {
+          // The user agreed to give these changes up, so their draft must not come back later.
+          void deleteStructureDraftForSeries(targetSeriesUID).catch((error: unknown) => {
+            logClientDebug('DicomRepoPanel', `draft:delete:error ${error instanceof Error ? error.message : String(error)}`);
+          });
+        }
         setStatus({
           tone: 'muted',
           message: `Loaded ${sourcedStructureSet.label} into the active image set.`,
         });
-        setLeftSidebarOpen(false);
         logClientDebug(
           'DicomRepoPanel',
           `import:rtstruct mode=replace series=${targetSeriesUID} sop=${instance.sopInstanceUID} structures=${sourcedStructureSet.structures.length}`
@@ -718,21 +779,21 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to load RTSTRUCT.';
         setStatus({ tone: 'error', message });
+        // The selector is closed by now, so its status line alone would not be seen.
+        addUserActivity({ title: 'Structure set not loaded', message, tone: 'error' });
         logClientDebug('DicomRepoPanel', `import:rtstruct:error ${message}`);
       } finally {
+        endStructureLoad(load);
         setImportingRtstructSop(null);
       }
     },
     [
       activeSeriesUID,
+      beginStructureLoad,
       confirmUnsyncedWorkspaceChange,
-      markSeriesDraftDirty,
+      endStructureLoad,
       onLoadSeries,
       replaceStructureSets,
-      setLeftSidebarOpen,
-      setActiveStructure,
-      setActiveStructureSet,
-      structureSets,
     ]
   );
 
@@ -818,6 +879,19 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       return;
     }
 
+    const seriesUID = latestImageSeries.seriesInstanceUID;
+    const inWorkspace = useVolumeStore.getState().loadedSeries.some((entry) => entry.seriesUID === seriesUID);
+    if (inWorkspace && useStructureStore.getState().repositoryDirtySeriesUIDs.includes(seriesUID)) {
+      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true });
+      addUserActivity({
+        title: 'Local changes kept',
+        message: 'The structures of this image set have changes that are not pushed, so the repository version was not loaded over them.',
+        tone: 'info',
+      });
+      return;
+    }
+
+    const load = beginStructureLoad(seriesUID, 'repository');
     try {
       setStatus({
         tone: 'muted',
@@ -833,23 +907,43 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         patientRtstructs
       );
 
-      if (latestRtstruct) {
-        await onLoadRtstruct(latestRtstruct, [latestImageSeries], { skipUnsyncedConfirm: true });
+      const hasStructures = useStructureStore.getState().structureSets.some(
+        (structureSet) => structureSet.referencedSeriesUID === seriesUID
+      );
+      const decision: DraftDecision = hasStructures
+        ? { status: 'none' }
+        : await resolveDraft(seriesUID, latestImageSeries.studyInstanceUID).catch((error: unknown) => {
+            reportUnreadableDraft(error);
+            return { status: 'none' as const };
+          });
+      if (decision.status === 'restore') {
+        if (!(await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true }))) return;
+        applyDraft(seriesUID, decision.draft);
+        const message = `Restored the local draft from ${new Date(decision.draft.exportedAt).toLocaleString()}. Its changes have not been pushed.`;
+        setStatus({ tone: 'muted', message });
+        addUserActivity({ title: 'Local draft restored', message, tone: 'info' });
         return;
       }
 
-      await onLoadSeries(latestImageSeries.seriesInstanceUID, {
-        keepNavigatorOpen: false,
-        skipUnsyncedConfirm: true,
-      });
+      if (latestRtstruct) {
+        await onLoadRtstruct(latestRtstruct, [latestImageSeries], { skipUnsyncedConfirm: true, draftResolved: true });
+        return;
+      }
+
+      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to open patient workspace.';
       setStatus({ tone: 'error', message });
+      addUserActivity({ title: 'Patient not opened', message, tone: 'error' });
       logClientDebug('DicomRepoPanel', `open:patient:error ${message}`);
+    } finally {
+      endStructureLoad(load);
     }
   }, [
     activePatientKey,
+    beginStructureLoad,
     confirmUnsyncedWorkspaceChange,
+    endStructureLoad,
     fetchRtstructsForPatient,
     onLoadRtstruct,
     onLoadSeries,

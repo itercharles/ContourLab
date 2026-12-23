@@ -8,13 +8,19 @@ interface StructureState {
   activeStructureId: string | null;
   dirtySeriesUIDs: string[];
   repositoryDirtySeriesUIDs: string[];
+  /** The loads under way: a structure set being fetched, or a local draft looked up. The structures of those series cannot be edited. */
+  structureLoads: StructureLoad[];
+  /** How often each series was edited; a load compares it to know whether structures changed since it began. */
+  editRevisions: Record<string, number>;
+  /** Returns the token that ends this load and no other. */
+  beginStructureLoad: (seriesUID: string, kind: StructureLoad['kind']) => number;
+  endStructureLoad: (token: number) => void;
   addStructureSet: (ss: StructureSet) => void;
   replaceStructureSets: (structureSets: StructureSet[]) => void;
   replaceStructureSetForSeries: (structureSet: StructureSet) => void;
   setActiveStructureSet: (id: string | null) => void;
   setActiveStructure: (id: string | null) => void;
   markSeriesDirty: (seriesUID: string) => void;
-  markSeriesDraftDirty: (seriesUID: string) => void;
   markSeriesClean: (seriesUID: string) => void;
   markSeriesRepositoryClean: (seriesUID: string) => void;
   addStructure: (setId: string, s: Structure) => void;
@@ -31,6 +37,14 @@ interface StructureState {
   ) => void;
 }
 
+export interface StructureLoad {
+  token: number;
+  seriesUID: string;
+  kind: 'repository' | 'draft';
+}
+
+let lastLoadToken = 0;
+
 function findStructure(state: StructureState, setId: string, structureId: string) {
   const ss = state.structureSets.find((s) => s.id === setId);
   if (!ss) return null;
@@ -38,17 +52,12 @@ function findStructure(state: StructureState, setId: string, structureId: string
 }
 
 function markSeriesDirty(state: StructureState, seriesUID: string) {
+  state.editRevisions[seriesUID] = (state.editRevisions[seriesUID] ?? 0) + 1;
   if (!state.dirtySeriesUIDs.includes(seriesUID)) {
     state.dirtySeriesUIDs.push(seriesUID);
   }
   if (!state.repositoryDirtySeriesUIDs.includes(seriesUID)) {
     state.repositoryDirtySeriesUIDs.push(seriesUID);
-  }
-}
-
-function markSeriesDraftDirty(state: StructureState, seriesUID: string) {
-  if (!state.dirtySeriesUIDs.includes(seriesUID)) {
-    state.dirtySeriesUIDs.push(seriesUID);
   }
 }
 
@@ -59,6 +68,22 @@ export const useStructureStore = create<StructureState>()(
     activeStructureId: null,
     dirtySeriesUIDs: [],
     repositoryDirtySeriesUIDs: [],
+    structureLoads: [],
+    editRevisions: {},
+
+    beginStructureLoad: (seriesUID, kind) => {
+      lastLoadToken += 1;
+      const token = lastLoadToken;
+      set((state) => {
+        state.structureLoads.push({ token, seriesUID, kind });
+      });
+      return token;
+    },
+
+    endStructureLoad: (token) =>
+      set((state) => {
+        state.structureLoads = state.structureLoads.filter((load) => load.token !== token);
+      }),
 
     addStructureSet: (ss) =>
       set((state) => {
@@ -98,11 +123,6 @@ export const useStructureStore = create<StructureState>()(
     markSeriesDirty: (seriesUID) =>
       set((state) => {
         markSeriesDirty(state, seriesUID);
-      }),
-
-    markSeriesDraftDirty: (seriesUID) =>
-      set((state) => {
-        markSeriesDraftDirty(state, seriesUID);
       }),
 
     markSeriesClean: (seriesUID) =>

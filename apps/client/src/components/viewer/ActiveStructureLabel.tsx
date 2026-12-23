@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } 
 import { useStructureStore } from '../../core/store/structureStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
+import { useStructuresLoading } from '../../core/contouring/structureGuard';
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
 /** The structure being edited, named on the axial view, with a menu to switch it or create one. */
 export default function ActiveStructureLabel() {
   const stage = useUIStore((s) => s.workflowStage);
+  const structuresLoading = useStructuresLoading();
   const maximizedViewport = useUIStore((s) => s.maximizedViewport);
   const setQuickCreateOpen = useUIStore((s) => s.setStructureQuickCreateOpen);
   const setSliceActionMessage = useUIStore((s) => s.setSliceActionMessage);
@@ -32,7 +34,7 @@ export default function ActiveStructureLabel() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
-  if (!canEditContours(stage) || !activeSeriesUID) return null;
+  if (!canEditContours(stage) || structuresLoading || !activeSeriesUID) return null;
   if (maximizedViewport && maximizedViewport !== 'AXIAL') return null;
 
   const activeSet =

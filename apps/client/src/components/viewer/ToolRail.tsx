@@ -1,6 +1,7 @@
 import { MPRController } from '../../core/rendering/MPRController';
 import { canEditContours, useUIStore, type ViewerTool } from '../../core/store/uiStore';
 import { activateTool as activateContourTool } from '../../core/input/viewerShortcuts';
+import { STRUCTURE_LOADING_REASON, useStructuresLoading } from '../../core/contouring/structureGuard';
 import { clearCurrentSlice, copyPreviousSlice } from '../../core/contouring/sliceActions';
 
 type ToolIconName =
@@ -143,6 +144,7 @@ export default function ToolRail() {
   const maximizedViewport = useUIStore((s) => s.maximizedViewport);
   const setSliceActionMessage = useUIStore((s) => s.setSliceActionMessage);
   const editable = canEditContours(workflowStage);
+  const loadingReason = useStructuresLoading() ? STRUCTURE_LOADING_REASON : null;
 
   const sliceActionBlocked =
     maximizedViewport !== null && maximizedViewport !== 'AXIAL'
@@ -216,7 +218,8 @@ export default function ToolRail() {
           {group.items.map((tool) => {
             const isActive =
               tool.id === 'crosshairs' ? crosshairsEnabled : tool.id === activeTool;
-            const blockedReason = group.id === 'slice' ? sliceActionBlocked : null;
+            const blockedReason =
+              group.id === 'contour' ? loadingReason : group.id === 'slice' ? (loadingReason ?? sliceActionBlocked) : null;
             return (
               <button
                 key={tool.id}

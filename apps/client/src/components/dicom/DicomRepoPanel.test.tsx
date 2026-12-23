@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   retrieveDicomWebInstance: vi.fn(),
   exportRtstructObject: vi.fn(),
   importRtstructArrayBuffer: vi.fn(),
+  loadStructureDraftForSeries: vi.fn(),
   scroll: vi.fn(),
   renderViewport: vi.fn(),
   getViewport: vi.fn(() => ({
@@ -52,6 +53,11 @@ vi.mock('../../core/structures/rtstructExport', () => ({
 
 vi.mock('../../core/structures/rtstructImport', () => ({
   importRtstructArrayBuffer: mocks.importRtstructArrayBuffer,
+}));
+
+vi.mock('../../core/structures/structureDraftStore', () => ({
+  loadStructureDraftForSeries: mocks.loadStructureDraftForSeries,
+  deleteStructureDraftForSeries: vi.fn(async () => undefined),
 }));
 
 vi.mock('../../core/debug/clientDebugLog', () => ({
@@ -179,6 +185,7 @@ beforeEach(() => {
       },
     });
   mocks.importRtstructArrayBuffer.mockResolvedValue(makeStructureSet());
+  mocks.loadStructureDraftForSeries.mockResolvedValue(null);
 
   useVolumeStore.setState({
     loadedSeries: [],
@@ -760,7 +767,7 @@ describe('DicomRepoPanel', () => {
       studyInstanceUID: 'study-1',
       seriesInstanceUID: 'rtss-series-1',
     }));
-    expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
+    expect(useStructureStore.getState().dirtySeriesUIDs).not.toContain('series-1');
     expect(useStructureStore.getState().repositoryDirtySeriesUIDs).not.toContain('series-1');
     await waitFor(() => expect(screen.getByText('RTSTRUCT Thorax CT').closest('[role="treeitem"]')!.getAttribute('aria-label')).toContain('in workspace'));
     expect(imageSetRow('Axial').getAttribute('aria-label')).toContain('in workspace');

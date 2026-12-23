@@ -11,13 +11,10 @@ import type {
   StructureSet,
   StructureType,
 } from '@contourlab/shared-types';
-import {
-  loadStructureDraftForSeries,
-  saveStructureDraftForSeries,
-} from '../../core/structures/structureDraftStore';
+import { saveStructureDraftForSeries } from '../../core/structures/structureDraftStore';
+import { applyDraft, resolveDraft } from '../../core/structures/draftFreshnessDecision';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
-import { structureEditBlock, structureExists } from '../../core/contouring/structureGuard';
-import { replaceStructureSetsForSeries } from '../../core/structures/structurePersistence';
+import { structureEditBlock, structureExists, useStructuresLoading } from '../../core/contouring/structureGuard';
 import {
   getReviewSlices,
   resolveContourReviewScrollDelta,
@@ -44,7 +41,6 @@ import { VIEWPORT_IDS } from '../../core/rendering/MPRController';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import { QA_RULE_DEFINITIONS, getQaRuleConfig } from '../../core/qa/qaRuleConfig';
 import { isEditableTarget } from '../../core/input/isEditableTarget';
-import { checkDraftAgainstRepository } from '../../core/structures/draftFreshness';
 
 const STRUCTURE_TYPES: StructureType[] = [
   'GTV',
@@ -93,7 +89,7 @@ function pushStructurePatchCommand(
   structure: Structure,
   patch: Partial<Structure>,
   description: string
-): void {
+): boolean {
   const previousPatch = Object.fromEntries(
     Object.keys(patch).map((key) => [
       key,
@@ -105,7 +101,7 @@ function pushStructurePatchCommand(
   // A type or contour change must not run on a structure that has since been locked; toggling the
   // lock itself, the colour, the name and visibility are always allowed.
   const lockSensitive = 'type' in patch || 'contours' in patch;
-  UndoRedoManager.push({
+  return UndoRedoManager.push({
     description,
     canApply: () =>
       lockSensitive
@@ -118,11 +114,11 @@ function pushStructurePatchCommand(
   });
 }
 
-function pushStructureDeleteCommand(setId: string, structure: Structure): void {
+function pushStructureDeleteCommand(setId: string, structure: Structure): boolean {
   const snapshot = cloneStructure(structure);
   const store = useStructureStore.getState();
 
-  UndoRedoManager.push({
+  return UndoRedoManager.push({
     description: `Delete structure ${structure.name}`,
     // Redoing a delete follows the lock; undoing it (putting the structure back) is always allowed.
     canApply: () => (structureExists(setId, structure.id) ? structureEditBlock(setId, structure.id) : null),
@@ -368,7 +364,7 @@ function StructureRow({
       onStatus(`${structure.name} was not deleted.`);
       return;
     }
-    pushStructureDeleteCommand(setId, structure);
+    if (!pushStructureDeleteCommand(setId, structure)) return;
     onStatus(`Deleted structure ${structure.name}.`);
   };
 
@@ -388,12 +384,13 @@ function StructureRow({
     }
 
     try {
-      UndoRedoManager.push({
+      const renamed = UndoRedoManager.push({
         description: `Rename structure ${structure.name}`,
         execute: () => StructureSetManager.renameStructure(setId, structure.id, nextName),
         undo: () => StructureSetManager.renameStructure(setId, structure.id, structure.name),
       });
       setIsRenaming(false);
+      if (!renamed) return;
       onStatus(`Renamed structure to ${nextName}.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to rename structure.';
@@ -560,7 +557,6 @@ export default function StructurePanel() {
   const activeStructureId = useStructureStore((s) => s.activeStructureId);
   const setActiveStructure = useStructureStore((s) => s.setActiveStructure);
   const setActiveStructureSet = useStructureStore((s) => s.setActiveStructureSet);
-  const replaceStructureSets = useStructureStore((s) => s.replaceStructureSets);
   const dirtySeriesUIDs = useStructureStore((s) => s.dirtySeriesUIDs);
   const repositoryDirtySeriesUIDs = useStructureStore((s) => s.repositoryDirtySeriesUIDs);
   const markSeriesClean = useStructureStore((s) => s.markSeriesClean);
@@ -639,7 +635,11 @@ export default function StructurePanel() {
     () => (activeStructureContours ? computeStructureExtent({ contours: activeStructureContours }) : undefined),
     [activeStructureContours]
   );
-  const canEdit = canEditContours(workflowStage);
+  const structuresLoading = useStructuresLoading();
+  const repositoryLoading = useStructureStore((s) =>
+    s.structureLoads.some((load) => load.seriesUID === activeSeriesUID && load.kind === 'repository')
+  );
+  const canEdit = canEditContours(workflowStage) && !structuresLoading;
   const activePop = canEdit ? activeStructureOperationPanel : null;
   const qaRuleConfig = getQaRuleConfig();
   const activeStructureQa = activeStructure
@@ -732,6 +732,12 @@ export default function StructurePanel() {
   }, [isAdding]);
 
   useEffect(() => {
+    if (!structuresLoading) return;
+    setIsAdding(false);
+    setIsEditingActiveType(false);
+  }, [structuresLoading]);
+
+  useEffect(() => {
     setPanelTab(STAGE_PANEL[workflowStage].tab);
   }, [workflowStage, setPanelTab]);
 
@@ -808,69 +814,54 @@ export default function StructurePanel() {
 
   useEffect(() => {
     if (!activeSeriesUID) return;
-    if (attemptedAutoLoadSeriesRef.current.has(activeSeriesUID)) return;
+    const attempted = attemptedAutoLoadSeriesRef.current;
+    if (attempted.has(activeSeriesUID)) return;
+    attempted.add(activeSeriesUID);
 
-    const hasLocalStructures = structureSets.some(
-      (structureSet) => structureSet.referencedSeriesUID === activeSeriesUID
-    );
-    if (hasLocalStructures) {
-      attemptedAutoLoadSeriesRef.current.add(activeSeriesUID);
+    const store = useStructureStore.getState();
+    // Whoever loads from the repository has looked for the draft already, so the user is asked once.
+    if (
+      repositoryLoading ||
+      store.structureSets.some((structureSet) => structureSet.referencedSeriesUID === activeSeriesUID)
+    ) {
       return;
     }
 
-    attemptedAutoLoadSeriesRef.current.add(activeSeriesUID);
+    // Locked while the draft is looked up: a structure added now would take the draft's place.
+    const load = store.beginStructureLoad(activeSeriesUID, 'draft');
     let cancelled = false;
+    let finished = false;
 
     const autoLoad = async () => {
       try {
-        const imported = await loadStructureDraftForSeries(activeSeriesUID);
-        if (cancelled || !imported || imported.structureSets.length === 0) {
-          if (!cancelled) {
-            logClientDebug('StructurePanel', `draft:empty series=${activeSeriesUID}`);
-          }
+        const studyInstanceUID = useVolumeStore
+          .getState()
+          .loadedSeries.find((series) => series.seriesUID === activeSeriesUID)?.study.studyInstanceUID;
+        const decision = await resolveDraft(activeSeriesUID, studyInstanceUID, () => cancelled);
+        if (cancelled) return;
+        if (decision.status === 'none') {
+          logClientDebug('StructurePanel', `draft:empty series=${activeSeriesUID}`);
+          return;
+        }
+        if (decision.status === 'declined') {
+          setStatusMessage('Local draft not restored: the repository has a newer structure set. Load it from the repository panel.');
+          logClientDebug('StructurePanel', `draft:skipped series=${activeSeriesUID} repository-newer`);
           return;
         }
 
-        // A colleague may have pushed a structure set since this draft was saved. Restoring the older
-        // draft and pushing it would replace that work, so ask first when the repository is newer.
-        const loadedSeries = useVolumeStore.getState().loadedSeries.find((series) => series.seriesUID === activeSeriesUID);
-        const freshness = await checkDraftAgainstRepository(
-          loadedSeries?.study.studyInstanceUID,
-          activeSeriesUID,
-          imported.exportedAt
-        );
-        if (cancelled) return;
-        if (freshness.status === 'repository-newer') {
-          const keepDraft = window.confirm(
-            `The repository has the structure set "${freshness.label}" saved ${freshness.repositorySavedAt.toLocaleString()}, ` +
-              `newer than your local draft from ${new Date(imported.exportedAt).toLocaleString()}.\n\n` +
-              'Restoring the older draft and pushing it would replace the newer work. Restore the draft anyway?'
-          );
-          if (!keepDraft) {
-            setStatusMessage('Local draft not restored: the repository has a newer structure set. Load it from the repository panel.');
-            logClientDebug('StructurePanel', `draft:skipped series=${activeSeriesUID} repository-newer`);
-            return;
-          }
-        }
-
-        replaceStructureSets(
-          replaceStructureSetsForSeries(
-            useStructureStore.getState().structureSets,
-            imported.structureSets,
-            activeSeriesUID
-          )
-        );
-        setActiveStructureSet(imported.activeStructureSetId);
-        setActiveStructure(imported.activeStructureId);
+        const { draft } = decision;
+        applyDraft(activeSeriesUID, draft);
         StructureSetManager.syncSelectionToSeries(activeSeriesUID);
-        markSeriesClean(activeSeriesUID);
-        setStatusMessage(`Restored ${imported.structureSets.length} local draft structure set(s).`);
-        logClientDebug('StructurePanel', `draft:load series=${activeSeriesUID} count=${imported.structureSets.length}`);
+        setStatusMessage(`Restored ${draft.structureSets.length} local draft structure set(s).`);
+        logClientDebug('StructurePanel', `draft:load series=${activeSeriesUID} count=${draft.structureSets.length}`);
       } catch (error) {
         if (cancelled) return;
         const message = error instanceof Error ? error.message : 'Failed to restore local draft.';
         setStatusMessage(message);
         logClientDebug('StructurePanel', `draft:load:error ${message}`);
+      } finally {
+        finished = true;
+        store.endStructureLoad(load);
       }
     };
 
@@ -878,15 +869,11 @@ export default function StructurePanel() {
 
     return () => {
       cancelled = true;
+      store.endStructureLoad(load);
+      // Interrupted, not answered: look again when the image set is shown again.
+      if (!finished) attempted.delete(activeSeriesUID);
     };
-  }, [
-    activeSeriesUID,
-    markSeriesClean,
-    replaceStructureSets,
-    setActiveStructure,
-    setActiveStructureSet,
-    structureSets,
-  ]);
+  }, [activeSeriesUID, repositoryLoading]);
 
   useEffect(() => {
     if (!activeSeriesUID || !isActiveSeriesDirty) return;
@@ -964,12 +951,13 @@ export default function StructurePanel() {
   const handleActiveStructureColorChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!activeSeriesStructureSet || !activeStructure) return;
 
-    pushStructurePatchCommand(
+    const changed = pushStructurePatchCommand(
       activeSeriesStructureSet.id,
       activeStructure,
       { color: hexToRgb(event.target.value) },
       `Change ${activeStructure.name} color`
     );
+    if (!changed) return;
     setStatusMessage(`Updated ${activeStructure.name} color.`);
   };
 
@@ -982,13 +970,14 @@ export default function StructurePanel() {
       return;
     }
     const nextType = event.target.value as StructureType;
-    pushStructurePatchCommand(
+    const changed = pushStructurePatchCommand(
       activeSeriesStructureSet.id,
       activeStructure,
       { type: nextType },
       `Change ${activeStructure.name} type`
     );
     setIsEditingActiveType(false);
+    if (!changed) return;
     setStatusMessage(`Updated ${activeStructure.name} type to ${nextType}.`);
   };
 
@@ -1403,6 +1392,11 @@ export default function StructurePanel() {
       {panelTab === 'structures' && (
         <>
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {structuresLoading && (
+              <p role="status" className="flex-none border-b border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-text-sec)]">
+                {repositoryLoading ? 'Loading structure set from the repository…' : 'Looking for a local draft…'}
+              </p>
+            )}
             {isAdding && (
               <div className="border-b border-[var(--color-border)] bg-[var(--color-elevated)] px-2 py-1.5 flex-none">
                 <input
@@ -1430,6 +1424,7 @@ export default function StructurePanel() {
             ) : !activeSeriesStructureSet && seriesHasStructureSet ? (
               <p className="px-3 py-3 text-[12px] text-[var(--color-text-muted)]">No active structure set for this image set.</p>
             ) : !activeSeriesStructureSet ? (
+              structuresLoading ? null : (
               <div className="flex flex-col items-center gap-3 px-4 py-6">
                 <p className="text-center text-[12px] text-[var(--color-text-muted)]">
                   No structures for this series yet.
@@ -1447,6 +1442,7 @@ export default function StructurePanel() {
                   ))}
                 </div>
               </div>
+              )
             ) : (
               structureGroups.map((group) => (
                 <section key={group.id}>
@@ -1458,7 +1454,7 @@ export default function StructurePanel() {
                       onClick={() => handleAddClick(group.defaultType)}
                       aria-label={`Add structure to ${group.label}`}
                       title={activeSeriesUID ? `Add ${group.defaultType} structure to ${group.label}` : 'Load a series first'}
-                      disabled={!activeSeriesUID}
+                      disabled={!activeSeriesUID || structuresLoading}
                       className="ml-2 flex h-5 w-5 items-center justify-center bg-[var(--color-hover)] text-[13px] font-semibold leading-none text-[var(--color-text-sec)] transition-colors hover:bg-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-hover)] disabled:hover:text-[var(--color-text-sec)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
                     >
                       +
@@ -1500,6 +1496,7 @@ export default function StructurePanel() {
                     type="color"
                     value={rgbToHex(activeStructure.color)}
                     onChange={handleActiveStructureColorChange}
+                    disabled={structuresLoading}
                     className="sr-only"
                   />
                 </label>
@@ -1531,7 +1528,8 @@ export default function StructurePanel() {
                       aria-label="Edit active structure type"
                       title="Edit type"
                       onClick={() => setIsEditingActiveType(true)}
-                      className="flex h-5 w-5 items-center justify-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      disabled={structuresLoading}
+                      className="flex h-5 w-5 items-center justify-center rounded text-[var(--color-text-muted)] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 20h9" />

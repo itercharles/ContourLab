@@ -2,7 +2,7 @@ id: CR-093
 title: Do not lose structures created, or close the panel opened, while a structure set is being loaded from the repository
 description: |-
   When a patient is opened, or an RTSTRUCT is loaded from the repository panel, the image set is put in the workspace first and the RTSTRUCT is downloaded afterwards. During the download nothing is locked. When the download ends, the structures of the image set are replaced by the downloaded ones and the left panel is closed. Reproduced on main (2026-12-23) with the real components and a slow download: (1) a structure the user adds with + OAR during the download disappears without a message, because the question about unpushed changes is asked only before the download starts; (2) the left panel the user opens during the download is closed again. The first is RISK-007 (edits lost without notice) by a cause it does not list. The second matches the intermittent failure of the CRS-006 exchange test (CR-092). Wanted: while a structure set is being loaded for the active image set, the user is told so and cannot edit its structures; structures that changed since the load began are never replaced without asking; a load that fails says so and leaves the workspace editable; and a load that ends does not close a panel the user opened after it started. The repeated click that CR-092 added to the exchange test is removed, so that the test can find this defect again.
-status: design
+status: develop
 affected_items:
 - SRS-009
 - SRS-033
@@ -24,6 +24,45 @@ reviewed_items:
 - SWDD-004
 - SWDD-015
 - SWDD-021
+- SRS-001
+- SRS-002
+- SRS-007
+- SRS-008
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-018
+- SRS-019
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-037
+- SRS-038
+- SRS-041
+- SRS-042
+- SRS-043
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-070
+- SWDD-010
+- SWDD-012
+- SWDD-014
+- SWDD-016
+- SWDD-017
+- SWDD-019
+- SWDD-020
 affected_risk_items:
 - RCM-009
 - RCM-015
@@ -43,6 +82,10 @@ impact_analysis:
   - Drafts written before this change cannot be told apart from unedited copies and are treated as unpushed work.
   - |-
     SWDD-006 stored an unedited repository structure set as a browser draft on purpose, to persist the loaded workspace. That is given up: the repository holds the same data, and such a copy cannot be told from unpushed work.
+  - |-
+    Added while implementing: the structure panel's own lookup of a local draft also locks the image set, because a structure added during it took the draft's place.
+  - |-
+    Added while implementing: opening the patient whose image set is in the workspace with unpushed changes keeps them; before, the repository version replaced them without a question.
   anchors:
   - id: SRS-009
     evidence: StructurePanel.test.tsx tests its T7 on draft restore; a temporary test showed the draft overwritten when a patient is opened
@@ -79,6 +122,84 @@ impact_analysis:
     reason: Grouping and marking of versions does not change; only when the latest one is loaded does.
   - id: SWDD-021
     reason: The contour tools are still shown in every stage but QA; during a load they are disabled in place.
+  - id: SRS-001
+    reason: Metadata extraction is not touched; the change starts after the image set is known.
+  - id: SRS-002
+    reason: Image identifiers and metadata registration are not touched.
+  - id: SRS-007
+    reason: The stack, its depth and the command objects are as before; undo and redo gain one more reason to refuse, stated in SRS-073.
+  - id: SRS-008
+    reason: How a drawn contour is merged or added is not touched; ContourEngine refuses it only while the structure set is loading.
+  - id: SRS-010
+    reason: What is pushed and the confirmation are as before; Save changes is disabled during a load, stated in SRS-073.
+  - id: SRS-011
+    reason: Review navigation reads structures and stays available during a load.
+  - id: SRS-012
+    reason: Overlay projection is not touched; only the condition that enables the editing tools changed in ContourOverlay.
+  - id: SRS-013
+    reason: The quality checks and their display are not touched.
+  - id: SRS-014
+    reason: The correction tools work as described; they are withheld only during a load (SRS-073).
+  - id: SRS-015
+    reason: Compare with workspace neither loads nor replaces structures, so it takes no lock and is unchanged.
+  - id: SRS-018
+    reason: The viewport context menu is not touched.
+  - id: SRS-019
+    reason: Maximize and restore are not touched.
+  - id: SRS-030
+    reason: The patient name display is not touched.
+  - id: SRS-032
+    reason: Colour tokens are not touched; the new line uses existing ones.
+  - id: SRS-034
+    reason: Orientation markers are not touched.
+  - id: SRS-037
+    reason: The QA stage rule is the same check as before; loading is a second, separate condition beside it.
+  - id: SRS-038
+    reason: Selecting a structure changes no structure data and stays available during a load.
+  - id: SRS-041
+    reason: Measurement annotations have their own store and are not touched.
+  - id: SRS-042
+    reason: Measurement storage errors are not touched.
+  - id: SRS-043
+    reason: Compare previous neither loads nor replaces structures and is not touched.
+  - id: SRS-048
+    reason: The patient browser is not touched; what happens after a patient is chosen is in SRS-009, SRS-033 and SRS-073.
+  - id: SRS-049
+    reason: Endpoint choice and import are not touched.
+  - id: SRS-050
+    reason: How a plane edit changes the axial contours is not touched; the tools are inactive during a load.
+  - id: SRS-051
+    reason: The tools in the sagittal and coronal views work as before; they are inactive during a load.
+  - id: SRS-052
+    reason: Vertex editing works as before; it is inactive during a load.
+  - id: SRS-053
+    reason: The rail shows the tools while contour editing is available; during a load they stay in place, disabled, with the reason.
+  - id: SRS-054
+    reason: The card opens as before; during a load a drawing tool cannot be chosen, so it does not open.
+  - id: SRS-055
+    reason: Clear slice works as before; during a load it is refused with a message.
+  - id: SRS-056
+    reason: Copy previous slice works as before; during a load it is refused with a message.
+  - id: SRS-057
+    reason: The status bar is not touched.
+  - id: SRS-058
+    reason: Painting and erasing work as before; they are inactive during a load.
+  - id: SRS-070
+    reason: The RT Plan list is not touched; it still changes no structure set.
+  - id: SWDD-010
+    reason: Viewport layout is not touched.
+  - id: SWDD-012
+    reason: The workspace context bar is not touched.
+  - id: SWDD-014
+    reason: No colour token is added or changed.
+  - id: SWDD-016
+    reason: Mask geometry is not touched.
+  - id: SWDD-017
+    reason: Orientation markers are not touched.
+  - id: SWDD-019
+    reason: Structure picking is not touched.
+  - id: SWDD-020
+    reason: The measurement store is not touched.
   created:
   - id: SRS-073
     reason: SRS-033 is about version history and SRS-009 about drafts; no requirement covers editing or replacement during a load.

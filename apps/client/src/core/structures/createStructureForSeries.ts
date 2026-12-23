@@ -1,4 +1,5 @@
 import type { StructureType } from '@contourlab/shared-types';
+import { structureLoadBlock } from '../contouring/structureGuard';
 import { useStructureStore } from '../store/structureStore';
 import { StructureSetManager } from './StructureSetManager';
 
@@ -16,6 +17,8 @@ export function createStructureForSeries(
   type: StructureType
 ): CreateStructureResult {
   if (!seriesUID) return { ok: false, reason: 'Load an image set first.' };
+  const loading = structureLoadBlock(seriesUID);
+  if (loading) return { ok: false, reason: loading };
   const trimmed = name.trim();
   if (!trimmed) return { ok: false, reason: 'Enter a name for the structure.' };
 
