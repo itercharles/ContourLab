@@ -4,6 +4,7 @@ import { DEFAULT_COLORS_BY_TYPE, inferTypeFromName } from '../../core/structures
 import { createStructureForSeries } from '../../core/structures/createStructureForSeries';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
+import { useStructuresLoading } from '../../core/contouring/structureGuard';
 
 type TypeChoice = 'target' | 'oar' | 'external';
 
@@ -34,6 +35,7 @@ function structureTypeFor(choice: TypeChoice, name: string): StructureType {
 export default function StructureQuickCreate() {
   const open = useUIStore((s) => s.structureQuickCreateOpen);
   const stage = useUIStore((s) => s.workflowStage);
+  const structuresLoading = useStructuresLoading();
   const activeTool = useUIStore((s) => s.activeTool);
   const setOpen = useUIStore((s) => s.setStructureQuickCreateOpen);
   const setActiveTool = useUIStore((s) => s.setActiveTool);
@@ -59,7 +61,7 @@ export default function StructureQuickCreate() {
     setOpen(false);
   }, [activeSeriesUID, setOpen]);
 
-  if (!open || !canEditContours(stage)) return null;
+  if (!open || !canEditContours(stage) || structuresLoading) return null;
 
   const type = structureTypeFor(choice, name);
   const [r, g, b] = DEFAULT_COLORS_BY_TYPE[type];

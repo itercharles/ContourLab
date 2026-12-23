@@ -2,6 +2,7 @@ import { MPRController } from '../rendering/MPRController';
 import { canEditContours, QUICK_CREATE_TOOLS, useUIStore, type ViewerTool } from '../store/uiStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
+import { structureLoadBlock } from '../contouring/structureGuard';
 import { isEditableTarget } from './isEditableTarget';
 
 const TOOL_NAME_MAP: Partial<Record<ViewerTool, string>> = {
@@ -36,7 +37,7 @@ export async function activateTool(tool: ViewerTool): Promise<void> {
   }
 
   if (CONTOUR_TOOLS.has(tool)) {
-    if (!canEditContours(uiStore.workflowStage)) return;
+    if (!canEditContours(uiStore.workflowStage) || structureLoadBlock()) return;
     const volumeStore = useVolumeStore.getState();
     const structureStore = useStructureStore.getState();
 
@@ -117,7 +118,7 @@ export function stepBrushSize(direction: 1 | -1): void {
 /** Whether the brush size keys and Shift+wheel are live: Brush or Eraser active where contours can be edited. */
 export function brushSizingActive(): boolean {
   const { activeTool, workflowStage } = useUIStore.getState();
-  return (activeTool === 'brush' || activeTool === 'eraser') && canEditContours(workflowStage);
+  return (activeTool === 'brush' || activeTool === 'eraser') && canEditContours(workflowStage) && !structureLoadBlock();
 }
 
 export function installViewerShortcutHandler(): () => void {

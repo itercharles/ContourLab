@@ -1,0 +1,14 @@
+id: SRS-073
+title: Software shall keep structures from being edited or replaced unnoticed while a structure set is being loaded
+content: While a structure set is being loaded from the repository for the active image set, the software shall say so in the structure panel, shall refuse to create, change or delete structures of that image set and shall not offer to push them. If the structures of the image set have changed since the load began, the software shall ask before replacing them, and shall keep them when the user declines. A load that fails shall be reported and shall leave the structures as they were and editable. A load shall not close the workspace selector when the user has opened it after the image set appeared.
+derives_from:
+- SYS-007
+verification_method:
+- Test
+testing: |
+  T1: Given a structure set being downloaded for the active image set, the structure panel says that it is loading, offers no way to add a structure, and contour tools, structure changes, undo, redo and push do nothing; when the load ends, editing is possible again.
+  T2: Given structures that changed after the load began, the user is asked before they are replaced; declining keeps them and accepting loads the repository's structure set.
+  T3: Given a download that fails, the user is told, the structures are unchanged and editing is possible.
+  T4: Given the workspace selector opened by the user during the download, it is still open when the load ends.
+verification_criteria: |-
+  T1 to T4 pass with a download the test holds open: no edit is accepted during the load, no changed structure is replaced without a question, a failed load leaves the workspace usable, and the selector stays as the user left it.

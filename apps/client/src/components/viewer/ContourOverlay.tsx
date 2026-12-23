@@ -15,6 +15,7 @@ import { NO_MEASUREMENTS, useMeasurementStore } from '../../core/store/measureme
 import { useStructureStore } from '../../core/store/structureStore';
 import { useAxialSliceStore } from '../../core/store/axialSliceStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
+import { useStructuresLoading } from '../../core/contouring/structureGuard';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
@@ -108,6 +109,7 @@ export default function ContourOverlay({
   const activeStructureId = useStructureStore((state) => state.activeStructureId);
   const brushSizeMm = useUIStore((state) => state.brushSizeMm);
   const workflowStage = useUIStore((state) => state.workflowStage);
+  const structuresLoading = useStructuresLoading();
 
   const [revision, setRevision] = useState(0);
   const [draftPoints, setDraftPoints] = useState<WorldPoint[]>([]);
@@ -291,7 +293,8 @@ export default function ContourOverlay({
       : undefined,
     [activeStructure, currentFrame?.sopInstanceUID, currentSlicePosition, sliceTolerance]
   );
-  const isContourEditTool = canEditContours(workflowStage) && ['edit', 'freehand', 'polygon', 'brush', 'eraser'].includes(activeTool);
+  const editable = canEditContours(workflowStage) && !structuresLoading;
+  const isContourEditTool = editable && ['edit', 'freehand', 'polygon', 'brush', 'eraser'].includes(activeTool);
   const canMeasure = isMeasurementTool && !!viewport && !!activeSeries;
   const isInteractiveTool = isContourEditTool || isMeasurementTool;
   const isSelectTool = activeTool === 'pointer' && orientation === 'AXIAL';
@@ -338,7 +341,7 @@ export default function ContourOverlay({
   const axialStroke = useBrushStroke({
     enabled:
       orientation === 'AXIAL' &&
-      canEditContours(workflowStage) &&
+      editable &&
       (activeTool === 'brush' || activeTool === 'eraser') &&
       !!viewport &&
       !!activeSeries &&

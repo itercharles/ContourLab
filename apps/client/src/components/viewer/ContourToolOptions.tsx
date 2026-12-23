@@ -1,4 +1,5 @@
 import { useEffect, useRef, type SyntheticEvent } from 'react';
+import { useStructuresLoading } from '../../core/contouring/structureGuard';
 import { useStructureStore } from '../../core/store/structureStore';
 import { BRUSH_SIZE_MAX_MM, BRUSH_SIZE_MIN_MM, canEditContours, useUIStore, type ViewportOrientation } from '../../core/store/uiStore';
 
@@ -10,6 +11,7 @@ const stop = (event: SyntheticEvent) => event.stopPropagation();
  */
 export default function ContourToolOptions({ orientation }: { orientation: ViewportOrientation }) {
   const stage = useUIStore((s) => s.workflowStage);
+  const structuresLoading = useStructuresLoading();
   const activeTool = useUIStore((s) => s.activeTool);
   const maximizedViewport = useUIStore((s) => s.maximizedViewport);
   const brushSizeMm = useUIStore((s) => s.brushSizeMm);
@@ -25,7 +27,7 @@ export default function ContourToolOptions({ orientation }: { orientation: Viewp
     if (orientation === 'AXIAL') setMessage(null);
   }, [activeStructureId, orientation, setMessage]);
 
-  if (!canEditContours(stage)) return null;
+  if (!canEditContours(stage) || structuresLoading) return null;
   if (maximizedViewport && maximizedViewport !== orientation) return null;
 
   const sizeLabel =

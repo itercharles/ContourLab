@@ -2,6 +2,7 @@ import { canEditContours, useUIStore } from '../store/uiStore';
 import { isEditableTarget } from '../input/isEditableTarget';
 import { addUserActivity } from '../store/activityStore';
 import { useVolumeStore } from '../store/volumeStore';
+import { structureLoadBlock } from './structureGuard';
 
 const MAX_DEPTH = 50;
 
@@ -34,18 +35,25 @@ class UndoRedoManagerClass {
     }
   }
 
-  push(cmd: ContourCommand): void {
+  /** Runs an edit and records it. Refused, with a message, while the structures are being loaded. */
+  push(cmd: ContourCommand): boolean {
+    const loading = structureLoadBlock();
+    if (loading) {
+      addUserActivity({ title: 'Edit not applied', message: loading, tone: 'warning' });
+      return false;
+    }
     cmd.execute();
     this.undoStack.push(cmd);
     if (this.undoStack.length > MAX_DEPTH) this.undoStack.shift();
     this.redoStack = [];
     this.emit();
+    return true;
   }
 
   undo(): UndoRedoResult {
     const cmd = this.undoStack.at(-1);
     if (!cmd) return { applied: false };
-    const reason = cmd.canApply?.() ?? null;
+    const reason = structureLoadBlock() ?? cmd.canApply?.() ?? null;
     if (reason) return { applied: false, reason };
 
     this.undoStack.pop();
@@ -58,7 +66,7 @@ class UndoRedoManagerClass {
   redo(): UndoRedoResult {
     const cmd = this.redoStack.at(-1);
     if (!cmd) return { applied: false };
-    const reason = cmd.canApply?.() ?? null;
+    const reason = structureLoadBlock() ?? cmd.canApply?.() ?? null;
     if (reason) return { applied: false, reason };
 
     this.redoStack.pop();

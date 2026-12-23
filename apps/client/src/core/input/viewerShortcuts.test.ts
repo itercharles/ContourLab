@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     }>,
     activeStructureSetId: null as string | null,
     activeStructureId: null as string | null,
+    structureLoads: [] as Array<{ seriesUID: string }>,
   },
   setActiveToolSpy: vi.fn(),
   logClientDebugSpy: vi.fn(),
@@ -64,11 +65,23 @@ describe('installViewerShortcutHandler', () => {
     mocks.structureStore.structureSets = [];
     mocks.structureStore.activeStructureSetId = null;
     mocks.structureStore.activeStructureId = null;
+    mocks.structureStore.structureLoads = [];
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('@links:SRS-073 @testing:T1 ignores contour shortcuts while the structure set is loading but keeps navigation', () => {
+    mocks.volumeStore.activeSeriesUID = 'series-1';
+    mocks.structureStore.structureLoads = [{ seriesUID: 'series-1' }];
+    const cleanup = installViewerShortcutHandler();
+    for (const key of ['f', 'g', 'b', 'e', 'd']) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    expect(mocks.uiStore.setActiveTool).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
+    expect(mocks.uiStore.setActiveTool).toHaveBeenCalledWith('zoom');
+    cleanup();
   });
 
   it('@links:SRS-037 @testing:T2 ignores contour shortcuts in the QA stage but keeps navigation', () => {

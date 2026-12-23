@@ -37,13 +37,8 @@ async function loadPhantom(page: Page) {
 }
 
 async function openRepositoryPanel(page: Page) {
-  const refresh = page.getByRole('button', { name: 'Refresh DICOM repository worklist' });
-  // Opening the selector is idempotent. On CI it was found closed at the next click (CR-092), so check and repeat.
-  await expect(async () => {
-    await page.getByRole('button', { name: /Choose image set and RTS/ }).click({ timeout: 5_000 });
-    await expect(refresh).toBeInViewport({ timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
-  await refresh.click();
+  await page.getByRole('button', { name: /Choose image set and RTS/ }).click();
+  await page.getByRole('button', { name: 'Refresh DICOM repository worklist' }).click();
 }
 
 async function pushChanges(page: Page) {
