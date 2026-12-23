@@ -1,0 +1,83 @@
+id: CR-092
+title: Keep the trace of a failed Playwright attempt in CRS tests and make the exchange test wait for the repository panel
+description: |-
+  On main (8d75a16) the job 'Gate | Test Coverage' fails although every test job is green: in e2e/crs-exchange/rtstruct-exchange.spec.ts the CRS-006 test (line 103) fails on its first attempt and passes on its retry, Playwright reports it flaky and Test-CRS passes, but the JUnit file keeps the failed attempt, so CRS-005, CRS-006 and CRS-007 count as uncovered. It happened on #387 and twice on main (attempt 1 and a re-run), always at the same step: openRepositoryPanel clicks 'Refresh DICOM repository worklist' in the left selector panel, which is closed at that moment (the log shows the button outside the viewport and the Select (V) tool button receiving the click). The cause is not known: it did not reproduce locally in 8 runs (alone, with CI's --workers=2 --fully-parallel, with CPU throttled 4x and 8x), and the CI run keeps no evidence of it, because playwright.config.ts records a trace only on a retry and the job uploads only the JUnit file. This CR (1) makes Test-CRS and Test-SYS upload the Playwright results directory (traces, screenshots) whether or not the job passes, so that a retried test leaves its trace, and (2) makes the exchange test open the selector panel in a way that waits for it: click 'Choose image set and RTSS' and expect the refresh button to be in the viewport, repeating the click until it is. It does not change what the gate counts as covered (MedHarness behaviour) and does not change product code; if the trace shows a product defect (the panel closing after the user opened it) that is a separate CR.
+status: develop
+affected_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+- SWDD-018
+- SRS-017
+- SRS-035
+affected_risk_items: []
+implementation_notes: |-
+  The job 'Gate | Test Coverage' fails on main although every test job is green: the CRS-006 exchange test fails on its first attempt and passes on its retry, Playwright calls it flaky and keeps the job green, but the JUnit file keeps the failed attempt, so CRS-005, CRS-006 and CRS-007 count as uncovered. The failure is always in the step that opens the left selector panel; the cause could not be reproduced locally, and CI keeps no evidence because a trace is recorded only for the retry, which passes. This CR makes the exchange project record a trace for every attempt and keep it when the attempt fails, uploads the Playwright results of Test-CRS whether or not the job passes, and makes the exchange test wait for the panel to be open before it uses it. No product code and no requirement changes. It touches the CI workflow and the e2e helper, which no module owns, and apps/client/playwright.config.ts, which MODULE-009 (CIPipeline) owns; the plan is docs/reviews/CR-092-Implementation-Plan.md.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: defect in a test and missing CI evidence (non-functional). Behaviour delta: the exchange test opens the selector panel with one click and does not check that the panel is open; after the change it checks, and the Test-CRS job uploads a trace of a failed attempt that the retry then passes, which it does not today.
+  - |-
+    The root cause is unknown: 8 local runs did not fail (alone, with CI's --workers=2 --fully-parallel, with the CPU throttled 4x and 8x). The log of the failing CI step shows the refresh button outside the viewport, so the left panel was closed when the test clicked. The waiting step may hide a product defect (the panel closing after the user opened it); the trace is what tells, and a product defect found in it is a separate CR.
+  - playwright.config.ts records a trace 'on-first-retry', which is the retry (the attempt that passes), not the failed attempt. Only the crs-exchange project is changed to 'retain-on-failure', because that project holds the three tests and has three tests, so the cost of tracing every attempt stays small; the other projects keep their setting.
+  - What the coverage gate counts as covered is MedHarness behaviour (a failed attempt in the JUnit file makes the requirement uncovered even when the retry passes) and is not changed here.
+  - |-
+    The workflow change goes through a pull request opened from this branch: the CR pipeline cannot push changes under .github/.
+  anchors:
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: CIPipeline; its paths list apps/client/playwright*, which holds playwright.config.ts; .github/ and apps/client/e2e/ are in unowned_paths in DHF/config/global.yaml
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the phases and jobs of ci-pipeline.yml, including the Test-CRS job whose upload step changes
+  unchanged:
+  - id: MODULE-009
+    reason: It owns playwright.config.ts, whose trace setting for one project changes; the module's purpose, interfaces and the other files it lists stay as they are.
+  - id: SWDD-007
+    reason: It describes the four phases and which job runs which suite, not which artifacts a job uploads; the upload is described in the workflow, as for CR-073 and CR-080.
+  - id: SWDD-018
+    reason: It describes the CI pipeline design for MODULE-009 and says nothing about what a Playwright job keeps on failure; the phases and gates it describes do not change.
+  - id: SRS-017
+    reason: It requires the health endpoint that the CI smoke check calls; the endpoint and the smoke check are not touched.
+  - id: SRS-035
+    reason: It requires loopback-only ports and the contract check; neither the compose files nor the contract check change.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the change is to a test and to what CI keeps.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes how the exchange test opens the panel or what the Test-CRS job uploads, and none changes meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The phases, their order and the deployed product are unchanged; an upload step and a project setting are added.
+    items:
+    - SWDD-007
+  - dimension: risk
+    verdict: not_required
+    reason: |-
+      No hazard or risk control changes. The product's verification is untouched: the same tests run and the same gate counts them.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software is added or upgraded; Playwright and upload-artifact are used as before.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: The exchange test (CRS-005, CRS-006, CRS-007) changes how it opens the repository panel; no test point is added or removed, and the same three tests cover the same requirements.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not touched.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No authentication, network surface or personal data changes; the traces come from a run on synthetic phantom data and are kept as the other test artifacts are.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: What users see and do is the same; the product code is unchanged.
+    items: []

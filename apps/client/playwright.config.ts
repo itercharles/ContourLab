@@ -38,7 +38,8 @@ export default defineConfig({
       testMatch: 'crs-exchange/**/*.spec.ts',
       dependencies: ['crs'],
       fullyParallel: false,
-      use: { ...devices['Desktop Chrome'] },
+      // A trace of the attempt that fails (CR-092): 'on-first-retry' records the retry, which passes.
+      use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' },
     },
   ],
 });

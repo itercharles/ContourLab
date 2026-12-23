@@ -610,6 +610,15 @@ jobs:
           name: validate-crs-junit
           path: apps/client/test-results/e2e-crs-junit.xml
           if-no-files-found: error
+      # A retried test that passes leaves the job green, so the trace of its failed attempt is kept apart (CR-092).
+      - name: Upload CRS traces
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: validate-crs-traces
+          path: apps/client/test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v7
