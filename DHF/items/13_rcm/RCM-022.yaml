@@ -4,6 +4,7 @@ content: A structure partly outside the dose grid has its DVH and statistics mar
 mitigates:
 - RISK-012
 implements:
+- SYS-024
 - SYS-025
 - SRS-060
 - SRS-061

@@ -4,6 +4,7 @@ content: While a structure set is being loaded, the structures of that image set
 mitigates:
 - RISK-007
 implements:
+- SYS-005
 - SYS-007
 - SRS-009
 - SRS-073

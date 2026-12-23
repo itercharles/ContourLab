@@ -1,0 +1,125 @@
+id: CR-096
+title: Correct the system requirement links of six risk controls
+description: Six risk controls name a software requirement that does not derive from a system requirement they name. RCM-001 (undo stack) names SYS-003 but undo is stated in SYS-004; RCM-003 (volume) names SYS-010, contour quality, but the volume is stated in SYS-003; RCM-006 (undo and locks) names SYS-003 but not SYS-004. RCM-009, RCM-022 and RCM-027 each name one software requirement whose system requirement is missing. A change to the right system requirement therefore does not lead to the control, and a change to the wrong one does. Correct the links; no control, risk or product behaviour changes.
+status: design
+affected_items:
+- RCM-001
+- RCM-003
+- RCM-006
+- RCM-009
+- RCM-022
+- RCM-027
+affected_risk_items:
+- RISK-001
+- RISK-003
+- RISK-007
+- RISK-012
+- RCM-001
+- RCM-003
+- RCM-006
+- RCM-009
+- RCM-022
+- RCM-027
+reviewed_items:
+- SYS-003
+- SYS-004
+- SYS-005
+- SYS-006
+- SYS-007
+- SYS-010
+- SYS-024
+- SYS-025
+- SRS-006
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-060
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the implements links of six risk controls change; the product, the controls and the risk estimates stay as they are.
+  - A comparison of the implements links of every control with the derives_from of the software requirements it names found these six and no others.
+  - Refusing to delete a locked structure or change its type is stated in SYS-003 and in no software requirement; RCM-006 reaches it through SYS-003, and no requirement is written for it here.
+  anchors:
+  - id: RCM-001
+    evidence: |-
+      item get: implements SYS-003, while its SRS-007 derives from SYS-004, which states the 50 undo levels
+  - id: RCM-003
+    evidence: |-
+      item get: implements SYS-010, while SYS-003 states the volume and SRS-006 derives from it
+  - id: RCM-006
+    evidence: |-
+      item get: implements SYS-003 only, while its text covers undo (SYS-004) and locked contours (SRS-008)
+  unchanged:
+  - id: SYS-003
+    reason: It states the volume, the lock and the delete of a structure; RCM-003 now names it, RCM-006 keeps it, and RCM-001, which concerns only undo, no longer does.
+  - id: SYS-004
+    reason: It states that all edits can be undone up to 50 levels; RCM-001 and RCM-006 now name it, and its text stays.
+  - id: SYS-005
+    reason: It states the local drafts; RCM-009 and RCM-027 now name it for their draft checks, and its text stays.
+  - id: SYS-006
+    reason: It states the push to the repository; RCM-009 keeps its link to it.
+  - id: SYS-007
+    reason: It states loading a structure set from the repository; RCM-027 keeps its link to it.
+  - id: SYS-010
+    reason: It states the contour quality analysis and no volume; RCM-003 no longer names it, and its text stays.
+  - id: SYS-024
+    reason: It states the dose display; RCM-022 now names it for the message of a failed dose layer, and its text stays.
+  - id: SYS-025
+    reason: It states the DVH and its incomplete mark; RCM-022 keeps its link to it.
+  - id: SRS-006
+    reason: Its volume calculation is unchanged; it derives from SYS-003, which RCM-003 now names too.
+  - id: SRS-007
+    reason: Its undo and redo rules are unchanged; it derives from SYS-004, which RCM-001 and RCM-006 now name too.
+  - id: SRS-008
+    reason: It states that contour changes to a locked structure are rejected; RCM-006 now names it, and its text stays.
+  - id: SRS-009
+    reason: Its draft rules are unchanged; it derives from SYS-005, which RCM-009 and RCM-027 now name too.
+  - id: SRS-060
+    reason: Its message for a failed dose layer is unchanged; it derives from SYS-024, which RCM-022 now names too.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the product is not touched.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement text or test point changes; the links are stored on the risk controls.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: |-
+      Traceability only: six controls name the system requirements they really serve. No hazard, control measure or risk estimate changes.
+    items:
+    - RCM-001
+    - RCM-003
+    - RCM-006
+    - RCM-009
+    - RCM-022
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test expectation changes; the tests the controls cite stay as they are.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: The system requirement links of six risk controls are corrected so that each software requirement a control names derives from a system requirement it names. RCM-001 moves from SYS-003 to SYS-004 and RCM-003 from SYS-010 to SYS-003. RCM-006 gains SYS-004 and SRS-008; RCM-009 and RCM-027 gain SYS-005; RCM-022 gains SYS-024. No product code, requirement text, test or risk estimate changes.
