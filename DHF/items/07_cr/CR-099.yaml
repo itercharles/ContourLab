@@ -1,0 +1,123 @@
+id: CR-099
+title: Do not colour a dose difference smaller than the displayed precision
+description: The colour scale of a dose difference is relative to the largest difference. When two doses are the same but for storage rounding (about 0.0001 Gy, seen with the phantom dose on two grids in CR-071), the rounding is drawn as coloured stripes under a legend of -0.00 to +0.00 Gy, so two equal doses look different. A difference smaller than 0.01 Gy, the precision at which dose is shown, shall not be coloured, and when no difference is that large the legend shall say so instead of showing a scale.
+status: develop
+affected_items:
+- SRS-069
+- SWDD-027
+reviewed_items:
+- RCM-026
+- SYS-029
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-071
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SWDD-026
+affected_risk_items:
+- RCM-026
+- RISK-012
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: today every difference above the relative threshold is coloured, however small the largest difference is; after the change a difference below 0.01 Gy is never coloured, and a legend without any difference that large says so.
+  - 0.01 Gy is the precision at which the dose and the difference are shown (SYS-024 T5), so nothing the reader could tell from 0.00 to 0.01 Gy by its number is hidden by the floor except values that round up to 0.01.
+  - The cursor readout keeps giving the value at the pointer, so no number is withheld.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-069
+    evidence: |-
+      DoseLayer.test.tsx, describe washColour, tagged SRS-069 T2: thresholds a difference against its largest value only
+  - id: SWDD-027
+    evidence: its text describes the diverging colour scale and threshold of a difference in DoseLayer.tsx
+  unchanged:
+  - id: RCM-026
+    reason: The control names the dose shown and withholds DVH, statistics and verdicts of a difference; it says nothing of the colour scale, and all of it still holds.
+  - id: SYS-029
+    reason: It asks for a signed colour wash in Gy with a legend; the wash stays signed and in Gy, and its accuracy of 0.5% is not affected by leaving out values below 0.01 Gy.
+  - id: SRS-059
+    reason: Listing and loading an RT Dose does not use the colour rule or the legend.
+  - id: SRS-060
+    reason: It governs the wash, isodose lines and legend of a dose; that branch of washColour and of the legend is not changed, and its tests pass unchanged.
+  - id: SRS-061
+    reason: DVH and statistics are computed from sampled values, not from colours, and are not offered for a difference.
+  - id: SRS-062
+    reason: The DVH plot does not use the colour rule and shows no curve for a difference.
+  - id: SRS-063
+    reason: Goals are evaluated from the DVH and are withheld for a difference.
+  - id: SRS-064
+    reason: Goal protocols are stored without any dose value or display setting.
+  - id: SRS-065
+    reason: The plan section of the dose panel does not depend on the colouring.
+  - id: SRS-066
+    reason: Beam axes are drawn by the beam layer, which is not changed.
+  - id: SRS-067
+    reason: Choosing and holding a second dose does not depend on how a difference is coloured.
+  - id: SRS-068
+    reason: The combined values are not changed; the floor applies only when a value is given a colour.
+  - id: SRS-071
+    reason: Showing a plan without a dose involves no dose colouring.
+  - id: SWDD-022
+    reason: It describes the sampler and the layer of a dose; both stay as described, and the floor for a difference is in SWDD-027.
+  - id: SWDD-023
+    reason: The DVH computation does not read the colour rule.
+  - id: SWDD-024
+    reason: Goal evaluation does not read the colour rule.
+  - id: SWDD-025
+    reason: Reading and showing the plan does not read the colour rule.
+  - id: SWDD-026
+    reason: Beam geometry and drawing do not read the colour rule.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user still compares two doses in the same steps; only rounding noise is no longer coloured.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-069 gains the 0.01 Gy floor of the colouring and what the legend says when no difference reaches it.
+    items:
+    - SRS-069
+  - dimension: architecture
+    verdict: not_required
+    reason: One pure function and one component change inside the dose review module.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RISK-012 covers a dose shown wrongly. The floor removes a misleading picture of two equal doses. It could hide a real difference only below 0.01 Gy, far below any clinical tolerance, and the readout still gives it. No control and no estimate changes.
+    items:
+    - RCM-026
+    - RISK-012
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-069 gains test point T4, verified by unit tests of the colour rule and of the legend.
+    items:
+    - SRS-069
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The legend says in words that no difference reaches 0.01 Gy, where it showed a scale from -0.00 to +0.00 Gy.
+    items:
+    - SRS-069
+implementation_notes: A difference of two doses is coloured relative to its largest value, so for two equal doses the storage rounding was drawn as stripes. The colouring now has a floor of 0.01 Gy, the precision at which dose is shown, and the legend says so when no difference reaches it. The change is in the colour rule and the legend of the dose layer, in the dose review module. The cursor readout, the user's threshold and the display of a dose are unchanged.
