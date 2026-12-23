@@ -2,7 +2,7 @@ id: CR-097
 title: Check the evidence bundle against the signed hash before a release is published, and bring the signing procedure up to date
 description: |-
   CR-074 left open that the release signing procedure (MedHarness ADR-004) must be reviewed before the next release is signed, because a signature now covers the evidence bundle and the quality lead signs the CR specification. The review found: release-finalize.yml renders the approval sheet into an empty folder, so MedHarness cannot compare the bundle with the signed hash, warns, and the release would be published unchecked; releases 0.5.0 and 0.5.2 no longer verify on the current MedHarness, which asks for a CR specification signature they were not required to have, while all three earlier releases verify on 0.99.1; the signing guide, the configuration management plan and the text of the release pull request do not say either, nor that a DHF change merged between the tag and the release pull request makes the signatures fail. Check the bundle before publishing and correct the texts.
-status: develop
+status: completed
 affected_items: []
 affected_risk_items: []
 reviewed_items:
