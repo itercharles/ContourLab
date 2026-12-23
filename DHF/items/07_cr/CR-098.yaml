@@ -1,0 +1,68 @@
+id: CR-098
+title: Describe who approves and who merges a change, now that the owner has delegated merging
+description: |-
+  On 2026-12-23 the owner delegated opening and merging pull requests to the development agent and removed the required review on main; the required checks stay. The configuration management plan still says that the owner merges each pull request and that the merge is the approval of a change, and CLAUDE.md still tells an agent to ask before opening a pull request or merging. Make the texts match: the owner's approval of the design is the approval of a change, a merge needs that approval and passed checks, and signing and releasing stay with the owner.
+status: design
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the texts say the owner merges every pull request and the merge is the approval; since 2026-12-23 the agent opens and merges, and the approval of a change is the approval of its design.
+  - The owner delegated pull requests and merging in chat, not the approval of designs, signing or releasing; those stay with the owner.
+  - |-
+    Branch protection read on 2026-12-23: 0 required approvals, 13 required checks, branches must be up to date, administrators not included.
+  - |-
+    Consequence stated in the plan: the code of a change may reach main without a person having read it.
+  - Only plan documents and working instructions change; no DHF item other than this CR.
+  anchors:
+  - id: SWDD-007
+    evidence: |-
+      item get SWDD-007: describes the CI phases, which are the checks a merge now rests on; the merge procedure itself is in section 4 of the configuration management plan
+  unchanged:
+  - id: SWDD-007
+    reason: The CI phases and the required checks stay as they are.
+  - id: MODULE-009
+    reason: It owns the build and test configuration, of which no file changes.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the product is not touched.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement describes the change procedure.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; the loss of a manual look at the code before a merge is stated in the plan, and the design approval, the checks and the release signature stay.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test expectation changes.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: The change control procedure and the record of approval in the configuration management plan are corrected to what is done. Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: The plan states that the agent merges to main with the account of the owner without a second person; the required checks, the signing key and releases stay out of its reach by rule, and branch protection still lets an administrator bypass checks.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: The owner delegated opening and merging pull requests to the development agent on 2026-12-23. The configuration management plan now says that the approval of a change is the approval of its design, that a merge needs that approval and passed checks, that code may be merged without a person having read it, and what stays with the owner. CLAUDE.md and the workflow documents are changed to match. No product code, workflow or DHF item changes.
