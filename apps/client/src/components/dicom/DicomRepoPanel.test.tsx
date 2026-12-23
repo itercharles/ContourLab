@@ -368,6 +368,40 @@ describe('DicomRepoPanel', () => {
     expect(useStructureStore.getState().activeStructureSetId).toBe('ss-auto');
   });
 
+  it.each([
+    ['at the same time', '120000'],
+    ['at a later recorded time', '130000'],
+  ])('loads the version that replaced the other when the older one was saved %s @links:SRS-033 @testing:T6', async (_when, olderTime) => {
+    const version = (sopInstanceUID: string, time: string, predecessorSopInstanceUID?: string) => ({
+      studyInstanceUID: 'study-1',
+      seriesInstanceUID: `series-${sopInstanceUID}`,
+      sopInstanceUID,
+      seriesDescription: `RTSTRUCT ${sopInstanceUID}`,
+      seriesDate: '20260412',
+      seriesTime: time,
+      structureSetDate: '20260412',
+      structureSetTime: time,
+      predecessorSopInstanceUID,
+      roiCount: 1,
+      referencedSeriesInstanceUIDs: ['series-1'],
+    });
+    // The older version has the higher UID, so neither the time nor the UID points to the newer one.
+    mocks.queryRtstructInstancesForStudy.mockResolvedValue([version('9-older', olderTime), version('1-newer', '120000', '9-older')]);
+    mocks.retrieveDicomWebInstance.mockResolvedValue(new ArrayBuffer(16));
+    mocks.importRtstructArrayBuffer.mockResolvedValue(makeStructureSet());
+
+    render(<DicomRepoPanel />);
+    await screen.findByRole('tree', { name: 'Repository objects' });
+    act(() => {
+      window.dispatchEvent(new CustomEvent('contourlab:open-patient-selector'));
+    });
+    fireEvent.click(await screen.findByText('JANE DOE'));
+
+    await waitFor(() => expect(mocks.retrieveDicomWebInstance).toHaveBeenCalled());
+    expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: '1-newer' }));
+    expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: '9-older' }));
+  });
+
   it('opens patient selection from the patient context command @links:SRS-048 @testing:T1', async () => {
     render(<DicomRepoPanel />);
 
