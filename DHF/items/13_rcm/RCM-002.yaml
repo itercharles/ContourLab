@@ -9,3 +9,5 @@ mitigates:
 - RISK-002
 implements:
 - SYS-001
+- SRS-001
+- SRS-002

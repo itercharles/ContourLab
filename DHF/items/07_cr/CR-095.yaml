@@ -1,0 +1,253 @@
+id: CR-095
+title: Link risk controls to the software requirements that carry them out, on MedHarness 0.104.0
+description: Risk controls link only to a system requirement, so a change to the software requirement that carries a control out does not lead a reviewer to that control or its risk. MedHarness accepts a software requirement beside the system requirement since 0.103.0, and verify impact then fails a change to it that leaves the control out. Add the link to each control where the software requirement carries it out, not where its text only mentions it. Correct a sentence in RCM-019 that still calls the control Planned although CR-056 is completed. Move the MedHarness pin from 0.103.0 to 0.104.0, which reports every item a CR leaves out in one run.
+status: design
+affected_items:
+- RCM-001
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-011
+- RCM-013
+- RCM-014
+- RCM-017
+- RCM-018
+- RCM-019
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-026
+- RCM-027
+- SOUP-002
+affected_risk_items:
+- RISK-001
+- RISK-002
+- RISK-003
+- RISK-004
+- RISK-005
+- RISK-006
+- RISK-007
+- RISK-010
+- RISK-012
+- RCM-001
+- RCM-002
+- RCM-003
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-007
+- RCM-008
+- RCM-009
+- RCM-011
+- RCM-013
+- RCM-014
+- RCM-017
+- RCM-018
+- RCM-019
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-026
+- RCM-027
+reviewed_items:
+- SRS-001
+- SRS-002
+- SRS-006
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-011
+- SRS-014
+- SRS-034
+- SRS-035
+- SRS-045
+- SRS-046
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-055
+- SRS-056
+- SRS-058
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SRS-073
+- MODULE-009
+- SWDD-007
+- SWDD-018
+- SRS-017
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: 23 risk controls that named only a system requirement now also name the software requirements that carry them out; the product behaves as before.
+  - A software requirement is linked when it states the behaviour that reduces the risk, or, for a control made of unit tests, the behaviour those tests check; a requirement the text only mentions is not linked. RCM-017 therefore does not name SRS-001, whose refusal of oblique series is the control RCM-007.
+  - RCM-010, RCM-012, RCM-015 and RCM-016 get no link, because no software requirement states what they do.
+  - The MedHarness pin moves from 0.103.0 to 0.104.0 in the same change; the design was checked with 0.104.0.
+  anchors:
+  - id: RCM-003
+    evidence: |-
+      item get RCM-003: implements names only SYS-010, while its text cites SRS-006 T6 to T8
+  - id: RCM-019
+    evidence: |-
+      item get RCM-019: the text says Planned until verified, implementation_status is Implemented and CR-056 is completed
+  - id: SOUP-002
+    evidence: |-
+      item get SOUP-002: medharness 0.103.0, the version pinned in requirements.txt and the medharness-setup action
+  unchanged:
+  - id: SRS-001
+    reason: Its text and test points stay as they are; RCM-002 and RCM-007 now name it as the requirement that carries the control out.
+  - id: SRS-002
+    reason: Its text and test points stay as they are; RCM-002 now names it as the requirement that carries the control out.
+  - id: SRS-006
+    reason: Its text and test points stay as they are; RCM-003 now names it as the requirement that carries the control out.
+  - id: SRS-007
+    reason: Its text and test points stay as they are; RCM-001 and RCM-006 now name it as the requirement that carries the control out.
+  - id: SRS-008
+    reason: Its text and test points stay as they are; RCM-008 now names it as the requirement that carries the control out.
+  - id: SRS-009
+    reason: Its text and test points stay as they are; RCM-009 and RCM-027 now name it as the requirement that carries the control out.
+  - id: SRS-010
+    reason: Its text and test points stay as they are; RCM-009 and RCM-013 now name it as the requirement that carries the control out.
+  - id: SRS-011
+    reason: Its text and test points stay as they are; RCM-004 now names it as the requirement that carries the control out.
+  - id: SRS-014
+    reason: Its text and test points stay as they are; RCM-005 and RCM-008 now name it as the requirement that carries the control out.
+  - id: SRS-034
+    reason: Its text and test points stay as they are; RCM-011 now names it as the requirement that carries the control out.
+  - id: SRS-035
+    reason: Its text and test points stay as they are; RCM-014 now names it as the requirement that carries the control out.
+  - id: SRS-045
+    reason: Its text and test points stay as they are; RCM-017 now names it as the requirement that carries the control out.
+  - id: SRS-046
+    reason: Its text and test points stay as they are; RCM-017 now names it as the requirement that carries the control out.
+  - id: SRS-050
+    reason: Its text and test points stay as they are; RCM-008 and RCM-018 now name it as the requirement that carries the control out.
+  - id: SRS-051
+    reason: Its text and test points stay as they are; RCM-018 now names it as the requirement that carries the control out.
+  - id: SRS-052
+    reason: Its text and test points stay as they are; RCM-018 now names it as the requirement that carries the control out.
+  - id: SRS-055
+    reason: Its text and test points stay as they are; RCM-019 now names it as the requirement that carries the control out.
+  - id: SRS-056
+    reason: Its text and test points stay as they are; RCM-019 now names it as the requirement that carries the control out.
+  - id: SRS-058
+    reason: Its text and test points stay as they are; RCM-008 now names it as the requirement that carries the control out.
+  - id: SRS-059
+    reason: Its text and test points stay as they are; RCM-020 now names it as the requirement that carries the control out.
+  - id: SRS-060
+    reason: Its text and test points stay as they are; RCM-021 and RCM-022 now name it as the requirement that carries the control out.
+  - id: SRS-061
+    reason: Its text and test points stay as they are; RCM-021 and RCM-022 now name it as the requirement that carries the control out.
+  - id: SRS-062
+    reason: Its text and test points stay as they are; RCM-022 now names it as the requirement that carries the control out.
+  - id: SRS-063
+    reason: Its text and test points stay as they are; RCM-023 now names it as the requirement that carries the control out.
+  - id: SRS-064
+    reason: Its text and test points stay as they are; RCM-023 now names it as the requirement that carries the control out.
+  - id: SRS-065
+    reason: Its text and test points stay as they are; RCM-024 now names it as the requirement that carries the control out.
+  - id: SRS-066
+    reason: Its text and test points stay as they are; RCM-025 now names it as the requirement that carries the control out.
+  - id: SRS-067
+    reason: Its text and test points stay as they are; RCM-026 now names it as the requirement that carries the control out.
+  - id: SRS-068
+    reason: Its text and test points stay as they are; RCM-026 now names it as the requirement that carries the control out.
+  - id: SRS-069
+    reason: Its text and test points stay as they are; RCM-026 now names it as the requirement that carries the control out.
+  - id: SRS-071
+    reason: Its text and test points stay as they are; RCM-024 now names it as the requirement that carries the control out.
+  - id: SRS-073
+    reason: Its text and test points stay as they are; RCM-027 now names it as the requirement that carries the control out.
+  - id: MODULE-009
+    reason: It owns requirements.txt, where only the pinned MedHarness version changes; its paths and responsibilities stay.
+  - id: SWDD-007
+    reason: It describes the CI phases and the smoke job, names no MedHarness version, and the phases run unchanged.
+  - id: SWDD-018
+    reason: The loopback-only deployment design concerns ports and nginx.conf, which this change does not touch.
+  - id: SRS-017
+    reason: The health endpoint requirement belongs to the API, which the DHF tooling does not touch.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; the product is not touched.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement text or test point changes; the links are stored on the risk controls.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No boundary, data flow or deployment changes.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: |-
+      Traceability only: 23 controls gain links to the requirements that carry them out, and RCM-019 loses an outdated sentence. No hazard, control measure or risk estimate changes.
+    items:
+    - RCM-001
+    - RCM-002
+    - RCM-003
+    - RCM-004
+    - RCM-005
+    - RCM-006
+    - RCM-007
+    - RCM-008
+    - RCM-009
+    - RCM-011
+    - RCM-013
+    - RCM-014
+    - RCM-017
+    - RCM-018
+    - RCM-019
+    - RCM-020
+    - RCM-021
+    - RCM-022
+    - RCM-023
+    - RCM-024
+    - RCM-025
+    - RCM-026
+    - RCM-027
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 records the pinned MedHarness version, which moves from 0.103.0 to 0.104.0.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No test expectation changes; the tests the controls cite stay as they are.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret or network exposure changes; the tool is installed from PyPI by pinned version, as before.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+implementation_notes: 23 risk controls name the software requirements that carry them out beside their system requirement, so that verify impact leads a change to such a requirement to the control and its risk. A requirement that a control only mentions is not linked, and four controls have no software requirement to name. RCM-019 no longer calls itself Planned. The MedHarness pin moves from 0.103.0 to 0.104.0. No product code, requirement or test changes.

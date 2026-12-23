@@ -5,5 +5,7 @@ mitigates:
 - RISK-012
 implements:
 - SYS-026
+- SRS-063
+- SRS-064
 control_type: Protective Measure
 implementation_status: Implemented
