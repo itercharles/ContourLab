@@ -7,9 +7,9 @@ Find out why the CRS-006 exchange test fails on its first attempt in CI, and sto
 - `apps/client/e2e/crs-exchange/rtstruct-exchange.spec.ts` holds the three tests of CRS-005, CRS-006 and CRS-007. `openRepositoryPanel` clicks "Choose image set and RTSS" (`WorkspaceContextBar.tsx`: `setLeftSidebarOpen(true)`) and then clicks "Refresh DICOM repository worklist", which sits in `LeftSidebar.tsx`.
 - The left sidebar is a 360 px wide box with `overflow: hidden` when closed (`WorkspaceLayout.tsx`). When it is closed the refresh button is outside the viewport and the Select (V) tool button is in front of it. That is what the failing CI log shows for ten seconds of retries until the 30 s test timeout.
 - `DicomRepoPanel.tsx` calls `setLeftSidebarOpen(false)` after a series loads (about lines 584 and 612) and after an RTSTRUCT is imported (about line 713).
-- `apps/client/playwright.config.ts` has `retries: process.env.CI ? 1 : 0` and `trace: 'on-first-retry'`. A trace recorded on the first retry is a trace of the attempt that passes, so a failed first attempt leaves nothing.
+- `apps/client/playwright.config.ts` has `retries: process.env.CI ? 1 : 0` and `trace: 'on-first-retry'`. That records the retry, so a failed first attempt leaves nothing.
 - The Test-CRS job in `.github/workflows/ci-pipeline.yml` uploads only `apps/client/test-results/e2e-crs-junit.xml`, and its failure-logs step runs only when the job fails; a flaky test makes the job pass.
-- The failure showed on #387 (twice) and on main at 8d75a16 (attempt 1 and a re-run), always on the first attempt of CRS-006 at that step, always passing on the retry. It did not occur in 8 local runs (alone; with `--workers=2 --fully-parallel`; with the CPU throttled 4x and 8x).
+- The failure showed in two CI runs, always in CRS-006 at that step: on #387 the first attempt and its retry both failed (a re-run of the job passed); on main at 8d75a16 the first attempt failed and the retry passed. The later re-run on main repeated only the gate, on the same JUnit file. The failure is intermittent. It did not occur in 10 local runs (alone; with `--workers=2 --fully-parallel`; with the CPU throttled 4x and 8x).
 
 ## Changes Required
 
