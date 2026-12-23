@@ -72,33 +72,37 @@ jobs:
           fi
 
       # The signed manifest holds the hash of evidence-manifest.json, which hashes every file of the bundle.
-      # `build approvals` compares them only when the bundle lies in its --out-dir, and only warns when it does
-      # not, so the bundle is rebuilt here from the release files (the inverse of the packing in
-      # release-baseline.yml) and a missing evidence-manifest.json is an error.
-      - name: Rebuild the evidence bundle from the draft release
+      # `build approvals` compares them only when the bundle lies in its --out-dir, so a missing
+      # evidence-manifest.json is an error here. The single files beside the archive are copies for reading that
+      # the signed hash does not cover, so each must equal its file in the archive.
+      - name: Unpack the evidence bundle of the draft release
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           rm -rf release-assets evidence
-          mkdir -p release-assets evidence/specifications
+          mkdir release-assets
           if ! gh release download "v$VERSION" --repo "$REPO" --dir release-assets; then
             echo "::error::Could not download the files of the draft release v$VERSION. The release stays a draft."
+            exit 1
+          fi
+          archive="contourlab-$VERSION-evidence.zip"
+          if [ ! -f "release-assets/$archive" ] || ! unzip -q "release-assets/$archive" -d evidence || [ ! -f evidence/evidence-manifest.json ]; then
+            echo "::error::The draft release v$VERSION has no $archive with an evidence-manifest.json, so its files cannot be compared with what was signed. The release stays a draft."
             exit 1
           fi
           for file in release-assets/*; do
             name=$(basename "$file")
             case "$name" in
-              approval-sheet.html) ;;   # of an earlier attempt of this job
-              "contourlab-$VERSION-"*) cp -p "$file" "evidence/${name#"contourlab-$VERSION-"}" ;;
-              *"-$VERSION.zip") unzip -q "$file" -d evidence ;;
-              *) cp -p "$file" evidence/specifications/ ;;
+              "$archive" | approval-sheet.html) continue ;;   # the sheet is of an earlier attempt of this job
+              "contourlab-$VERSION-"*) packed="evidence/${name#"contourlab-$VERSION-"}" ;;
+              *) packed="evidence/specifications/$name" ;;
             esac
+            if ! cmp "$file" "$packed" 2>&1; then
+              echo "::error::$name on the draft release v$VERSION is not the same as the file in $archive. The release stays a draft."
+              exit 1
+            fi
           done
-          if [ ! -f evidence/evidence-manifest.json ]; then
-            echo "::error::The draft release v$VERSION has no contourlab-$VERSION-evidence-manifest.json, so its files cannot be compared with what was signed. The release stays a draft."
-            exit 1
-          fi
 
       - name: Check the evidence bundle and render the approval sheet
         env:
