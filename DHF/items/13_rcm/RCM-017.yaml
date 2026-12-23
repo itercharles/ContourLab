@@ -7,5 +7,7 @@ mitigates:
 implements:
 - SYS-014
 - SYS-022
+- SRS-045
+- SRS-046
 control_type: Information for Safety
 implementation_status: Implemented

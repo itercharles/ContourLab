@@ -5,5 +5,7 @@ mitigates:
 - RISK-007
 implements:
 - SYS-007
+- SRS-009
+- SRS-073
 control_type: Protective Measure
 implementation_status: Implemented

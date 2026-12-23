@@ -6,6 +6,7 @@ mitigates:
 - RISK-010
 implements:
 - SYS-018
+- SRS-035
 control_type: Protective Measure
 implementation_status: Implemented
 type: RCM
