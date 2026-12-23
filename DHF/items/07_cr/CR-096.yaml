@@ -1,7 +1,7 @@
 id: CR-096
 title: Correct the system requirement links of six risk controls
 description: Six risk controls name a software requirement that does not derive from a system requirement they name. RCM-001 (undo stack) names SYS-003 but undo is stated in SYS-004; RCM-003 (volume) names SYS-010, contour quality, but the volume is stated in SYS-003; RCM-006 (undo and locks) names SYS-003 but not SYS-004. RCM-009, RCM-022 and RCM-027 each name one software requirement whose system requirement is missing. A change to the right system requirement therefore does not lead to the control, and a change to the wrong one does. Correct the links; no control, risk or product behaviour changes.
-status: design
+status: develop
 affected_items:
 - RCM-001
 - RCM-003
