@@ -1,0 +1,9 @@
+id: RCM-027
+title: A structure set loaded from the repository does not replace unpushed work unnoticed
+content: While a structure set is being loaded, the structures of that image set cannot be edited (SRS-073 T1). Independently of that lock, the edits made since the load began are checked before the structures are replaced, and the user is asked (SRS-073 T2). When a patient is opened, a local draft is looked for before the repository's structure set is loaded, and is restored unless the repository is newer and the user declines it (SRS-009 T8); a restored draft is marked as not pushed (SRS-009 T9). Only edited structure sets are stored as drafts, so a draft always stands for unpushed work (SRS-009 T10). This control is Planned until the code is verified; it becomes Implemented with CR-093.
+mitigates:
+- RISK-007
+implements:
+- SYS-007
+control_type: Protective Measure
+implementation_status: Planned
