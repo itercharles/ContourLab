@@ -8,6 +8,7 @@ Describe who approves and who merges a change, now that the owner has delegated 
 
 ## Changes Required
 - **`DHF/documents/plans/configuration_management_plan.md`** (in the design commit), section 4: who merges and when; the approval of a change is the owner's approval of its design; a merge is not an approval; what is reserved to the owner; that code may be merged without a person having read it.
+- **`DHF/documents/plans/development_plan.md`** section 5 and **`maintenance_plan.md`** section 5 (in the design commit): the approval is that of the design, not the merge.
 - **`CLAUDE.md`**:
   - PR Conventions: the agent opens the pull request and merges it when the design is approved, every required check has passed on its latest commit, and no CI run or deploy of `main` is in progress. It never bypasses a check.
   - Change Workflow: the implementation stage is gated by the required checks and not by a human approval, except in the CI pipeline, where the code review stays a stage.
