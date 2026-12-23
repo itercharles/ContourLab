@@ -1,0 +1,80 @@
+id: CR-094
+title: Move the MedHarness pin from 0.101.3 to 0.103.0
+description: MedHarness 0.103.0 lets a risk control link to the SRS that carries it out, beside its SYS, and makes verify impact fail a change to that SRS that leaves out the control or its risk; 0.101.3 refuses such a link. It also adds a warning that does not block for a requirement changed below one with risk controls that the CR does not name, and prints each CR's impact analysis in the CR specification, where 87 places said 'Impact assessment pending' in a preview. Move the pin in requirements.txt, the medharness-setup action and docs/medharness_integration.md, and record the version in SOUP-002. The links themselves follow in a separate CR.
+affected_items:
+- SOUP-002
+affected_risk_items: []
+reviewed_items:
+- MODULE-009
+- SWDD-007
+- SWDD-018
+- SRS-017
+- SRS-035
+implementation_notes: Moves the MedHarness pin from 0.101.3 to 0.103.0 in the three files that carry it and in SOUP-002. The checks and the 222 workflow tests pass on 0.103.0 against main, with the same findings as 0.101.3. Nothing in the product changes. The plan is `docs/reviews/CR-094-Implementation-Plan.md`.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: dependency (toolchain pin). Behaviour delta: MedHarness moves from 0.101.3 to 0.103.0 in requirements.txt, the medharness-setup action and docs/medharness_integration.md. The pin is the delegated decision of the two sessions; the owner approves the design and merges.
+  - |-
+    Checked on main at e87c54e with both versions: verify dhf (also --strict), verify soup --strict, the contract check, the module paths check and the 222 workflow tests pass on 0.103.0; a release preview reports the same 65 problems on both.
+  - The links from risk controls to SRS that 0.103.0 allows are added in a separate CR.
+  - |-
+    Not yet run: actionlint, and verify impact for this CR in CI.
+  anchors:
+  - id: SOUP-002
+    evidence: |-
+      item get SOUP-002: name medharness, version 0.101.3; requirements.txt and the medharness-setup action carry the same pin
+  - id: MODULE-009
+    evidence: |-
+      item get MODULE-009: paths list requirements.txt; CLAUDE.md says a dependency manifest change needs a CR that lists the module's design items and requirements as reviewed
+  unchanged:
+  - id: MODULE-009
+    reason: CIPipeline owns requirements.txt; only the pinned version in it changes, and the module's other paths and responsibilities stay as they are.
+  - id: SWDD-007
+    reason: It describes the CI phases and the smoke job; it names no MedHarness version, and the phases run unchanged.
+  - id: SWDD-018
+    reason: The loopback-only deployment design concerns ports and nginx.conf; the MedHarness version does not touch it.
+  - id: SRS-017
+    reason: The health endpoint requirement belongs to the API; the DHF tooling does not touch it.
+  - id: SRS-035
+    reason: The loopback and no-orthanc-proxy requirement concerns the compose files and nginx.conf; the DHF tooling version does not change either.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes; MedHarness is a development tool outside the delivered software.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement's meaning moves; the product behaves as before.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: Same tool in the same place; no boundary or data flow changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes; the tool does not run in the product.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 (medharness) records the pinned version, which moves from 0.101.3 to 0.103.0.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No requirement test point changes; the existing contract check and workflow tests are run on the new version.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No permission, secret or network exposure changes; the new version is installed from PyPI by pinned version, as before.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
+status: design
