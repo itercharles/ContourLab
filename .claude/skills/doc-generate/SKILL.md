@@ -20,12 +20,12 @@ If it fails, stop and report the errors. Do not render from an invalid DHF.
 ## Step 2: Render
 
 ```
-medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview
+medharness --dhf DHF build release --release 0.0.0-preview --junit apps/client/test-results --out-dir /tmp/dhf-preview
 ```
 
-Use `--doc-format pdf` for PDF output (needs `medharness[docs]` plus cairo/pango). Add
-`--junit <dir>` for each JUnit results directory to include test evidence in the traceability
-report.
+Use `--doc-format pdf` for PDF output (needs `medharness[docs]` plus cairo/pango). `--junit <dir>`
+is required: give it once for each JUnit results directory. Requirements without a result there are listed as
+problems and the command exits non-zero, but a preview still writes the documents.
 
 ## Step 3: Report results
 
