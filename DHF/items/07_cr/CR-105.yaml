@@ -2,7 +2,7 @@ id: CR-105
 title: Update the nginx and ASP.NET base images, and settle whether HIGH findings block the build
 description: |-
   The image scan reports 12 HIGH vulnerabilities with a fix in the ASP.NET runtime image of the API and 19 in the nginx image of the client. Newer images of the same tags exist: ASP.NET 10.0.16 has none, nginx 1.30.9 has 9, all in busybox, for which the upstream image has no update yet. Move both pins. CR-045 left open whether HIGH findings should block the build once MedHarness lets several findings share one acceptance, which it does now; decide that.
-status: develop
+status: completed
 affected_items:
 - SOUP-040
 - SOUP-041
