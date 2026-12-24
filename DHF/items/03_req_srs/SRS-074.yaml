@@ -1,0 +1,22 @@
+id: SRS-074
+title: Software shall keep the parts of a loaded RTSTRUCT that it cannot edit and write them back unchanged
+content: |-
+  A contour of a loaded RT Structure Set that is not a closed planar outline of at least three points (a point, an open line) shall be kept with its geometric type, its coordinates and its image reference. It shall not be drawn, edited, or counted in a volume, a slice count or a dose statistic, and it shall not be turned into a closed outline.
+  An RT ROI Interpreted Type that has no structure type of its own in the software, or that is empty, shall be kept as read and shown in place of the structure type, until the user chooses a type.
+  Both shall be kept in the local draft and in a duplicate of the structure, and shall be written unchanged when the structure set is exported.
+  The structure list and the details of the structure shall say that it holds such contours, a quality check shall not call the structure empty, and deleting it shall ask first. When a loaded structure set holds such contours, the user shall be told which structures they belong to. A contour whose coordinates are incomplete in the file cannot be kept; the user shall be told that it was left out and that a push will not contain it.
+derives_from:
+- SYS-006
+- SYS-007
+verification_method:
+- Test
+testing: |-
+  T1: Given an RTSTRUCT with a point, an open line and a closed contour of one point, importing it keeps each with its geometric type, coordinates and image reference apart from the outlines, and the volume counts none of them.
+  T2: Given that structure set, exporting and importing it again gives the same contours, and an image reference is written only where one was read.
+  T3: Given ROI types MARKER, CAVITY and an empty type, export writes them as they were read; given a type the user has chosen since, export writes that one; undo brings the read type back.
+  T4: Given such a structure, a local draft and a duplicate hold the same contours and type.
+  T5: Given such a structure, the structure list shows the number of points or open lines instead of a volume of 0.0 cc, the details say that they are kept but not shown, the type is shown as read, and deleting asks first.
+  T6: Given a structure set with such contours, loading it from the repository tells the user the structures they belong to; given only closed outlines, it does not.
+  T7: Given a contour with incomplete coordinates, loading tells the user that it was left out.
+  T8: Given a structure that holds only such contours, the quality checks do not report it as empty.
+verification_criteria: An RTSTRUCT with points, open lines and ROI types of another system keeps them unchanged through loading, a local draft, duplicating and pushing, and the user is told what is held but not shown and what could not be read.

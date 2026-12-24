@@ -153,6 +153,22 @@ describe('what counts as a changed structure @links:SRS-015', () => {
     expect(new Set(comparison.rows.map((row) => row.key)).size).toBe(2);
   });
 
+  it('reports a point that was moved, removed or added @testing:T8', () => {
+    const marker = (...xs: number[]) => ({
+      ...roi([]),
+      ...(xs.length > 0
+        ? { otherContours: xs.map((x) => ({ geometricType: 'POINT', points: [x, 0, 3], referencedSOPInstanceUID: '' })) }
+        : {}),
+    });
+    const row = (before: number[], after: number[]) =>
+      compareStructureSets(structureSet('a', [marker(...before)]), structureSet('b', [marker(...after)])).rows[0];
+
+    expect(row([5], [5.09])).toMatchObject({ status: 'unchanged', otherContoursDiffer: false });
+    expect(row([5], [5.2])).toMatchObject({ status: 'changed', otherContoursDiffer: true });
+    expect(row([5], [])).toMatchObject({ status: 'changed', otherContoursDiffer: true });
+    expect(row([5], [5, 6])).toMatchObject({ status: 'changed', otherContoursDiffer: true });
+  });
+
   it('leaves an unknown volume difference unknown @testing:T7', () => {
     const unknown = { ...roi(everySlice(square)), volume_cc: undefined };
     const comparison = compareStructureSets(structureSet('a', [unknown]), structureSet('b', [unknown]));

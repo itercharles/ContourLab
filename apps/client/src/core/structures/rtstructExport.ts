@@ -135,7 +135,7 @@ export async function exportRtstructObject(
   const roiContourSequence = structureSet.structures.map((structure, index) => ({
     ReferencedROINumber: index + 1,
     ROIDisplayColor: structure.color,
-    ContourSequence: structure.contours.map((contour) => {
+    ContourSequence: [...structure.contours.map((contour) => {
       const imageUID = referencedImageUID(contour, loadedSeries.series.instances, contourTolerance_mm);
       return {
         ContourGeometricType: 'CLOSED_PLANAR',
@@ -146,13 +146,22 @@ export async function exportRtstructObject(
           : {}),
       };
     }),
+    // Written as read: no image is worked out for a point that named none.
+    ...(structure.otherContours ?? []).map((contour) => ({
+      ContourGeometricType: contour.geometricType,
+      NumberOfContourPoints: contour.points.length / 3,
+      ContourData: [...contour.points],
+      ...(contour.referencedSOPInstanceUID
+        ? { ContourImageSequence: [{ ReferencedSOPClassUID: referencedSOPClassUID, ReferencedSOPInstanceUID: contour.referencedSOPInstanceUID }] }
+        : {}),
+    }))],
   }));
 
   const rtRoiObservationsSequence = structureSet.structures.map((structure, index) => ({
     ObservationNumber: index + 1,
     ReferencedROINumber: index + 1,
     ROIObservationLabel: structure.name,
-    RTROIInterpretedType: mapRoiType(structure.type),
+    RTROIInterpretedType: structure.interpretedType ?? mapRoiType(structure.type),
     ROIInterpreter: '',
   }));
   const predecessorStructureSetSequence =

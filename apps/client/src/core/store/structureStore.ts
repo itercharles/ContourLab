@@ -156,6 +156,7 @@ export const useStructureStore = create<StructureState>()(
           const applied = { ...patch };
           if (locked) {
             delete applied.type;
+            delete applied.interpretedType;
             delete applied.contours;
           }
           Object.assign(ss.structures[idx], applied);

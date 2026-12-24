@@ -65,6 +65,13 @@ export interface ContourSlice {
   isClosed: boolean;
 }
 
+/** A contour of an RTSTRUCT that is not an outline, such as a point or an open line. Kept as read; nothing edits it. */
+export interface OtherContour {
+  geometricType: string;                      // Contour Geometric Type (3006,0042)
+  points: number[];                           // [x1,y1,z1, x2,y2,z2, ...] in mm
+  referencedSOPInstanceUID: string;           // empty when the file names no image
+}
+
 export interface Structure {
   id: string;
   name: string;                               // e.g., "PTV", "Liver", "SpinalCord"
@@ -75,6 +82,9 @@ export interface Structure {
   volume_cc?: number;                         // computed volume in cm³
   isLocked?: boolean;
   isVisible?: boolean;
+  otherContours?: OtherContour[];
+  interpretedType?: string;                   // RT ROI Interpreted Type as read, when `type` does not stand for it
+  unreadableContours?: number;                // contours left out on import because their coordinates are incomplete
 }
 
 /** How far a structure's contours reach, in mm: z positions of the highest and lowest contour slice, and the x and y spread. */
