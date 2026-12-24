@@ -1,0 +1,129 @@
+id: CR-123
+title: Show a measurement only on the plane it was placed on, and remove one at a time
+description: |-
+  1. A distance, angle, area or HU value is drawn on every slice of the view it was placed in. A HU value read at one place is so shown over other anatomy after scrolling.
+  2. The axial, sagittal and coronal views each act on Delete, Backspace and Escape. One key press removes up to three measurements, one in each view, and Escape during a measurement in one view removes the measurements of the others. Removing a measurement cannot be undone and it is removed from browser storage as well.
+  Both were reproduced with the three views mounted together.
+status: develop
+affected_items:
+- RCM-032
+- RISK-014
+- SRS-041
+- SWDD-020
+reviewed_items:
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-037
+- SRS-042
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-004
+- SWDD-016
+- SWDD-021
+- SYS-019
+affected_risk_items:
+- RCM-032
+- RISK-014
+implementation_notes: A measurement is drawn only on the plane that holds it. Delete, Backspace and Escape remove at most one measurement, in the view in use, and never one that is not shown.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a measurement was drawn on every slice of its view. It is drawn on its own plane only.
+  - |-
+    Behaviour delta: one key press removed up to three measurements, one in each view. It removes one.
+  - |-
+    Behaviour delta: a measurement begun in one view stayed there while another view was used. It is dropped now.
+  - Stored measurements keep their format and content; after opening a series the user has to go to the slice of a measurement to see it.
+  - Measurements that were removed unnoticed before this change cannot be brought back.
+  - No risk item covered measurements, so RISK-014 is new. Its estimates are those of the agent and were not reviewed by a clinical expert.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-041
+    evidence: ContourOverlay projected the points of every measurement of the view without comparing them with the plane shown, and each view handled the keys
+  unchanged:
+  - id: SWDD-004
+    reason: Contours are drawn and edited as before. Its sentence on Delete for measurements still holds, and SWDD-020 adds the plane and the view.
+    covers:
+    - SRS-007
+    - SRS-008
+    - SRS-011
+    - SRS-012
+    - SRS-014
+    - SRS-037
+    - SRS-058
+  - id: SWDD-016
+    reason: Drawing, brush and plane edits are not changed.
+    covers:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+  - id: SWDD-021
+    reason: Contour tools and slice actions are not changed; the overlay changes only for measurements.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SRS-042
+    reason: The messages for a failed save or read are not changed.
+  - id: SYS-019
+    reason: It asks that a measurement is shown again at the same place in the same view; the software follows it more closely now.
+  created:
+  - id: RISK-014
+    reason: No risk item covered a measurement read at the wrong place.
+  - id: RCM-032
+    reason: It controls RISK-014.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Measurements exist; how they are shown and removed is corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-041 says where a measurement is shown and what a key press removes.
+    items:
+    - SRS-041
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-020 describes the plane and the view in use.
+    items:
+    - SWDD-020
+  - dimension: risk
+    verdict: required
+    reason: A measurement read at the wrong place is a new risk with its own control.
+    items:
+    - RISK-014
+    - RCM-032
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for the plane, the keys and the view in use.
+    items:
+    - SRS-041
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The software says when no measurement is shown to remove.
+    items:
+    - SRS-041

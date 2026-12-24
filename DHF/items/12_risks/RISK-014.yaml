@@ -1,0 +1,10 @@
+id: RISK-014
+title: A measurement is read at the wrong place
+hazard: A distance, angle, area or HU value is shown over anatomy it was not measured on, or is missing although it was placed.
+cause: A measurement drawn on every slice instead of the one it was placed on; a key press that removes measurements in other views or on slices not shown.
+effect: The clinician judges a margin, a size or a tissue by a value that belongs to another place.
+severity_pre: S3
+probability_pre: P3
+severity_post: S3
+probability_post: P1
+risk_acceptability: Acceptable
