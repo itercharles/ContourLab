@@ -1,0 +1,79 @@
+id: CR-103
+title: Name the files each design item of the dose review module describes
+description: verify impact reaches every design item and requirement of a module from any changed file in it. In CR-099 a change to one colouring rule asked for 16 further items, most of them with nothing to do with it. MedHarness 0.108.0 lets a design item name its files, so that a changed file reaches only the items that name it. Name them for the six design items of the dose review module, with a file under every item it serves. Two of these items also name RtdoseList.tsx, a component that CR-084 removed; name the one that took over.
+status: develop
+affected_items:
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SWDD-026
+- SWDD-027
+reviewed_items:
+- MODULE-011
+- SRS-059
+- SRS-067
+affected_risk_items: []
+implementation_notes: Each of the six design items of the dose review module names the files it describes, and a file that serves several items is named by each. A changed file then asks only for the items that name it. The design of the dose list names the component that shows it now. No product code, requirement or risk changes.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a changed file of the module asks today for all six design items and their twelve requirements; after the change it asks for those of the items that name the file.
+  - |-
+    The danger of a narrower reach is an item left out. A file is therefore named by every item whose text depends on it: doseStore.ts by all six, doseReview.ts by five, doseSampling.ts by three.
+  - A file that no item names, such as a new one, still reaches all six. doseTestState.ts, a helper of the panel tests, is left so.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-027
+    evidence: Its text names doseSampling.ts and DoseLayer.tsx, the files that CR-099 changed, and also RtdoseList.tsx, which CR-084 removed
+  unchanged:
+  - id: MODULE-011
+    reason: It still owns the same files; the design items only divide them.
+  - id: SRS-059
+    reason: What is listed and loaded stays; only the name of the component in the design is corrected.
+  - id: SRS-067
+    reason: Choosing a second dose works as before; only the name of the component in the design is corrected.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: required
+    reason: The detailed design records which files each item describes, and two items name the right component.
+    items:
+    - SWDD-022
+    - SWDD-023
+    - SWDD-024
+    - SWDD-025
+    - SWDD-026
+    - SWDD-027
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, control or estimate changes. Controls are still reached through the changed requirement.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: not_required
+    reason: No test point or test changes.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users see nothing different.
+    items: []
