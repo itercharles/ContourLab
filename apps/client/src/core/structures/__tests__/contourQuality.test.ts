@@ -115,3 +115,50 @@ describe('analyzeContourQuality @links:SRS-013', () => {
     expect(summary.issues.some((issue) => issue.type === 'open-contour')).toBe(false);
   });
 });
+
+describe('contour quality slice by slice @links:SRS-013', () => {
+  const box = (x: number, z: number, size: number): Structure['contours'][number] => ({
+    referencedSOPInstanceUID: `sop-${z}`,
+    slicePosition: z,
+    points: new Float32Array([x, 0, z, x + size, 0, z, x + size, size, z, x, size, z]),
+    isClosed: true,
+  });
+  const inside = (z: number, size: number): Structure['contours'][number] => ({
+    ...box(0, z, size),
+    points: new Float32Array([5, 5, z, 5 + size, 5, z, 5 + size, 5 + size, z, 5, 5 + size, z]),
+  });
+  const slices = [0, 3, 6, 9];
+  const issues = (contours: Structure['contours'], slicePositions?: number[]) =>
+    analyzeContourQuality(makeStructure(contours), { sliceSpacingMm: 3, slicePositions }).issues
+      .map(({ type, slicePosition }) => [type, slicePosition]);
+
+  it('finds no jump in a ring or in a structure of two parts @testing:T8', () => {
+    const ring = slices.flatMap((z) => [box(0, z, 40), inside(z, 10)]);
+    const parts = slices.flatMap((z) => [box(0, z, 10), box(60, z, 30)]);
+
+    expect(issues(ring)).toEqual([]);
+    expect(issues(parts)).toEqual([]);
+    expect(issues([...parts].reverse())).toEqual([]);
+  });
+
+  it('reports the slice where a part or a hole ends, once @testing:T9', () => {
+    const partEnds = slices.flatMap((z) => (z < 6 ? [box(0, z, 20), box(60, z, 20)] : [box(0, z, 20)]));
+    // A ring of 144 mm2 that becomes a full square of 1600 mm2 with the same outline and centre.
+    const holeEnds = slices.flatMap((z) => (z < 6
+      ? [box(0, z, 40), { ...inside(z, 38), points: new Float32Array([1, 1, z, 39, 1, z, 39, 39, z, 1, 39, z]) }]
+      : [box(0, z, 40)]));
+
+    expect(issues(partEnds)).toEqual([['centroid-jump', 6]]);
+    expect(issues(holeEnds)).toEqual([['area-jump', 6]]);
+  });
+
+  it('finds gaps from the image slices, not from one spacing @testing:T10', () => {
+    const uneven = [0, 2.5, 5, 7.5, 12.5, 17.5, 22.5];
+    const on = (positions: number[]) => positions.map((z) => box(0, z, 20));
+
+    expect(issues(on(uneven), uneven)).toEqual([]);
+    expect(issues(on(uneven.filter((z) => z !== 2.5)), uneven)).toEqual([['slice-gap', 5]]);
+    expect(issues(on(uneven.filter((z) => z !== 17.5)), [...uneven].reverse())).toEqual([['slice-gap', 22.5]]);
+    expect(issues(on([0, 3, 9]))).toEqual([['slice-gap', 9]]);
+  });
+});

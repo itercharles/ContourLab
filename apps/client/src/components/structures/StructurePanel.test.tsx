@@ -1831,3 +1831,32 @@ describe('a structure with content that cannot be edited @links:SRS-074', () => 
     expect(structure().interpretedType).toBe('MARKER');
   });
 });
+
+describe('gap check on an image set with uneven slice spacing @links:SRS-013', () => {
+  it('takes the positions of the image slices @testing:T10', () => {
+    const positions = [0, 2.5, 5, 7.5, 12.5, 17.5];
+    const series = makeLoadedSeries();
+    series.volume.dimensions = [64, 64, positions.length];
+    series.volume.spacing = [1, 1, 2.5];
+    series.series.instances = positions.map((z, index) => ({ sopInstanceUID: `sop-${z}`, instanceNumber: index + 1, imagePositionZ: z }));
+    useVolumeStore.setState({ loadedSeries: [series], activeSeriesUID: series.seriesUID, isLoading: false, loadError: null });
+    const draw = (on: number[]) => {
+      const set = makeStructureSet();
+      set.structures[0].contours = on.map((z) => ({
+        referencedSOPInstanceUID: `sop-${z}`,
+        slicePosition: z,
+        points: new Float32Array([0, 0, z, 20, 0, z, 20, 20, z, 0, 20, z]),
+        isClosed: true,
+      }));
+      useStructureStore.setState({ structureSets: [set], activeStructureSetId: set.id, activeStructureId: set.structures[0].id });
+    };
+    useUIStore.setState({ workflowStage: 'qa' });
+
+    draw(positions);
+    render(<StructurePanel />);
+    expect(screen.queryByRole('button', { name: /Slice gap \d+ hit/ })).toBeNull();
+
+    act(() => draw(positions.filter((z) => z !== 12.5)));
+    expect(screen.getByRole('button', { name: 'Slice gap 1 hit' })).toBeTruthy();
+  });
+});
