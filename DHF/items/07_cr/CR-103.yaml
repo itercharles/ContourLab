@@ -1,7 +1,7 @@
 id: CR-103
 title: Name the files each design item of the dose review module describes
 description: verify impact reaches every design item and requirement of a module from any changed file in it. In CR-099 a change to one colouring rule asked for 16 further items, most of them with nothing to do with it. MedHarness 0.108.0 lets a design item name its files, so that a changed file reaches only the items that name it. Name them for the six design items of the dose review module, with a file under every item it serves. Two of these items also name RtdoseList.tsx, a component that CR-084 removed; name the one that took over.
-status: develop
+status: completed
 affected_items:
 - SWDD-022
 - SWDD-023
