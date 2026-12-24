@@ -2,7 +2,7 @@ id: CR-102
 title: Upgrade MedHarness to 0.108.0 and correct references to files and commands that are gone
 description: |-
   On 0.104.0 the rendered customer requirement and architecture specifications describe MedHarness instead of ContourLab: wrong intended users, environment, roadmap and architecture. 0.107.0 renders only what the DHF records. 0.108.0 also refuses build approvals without the signed evidence, reports each impact finding once, warns at design time about what the code of a module will reach, and lets a design item name the files it describes. Also correct CLAUDE.md, the skills and two plans, which point at specification templates and a command that no longer exist, and give the required --junit in the preview command.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
