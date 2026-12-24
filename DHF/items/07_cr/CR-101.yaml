@@ -1,7 +1,7 @@
 id: CR-101
 title: Load the latest version of a structure set by its version history, not by its time alone
 description: When a patient is opened, the structure set loaded is the one with the latest series time, and among equal times the one with the higher SOP Instance UID, which is random. The recorded predecessor is not used. When two versions are saved within one second, or the newer one was saved on a workstation whose clock is behind, the older version can be loaded as the latest without notice. The repository panel orders by another rule (version history, structure set time), so it can show one version as the latest while another is loaded. Take the latest from the version history in both places.
-status: develop
+status: completed
 affected_items:
 - RCM-027
 - RISK-007
