@@ -163,8 +163,7 @@ export const useStructureStore = create<StructureState>()(
         }
       }),
 
-    // Sets of different image sets can share an id (imported RTSTRUCT objects with one label), so the caller
-    // names the image set when it knows it.
+    // The caller names the image set when it knows it, so a volume computed for one never lands on another.
     setStructureVolume: (setId, structureId, volume_cc, seriesUID) =>
       set((state) => {
         const structure = state.structureSets

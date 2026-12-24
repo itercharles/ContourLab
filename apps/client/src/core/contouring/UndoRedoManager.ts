@@ -1,6 +1,7 @@
 import { canEditContours, useUIStore } from '../store/uiStore';
 import { isEditableTarget } from '../input/isEditableTarget';
 import { addUserActivity } from '../store/activityStore';
+import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
 import { structureLoadBlock } from './structureGuard';
 
@@ -134,12 +135,25 @@ export function installUndoRedoKeyHandler(): () => void {
 }
 
 /**
- * The undo history belongs to the image set being edited. Keeping it across a patient or image-set
- * switch would let Ctrl+Z change the previous patient's structures, out of sight. Call once at
+ * The undo history belongs to the image set being edited and to its structure set. Keeping it across a
+ * patient or image-set switch would let Ctrl+Z change the previous patient's structures, out of sight;
+ * keeping it when another structure set is loaded would offer edits of a set that is gone. Call once at
  * startup; returns the unsubscribe function.
  */
 export function installUndoHistoryReset(): () => void {
-  return useVolumeStore.subscribe((state, previous) => {
+  const unsubscribeVolumes = useVolumeStore.subscribe((state, previous) => {
     if (state.activeSeriesUID !== previous.activeSeriesUID) UndoRedoManager.clear();
   });
+  const unsubscribeStructures = useStructureStore.subscribe((state, previous) => {
+    if (state.structureSets === previous.structureSets) return;
+    const { activeSeriesUID } = useVolumeStore.getState();
+    const replaced = previous.structureSets.some(
+      (set) => set.referencedSeriesUID === activeSeriesUID && !state.structureSets.some((kept) => kept.id === set.id)
+    );
+    if (replaced) UndoRedoManager.clear();
+  });
+  return () => {
+    unsubscribeVolumes();
+    unsubscribeStructures();
+  };
 }

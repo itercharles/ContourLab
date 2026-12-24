@@ -1,6 +1,6 @@
 id: SWDD-006
 title: Structure draft persistence and RTSTRUCT repository exchange
-content: |-
+content: |
   structureDraftStore stores serialized per-series structure draft payloads in
   IndexedDB under the active SeriesInstanceUID. StructurePanel watches dirty
   series state, debounces draft auto-save, and restores drafts when a matching
@@ -231,6 +231,8 @@ content: |-
   Opening a patient first resolves the local draft of the image series: draftFreshnessDecision.resolveDraft() returns the draft to restore, none, or that the user declined it, asking only when the repository is newer. DicomRepoPanel and StructurePanel both use it, and StructurePanel leaves a series alone when DicomRepoPanel is loading it, so a series is asked about once. While StructurePanel looks a draft up, it holds a load entry of its own, so a structure cannot be added in the draft's place. Opening a patient whose image set is in the workspace with unpushed changes shows that image set and loads nothing over it. Loading a chosen RTSTRUCT for an image set that is not in the workspace asks first when a draft exists. Restoring marks the series repository-dirty; loading an RTSTRUCT clears both dirty states, and when it replaced changes the user agreed to give up, their draft is deleted. Drafts written before CR-093 do not record whether they were edited and are treated as unpushed work.
 
   The workspace selector is closed when the image set appears, before the RTSTRUCT is downloaded, and not when the load ends.
+
+  Identity of structure sets (CR-109): the store, ContourEngine and the undo commands find a structure set by its id alone, so an id is never used twice. rtstructImport gives every imported set a new id, and applyDraft() gives every set of a restored draft a new one, because drafts written before CR-109 hold ids made from the label. The ids of the structures within a set still come from their ROI numbers.
 implements:
 - SRS-009
 - SRS-010

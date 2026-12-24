@@ -1,0 +1,202 @@
+id: CR-109
+title: Keep loaded structure sets apart, so an edit or undo never changes another one
+description: |-
+  A structure set loaded from the repository gets its internal id from its label only, so two sets with one label have the same id. (1) With the image sets of two patients loaded, a contour drawn on the second patient is written into the structure set of the first. (2) After another version of a structure set is loaded for the same image set, undo applies an edit of the earlier version to the new one: the undo of a boolean, margin or other replacing operation puts all contours of the earlier version back, without notice. Both were reproduced with the import, edit and undo code of the product.
+status: develop
+affected_items:
+- RCM-006
+- RISK-001
+- SRS-007
+- SRS-073
+- SWDD-004
+- SWDD-006
+reviewed_items:
+- RCM-001
+- RCM-004
+- RCM-005
+- RCM-027
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-037
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-001
+- SRS-002
+- SRS-033
+- SRS-043
+- SRS-070
+- SWDD-002
+- SWDD-015
+- SWDD-008
+- SWDD-001
+- SWDD-016
+- SWDD-021
+- SYS-004
+- SYS-007
+affected_risk_items:
+- RCM-001
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-027
+- RISK-001
+- RISK-007
+implementation_notes: Every structure set that is loaded from the repository or restored from a draft gets an internal id of its own instead of one made from its label. An edit then reaches only the set of the image set shown. The undo history is also cleared when the structure set of the active image set is replaced by another one, so an edit of an earlier version is not undone on the new one. Recording a push keeps the history.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta 1: with two image sets loaded whose structure sets carry one label, an edit on the second changes the first today; after the change it changes the second.
+  - |-
+    Behaviour delta 2: undo after loading another version of a structure set restores contours of the earlier version today; after the change there is nothing to undo.
+  - Both defects are older than this CR and were reproduced with the import, edit and undo code before the design. A structure set made here is labelled Structure Set by default, so equal labels are common.
+  - Structure sets already pushed are not changed. A set that received a contour of another patient before this fix holds a contour at coordinates that do not fit its images; the software cannot tell such a contour from an intended one.
+  - The ids of structures within a set stay made from the ROI number; every lookup goes through the set first.
+  - |-
+    The estimates of RISK-001 stay: the new causes are controlled by RCM-006, and the residual probability P1 assumes this fix.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-007
+    evidence: UndoRedoManager.ts installUndoHistoryReset cleared the history only when the active image set changed
+  - id: SRS-073
+    evidence: rtstructImport.ts made the id of a set from its label; ContourEngine.ts finds a set by id only
+  unchanged:
+  - id: RCM-001
+    reason: The command stack itself works as before.
+  - id: RCM-004
+    reason: Review navigation is not changed.
+  - id: RCM-005
+    reason: Contour editing and interpolation are not changed.
+  - id: RCM-027
+    reason: The questions asked before a load replaces changes stay; the draft is restored as before, under a new internal id.
+  - id: SRS-008
+    reason: How contours are added to and combined on a slice is not changed, only which set an id can mean.
+  - id: SRS-009
+    reason: Drafts are written, offered and restored as before; the internal id is not part of the requirement.
+  - id: SRS-010
+    reason: The export writes the label, not the internal id.
+  - id: SRS-011
+    reason: Navigation uses the contours of the active structure.
+  - id: SRS-012
+    reason: Drawing on the views is not changed.
+  - id: SRS-013
+    reason: The quality checks do not use the id of a set.
+  - id: SRS-014
+    reason: Interpolation is not changed.
+  - id: SRS-015
+    reason: Structures are compared by name, not by the id of the set.
+  - id: SRS-037
+    reason: The stage rule for undo is not changed.
+  - id: SRS-047
+    reason: Rows are matched by image set and SOP Instance UID.
+  - id: SRS-048
+    reason: Opening a patient is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-050
+    reason: Sagittal and coronal edits go through the same engine and are not changed.
+  - id: SRS-051
+    reason: Plane edits are not changed.
+  - id: SRS-052
+    reason: Plane edits stay one undo step.
+  - id: SRS-053
+    reason: The tool rail is not changed.
+  - id: SRS-054
+    reason: The active structure label already checks the image set.
+  - id: SRS-055
+    reason: Clear slice is not changed.
+  - id: SRS-056
+    reason: Copy previous slice is not changed.
+  - id: SRS-057
+    reason: Creating a structure is not changed.
+  - id: SRS-058
+    reason: Combining drawn shapes is not changed.
+  - id: SRS-001
+    reason: Loading images is not changed; only an assertion in a test of the panel is.
+  - id: SRS-002
+    reason: Reading image geometry is not changed.
+  - id: SRS-033
+    reason: The version history is grouped by SOP Instance UID, not by the internal id.
+  - id: SRS-043
+    reason: The history rows show repository data only.
+  - id: SRS-070
+    reason: Loading an image set is not changed.
+  - id: SWDD-002
+    reason: The loading pipeline of images is not changed.
+  - id: SWDD-015
+    reason: Version grouping does not use the internal id.
+  - id: SWDD-008
+    reason: It mentions the undo stack for renaming a structure, which works as before.
+  - id: SWDD-001
+    reason: The store keeps its state and actions; only a comment is corrected.
+  - id: SWDD-016
+    reason: The slice mask geometry is not changed.
+  - id: SWDD-021
+    reason: The tools and labels are not changed.
+  - id: SYS-004
+    reason: It asks for undoable contour edits; the history now also ends with the structure set.
+  - id: SYS-007
+    reason: A chosen object still replaces the structure set of its image set.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user loads, edits and undoes in the same steps.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-007 ends the history with the structure set (T11). SRS-073 keeps loaded sets apart (T5).
+    items:
+    - SRS-007
+    - SRS-073
+  - dimension: architecture
+    verdict: required
+    reason: The detailed design says how a structure set is identified and when the history is cleared.
+    items:
+    - SWDD-004
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: RISK-001 names both causes, and RCM-006 the controls. RISK-007 covers contours overwritten without notice; its causes and controls stay as they are, because the way it happened here is an undo.
+    items:
+    - RISK-001
+    - RCM-006
+    - RISK-007
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes; uuid is used already.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-007 T11 and SRS-073 T5 are verified with the import, engine, store and undo code together.
+    items:
+    - SRS-007
+    - SRS-073
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: After another structure set is loaded, Undo is disabled instead of changing the new set.
+    items:
+    - SRS-007
