@@ -1,0 +1,74 @@
+id: CR-102
+title: Upgrade MedHarness to 0.108.0 and correct references to files and commands that are gone
+description: |-
+  On 0.104.0 the rendered customer requirement and architecture specifications describe MedHarness instead of ContourLab: wrong intended users, environment, roadmap and architecture. 0.107.0 renders only what the DHF records. 0.108.0 also refuses build approvals without the signed evidence, reports each impact finding once, warns at design time about what the code of a module will reach, and lets a design item name the files it describes. Also correct CLAUDE.md, the skills and two plans, which point at specification templates and a command that no longer exist, and give the required --junit in the preview command.
+status: develop
+affected_items:
+- SOUP-002
+reviewed_items:
+- SRS-017
+- SRS-035
+- SWDD-007
+- SWDD-018
+affected_risk_items: []
+implementation_notes: MedHarness moves from 0.104.0 to 0.108.0 in the pin, the setup action, the integration guide and SOUP-002. The specifications a release renders then describe ContourLab only. CLAUDE.md, four skills and two plans no longer name specification templates and a command that are gone. No product code, requirement or design item changes.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the generated specifications no longer hold text about MedHarness, and list every recorded field; the other gates give the same verdicts on this DHF.
+  - |-
+    Read on both versions: on 0.104.0 the CRS specification names software teams as the intended users and the SYSARCH specification describes MedHarness; on 0.108.0 both hold only our items.
+  - The specifications of releases 0.5.0 to 0.5.2 probably hold the same text. They are signed evidence, were not opened for this CR and are not changed.
+  - The new `paths` field of a design item is not used here; it is a change of its own.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SOUP-002
+    evidence: requirements.txt pins the version that SOUP-002 records
+  unchanged:
+  - id: SRS-017
+    reason: The health check of the running system does not use MedHarness.
+  - id: SRS-035
+    reason: The contract check passes on 0.108.0 without a change to its rules.
+  - id: SWDD-007
+    reason: The phases of the CI pipeline and the commands they run stay the same.
+  - id: SWDD-018
+    reason: It describes the contract check, whose rules do not change.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: MedHarness is a development tool and not part of the product.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No product component or interface changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 records the new version; verify soup --strict finds nothing against it.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; the workflow tests run on the new version.
+    items: []
+  - dimension: regulatory
+    verdict: required
+    reason: The rendered specifications are release records. The next release states the right intended users and architecture; two plans name the check that exists.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No new permission, token or network access.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []

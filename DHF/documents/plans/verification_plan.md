@@ -76,7 +76,7 @@ test('DICOM series loads within 5 seconds @links:SYS-004', async ({ page }) => {
 SYSARCH items are verified by:
 
 1. Traceability check: every SYS item must be linked to at least one SYSARCH item
-   (`medharness --dhf DHF dhf validate traceability` in CI Phase 2)
+   (`medharness --dhf DHF verify dhf` in CI Phase 2)
 2. Architecture review: SYSARCH items reviewed at each significant architecture change
    via PR review in ContourLab DHF
 

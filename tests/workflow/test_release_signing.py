@@ -468,8 +468,12 @@ class SignedRelease(s.Scratch):
         s.git(self.root, "add", "-A")
         s.git(self.root, "commit", "-q", "-m", "sign and release")
         self.assertTrue(self.approval()["passed"])
-        s.medharness(self.root, "build", "approvals", "--since-ref", "main", "--release", self.VERSION, "--out-dir", "sheet")
-        self.assertTrue((self.root / "sheet" / "approval-sheet.html").is_file())
+        def sheet(folder: str) -> bool:
+            s.medharness(self.root, "build", "approvals", "--since-ref", "main", "--release", self.VERSION, "--out-dir", folder, check=False)
+            return (self.root / folder / "approval-sheet.html").is_file()
+
+        self.assertFalse(sheet("no-evidence"), "no sheet without the signed evidence (0.108)")
+        self.assertTrue(sheet("out"))
 
     def test_the_published_files_are_compared_with_the_signed_bundle(self):
         # Packed by release-baseline.yml, unpacked by release-finalize.yml, compared by the real medharness.

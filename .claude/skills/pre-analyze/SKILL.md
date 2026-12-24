@@ -29,9 +29,11 @@ Expected gate by class:
 
 ## 2. Product Direction Check
 
-- Is the request consistent with [DHF/documents/specs/crs_specification.md.j2](../../../DHF/documents/specs/crs_specification.md.j2)?
+- Is the request consistent with the intended use in
+  [DHF/documents/plans/validation_plan.md](../../../DHF/documents/plans/validation_plan.md) and the customer
+  requirements (`medharness --dhf DHF item list --type CRS`)?
 - Is it aligned with the current phase in
-  the roadmap in `DHF/documents/specs/crs_specification.md.j2` §2.7?
+  [DHF/documents/plans/development_plan.md](../../../DHF/documents/plans/development_plan.md)?
 - Does it strengthen the current priority, or is it pulling scope forward too
   early?
 - Should the request be narrowed because it conflicts with current product
@@ -100,7 +102,7 @@ State the following before proceeding:
 
 1. **Change scope**: What exactly will change and what will not?
 2. **Change class**: `docs/process` | `infra/devops` | `bugfix` | `feature` | `architecture`
-3. **Product fit**: Is this aligned with `DHF/documents/specs/crs_specification.md.j2` and the current roadmap phase?
+3. **Product fit**: Is this aligned with the intended use, the customer requirements and the current phase in `DHF/documents/plans/development_plan.md`?
 4. **Technical fit**: Is this aligned with `DHF/documents/plans/development_plan.md`?
 5. **ADR needed**: Yes/No — if yes, what is the ADR title?
 6. **New dependency**: Yes/No — if yes, rationale and SOUP/DHF impact?

@@ -123,7 +123,7 @@ Who decides and who merges is in section 4 of the configuration management plan.
 | DICOM handling defects | DICOMweb protocol edge cases | Integration smoke tests; Playwright SYS tests |
 | Dose computation defects | Numerical precision, algorithm errors | Dedicated SRS items; Test-SRS verification tests |
 | Regression defects | Unintended side-effects of changes | Full CI pipeline on every PR |
-| Traceability defects | Missing DHF links | `medharness --dhf DHF dhf validate traceability` in CI Phase 2 |
+| Traceability defects | Missing DHF links | `medharness --dhf DHF verify dhf` in CI Phase 2 |
 
 Evidence of defect control: CI pipeline test results stored as GitHub Actions artifacts
 (`verify-srs-junit`, `verify-sys-junit`, `validate-crs-junit`) on every build.

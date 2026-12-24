@@ -17,7 +17,7 @@ packages/shared-types/ — Canonical TypeScript domain model (zero runtime deps)
 DHF/                   — Design History File (items, config, documents, test-results)
 DHF/items/             — YAML DHF items by type (CR, SYS, SRS, RISK, etc.)
 DHF/config/            — DHF configuration (change-controlled)
-DHF/documents/         — Spec and plan templates
+DHF/documents/plans/   — Plans (the specifications are rendered from the items)
 tests/workflow/        — CR workflow tests: event routing, CR lifecycle, verify impact, commit step
 .github/workflows/     — CI pipeline and CR automation
 ```
@@ -48,7 +48,7 @@ medharness --dhf DHF item list --type CR              # list all CRs
 medharness --dhf DHF item get CR-NNN                  # get CR details
 medharness --dhf DHF item transition CR-NNN <state>
 medharness --dhf DHF verify dhf                       # schema, links, cycles, coverage
-medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview  # render specs, traceability, SBOM (preview; changes nothing)
+medharness --dhf DHF build release --release 0.0.0-preview --junit apps/client/test-results --out-dir /tmp/dhf-preview  # render specs, traceability, SBOM (preview; changes nothing)
 ```
 
 ## Key Conventions
@@ -108,13 +108,13 @@ medharness --dhf DHF verify tests --cr CR-034 --junit apps/client/test-results
 medharness --dhf DHF verify impact --cr CR-034 --since-ref origin/main
 
 # Render specifications, traceability and SBOM into --out-dir (no --write: a preview)
-medharness --dhf DHF build release --release 0.0.0-preview --out-dir /tmp/dhf-preview
+medharness --dhf DHF build release --release 0.0.0-preview --junit apps/client/test-results --out-dir /tmp/dhf-preview
 ```
 
 ## Sources of Truth
 
 1. `packages/shared-types/src/index.ts` — canonical data model
-2. `DHF/documents/specs/` — specification templates (architecture, CRS, etc.)
+2. `DHF/items/` — requirements, design and risks; `DHF/documents/plans/validation_plan.md` — intended use and users
 3. `DHF/documents/plans/development_plan.md` — technical direction, testing strategy, DevOps
 4. `.github/workflows/ci-pipeline.yml` — enforced acceptance path
 
