@@ -1,0 +1,10 @@
+id: RCM-030
+title: Structures with holes are exported with the type DICOM defines for them
+content: A structure whose contours on a slice lie inside or across one another is written with the geometric type CLOSEDPLANAR_XOR, which says that the inner contour is a hole (SRS-010 T17). A system that does not know the type cannot take the hole for a filled area without noticing the type.
+mitigates:
+- RISK-007
+implements:
+- SYS-006
+- SRS-010
+control_type: Protective Measure
+implementation_status: Implemented

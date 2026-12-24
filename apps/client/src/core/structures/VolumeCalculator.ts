@@ -85,6 +85,37 @@ export function contoursBySlice(contours: ContourSlice[]): ContourSlice[][] {
   return [...slices].sort(([a], [b]) => a - b).map(([, onSlice]) => onSlice);
 }
 
+function edgesCross(a: Float32Array, b: Float32Array): boolean {
+  const side = (px: number, py: number, qx: number, qy: number, x: number, y: number) =>
+    Math.sign((qx - px) * (y - py) - (qy - py) * (x - px));
+  for (let i = 0; i < a.length; i += 3) {
+    const j = (i + 3) % a.length;
+    for (let k = 0; k < b.length; k += 3) {
+      const l = (k + 3) % b.length;
+      if (
+        side(a[i], a[i + 1], a[j], a[j + 1], b[k], b[k + 1]) * side(a[i], a[i + 1], a[j], a[j + 1], b[l], b[l + 1]) < 0 &&
+        side(b[k], b[k + 1], b[l], b[l + 1], a[i], a[i + 1]) * side(b[k], b[k + 1], b[l], b[l + 1], a[j], a[j + 1]) < 0
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Whether contours on one slice lie inside or across one another, so that even-odd filling leaves something out. */
+export function contoursOverlap(contours: ContourSlice[]): boolean {
+  return contoursBySlice(contours).some((onSlice) =>
+    onSlice.some((a, index) =>
+      onSlice.slice(index + 1).some((b) =>
+        contains(a.points, b.points[0], b.points[1]) ||
+        contains(b.points, a.points[0], a.points[1]) ||
+        edgesCross(a.points, b.points)
+      )
+    )
+  );
+}
+
 /**
  * The thickness a slice stands for: half the distance to each neighbour, so slices of a series
  * whose spacing changes (2.5 mm in one region, 5 mm in another) each count for their own slab.
