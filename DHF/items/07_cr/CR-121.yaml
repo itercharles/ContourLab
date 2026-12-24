@@ -1,7 +1,7 @@
 id: CR-121
 title: Upgrade MedHarness to 0.113.0
 description: Move the MedHarness pin from 0.112.0 to 0.113.0. From 0.113.0 verify impact gives the same answer before and after a merge of main is committed, and the history hints are gone. Compare the checks and the generated documents of both versions before the change.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
