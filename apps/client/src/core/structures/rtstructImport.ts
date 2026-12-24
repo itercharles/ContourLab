@@ -1,4 +1,5 @@
 import type { ContourSlice, Structure, StructureSet, StructureType } from '@contourlab/shared-types';
+import { v4 as uuidv4 } from 'uuid';
 import { computeVolume } from './VolumeCalculator';
 
 interface RtstructDataset {
@@ -136,7 +137,8 @@ export function importRtstructDataset(
   });
 
   return {
-    id: buildId('rtstruct', dataset.StructureSetLabel || dataset.StructureSetName || 'imported'),
+    // Never made from the label: other versions and other patients' sets have the same one (SRS-073 T5).
+    id: uuidv4(),
     label: dataset.StructureSetName || dataset.StructureSetLabel || 'Imported RTSTRUCT',
     referencedSeriesUID,
     structures,

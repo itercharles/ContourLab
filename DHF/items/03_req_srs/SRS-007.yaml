@@ -6,7 +6,7 @@ content: |-
   stack (max 50 entries; oldest entries discarded when full). Undo shall pop from
   the undo stack and push to the redo stack. Redo shall pop from the redo stack
   and push to the undo stack. Any new command shall clear the redo stack.
-  Keyboard shortcut Cmd/Ctrl+Z shall trigger undo; Cmd/Ctrl+Shift+Z shall trigger redo. Undo and redo shall be refused, with the reason shown to the user, when the structure a command acts on has since been locked or deleted; the command stays on its stack. The history shall be cleared when the active image set changes, so Cmd/Ctrl+Z never changes a previous patient's structures. Cmd/Ctrl+Z pressed in a text field shall not undo a contour edit.
+  Keyboard shortcut Cmd/Ctrl+Z shall trigger undo; Cmd/Ctrl+Shift+Z shall trigger redo. Undo and redo shall be refused, with the reason shown to the user, when the structure a command acts on has since been locked or deleted; the command stays on its stack. The history shall be cleared when the active image set changes, so Cmd/Ctrl+Z never changes a previous patient's structures, and when a structure set of the active image set is replaced by another one, so an edit of the earlier set is never undone or redone on the new one. Cmd/Ctrl+Z pressed in a text field shall not undo a contour edit.
 derives_from:
 - SYS-004
 verification_method:
@@ -22,5 +22,6 @@ testing: |
   T8: Given a command whose structure has since been locked or deleted, undo and redo are refused with the reason and the command stays on its stack; an empty stack reports nothing to do.
   T9: Given Cmd/Ctrl+Z pressed inside a text field, the shortcut handler does not undo a contour edit.
   T10: Given the active image set changes, the undo history is cleared.
+  T11: Given an edit and then another structure set, with the same label and ROI numbers, loaded for the same image set, the undo history is empty and undo leaves the loaded contours as they are; recording a push on the structure set keeps the history.
 verification_criteria: |-
   A pushed command runs at once; undo and redo move it between the stacks; only the 50 most recent commands are kept; a new command after an undo clears the redo stack; undo or redo on an empty stack does nothing; subscribers are notified on push, undo and redo until they unsubscribe. T8 to T10: a command is refused with a reason once its structure is locked or gone, the shortcut ignores text fields, and the history is cleared when the image set changes.

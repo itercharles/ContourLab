@@ -5,7 +5,7 @@ hazard: |-
   incorrectly or not at all, resulting in a saved contour that does not reflect
   the clinician's intent.
 cause: |-
-  A defect in the command stack, or an undo or redo applied long after the edit: to a structure that has since been locked or deleted, or to a previous patient's structures after a patient switch.
+  A defect in the command stack, or an undo or redo applied long after the edit: to a structure that has since been locked or deleted, to a previous patient's structures after a patient switch, or to another version of the structure set loaded since. Two loaded structure sets with the same internal id, so that an edit made on one patient's images changes the structure set of another.
 effect: A contour is saved that does not reflect the clinician's intent, or a structure the clinician is not looking at is changed.
 severity_pre: S4
 probability_pre: P3

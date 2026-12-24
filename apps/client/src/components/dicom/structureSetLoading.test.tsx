@@ -394,7 +394,7 @@ describe('local draft against the repository @links:SRS-009', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(mocks.retrieveDicomWebInstance).not.toHaveBeenCalled();
     expect(activityTitles()).toContain('Local draft restored');
-    expect(store().activeStructureSetId).toBe('ss-draft');
+    expect(store().activeStructureSetId).toBe(store().structureSets[0].id);
     expect(store().repositoryDirtySeriesUIDs).toEqual(['series-1']);
     expect(screen.getByText('Unsynced')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled).toBe(false);

@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import { useStructureStore } from '../store/structureStore';
 import { checkDraftAgainstRepository } from './draftFreshness';
 import { loadStructureDraftForSeries } from './structureDraftStore';
@@ -36,8 +37,11 @@ export async function resolveDraft(
 /** Put a draft in the workspace. Its changes are not in the repository, so the series can be pushed at once. */
 export function applyDraft(seriesUID: string, draft: ImportedStructurePayload): void {
   const store = useStructureStore.getState();
-  store.replaceStructureSets(replaceStructureSetsForSeries(store.structureSets, draft.structureSets, seriesUID));
-  store.setActiveStructureSet(draft.activeStructureSetId);
+  // Drafts written before CR-109 hold ids made from the label, which another image set can have too.
+  const restored = draft.structureSets.map((set) => ({ ...set, id: uuidv4() }));
+  const activeIndex = draft.structureSets.findIndex((set) => set.id === draft.activeStructureSetId);
+  store.replaceStructureSets(replaceStructureSetsForSeries(store.structureSets, restored, seriesUID));
+  store.setActiveStructureSet(restored[activeIndex]?.id ?? null);
   store.setActiveStructure(draft.activeStructureId);
   store.markSeriesDirty(seriesUID);
   // It came from the draft storage, so it does not have to be stored again.
