@@ -15,3 +15,11 @@ content: |-
   Protocols: core/dose/protocolStorage.ts keeps { version: 1, protocols: ClinicalProtocol[] } under the localStorage key contourlab.dose.protocols. Reading checks the store shape and each protocol's name and savedAt, and each goal with validateGoal, without a library; a protocol that fails is listed as damaged and cannot be applied, the others stay usable, and a store that is not valid JSON lists nothing and says so. A damaged protocol can be deleted. Writing stores only ClinicalProtocol fields, so no patient data enters storage; a failed write (quota) is reported and the previous store kept.
 
   UI: components/dose/ClinicalGoalsSection.tsx, inside DosePanel below the statistics: a protocol row (select, Apply, Save as, Delete) with inline confirmation rows instead of dialogs, a goal table (structure, goal text such as D95% ≥ 95%, achieved value, verdict word) and an inline add or edit row whose structure field offers the active structure names but accepts any name.
+paths:
+- apps/client/src/core/dose/clinicalGoals*
+- apps/client/src/core/dose/protocolStorage*
+- apps/client/src/core/dose/testMemoryStorage*
+- apps/client/src/core/dose/dvh*
+- apps/client/src/core/dose/doseReview*
+- apps/client/src/core/store/doseStore*
+- apps/client/src/components/dose/ClinicalGoalsSection*

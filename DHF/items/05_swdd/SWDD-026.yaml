@@ -14,3 +14,10 @@ implements:
 - SRS-066
 module:
 - MODULE-011
+paths:
+- apps/client/src/core/dose/beamGeometry*
+- apps/client/src/core/dose/rtplanSummary*
+- apps/client/src/core/dose/testRtplan*
+- apps/client/src/core/store/doseStore*
+- apps/client/src/components/dose/PlanSummary*
+- apps/client/src/components/viewer/BeamLayer*

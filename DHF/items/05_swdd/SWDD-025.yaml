@@ -15,3 +15,12 @@ implements:
 - SRS-071
 module:
 - MODULE-011
+paths:
+- apps/client/src/core/dose/rtplanSummary*
+- apps/client/src/core/dose/rtdoseImport*
+- apps/client/src/core/dose/testRtplan*
+- apps/client/src/core/dose/doseReview*
+- apps/client/src/core/store/doseStore*
+- apps/client/src/components/dose/PlanSummary*
+- apps/client/src/components/dose/PlanWithoutDose*
+- apps/client/src/components/dose/DosePanel*
