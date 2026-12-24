@@ -3,8 +3,9 @@ title: Software shall compare repository RTSTRUCT versions with active workspace
 content: |
   From the repository panel, the client software shall compare a repository RTSTRUCT object with the structure set
   active for the same image set, leaving the active workspace as it is. The result shall list the ROIs added, removed or changed,
-  by name, with the change in contour-bearing slice count and in volume where they are known, and shall appear inline in the
-  repository review workflow. A comparison shall be removed when another image set is shown, and a comparison with the workspace also when another structure set becomes active.
+  by name, with the change in contour-bearing slice count and in volume where they are known, and with the largest distance between the two outlines on the slices they share.
+  A ROI shall count as changed when its type differs, its contours lie on different slices, its volume differs by 0.1 cm3 or more, or its outline differs by more than 0.1 mm anywhere. The order, starting point and direction in which an outline was stored shall not count as a change. ROIs with the same name shall be compared one by one in their stored order. Both volumes shall be computed in the same way from the image slices; when the image set is not loaded the volume difference shall be shown as unknown, not as zero. The result shall be shown inside the repository panel.
+  A comparison shall be removed when another image set is shown, and a comparison with the workspace also when another structure set becomes active.
 derives_from:
 - SYS-008
 verification_method:
@@ -12,4 +13,9 @@ verification_method:
 testing: |
   T1: Given two structure sets, compareStructureSets reports added, removed, and changed ROI names along with volume deltas and target slice positions for each changed structure.
   T2: Given a comparison shown or being made, showing another image set removes it.
-verification_criteria: compareStructureSets reports the added, removed and changed ROI names with volume differences and target slice positions for each changed structure. A comparison is never shown for another image set than the one it was made for.
+  T3: Given a structure moved or reshaped with the same volume and slices, it is reported as changed with the largest distance between the outlines, and its target slice is the one where they differ most.
+  T4: Given the same outline with another starting point, direction, contour order or extra points on its edges, it is reported as unchanged; a difference of up to 0.1 mm is too.
+  T5: Given a structure on the same number of slices but at other positions, it is reported as changed.
+  T6: Given two ROIs with the same name, a change to either of them is reported.
+  T7: Given an image set with uneven slice spacing, comparing equal structure sets reports no volume difference; given an image set that is not loaded, the volume difference is shown as unknown.
+verification_criteria: compareStructureSets reports the added, removed and changed ROI names with volume differences and target slice positions for each changed structure, including one whose outline changed while its volume and slice count did not. A comparison is never shown for another image set than the one it was made for.

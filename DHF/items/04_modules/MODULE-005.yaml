@@ -18,6 +18,7 @@ paths:
 - apps/client/src/core/structures/*contourQuality*
 - apps/client/src/core/structures/*contourReview*
 - apps/client/src/core/structures/*draftFreshness*
+- apps/client/src/core/structures/*outlineDistance*
 - apps/client/src/core/structures/*pushDestination*
 - apps/client/src/core/structures/*rtss*
 - apps/client/src/core/structures/*rtstruct*

@@ -1,0 +1,176 @@
+id: CR-113
+title: Report a structure whose outline changed when two structure set versions are compared
+description: |-
+  The comparison of two structure set versions looks only at a structure's volume, type and number of slices. A structure that was moved or reshaped with nearly the same volume is left out, and the summary says that no differences were detected.
+  Found by reading the code. In the same function: a structure moved to other slices, the same number of them, is left out too; of two ROIs with the same name only the last is compared; the workspace volume counts each slice's own thickness and the repository volume the average one, so on an image set with uneven spacing the difference is wrong; and when the image set is not loaded the unknown volume difference is shown as 0.0 cc.
+status: develop
+affected_items:
+- MODULE-005
+- RCM-028
+- RISK-007
+- SRS-015
+- SRS-043
+- SWDD-006
+reviewed_items:
+- CRS-007
+- SYS-008
+- SYS-020
+- SRS-001
+- SRS-002
+- SRS-005
+- SRS-006
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-033
+- SRS-039
+- SRS-040
+- SRS-044
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SRS-073
+- SWDD-002
+- SWDD-008
+- SWDD-009
+- SWDD-015
+- SWDD-022
+- SWDD-020
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-027
+affected_risk_items:
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-027
+- RCM-028
+- RISK-006
+- RISK-007
+implementation_notes: The comparison of two structure set versions measures the distance between the outlines on every slice, compares slice positions instead of only their number, pairs ROIs with the same name in order, and computes both volumes in the same way or shows the difference as unknown. The summary shows the outline distance and a changed type.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a structure moved by 15 mm with the same volume is left out of the summary today and is listed as changed with "outline 15.0 mm" after the change.
+  - The limit of 0.1 mm is well below a voxel and above the rounding of a stored outline. The limit of 0.1 cm3 for the volume stays.
+  - The distance is the largest one from a point of either outline to the nearest edge of the other. It does not depend on how an outline is stored.
+  - Volume differences on image sets with uneven slice spacing become right; on even spacing they do not change.
+  - RISK-007 gains a cause and a control. The control lowers the chance that a changed version is read as unchanged; the estimates of the risk stay.
+  - |-
+    RISK-006 was reviewed: the comparison does not make or change contours.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-015
+    evidence: compareStructureSets in structureSetCompare.ts set the status from volume_cc, the number of slices and the type only
+  - id: SRS-043
+    evidence: onComparePreviousRtstruct uses the same function
+  unchanged:
+  - id: CRS-007
+    reason: It asks to understand what changed between versions; that need is now met for moved structures too.
+  - id: SYS-008
+    reason: It asks for added, removed and changed ROIs; which ROI counts as changed is said in SRS-015.
+  - id: SYS-020
+    reason: It asks for the same comparison between a version and its predecessor; the rules are in SRS-015.
+  - id: SRS-001
+    reason: Reading image metadata is not changed.
+  - id: SRS-002
+    reason: Image identifiers are not changed.
+  - id: SRS-005
+    reason: Inferring a type from a name is not changed.
+  - id: SRS-006
+    reason: The volume formula is not changed; the comparison now uses it for both sides.
+  - id: SRS-009
+    reason: A comparison neither reads nor writes drafts.
+  - id: SRS-010
+    reason: The export is not changed.
+  - id: SRS-013
+    reason: The quality checks are not changed.
+  - id: SRS-033
+    reason: The version history is not changed.
+  - id: SRS-039
+    reason: Duplicating is not changed.
+  - id: SRS-040
+    reason: Renaming is not changed; a renamed ROI is still listed as one removed and one added.
+  - id: SRS-044
+    reason: The extent is not changed.
+  - id: SRS-047
+    reason: Which structure sets are listed is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-070
+    reason: The list of plans is not changed.
+  - id: SRS-073
+    reason: A comparison still does not load or replace a structure set.
+  - id: SWDD-002
+    reason: The repository queries are not changed.
+  - id: SWDD-008
+    reason: Type inference is not changed.
+  - id: SWDD-009
+    reason: It describes computeVolume, which is not changed.
+  - id: SWDD-015
+    reason: Finding the predecessor of a version is not changed.
+  - id: SWDD-022
+    reason: It names the repository panel for loading doses, which is not changed.
+  - id: SWDD-020
+    reason: It describes measurement annotations; the module only gains a file of its other design item.
+  - id: RCM-009
+    reason: The push path is not changed.
+  - id: RCM-015
+    reason: Deleting asks as before.
+  - id: RCM-019
+    reason: Slice actions are not changed.
+  - id: RCM-027
+    reason: Loading a structure set still asks before it replaces unpushed work.
+  created:
+  - id: RCM-028
+    reason: No control covered a comparison that leaves out a changed structure.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The comparison exists; it reports what it left out.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-015 says when a ROI counts as changed; SRS-043 follows it.
+    items:
+    - SRS-015
+    - SRS-043
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 describes the outline distance, and MODULE-005 owns its file.
+    items:
+    - SWDD-006
+    - MODULE-005
+  - dimension: risk
+    verdict: required
+    reason: A comparison that says nothing changed is a new cause of RISK-007 with its own control.
+    items:
+    - RISK-007
+    - RCM-028
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for moved, reshaped and re-stored outlines, slices, equal names and unknown volumes.
+    items:
+    - SRS-015
+    - SRS-043
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Each row says how far the outlines are apart, and the empty result names its limits.
+    items:
+    - SRS-015

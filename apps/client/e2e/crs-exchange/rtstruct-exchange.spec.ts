@@ -124,7 +124,7 @@ test.describe('RTSTRUCT exchange with the repository @links:CRS-005,CRS-006,CRS-
     await page.getByTestId('rtstruct-entry').click();
     await page.getByRole('button', { name: 'Compare with workspace', exact: true }).click();
     await expect(page.getByText('RTSS Compare')).toBeVisible();
-    await expect(page.getByText('No ROI volume or slice-count differences detected.')).toBeVisible();
+    await expect(page.getByText('No ROI differs by more than 0.1 mm or 0.1 cc.')).toBeVisible();
 
     // The second save added a copy of the structure to the first version's.
     await page.getByRole('button', { name: 'Compare previous version', exact: true }).click();

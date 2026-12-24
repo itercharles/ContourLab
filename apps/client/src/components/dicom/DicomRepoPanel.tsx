@@ -22,6 +22,7 @@ import {
   compareStructureSets,
   type StructureComparisonRow,
 } from '../../core/structures/structureSetCompare';
+import { withVolumes } from '../../core/structures/volumeRefresh';
 import {
   buildRtstructHistoryGroups,
   compareRtstructVersions,
@@ -994,21 +995,16 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       try {
         setComparingRtstructSop(instance.sopInstanceUID);
         const buffer = await retrieveDicomWebInstance(instance);
-        const sliceThickness = useVolumeStore
-          .getState()
-          .loadedSeries.find((entry) => entry.seriesUID === targetSeriesUID)
-          ?.volume.spacing[2];
-        const repositoryStructureSet = await importRtstructArrayBuffer(
-          buffer,
-          targetSeriesUID,
-          sliceThickness
-        );
+        const repositoryStructureSet = await importRtstructArrayBuffer(buffer, targetSeriesUID);
         const now = useStructureStore.getState();
         if (useVolumeStore.getState().activeSeriesUID !== targetSeriesUID || now.activeStructureSetId !== activeSeriesStructureSet.id) {
           setStatus({ tone: 'muted', message: 'Comparison dropped: another structure set was opened.' });
           return;
         }
-        const summary = compareStructureSets(repositoryStructureSet, activeSeriesStructureSet);
+        const summary = compareStructureSets(
+          withVolumes(repositoryStructureSet, targetSeriesUID),
+          withVolumes(activeSeriesStructureSet, targetSeriesUID)
+        );
         setRtstructComparison({
           label: `${instance.seriesDescription || 'RTSTRUCT'} vs active workspace`,
           summary,
@@ -1055,26 +1051,17 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       const shownSeriesUID = useVolumeStore.getState().activeSeriesUID;
       try {
         setComparingRtstructSop(instance.sopInstanceUID);
-        const sliceThickness = useVolumeStore
-          .getState()
-          .loadedSeries.find((entry) => entry.seriesUID === targetSeriesUID)
-          ?.volume.spacing[2];
         const [previousBuffer, currentBuffer] = await Promise.all([
           retrieveDicomWebInstance(lookup.predecessor),
           retrieveDicomWebInstance(instance),
         ]);
-        const previousStructureSet = await importRtstructArrayBuffer(
-          previousBuffer,
-          targetSeriesUID,
-          sliceThickness
-        );
-        const currentStructureSet = await importRtstructArrayBuffer(
-          currentBuffer,
-          targetSeriesUID,
-          sliceThickness
-        );
+        const previousStructureSet = await importRtstructArrayBuffer(previousBuffer, targetSeriesUID);
+        const currentStructureSet = await importRtstructArrayBuffer(currentBuffer, targetSeriesUID);
         if (useVolumeStore.getState().activeSeriesUID !== shownSeriesUID) return;
-        const summary = compareStructureSets(previousStructureSet, currentStructureSet);
+        const summary = compareStructureSets(
+          withVolumes(previousStructureSet, targetSeriesUID),
+          withVolumes(currentStructureSet, targetSeriesUID)
+        );
         setRtstructComparison({
           label: `${description} vs previous version`,
           summary,

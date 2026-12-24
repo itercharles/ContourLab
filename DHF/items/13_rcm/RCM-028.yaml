@@ -1,0 +1,12 @@
+id: RCM-028
+title: A comparison of two structure set versions reports every changed outline
+content: Two versions are compared by their outlines and not only by volume and slice count, so a structure that was moved or reshaped is reported with the largest distance between the outlines (SRS-015 T3). Moved slices and each of several ROIs with the same name are compared too (SRS-015 T5, T6). Both volumes are computed in the same way, and an unknown difference is shown as unknown (SRS-015 T7).
+mitigates:
+- RISK-007
+implements:
+- SYS-008
+- SYS-020
+- SRS-015
+- SRS-043
+control_type: Protective Measure
+implementation_status: Implemented
