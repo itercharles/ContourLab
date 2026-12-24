@@ -244,3 +244,15 @@ module:
 - MODULE-005
 paths:
 - apps/client/src/components/dicom/DicomRepoPanel.tsx
+- apps/client/src/core/structures/*StructureSetManager*
+- apps/client/src/core/structures/*contourQuality*
+- apps/client/src/core/structures/*contourReview*
+- apps/client/src/core/structures/*draftFreshness*
+- apps/client/src/core/structures/*pushDestination*
+- apps/client/src/core/structures/*rtss*
+- apps/client/src/core/structures/*rtstruct*
+- apps/client/src/core/structures/*structureDraftStore*
+- apps/client/src/core/structures/*structurePersistence*
+- apps/client/src/core/structures/*structureSetCompare*
+- apps/client/src/core/qa/
+- apps/client/src/components/viewer/PushConfirmDialog*
