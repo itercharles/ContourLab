@@ -3,7 +3,7 @@ title: Keep the structure set of a patient that is opened with a double click
 description: |-
   CR-110 made the last request win when patients or image sets are opened one after the other. On a slow machine the second click of a double click on a patient lands on the image set listed under the closing browser. It counted as a new request for the image set alone, so the structure set that was on its way was dropped without notice and the panel was empty.
   Found by the clinical workflow tests on main after CR-110 was merged. The runs failed, so the version was not deployed. Reproduced with the browser slowed down six times: 4 of 6 attempts lost the structure set with CR-110, none of 6 before it.
-status: develop
+status: completed
 affected_items:
 - SRS-073
 - SWDD-006
