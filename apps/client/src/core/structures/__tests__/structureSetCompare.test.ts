@@ -87,7 +87,9 @@ describe('compareStructureSets @links:SRS-015,SYS-008,CRS-007', () => {
       targetSlicePosition: 10,
     }));
   });
+});
 
+describe('what counts as a changed structure @links:SRS-015', () => {
   const SLICES = [0, 3, 6];
   type XY = [number, number];
   const square: XY[] = [[0, 0], [20, 0], [20, 20], [0, 20]];
