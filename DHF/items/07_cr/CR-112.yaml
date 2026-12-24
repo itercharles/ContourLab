@@ -1,7 +1,7 @@
 id: CR-112
 title: Upgrade MedHarness to 0.110.0
 description: Move the MedHarness pin from 0.109.1 to 0.110.0. The impact check of 0.110.0 names the module next to a new file that no module owns, and MedHarness warns about design items whose file paths match nothing. Compare the checks and the generated documents of both versions before the change.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
