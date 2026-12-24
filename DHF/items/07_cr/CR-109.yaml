@@ -1,7 +1,7 @@
 id: CR-109
 title: Keep loaded structure sets apart, so an edit or undo never changes another one
 description: |-
-  A structure set loaded from the repository gets its internal id from its label only, so two sets with one label have the same id. (1) With the image sets of two patients loaded, a contour drawn on the second patient is written into the structure set of the first. (2) After another version of a structure set is loaded for the same image set, undo applies an edit of the earlier version to the new one: the undo of a boolean, margin or other replacing operation puts all contours of the earlier version back, without notice. Both were reproduced with the import, edit and undo code of the product.
+  A structure set loaded from the repository gets its internal id from its label only, so two sets with one label have the same id. (1) With the image sets of two patients loaded, a contour drawn on the second patient is written into the structure set of the first. (2) After another version of a structure set is loaded for the same image set, undo applies an edit of the earlier version to the new one: the undo of an operation that replaces the contours of a structure (boolean, interpolation, brush, drawing over a contour, editing a contour, a sagittal or coronal edit, clearing a slice) puts all contours of the earlier version back, without notice. Both were reproduced with the import, edit and undo code of the product.
 status: completed
 affected_items:
 - RCM-006
