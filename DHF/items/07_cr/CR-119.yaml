@@ -4,7 +4,7 @@ description: |-
   The import reads a ROI number of 0 as missing and takes the position in the list instead. DICOM only asks that ROI numbers are unique, so a structure set may count from 0.
   Reproduced with a file that numbers its structures 0, 1 and 2: the first structure gets the outline and the type of the second one, both get the same internal id, and nothing is said. A missing or repeated ROI number gives the same result. When the contours of one structure are written in two items, only the last is kept; contours for a structure that is not listed are dropped without a word.
   The seven structure sets in the repository of the workstation number their structures from 1 and are not affected.
-status: develop
+status: completed
 affected_items:
 - RCM-031
 - RISK-013
