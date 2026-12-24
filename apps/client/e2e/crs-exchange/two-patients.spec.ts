@@ -6,8 +6,11 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
  * What was pushed is read back from the repository. Writes to it, so it runs in the crs-exchange project.
  */
 
-const A = 'PHANTOM-UNCOMPRESSED';
+// Not PHANTOM-UNCOMPRESSED: rtstruct-exchange.spec.ts writes to that one and can run at the same time.
+const A = 'PHANTOM-JPEGLS';
 const B = 'PHANTOM-JPEG2000';
+/** The phantom with doses; nothing is written for it here. */
+const WITH_DOSE = 'PHANTOM-UNCOMPRESSED';
 const orthanc = `http://127.0.0.1:${process.env.CONTOURLAB_ORTHANC_PORT ?? 8042}`;
 
 interface PushedRoi { name: string; contours: number; meanX: number; imageUIDs: string[] }
@@ -211,7 +214,7 @@ test.describe('two patients in one session @links:CRS-005,CRS-006', () => {
   });
 
   test('a dose still loading when the patient is left is not shown on the next one @links:CRS-006 @testing:T1', async ({ page }) => {
-    await openPatient(page, A);
+    await openPatient(page, WITH_DOSE);
     const doses = page.getByTestId('rtdose-entry');
     await page.getByRole('button', { name: /Choose image set and RTS/ }).click();
     await doses.filter({ has: page.getByText('Phantom plan dose', { exact: true }) }).click();
@@ -227,9 +230,9 @@ test.describe('two patients in one session @links:CRS-005,CRS-006', () => {
     await page.waitForTimeout(2_000);
     await expect(page.getByTestId('dose-name')).toHaveCount(0);
 
-    // Back on A its doses can be loaded: none is still marked as loading.
+    // Back on the first patient its doses can be loaded: none is still marked as loading.
     await page.unroute(/\/instances\/[^/?]+$/);
-    await openPatient(page, A);
+    await openPatient(page, WITH_DOSE);
     await page.getByRole('button', { name: /Choose image set and RTS/ }).click();
     await doses.filter({ has: page.getByText('Phantom plan dose', { exact: true }) }).click();
     await page.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
