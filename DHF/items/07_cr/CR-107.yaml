@@ -2,7 +2,7 @@ id: CR-107
 title: Upgrade the Orthanc image to 26.12.0 and assess the new findings of the image scan
 description: |-
   The image scan fails since 2026-12-24: the vulnerability database lists three more CRITICAL findings in the kernel headers package of the pinned Orthanc image 26.11.1, and a failed scan on main holds back the deploy. Image 26.12.0 exists and fixes the 18 findings that CR-055 accepted until such an image was available. Upgrade, remove those 18 acceptances and assess the three that remain.
-status: develop
+status: completed
 affected_items:
 - SOUP-038
 reviewed_items:
