@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { importRtstructDataset } from '../rtstructImport';
+import { importRtstructDataset, RtstructImportError } from '../rtstructImport';
 
 describe('importRtstructDataset @links:SYS-007', () => {
   it('maps RTSTRUCT ROI sequences into a ContourLab structure set @links:CRS-006 @testing:T1', () => {
@@ -207,5 +207,70 @@ describe('importRtstructDataset @links:SYS-007', () => {
 
     expect(structureSet.structures[0].volume_cc).toBeCloseTo(0.5, 4);
     expect(structureSet.structures[1].volume_cc).toBeCloseTo(1.0, 4);
+  });
+});
+
+describe('ROI numbers @links:SRS-075', () => {
+  type Dataset = Parameters<typeof importRtstructDataset>[0];
+  type RoiNumber = number | string | undefined;
+  const NAMES = ['PTV', 'Skin', 'Cord'];
+  const TYPES = ['PTV', 'EXTERNAL', 'AVOIDANCE'];
+  const outline = (size: number) => ({
+    ContourGeometricType: 'CLOSED_PLANAR',
+    ContourData: [0, 0, 0, size, 0, 0, size, size, 0, 0, size, 0],
+  });
+  /** PTV, Skin and Cord with outlines of 10, 20 and 30 mm, under the given numbers. */
+  const file = (numbers: RoiNumber[], references: RoiNumber[] = numbers): Dataset => ({
+    StructureSetROISequence: numbers.map((number, index) => ({ ROINumber: number, ROIName: NAMES[index] })),
+    ROIContourSequence: references.map((number, index) => ({
+      ReferencedROINumber: number,
+      ContourSequence: [outline((index + 1) * 10)],
+    })),
+    RTROIObservationsSequence: references.map((number, index) => ({
+      ReferencedROINumber: number,
+      RTROIInterpretedType: TYPES[index],
+    })),
+  });
+  const read = (dataset: Dataset) => importRtstructDataset(dataset, 'series-1').structures;
+
+  it.each([
+    { title: 'from 0', numbers: [0, 1, 2] },
+    { title: 'as text from 0', numbers: ['0', '1', '2'] },
+    { title: 'in another order', numbers: [3, 1, 2] },
+    { title: 'with a negative one', numbers: [-1, 0, 5] },
+  ])('gives every structure its own contours, type and id with numbers $title @testing:T1', ({ numbers }) => {
+    const structures = read(file(numbers));
+
+    expect(structures.map((s) => [s.name, s.type, s.contours.map((c) => Math.max(...c.points))])).toEqual([
+      ['PTV', 'PTV', [10]],
+      ['Skin', 'EXTERNAL', [20]],
+      ['Cord', 'AVOIDANCE', [30]],
+    ]);
+    expect(new Set(structures.map((s) => s.id)).size).toBe(3);
+  });
+
+  it('reads all contours of a structure that are written in two items @testing:T2', () => {
+    const structures = read(file([0, 1], [0, 1, 0]));
+
+    expect(structures.map((s) => s.contours.map((c) => Math.max(...c.points)))).toEqual([[10, 30], [20]]);
+  });
+
+  it.each([
+    { title: 'a structure without a number', dataset: file([undefined, 1, 2]), names: ['"PTV"'] },
+    { title: 'an empty number', dataset: file([1, '', 2]), names: ['"Skin"'] },
+    { title: 'two structures with one number', dataset: file([1, 2, 1]), names: ['"PTV"', '"Cord"', 'ROI number 1'] },
+    { title: 'contours of an unlisted number', dataset: file([1, 2], [1, 2, 7]), names: ['ROI number 7'] },
+    { title: 'contours without a number', dataset: file([1, 2], [1, 2, undefined]), names: ['without a ROI number'] },
+  ])('refuses $title and names it @testing:T3', ({ dataset, names }) => {
+    expect(() => read(dataset)).toThrow(RtstructImportError);
+    for (const name of names) expect(() => read(dataset)).toThrow(name);
+    expect(() => read(dataset)).toThrow('nothing was loaded');
+  });
+
+  it('ignores an unlisted number that holds no contours @testing:T3', () => {
+    const dataset = file([1, 2]);
+    dataset.ROIContourSequence!.push({ ReferencedROINumber: 7 });
+
+    expect(read(dataset)).toHaveLength(2);
   });
 });
