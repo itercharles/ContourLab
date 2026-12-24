@@ -2,7 +2,7 @@ id: CR-108
 title: Upgrade MedHarness to 0.109.1 and name the files each design item of the persistence module describes
 description: |-
   MODULE-005 holds two separate designs: structure drafts and RTSTRUCT exchange (SWDD-006), and measurement annotations (SWDD-020). A change to a file of one asks for the other too. Name the files of each. On 0.109.0 this would have hidden SWDD-006, which names a file of another module; 0.109.1 corrects that. Upgrade first.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 - SWDD-006
