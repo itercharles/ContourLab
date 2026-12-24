@@ -1,0 +1,104 @@
+id: CR-106
+title: Upgrade MedHarness to 0.109.0 and let the impact check reach the design of the repository panel in another module
+description: DicomRepoPanel.tsx belongs to MODULE-002, but SWDD-006 of MODULE-005 describes how it protects unpublished changes. On CR-101 the impact check did not name SWDD-006 when that file changed. MedHarness 0.109.0 lets a design item name a file of another module and is then asked about when it changes. Upgrade and name the file in SWDD-006.
+status: develop
+affected_items:
+- SOUP-002
+- SWDD-006
+reviewed_items:
+- SRS-017
+- SRS-035
+- SWDD-007
+- SWDD-018
+- MODULE-005
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-073
+affected_risk_items: []
+implementation_notes: MedHarness moves from 0.108.0 to 0.109.0 in the pin, the setup action, the integration guide and SOUP-002. SWDD-006 names DicomRepoPanel.tsx, a file of another module, so that a change to it asks for SWDD-006 and the requirements it implements. No product code or requirement changes.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a change to DicomRepoPanel.tsx asks for 7 items today and for 16 after the change: the same 7, SWDD-006 and its 8 requirements.
+  - |-
+    Tried in a scratch copy with a probe change to each file: rtstructExport.ts and structureDraftStore.ts of MODULE-005 reach the same 12 items before and after, so naming the panel hides nothing.
+  - SWDD-006 names no file of its own module. A file that no design item of its module names still reaches all of them; if SWDD-020 names files later, SWDD-006 has to be checked again.
+  - SWDD-022 also mentions the panel, only as the place of the dose list. The new hint of the check covers it.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SOUP-002
+    evidence: requirements.txt pins the version that SOUP-002 records
+  - id: SWDD-006
+    evidence: Its text says what DicomRepoPanel checks before a workflow switch; CR-101 changed that file and the check did not name it
+  unchanged:
+  - id: SRS-017
+    reason: The health check of the running system does not use MedHarness.
+  - id: SRS-035
+    reason: The contract check passes on 0.109.0 without a change to its rules.
+  - id: SWDD-007
+    reason: The phases of the CI pipeline and the commands they run stay the same.
+  - id: SWDD-018
+    reason: It describes the contract check, whose rules do not change.
+  - id: MODULE-005
+    reason: It owns the same files; the named file stays with MODULE-002.
+  - id: SRS-009
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-010
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-013
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-015
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-047
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-048
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-049
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  - id: SRS-073
+    reason: The design that implements it gains only the name of a file; its text and the behaviour stay.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: MedHarness is a development tool and not part of the product.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: required
+    reason: The detailed design records that SWDD-006 also describes a file of MODULE-002.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 records the new version; verify soup --strict finds nothing against it.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; the workflow tests run on the new version.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No new permission, token or network access.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
