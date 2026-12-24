@@ -5,11 +5,22 @@ import { findPreviousContourSlice } from './previousContourSlice';
 import { useAxialSliceStore } from '../store/axialSliceStore';
 import { useStructureStore } from '../store/structureStore';
 import { imagesPending, useVolumeStore } from '../store/volumeStore';
+import type { ViewportOrientation } from '../store/uiStore';
 import { StructureSetManager } from '../structures/StructureSetManager';
 
 export interface SliceActionResult {
   ok: boolean;
   message: string;
+}
+
+/** Why the slice actions cannot be used with the views as they are, or null. They act on the axial slice only. */
+export function sliceActionBlock(
+  activeViewport: ViewportOrientation | null,
+  maximizedViewport: ViewportOrientation | null
+): string | null {
+  if (maximizedViewport !== null && maximizedViewport !== 'AXIAL') return 'Show the axial view';
+  if (activeViewport === 'SAGITTAL' || activeViewport === 'CORONAL') return 'Acts on the axial slice: make the axial view active';
+  return null;
 }
 
 function resolveContext() {
@@ -41,11 +52,13 @@ export function clearCurrentSlice(): SliceActionResult {
   const onSlice = findContourOnFrame(structure.contours, slice.sopInstanceUID, slice.slicePosition, slice.tolerance);
   if (!onSlice) return { ok: false, message: `${structure.name} has no contour on this slice.` };
 
-  const remaining = structure.contours.filter(
-    (contour) => !isContourOnFrame(contour, slice.sopInstanceUID, slice.slicePosition, slice.tolerance)
+  const deleted = ContourEngine.deleteContourOnSlice(
+    set.id,
+    structure.id,
+    (contour) => isContourOnFrame(contour, slice.sopInstanceUID, slice.slicePosition, slice.tolerance),
+    slice.slicePosition
   );
-  const replaced = ContourEngine.replaceContours(set.id, structure.id, remaining, `Clear slice z=${slice.slicePosition}`);
-  if (!replaced) return { ok: false, message: `Unlock ${structure.name} before clearing a slice.` };
+  if (!deleted) return { ok: false, message: `Unlock ${structure.name} before clearing a slice.` };
   StructureSetManager.refreshVolume(set.id, structure.id, series?.volume.spacing[2] || 1);
   return { ok: true, message: `Cleared ${structure.name} on this slice.` };
 }

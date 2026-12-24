@@ -9,7 +9,7 @@ content: |-
   through visible controls and keyboard shortcuts, target the axial viewport,
   choose the adjacent contour-bearing slice relative to the current axial slice
   position, wrap at the first or last contour slice, and use the active image
-  series slice metadata to scroll to the closest matching image slice. The top
+  series slice metadata to scroll to the closest matching image slice. Slices shall be told apart by the image they lie on, so a contour whose stored position differs from its image's by rounding neither holds the navigation on the slice shown nor counts as a slice of its own. The top
   operation bar shall expose visible Previous and Next contour review controls
   near the contour editing tools. The top operation bar shall also expose
   visible Delete Slice, Undo, and Redo controls for contour editing. Delete
@@ -28,4 +28,6 @@ testing: |
   T3: Given a current slice position, findAdjacentReviewSlice returns the previous contour-bearing slice and wraps from first to last.
   T4: Given a next-slice navigation request, resolveContourReviewScrollDelta returns the target slice and the scroll delta to the closest image frame.
   T5: Given a direct scroll-to-slice request, resolveScrollDeltaToSlice returns the frame delta to the closest matching image frame.
+  T6: Given contours a rounding error above or below their images, next and previous each move to the neighbouring contour-bearing slice from every slice, and wrap at the ends.
+  T7: Given an outline and its hole on one image whose positions differ by rounding, they count as one slice.
 verification_criteria: getReviewSlices returns de-duplicated slices in order, next and previous review slice wrap around at the ends, and the scroll deltas to the target slice match the closest image frame.

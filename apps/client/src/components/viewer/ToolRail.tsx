@@ -2,7 +2,7 @@ import { MPRController } from '../../core/rendering/MPRController';
 import { canEditContours, useUIStore, type ViewerTool } from '../../core/store/uiStore';
 import { activateTool as activateContourTool } from '../../core/input/viewerShortcuts';
 import { STRUCTURE_LOADING_REASON, useStructuresLoading } from '../../core/contouring/structureGuard';
-import { clearCurrentSlice, copyPreviousSlice } from '../../core/contouring/sliceActions';
+import { clearCurrentSlice, copyPreviousSlice, sliceActionBlock } from '../../core/contouring/sliceActions';
 
 type ToolIconName =
   | 'pointer'
@@ -146,12 +146,7 @@ export default function ToolRail() {
   const editable = canEditContours(workflowStage);
   const loadingReason = useStructuresLoading() ? STRUCTURE_LOADING_REASON : null;
 
-  const sliceActionBlocked =
-    maximizedViewport !== null && maximizedViewport !== 'AXIAL'
-      ? 'Show the axial view'
-      : activeViewport === 'SAGITTAL' || activeViewport === 'CORONAL'
-        ? 'Acts on the axial slice: make the axial view active'
-        : null;
+  const sliceActionBlocked = sliceActionBlock(activeViewport, maximizedViewport);
 
   const runItem = (id: string) => {
     if (id === 'clearSlice') setSliceActionMessage(clearCurrentSlice());

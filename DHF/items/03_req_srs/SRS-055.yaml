@@ -1,13 +1,18 @@
 id: SRS-055
 title: Software shall clear the active structure's contour on the current slice as one undoable step
-content: Clear slice shall remove the contours of the active structure on the axial slice shown, those the overlay finds on that image, in one undoable step. On a slice where the structure has no contour it shall change nothing and say so. A locked structure shall be refused before anything changes, with a message of its own. The message names the structure.
+content: |-
+  Clear slice shall remove the contours of the active structure on the axial slice shown, those the overlay finds on that image, in one undoable step. On a slice where the structure has no contour it shall change nothing and say so. A locked structure shall be refused before anything changes, with a message of its own. The message names the structure.
+  The Delete key shall do the same as Clear slice while a contour tool other than Edit contour is active, whichever views are shown: it shall act once, on the axial slice shown, and on no slice that another view is centred on. Where Clear slice is disabled because the axial view is not the one in use, the key shall change nothing and give the reason. With a measurement tool active, with Edit contour active and in the QA stage it shall never change a contour.
 derives_from:
 - SYS-004
 verification_method:
 - Test
-testing: |-
+testing: |
   T1: Given contours of the active structure on the slice shown (including a piece whose position differs from the image's by rounding), Clear slice removes them all and one undo restores them; other slices and structures are unchanged.
   T2: Given no contour on the slice shown, Clear slice changes nothing and says the structure has none there.
   T3: Given a locked structure, Clear slice is refused with a message to unlock it and nothing changes.
   T4: Given the slice the overlay draws, Clear slice acts on that slice and no other.
+  T5: Given the axial, sagittal and coronal views, the last two centred on another slice than the axial one, Delete with the Brush active removes every contour of the axial slice shown (an outline and a hole whose positions differ by rounding too) and nothing else, and one undo restores them.
+  T6: Given the sagittal or coronal view active or maximised, or a locked structure, Delete changes nothing and the reason is shown.
+  T7: Given a measurement tool active (in the QA stage too) or Edit contour active, Delete changes no contour.
 verification_criteria: Clear slice removes only the active structure's contours on the slice shown, once undoably, and refuses a locked structure.

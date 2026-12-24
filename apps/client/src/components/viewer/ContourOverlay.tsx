@@ -8,6 +8,7 @@ import {
   projectContourToCanvasPath,
   type WorldPoint,
 } from '../../core/contouring/contourOverlayUtils';
+import { clearCurrentSlice, sliceActionBlock } from '../../core/contouring/sliceActions';
 import { pickStructureAtPoint, type PickCandidate } from '../../core/contouring/structurePicking';
 import { buildMprMaskBoundaryPath } from '../../core/contouring/contourMaskReslice';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
@@ -466,51 +467,31 @@ export default function ContourOverlay({
         return;
       }
 
+      // Every view mounts this overlay and hears the key; the slice it clears is the axial one.
       if (
         event.key === 'Delete' &&
-        !drawingRef.current &&
-        activeStructureSet &&
-        activeStructure &&
-        !(activeStructure.isLocked ?? false) &&
-        activeSeries &&
-          activeTool !== 'edit' &&
-          activeContourOnSlice
+        orientation === 'AXIAL' &&
+        isContourEditTool &&
+        activeTool !== 'edit' &&
+        !drawingRef.current
       ) {
         event.preventDefault();
-        const deleted = ContourEngine.deleteContourOnSlice(
-          activeStructureSet.id,
-          activeStructure.id,
-          activeContourOnSlice.slicePosition
-        );
-        if (!deleted) {
-          setStatusMessage('Unlock the selected structure before deleting contours.');
-          return;
-        }
-        StructureSetManager.refreshVolume(
-          activeStructureSet.id,
-          activeStructure.id,
-          activeSeries.volume.spacing[2] || 1
-        );
-        setStatusMessage(`Deleted contour on ${activeStructure.name}.`);
-        logClientDebug(
-          'ContourOverlay',
-          `delete:slice viewport=${viewportId} slice=${activeContourOnSlice.slicePosition.toFixed(2)}`
-        );
+        const { activeViewport, maximizedViewport, setSliceActionMessage } = useUIStore.getState();
+        const blocked = sliceActionBlock(activeViewport, maximizedViewport);
+        setSliceActionMessage(blocked ? { ok: false, message: blocked } : clearCurrentSlice());
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    activeContourOnSlice,
-    activeSeries,
-    activeStructure,
-    activeStructureSet,
     activeTool,
+    isContourEditTool,
     isInteractiveTool,
     isMeasurementTool,
     measurementDraftPoints,
     measurements,
+    orientation,
     selectedMeasurementId,
     viewportId,
   ]);

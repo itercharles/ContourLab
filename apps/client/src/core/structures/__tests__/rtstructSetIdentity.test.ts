@@ -94,7 +94,7 @@ describe('structure sets with the same label and ROI numbers', () => {
 
   it.each([
     ['a replaced contour list', (set: StructureSet) => ContourEngine.replaceContours(set.id, 'roi-1', [set.structures[0].contours[0]])],
-    ['a deleted contour', (set: StructureSet) => ContourEngine.deleteContourOnSlice(set.id, 'roi-1', 1)],
+    ['a deleted contour', (set: StructureSet) => ContourEngine.deleteContourOnSlice(set.id, 'roi-1', (contour) => contour.slicePosition === 1, 1)],
   ])('@links:SRS-007 @testing:T11 does not undo %s on a version loaded after it', (_name, edit) => {
     load(importSet(SERIES_A, 0));
     expect(edit(setOf(SERIES_A))).toBe(true);
