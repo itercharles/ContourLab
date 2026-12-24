@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { StructureSet } from '@contourlab/shared-types';
+import type { ContourSlice, StructureSet } from '@contourlab/shared-types';
 import { exportRtstructObject } from '../rtstructExport';
 import { importRtstructArrayBuffer } from '../rtstructImport';
+import { computeVolume } from '../VolumeCalculator';
 import { DicomMetadataStore, type ImageMetadata } from '../../dicom/DicomMetadataStore';
 import type { LoadedSeries } from '../../store/volumeStore';
 
@@ -132,5 +133,54 @@ describe('RTSTRUCT export then import with the real dcmjs @links:SRS-010,SYS-006
         expect(contour.points[i]).toBeCloseTo(value, 4);
       });
     });
+  });
+});
+
+describe('structures with holes @links:SRS-010', () => {
+  const LOW = -12.5;
+  const HIGH = -10;
+  const box = (z: number, x0: number, y0: number, x1: number, y1: number): ContourSlice => ({
+    referencedSOPInstanceUID: '',
+    slicePosition: z,
+    points: new Float32Array([x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z]),
+    isClosed: true,
+  });
+
+  async function roundTrip(...structures: ContourSlice[][]) {
+    const set: StructureSet = {
+      ...structureSet,
+      structures: structures.map((contours, index) => ({
+        ...structureSet.structures[0], id: `roi-${index}`, name: `S${index}`, contours,
+      })),
+    };
+    const buffer = await (await exportRtstructObject(loadedSeries, set)).blob.arrayBuffer();
+    const { data } = await import('dcmjs');
+    const file = data.DicomMetaDictionary.naturalizeDataset(data.DicomMessage.readFile(buffer).dict) as {
+      ROIContourSequence: Array<{ ContourSequence: Array<{ ContourGeometricType: string }> }>;
+    };
+    return {
+      types: file.ROIContourSequence.map((roi) => roi.ContourSequence.map((contour) => contour.ContourGeometricType)),
+      read: await importRtstructArrayBuffer(buffer, loadedSeries.seriesUID, 2.5),
+    };
+  }
+
+  it('writes every outline of a structure with a hole as XOR and reads the same structure back @testing:T17', async () => {
+    const ring = [box(LOW, 0, 0, 20, 20), box(LOW, 5, 5, 15, 15), box(HIGH, 0, 0, 20, 20)];
+    const innerFirst = [box(LOW, 5, 5, 15, 15), box(LOW, 0, 0, 20, 20)];
+    const cross = [box(LOW, 0, 5, 20, 10), box(LOW, 5, 0, 10, 20)];
+    const { types, read } = await roundTrip(ring, innerFirst, cross);
+
+    expect(types).toEqual([ring, innerFirst, cross].map((contours) => contours.map(() => 'CLOSEDPLANAR_XOR')));
+    expect(read.structures[0].contours.map((contour) => [...contour.points])).toEqual(ring.map((contour) => [...contour.points]));
+    // (400 - 100) mm2 and 400 mm2, each 2.5 mm thick.
+    expect(computeVolume(read.structures[0], 2.5)).toBeCloseTo(1.75, 6);
+  });
+
+  it('writes separate pieces, and outlines over one another on different slices, as closed outlines @testing:T18', async () => {
+    const pieces = [box(LOW, 0, 0, 10, 10), box(LOW, 15, 0, 25, 10)];
+    const stacked = [box(LOW, 0, 0, 20, 20), box(HIGH, 5, 5, 15, 15)];
+    const { types } = await roundTrip(pieces, stacked);
+
+    expect(types).toEqual([['CLOSED_PLANAR', 'CLOSED_PLANAR'], ['CLOSED_PLANAR', 'CLOSED_PLANAR']]);
   });
 });
