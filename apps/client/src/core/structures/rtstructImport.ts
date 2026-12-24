@@ -72,6 +72,24 @@ function mapRtRoiType(value: string | null | undefined): { type: StructureType; 
 // A missing geometric type is read as an outline; outlines with holes (XOR) are stored as such here too.
 const OUTLINE_TYPES = new Set(['', 'CLOSED_PLANAR', 'CLOSEDPLANAR_XOR']);
 
+// The tilt up to which seriesGeometry.ts accepts an image series as axial (2.6 degrees), as rise over width.
+const AXIAL_MAX_RISE = 0.045;
+const AXIAL_ROUNDING_MM = 0.1;
+
+/** False for an outline drawn in a sagittal, coronal or oblique plane, which has no single slice to lie on. */
+function liesOnAxialSlice(points: number[]): boolean {
+  const spread = (axis: number) => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (let index = axis; index < points.length; index += 3) {
+      min = Math.min(min, points[index]);
+      max = Math.max(max, points[index]);
+    }
+    return max - min;
+  };
+  return spread(2) <= Math.max(AXIAL_ROUNDING_MM, AXIAL_MAX_RISE * Math.max(spread(0), spread(1)));
+}
+
 function sortContours(sequence: RtstructContour[]): {
   contours: ContourSlice[];
   otherContours: OtherContour[];
@@ -92,7 +110,7 @@ function sortContours(sequence: RtstructContour[]): {
     }
     const geometricType = contour.ContourGeometricType?.trim() ?? '';
     const referencedSOPInstanceUID = contour.ContourImageSequence?.[0]?.ReferencedSOPInstanceUID ?? '';
-    if (OUTLINE_TYPES.has(geometricType) && points.length >= 9) {
+    if (OUTLINE_TYPES.has(geometricType) && points.length >= 9 && liesOnAxialSlice(points)) {
       contours.push({
         referencedSOPInstanceUID,
         slicePosition: getSlicePosition(points),

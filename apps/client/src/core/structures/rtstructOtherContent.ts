@@ -2,18 +2,25 @@ import type { OtherContour, Structure, StructureSet } from '@contourlab/shared-t
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-function counts(contours: OtherContour[]): { points: number; lines: number; rest: number } {
+const CLOSED_TYPES = new Set(['CLOSED_PLANAR', 'CLOSEDPLANAR_XOR']);
+
+function counts(contours: OtherContour[]): { points: number; lines: number; nonAxial: number; rest: number } {
   const points = contours.filter((contour) => contour.geometricType === 'POINT').length;
   const lines = contours.filter((contour) => contour.geometricType.startsWith('OPEN_')).length;
-  return { points, lines, rest: contours.length - points - lines };
+  // The import keeps a closed contour of three or more points here only when it is not on an axial slice.
+  const nonAxial = contours.filter(
+    (contour) => CLOSED_TYPES.has(contour.geometricType) && contour.points.length >= 9
+  ).length;
+  return { points, lines, nonAxial, rest: contours.length - points - lines - nonAxial };
 }
 
 /** What a structure holds besides outlines, e.g. "1 point, 2 open lines"; undefined when there is nothing. */
 export function describeOtherContours(structure: Structure): string | undefined {
-  const { points, lines, rest } = counts(structure.otherContours ?? []);
+  const { points, lines, nonAxial, rest } = counts(structure.otherContours ?? []);
   const parts = [
     points > 0 ? plural(points, 'point') : '',
     lines > 0 ? plural(lines, 'open line') : '',
+    nonAxial > 0 ? plural(nonAxial, 'non-axial outline') : '',
     rest > 0 ? plural(rest, 'other contour') : '',
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : undefined;
@@ -47,7 +54,7 @@ export function otherContentNotices(structureSet: StructureSet): Array<{ title: 
     ...(held.length > 0
       ? [{
           title: 'Not everything is shown',
-          message: `Points and open lines are not shown in the views. They are kept, and a push writes them back unchanged: ${held.join(', ')}.`,
+          message: `Points, open lines and outlines that do not lie on an axial slice are not shown in the views or counted in a volume. They are kept, and a push writes them back unchanged: ${held.join(', ')}.`,
         }]
       : []),
     ...(lost.length > 0

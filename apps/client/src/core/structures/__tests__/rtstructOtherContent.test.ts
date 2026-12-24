@@ -6,6 +6,7 @@ import { useStructureStore } from '../../store/structureStore';
 import type { LoadedSeries } from '../../store/volumeStore';
 import { analyzeContourQuality } from '../contourQuality';
 import { exportRtstructObject } from '../rtstructExport';
+import { describeOtherContours, otherContentNotices } from '../rtstructOtherContent';
 import { importRtstructArrayBuffer, importRtstructDataset } from '../rtstructImport';
 import { analyzeRtssQuality } from '../rtssQuality';
 import { exportStructureSets, importStructureSets } from '../structurePersistence';
@@ -94,6 +95,46 @@ describe('parts of an RTSTRUCT that cannot be edited @links:SRS-074', () => {
     expect(structure.contours).toHaveLength(2);
     expect(structure).not.toHaveProperty('otherContours');
     expect(structure).not.toHaveProperty('interpretedType');
+  });
+
+  const sagittal = [5, 0, -20, 5, 20, -20, 5, 20, 0, 5, 0, 0];
+  const coronal = [0, 5, -20, 20, 5, -20, 20, 5, 0, 0, 5, 0];
+  const oblique = [0, 0, -20, 20, 0, -20, 20, 20, 0, 0, 20, 0];
+
+  it('keeps closed contours that do not lie on an axial slice apart, and writes them back unchanged @testing:T9', async () => {
+    const shifted = [0, 5, 10].map((offset) => oblique.map((value, index) => (index % 3 === 0 ? value + offset : value)));
+    const before = importRtstructDataset(file([
+      { name: 'Mixed', type: 'PTV', contours: [contour('CLOSED_PLANAR', square, IMAGE), contour('CLOSED_PLANAR', sagittal), contour('CLOSEDPLANAR_XOR', coronal)] },
+      { name: 'Oblique', type: 'CTV', contours: shifted.map((points) => contour('CLOSED_PLANAR', points)) },
+    ]), SERIES, 2.5);
+
+    expect(before.structures.map((s) => s.contours.length)).toEqual([1, 0]);
+    expect(before.structures.map((s) => s.volume_cc)).toEqual([1, 0]);
+    expect(before.structures.map(describeOtherContours)).toEqual(['2 non-axial outlines', '3 non-axial outlines']);
+    const [notice, ...rest] = otherContentNotices(before);
+    expect(notice.message).toContain('do not lie on an axial slice');
+    expect(notice.message).toContain('Mixed (2 non-axial outlines), Oblique (3 non-axial outlines)');
+    expect(rest).toEqual([]);
+
+    const after = await importRtstructArrayBuffer(await exported(before), SERIES, 2.5);
+    expect(after.structures.map((s) => s.otherContours)).toEqual(before.structures.map((s) => s.otherContours));
+    expect(named(after, 'Mixed').otherContours?.map((c) => [c.geometricType, c.points])).toEqual([
+      ['CLOSED_PLANAR', sagittal],
+      ['CLOSEDPLANAR_XOR', coronal],
+    ]);
+  });
+
+  it('reads an outline that is axial but for rounding or an accepted image tilt as an outline @testing:T10', () => {
+    const tilted = (width: number, rise: number) => [0, 0, 0, width, 0, 0, width, width, rise, 0, width, rise];
+    const read = (points: number[]) => importRtstructDataset(
+      file([{ name: 'PTV', type: 'PTV', contours: [contour('CLOSED_PLANAR', points)] }]), SERIES
+    ).structures[0].contours.length;
+
+    expect(read(tilted(1, 0.1))).toBe(1);
+    // The series check accepts a direction cosine down to 0.999.
+    const acceptedTilt = Math.tan(Math.acos(0.999));
+    expect(read(tilted(400, 400 * acceptedTilt))).toBe(1);
+    expect(read(tilted(400, 400 * 0.05))).toBe(0);
   });
 
   it('writes them back unchanged @testing:T2 @testing:T3', async () => {
