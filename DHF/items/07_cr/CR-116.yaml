@@ -1,7 +1,7 @@
 id: CR-116
 title: Upgrade MedHarness to 0.111.0
 description: Move the MedHarness pin from 0.110.0 to 0.111.0. From 0.111.0 one reason in an impact record can cover the requirements a design item implements, verify impact ignores past CRs that changed more than 30 items when it looks for what changed together, and verify dhf words a design path that matches no file more clearly. Compare the checks and the generated documents of both versions before the change.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
