@@ -4,7 +4,7 @@ description: |-
   A closed contour of a loaded structure set is taken as an outline on one axial slice, at the average z of its points, also when it was drawn in a sagittal, coronal or oblique plane. Several such contours can end up on the same slice.
   Reproduced: three square contours at 45 degrees, 5 mm apart, are put on one slice and give a volume of 1.0 cc with no quality warning. Three sagittal squares give 0.0 cc and are reported as degenerate.
   None of the 2453 contours in the repository of the workstation is affected; all of them are flat.
-status: develop
+status: completed
 affected_items:
 - RCM-029
 - RISK-003
