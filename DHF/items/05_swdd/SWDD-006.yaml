@@ -238,6 +238,7 @@ content: |
   What the editor cannot show (CR-114): importRtstructDataset() puts a contour that is not CLOSED_PLANAR, that has fewer than three points, or that does not lie on an axial slice (liesOnAxialSlice(), CR-117), into Structure.otherContours with its geometric type, coordinates and image reference, and keeps an RT ROI Interpreted Type without a StructureType in Structure.interpretedType. CLOSEDPLANAR_XOR and a missing geometric type are read as closed outlines. exportRtstructObject() writes otherContours after the outlines and prefers interpretedType to the structure type. All editing works on Structure.contours and leaves otherContours alone; choosing a type clears interpretedType. Contours with incomplete coordinates are counted in Structure.unreadableContours. rtstructOtherContent.ts words both for the structure panel and for the notice that DicomRepoPanel gives after loading.
   Contour quality (CR-115): analyzeContourQuality() groups the contours with contoursBySlice() and takes area and centroid of each slice from sliceRegion(), both in VolumeCalculator.ts, which computeVolume() uses too (even-odd filling). StructurePanel passes the z positions of the image slices, from which gaps are found.
   Holes (CR-118): exportRtstructObject() writes CLOSEDPLANAR_XOR for all outlines of a structure when contoursOverlap() in VolumeCalculator.ts finds a slice whose contours are nested or cross, or when the structure keeps a contour that was read with that type; otherwise CLOSED_PLANAR. Contours in Structure.otherContours keep the type they were read with.
+  ROI numbers (CR-119): importRtstructDataset() reads them with roiNumber(), which gives undefined for anything but a whole number, and throws RtstructImportError before it builds any structure when a number is missing, repeated or not listed (SRS-075). DicomRepoPanel shows the message through the path of a failed load.
 implements:
 - SRS-009
 - SRS-010
@@ -248,6 +249,7 @@ implements:
 - SRS-049
 - SRS-073
 - SRS-074
+- SRS-075
 module:
 - MODULE-005
 paths:

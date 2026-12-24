@@ -1,0 +1,131 @@
+id: CR-119
+title: Match contours to structures by ROI number without guessing
+description: |-
+  The import reads a ROI number of 0 as missing and takes the position in the list instead. DICOM only asks that ROI numbers are unique, so a structure set may count from 0.
+  Reproduced with a file that numbers its structures 0, 1 and 2: the first structure gets the outline and the type of the second one, both get the same internal id, and nothing is said. A missing or repeated ROI number gives the same result. When the contours of one structure are written in two items, only the last is kept; contours for a structure that is not listed are dropped without a word.
+  The seven structure sets in the repository of the workstation number their structures from 1 and are not affected.
+status: develop
+affected_items:
+- RCM-031
+- RISK-013
+- SRS-075
+- SWDD-006
+affected_risk_items:
+- RCM-031
+- RISK-013
+reviewed_items:
+- RCM-029
+- SRS-001
+- SRS-002
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-033
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SRS-073
+- SRS-074
+- SWDD-002
+- SWDD-015
+- SYS-007
+implementation_notes: The import takes every whole ROI number as written, joins contours of one structure from several items, and refuses a structure set whose ROI numbers are missing, repeated or not listed. The message names the structures.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: with ROI numbers 0, 1 and 2 the first structure got the outline and the type of the second one. Every structure gets its own now.
+  - Files with missing or repeated ROI numbers were loaded with guessed contours. They are refused now, with the reason.
+  - The seven structure sets in the repository of the workstation number their structures from 1 and are read as before.
+  - A structure set loaded wrongly before this change can still be in a local draft or have been pushed. None of the stored ones has such numbers.
+  - No risk item covered contours given to the wrong structure, so RISK-013 is new. Its estimates are those of the agent and were not reviewed by a clinical expert.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SYS-007
+    evidence: importRtstructDataset() took toNumber(roi.ROINumber) || index + 1, which replaces 0 by the position in the list
+  unchanged:
+  - id: SWDD-002
+    reason: Only a test is added to this module; queries, image identifiers, loading and the list of plans do not change.
+    covers:
+    - SRS-001
+    - SRS-002
+    - SRS-070
+  - id: SWDD-015
+    reason: Only a test is added to this module; how versions are grouped, loaded and compared does not change.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SYS-007
+    reason: It asks to load a chosen RTSTRUCT with the right names, types and contours; how they are matched is said in SRS-075.
+  - id: SRS-009
+    reason: Drafts hold structures after import and are not changed.
+  - id: SRS-010
+    reason: The export numbers the structures from 1, as before.
+  - id: SRS-013
+    reason: The quality check is not changed.
+  - id: SRS-015
+    reason: A comparison with a refused structure set shows the error, as for any file that cannot be read; its rules do not change.
+  - id: SRS-047
+    reason: Which structure sets are listed is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-073
+    reason: A refused structure set takes the path of a failed load, which already leaves the structures as they were.
+  - id: SRS-074
+    reason: What is kept as read is not changed; contours of an unlisted structure make the file refused instead of being dropped.
+  - id: RCM-029
+    reason: It covers content of listed structures, which is kept as before.
+  created:
+  - id: SRS-075
+    reason: No requirement said how contours are matched to structures.
+  - id: RISK-013
+    reason: No risk item covered contours given to the wrong structure.
+  - id: RCM-031
+    reason: It controls RISK-013.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Loading structure sets exists; it stops guessing.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-075 is new.
+    items:
+    - SRS-075
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 describes the check of the numbers.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: Contours given to the wrong structure are a new risk with its own control.
+    items:
+    - RISK-013
+    - RCM-031
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for the numbers, split items, refusal and the message.
+    items:
+    - SRS-075
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The user is told which structures cannot be told apart.
+    items:
+    - SRS-075

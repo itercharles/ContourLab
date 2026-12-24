@@ -382,6 +382,30 @@ describe('while a structure set is being loaded from the repository @links:SRS-0
   });
 });
 
+describe('a structure set whose ROI numbers do not tell the structures apart @links:SRS-075', () => {
+  it('is not loaded, the user is told why, and the structures in the workspace stay @testing:T4', async () => {
+    const { importRtstructDataset } = await vi.importActual<typeof import('../../core/structures/rtstructImport')>(
+      '../../core/structures/rtstructImport'
+    );
+    mocks.importRtstructArrayBuffer.mockImplementation(async () => importRtstructDataset({
+      StructureSetROISequence: [{ ROINumber: 1, ROIName: 'Tumour' }, { ROINumber: 1, ROIName: 'Heart' }],
+    }, 'series-1'));
+    const confirm = vi.spyOn(window, 'confirm');
+    const download = holdDownload();
+    await openPatientAndWaitForDownload();
+    const mine = makeStructureSet();
+    act(() => store().addStructureSet({ ...mine, id: 'ss-mine', structures: [{ ...mine.structures[0], name: 'Mine' }] }));
+
+    await download.finish();
+
+    await waitFor(() => expect(isLoading()).toBe(false));
+    const activity = useActivityStore.getState().activities.find((item) => item.title === 'Structure set not loaded');
+    expect(activity?.message).toContain('The structures "Tumour" and "Heart" have the same ROI number 1.');
+    expect(names()).toEqual(['Mine']);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
 describe('local draft against the repository @links:SRS-009', () => {
   it('restores the draft when a patient is opened, does not load the repository set, and shows it as not pushed @testing:T8 @testing:T9', async () => {
     mocks.loadStructureDraftForSeries.mockResolvedValue(draft(NEWER));

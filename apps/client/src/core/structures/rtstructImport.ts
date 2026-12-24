@@ -134,6 +134,63 @@ function getSlicePosition(points: number[]): number {
   return zValues.reduce((sum, z) => sum + z, 0) / zValues.length;
 }
 
+/** The structure set does not tell which contours belong to which structure; nothing is imported. */
+export class RtstructImportError extends Error {
+  constructor(reason: string) {
+    super(`${reason} It cannot be told which contours belong to which structure, so nothing was loaded.`);
+    this.name = 'RtstructImportError';
+  }
+}
+
+/** Every whole number counts, 0 and negative ones too. */
+function roiNumber(value: number | string | null | undefined): number | undefined {
+  if (value === null || value === undefined || String(value).trim() === '') return undefined;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) ? parsed : undefined;
+}
+
+/** The structures with their ROI numbers, which must be there and be different from one another. */
+function numberRois(rois: RtstructRoi[]): Array<{ number: number; name: string }> {
+  const names = new Map<number, string>();
+  return rois.map((roi, index) => {
+    const number = roiNumber(roi.ROINumber);
+    const label = roi.ROIName?.trim();
+    if (number === undefined) {
+      throw new RtstructImportError(`The structure "${label || `at position ${index + 1}`}" has no ROI number.`);
+    }
+    const name = label || `ROI ${number}`;
+    const other = names.get(number);
+    if (other !== undefined) {
+      throw new RtstructImportError(`The structures "${other}" and "${name}" have the same ROI number ${number}.`);
+    }
+    names.set(number, name);
+    return { number, name };
+  });
+}
+
+/** One item for each ROI number; the contours of a structure may be spread over several items. */
+function groupContours(items: RtstructRoiContour[], known: Set<number>): Map<number, RtstructRoiContour> {
+  const byRoi = new Map<number, RtstructRoiContour>();
+  for (const item of items) {
+    const number = roiNumber(item.ReferencedROINumber);
+    if (number === undefined || !known.has(number)) {
+      if (!item.ContourSequence?.length) continue;
+      throw new RtstructImportError(
+        number === undefined
+          ? 'The file holds contours without a ROI number.'
+          : `The file holds contours for ROI number ${number}, which no structure has.`
+      );
+    }
+    const earlier = byRoi.get(number);
+    byRoi.set(number, {
+      ...item,
+      ROIDisplayColor: earlier?.ROIDisplayColor ?? item.ROIDisplayColor,
+      ContourSequence: [...(earlier?.ContourSequence ?? []), ...(item.ContourSequence ?? [])],
+    });
+  }
+  return byRoi;
+}
+
 function buildId(prefix: string, value: string | number): string {
   return `${prefix}-${String(value).replace(/[^a-z0-9_-]+/gi, '-')}`;
 }
@@ -143,26 +200,22 @@ export function importRtstructDataset(
   referencedSeriesUID: string,
   sliceThickness_mm?: number
 ): StructureSet {
-  const observationsByRoi = new Map<number, RtstructObservation>();
+  const rois = numberRois(dataset.StructureSetROISequence ?? []);
+  const contoursByRoi = groupContours(dataset.ROIContourSequence ?? [], new Set(rois.map((roi) => roi.number)));
+  const observationsByRoi = new Map<number | undefined, RtstructObservation>();
   for (const observation of dataset.RTROIObservationsSequence ?? []) {
-    observationsByRoi.set(toNumber(observation.ReferencedROINumber), observation);
+    observationsByRoi.set(roiNumber(observation.ReferencedROINumber), observation);
   }
 
-  const contoursByRoi = new Map<number, RtstructRoiContour>();
-  for (const roiContour of dataset.ROIContourSequence ?? []) {
-    contoursByRoi.set(toNumber(roiContour.ReferencedROINumber), roiContour);
-  }
-
-  const structures: Structure[] = (dataset.StructureSetROISequence ?? []).map((roi, index) => {
-    const roiNumber = toNumber(roi.ROINumber) || index + 1;
-    const roiContour = contoursByRoi.get(roiNumber);
-    const observation = observationsByRoi.get(roiNumber);
+  const structures: Structure[] = rois.map(({ number, name }) => {
+    const roiContour = contoursByRoi.get(number);
+    const observation = observationsByRoi.get(number);
     const color = toNumberArray(roiContour?.ROIDisplayColor);
     const { contours, otherContours, unreadableContours } = sortContours(roiContour?.ContourSequence ?? []);
 
     const structure: Structure = {
-      id: buildId('roi', roiNumber),
-      name: roi.ROIName?.trim() || `ROI ${roiNumber}`,
+      id: buildId('roi', number),
+      name,
       ...mapRtRoiType(observation?.RTROIInterpretedType),
       color: [
         color[0] ?? 255,

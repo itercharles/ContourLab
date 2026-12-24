@@ -1,0 +1,10 @@
+id: RISK-013
+title: A structure carries the contours of another structure
+hazard: A structure of a loaded structure set is shown and pushed with the outlines or the type of another one, for example a target with the outline of an organ.
+cause: ROI numbers that the import reads wrongly, that are missing or that are used twice, so that contours are given to the wrong structure.
+effect: Planning takes the wrong region for the target or for an organ at risk.
+severity_pre: S5
+probability_pre: P2
+severity_post: S5
+probability_post: P1
+risk_acceptability: ALARP

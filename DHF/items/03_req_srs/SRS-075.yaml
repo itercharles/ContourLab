@@ -1,0 +1,15 @@
+id: SRS-075
+title: Software shall give each loaded structure the contours of its own ROI number, or refuse the structure set
+content: |-
+  When an RT Structure Set is loaded or compared, each structure shall get the contours and the type that the file gives for its ROI Number (3006,0022). Every whole number shall be taken as it is, including 0 and negative ones; a position in the list shall never stand in for a number. When the contours of one structure are written in several items, all of them shall be read.
+  The software shall refuse a structure set in which this cannot be told: when a structure has no ROI number, when two structures have the same one, or when there are contours for a number that no structure has. It shall then say which structures or numbers are concerned, load nothing, and leave the structures in the workspace as they were.
+derives_from:
+- SYS-007
+verification_method:
+- Test
+testing: |-
+  T1: Given ROI numbers that start at 0, are negative or are written as text, every structure gets its own contours and type, and an internal id of its own.
+  T2: Given the contours of one structure in two items, all of them are read.
+  T3: Given a structure without a ROI number, two structures with the same one, or contours for a number that no structure has, the import is refused and the message names them.
+  T4: Given such a file in the repository, loading it tells the user why and leaves the structures in the workspace unchanged.
+verification_criteria: No structure is ever shown with the contours or the type of another one, whatever ROI numbers the file uses; a file that does not tell which contours belong to which structure is refused with a reason.
