@@ -421,7 +421,7 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await panel.getByRole('button', { name: 'Second − first', exact: true }).click();
     await expect(panel.getByTestId('dose-name')).toHaveText(`${REVERSED} minus Phantom plan dose`, { timeout: 60_000 });
     // The same analytic dose on two grids: the difference is 0 Gy to the stored precision.
-    await expect(panel.getByTestId('dose-summary')).toContainText(/[+−]0\.00 Gy to [+−]0\.00 Gy/);
+    await expect(panel.getByTestId('dose-summary')).toContainText('Gy · 0.00 Gy to 0.00 Gy');
     await expect(panel.getByTestId('difference-not-available')).toBeVisible();
     for (const id of VIEWPORTS) {
       const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
