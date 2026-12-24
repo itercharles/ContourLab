@@ -1,7 +1,7 @@
 id: CR-106
 title: Upgrade MedHarness to 0.109.0 and let the impact check reach the design of the repository panel in another module
 description: DicomRepoPanel.tsx belongs to MODULE-002, but SWDD-006 of MODULE-005 describes how it protects unpublished changes. On CR-101 the impact check did not name SWDD-006 when that file changed. MedHarness 0.109.0 lets a design item name a file of another module and is then asked about when it changes. Upgrade and name the file in SWDD-006.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 - SWDD-006
