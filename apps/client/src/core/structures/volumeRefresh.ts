@@ -1,4 +1,4 @@
-import type { Structure } from '@contourlab/shared-types';
+import type { Structure, StructureSet } from '@contourlab/shared-types';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../store/volumeStore';
 import { slicePositionZ } from '../dicom/slicePosition';
@@ -13,6 +13,21 @@ export function structureVolumeOn(structure: Structure, series: LoadedSeries, fa
     return z === undefined ? [] : [z];
   });
   return computeVolume(structure, fallbackThickness_mm ?? (series.volume.spacing[2] || 1), positions);
+}
+
+/**
+ * The structure set with every volume computed on its image set, so that two sets can be compared.
+ * Without the image set the volumes are not known.
+ */
+export function withVolumes(structureSet: StructureSet, seriesUID: string): StructureSet {
+  const series = useVolumeStore.getState().loadedSeries.find((candidate) => candidate.seriesUID === seriesUID);
+  return {
+    ...structureSet,
+    structures: structureSet.structures.map((structure) => ({
+      ...structure,
+      volume_cc: series ? structureVolumeOn(structure, series) : undefined,
+    })),
+  };
 }
 
 /**

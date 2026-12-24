@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ContourSlice, StructureSet } from '@contourlab/shared-types';
-import { installVolumeRefresh, structureVolumeOn } from '../volumeRefresh';
+import { installVolumeRefresh, structureVolumeOn, withVolumes } from '../volumeRefresh';
+import { compareStructureSets } from '../structureSetCompare';
 import { StructureSetManager } from '../StructureSetManager';
 import { useStructureStore } from '../../store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../../store/volumeStore';
@@ -131,5 +132,19 @@ describe('installVolumeRefresh with structure sets of different image sets that 
     }).not.toThrow();
     expect(volumeIn('series-1')).toBeCloseTo((100 * 3) / 1000, 10);
     expect(volumeIn('series-2')).toBeCloseTo((400 * 3) / 1000, 10);
+  });
+});
+
+describe('withVolumes @links:SRS-015', () => {
+  it('gives equal structure sets equal volumes on uneven slices, whatever they were stored with @testing:T7', () => {
+    useVolumeStore.setState({ loadedSeries: [loadedSeries([0, 2, 10])] });
+    const contours = [square(100, 0), square(100, 2), square(100, 10)];
+    const [stored, imported] = [structureSet(contours, 42), structureSet(contours, 0)].map((set) => withVolumes(set, 'series-1'));
+    expect(imported.structures[0].volume_cc).toBeCloseTo(10 * (2 + 5 + 8), 6);
+    expect(compareStructureSets(stored, imported).changedCount).toBe(0);
+  });
+
+  it('knows no volume without the image set @testing:T7', () => {
+    expect(withVolumes(structureSet([square(10)], 42), 'another').structures[0].volume_cc).toBeUndefined();
   });
 });

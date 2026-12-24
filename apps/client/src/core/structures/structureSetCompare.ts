@@ -1,18 +1,20 @@
-import type { ContourSlice, StructureSet } from '@contourlab/shared-types';
-import { getReviewSlices } from './contourReview';
+import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
+import { outlineDistanceMm } from './outlineDistance';
 
 export interface StructureComparisonRow {
+  /** Unique within a comparison, also when several ROIs have the same name. */
+  key: string;
   name: string;
   status: 'added' | 'removed' | 'changed' | 'unchanged';
   currentStructureId?: string;
   previousStructureId?: string;
   targetSlicePosition?: number;
-  volumeDeltaCc: number;
+  /** Undefined when either volume is not known. */
+  volumeDeltaCc?: number;
   sliceDelta: number;
-  previousVolumeCc: number;
-  currentVolumeCc: number;
-  previousSliceCount: number;
-  currentSliceCount: number;
+  /** Largest distance between the two outlines on the slices they share. */
+  outlineDistanceMm: number;
+  typeChange?: string;
 }
 
 export interface StructureSetComparison {
@@ -22,126 +24,99 @@ export interface StructureSetComparison {
   rows: StructureComparisonRow[];
 }
 
-function normalizeName(name: string): string {
-  return name.trim().toUpperCase();
+export const VOLUME_TOLERANCE_CC = 0.1;
+export const OUTLINE_TOLERANCE_MM = 0.1;
+const SAME_SLICE_MM = 0.01;
+
+/** ROIs by name; the second ROI with a name is paired with the second one of the other set. */
+function byName(structureSet: StructureSet): Map<string, Structure> {
+  const seen = new Map<string, number>();
+  return new Map(structureSet.structures.map((structure) => {
+    const name = structure.name.trim().toUpperCase();
+    const occurrence = (seen.get(name) ?? 0) + 1;
+    seen.set(name, occurrence);
+    return [`${name}#${occurrence}`, structure];
+  }));
 }
 
-function getContourAreaMm2(contour: ContourSlice): number {
-  const pointCount = contour.points.length / 3;
-  if (pointCount < 3) return 0;
-
-  let area = 0;
-  for (let index = 0; index < pointCount; index += 1) {
-    const nextIndex = (index + 1) % pointCount;
-    const x = contour.points[index * 3];
-    const y = contour.points[index * 3 + 1];
-    const nextX = contour.points[nextIndex * 3];
-    const nextY = contour.points[nextIndex * 3 + 1];
-    area += x * nextY - nextX * y;
+function bySlice(structure: Structure | undefined): Map<number, ContourSlice[]> {
+  const slices = new Map<number, ContourSlice[]>();
+  for (const contour of structure?.contours ?? []) {
+    if (contour.points.length === 0) continue;
+    const slice = Math.round(contour.slicePosition / SAME_SLICE_MM);
+    const onSlice = slices.get(slice);
+    if (onSlice) onSlice.push(contour);
+    else slices.set(slice, [contour]);
   }
-
-  return Math.abs(area) / 2;
+  return new Map([...slices].sort(([a], [b]) => a - b));
 }
 
-function findTargetSlicePosition(
-  previousContours: ContourSlice[] | undefined,
-  currentContours: ContourSlice[] | undefined,
-  status: StructureComparisonRow['status']
-): number | undefined {
-  const previousSlices = getReviewSlices(previousContours ?? []).map((slice) => slice.slicePosition);
-  const currentSlices = getReviewSlices(currentContours ?? []).map((slice) => slice.slicePosition);
+function compareStructures(key: string, previous?: Structure, current?: Structure): StructureComparisonRow {
+  const before = bySlice(previous);
+  const after = bySlice(current);
+  const firstOnlyIn = (slices: Map<number, ContourSlice[]>, other: Map<number, ContourSlice[]>) =>
+    [...slices].find(([slice]) => !other.has(slice))?.[1][0].slicePosition;
+  const firstOf = (slices: Map<number, ContourSlice[]>) => [...slices.values()][0]?.[0].slicePosition;
 
-  if (status === 'added') return currentSlices[0];
-  if (status === 'removed') return previousSlices[0];
-
-  const previousSet = new Set(previousSlices);
-  const currentSet = new Set(currentSlices);
-  const addedSlices = currentSlices.filter((slice) => !previousSet.has(slice));
-  if (addedSlices.length > 0) return addedSlices[0];
-
-  const removedSlices = previousSlices.filter((slice) => !currentSet.has(slice));
-  if (removedSlices.length > 0) {
-    return currentSlices[0] ?? removedSlices[0];
-  }
-
-  const previousBySlice = new Map(
-    (previousContours ?? []).map((contour) => [contour.slicePosition, contour] as const)
-  );
-  const currentBySlice = new Map(
-    (currentContours ?? []).map((contour) => [contour.slicePosition, contour] as const)
-  );
-  const commonSlices = currentSlices.filter((slice) => previousBySlice.has(slice));
-  let largestAreaDelta = 0;
-  let targetSlicePosition: number | undefined;
-
-  for (const slicePosition of commonSlices) {
-    const previousContour = previousBySlice.get(slicePosition);
-    const currentContour = currentBySlice.get(slicePosition);
-    if (!previousContour || !currentContour) continue;
-
-    const areaDelta = Math.abs(
-      getContourAreaMm2(currentContour) - getContourAreaMm2(previousContour)
-    );
-    if (areaDelta > largestAreaDelta) {
-      largestAreaDelta = areaDelta;
-      targetSlicePosition = slicePosition;
+  let largestDistance = 0;
+  let farthestSlice: number | undefined;
+  for (const [slice, contours] of after) {
+    const earlier = before.get(slice);
+    if (!earlier) continue;
+    const distance = outlineDistanceMm(earlier, contours);
+    if (distance > largestDistance) {
+      largestDistance = distance;
+      farthestSlice = contours[0].slicePosition;
     }
   }
 
-  return targetSlicePosition ?? currentSlices[0] ?? previousSlices[0];
-}
+  const volumeOf = (structure?: Structure) => (structure && structure.contours.length > 0 ? structure.volume_cc : 0);
+  const previousVolume = volumeOf(previous);
+  const currentVolume = volumeOf(current);
+  const volumeDeltaCc =
+    previousVolume === undefined || currentVolume === undefined ? undefined : currentVolume - previousVolume;
+  const addedSlice = firstOnlyIn(after, before);
+  const removedSlice = firstOnlyIn(before, after);
+  const typeChange =
+    previous && current && previous.type !== current.type ? `${previous.type} → ${current.type}` : undefined;
 
-export function compareStructureSets(
-  previous: StructureSet,
-  current: StructureSet
-): StructureSetComparison {
-  const previousByName = new Map(previous.structures.map((structure) => [normalizeName(structure.name), structure]));
-  const currentByName = new Map(current.structures.map((structure) => [normalizeName(structure.name), structure]));
-  const names = Array.from(new Set([...previousByName.keys(), ...currentByName.keys()])).sort();
-
-  const rows = names.map((normalizedName) => {
-    const previousStructure = previousByName.get(normalizedName);
-    const currentStructure = currentByName.get(normalizedName);
-    const name = currentStructure?.name ?? previousStructure?.name ?? normalizedName;
-    const previousVolumeCc = previousStructure?.volume_cc ?? 0;
-    const currentVolumeCc = currentStructure?.volume_cc ?? 0;
-    const previousSliceCount = previousStructure ? getReviewSlices(previousStructure.contours).length : 0;
-    const currentSliceCount = currentStructure ? getReviewSlices(currentStructure.contours).length : 0;
-    const volumeDeltaCc = currentVolumeCc - previousVolumeCc;
-    const sliceDelta = currentSliceCount - previousSliceCount;
-
-    let status: StructureComparisonRow['status'] = 'unchanged';
-    if (!previousStructure && currentStructure) {
-      status = 'added';
-    } else if (previousStructure && !currentStructure) {
-      status = 'removed';
-    } else if (Math.abs(volumeDeltaCc) >= 0.1 || sliceDelta !== 0 || previousStructure?.type !== currentStructure?.type) {
-      status = 'changed';
-    }
-
-    return {
-      name,
-      status,
-      currentStructureId: currentStructure?.id,
-      previousStructureId: previousStructure?.id,
-      targetSlicePosition: findTargetSlicePosition(
-        previousStructure?.contours,
-        currentStructure?.contours,
-        status
-      ),
-      volumeDeltaCc,
-      sliceDelta,
-      previousVolumeCc,
-      currentVolumeCc,
-      previousSliceCount,
-      currentSliceCount,
-    };
-  });
+  let status: StructureComparisonRow['status'] = 'unchanged';
+  if (!previous) status = 'added';
+  else if (!current) status = 'removed';
+  else if (
+    typeChange !== undefined ||
+    addedSlice !== undefined ||
+    removedSlice !== undefined ||
+    Math.abs(volumeDeltaCc ?? 0) >= VOLUME_TOLERANCE_CC ||
+    largestDistance > OUTLINE_TOLERANCE_MM
+  ) status = 'changed';
 
   return {
-    addedCount: rows.filter((row) => row.status === 'added').length,
-    removedCount: rows.filter((row) => row.status === 'removed').length,
-    changedCount: rows.filter((row) => row.status === 'changed').length,
+    key,
+    name: current?.name ?? previous?.name ?? key,
+    status,
+    currentStructureId: current?.id,
+    previousStructureId: previous?.id,
+    targetSlicePosition: addedSlice ?? removedSlice ?? farthestSlice ?? firstOf(after) ?? firstOf(before),
+    volumeDeltaCc,
+    sliceDelta: after.size - before.size,
+    outlineDistanceMm: largestDistance,
+    typeChange,
+  };
+}
+
+export function compareStructureSets(previous: StructureSet, current: StructureSet): StructureSetComparison {
+  const previousByName = byName(previous);
+  const currentByName = byName(current);
+  const rows = [...new Set([...previousByName.keys(), ...currentByName.keys()])]
+    .sort()
+    .map((key) => compareStructures(key, previousByName.get(key), currentByName.get(key)));
+  const count = (status: StructureComparisonRow['status']) => rows.filter((row) => row.status === status).length;
+
+  return {
+    addedCount: count('added'),
+    removedCount: count('removed'),
+    changedCount: count('changed'),
     rows,
   };
 }

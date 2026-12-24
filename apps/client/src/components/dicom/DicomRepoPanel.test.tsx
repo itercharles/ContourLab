@@ -951,7 +951,7 @@ describe('DicomRepoPanel', () => {
     await waitFor(() => expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({
       sopInstanceUID: 'rtss-1',
     })));
-    expect(mocks.importRtstructArrayBuffer).toHaveBeenCalledWith(dicomBuffer, 'series-1', expect.any(Number));
+    expect(mocks.importRtstructArrayBuffer).toHaveBeenCalledWith(dicomBuffer, 'series-1');
     expect(screen.getByText('RTSS Compare')).toBeTruthy();
     expect(screen.getByText('RTSTRUCT Baseline vs active workspace')).toBeTruthy();
     expect(screen.getByText('+0 / -1 / Δ1')).toBeTruthy();
@@ -1017,7 +1017,9 @@ describe('DicomRepoPanel', () => {
     function setStructure(volume: number, name = 'PTV'): StructureSet {
       const set = makeStructureSet();
       set.structures[0].name = name;
-      set.structures[0].volume_cc = volume;
+      // A square on the slice at z = 10, which stands for 10 mm.
+      const side = 10 * Math.sqrt(volume);
+      set.structures[0].contours[0].points = new Float32Array([0, 0, 10, side, 0, 10, side, side, 10, 0, side, 10]);
       return set;
     }
 
@@ -1047,6 +1049,39 @@ describe('DicomRepoPanel', () => {
       expect(mocks.retrieveDicomWebInstance).toHaveBeenCalledWith(expect.objectContaining({ sopInstanceUID: 'rtss-2' }));
       expect(screen.getByText('+0 / -0 / Δ1')).toBeTruthy();
       expect(screen.getByText(/Δvol 2\.0 cc/)).toBeTruthy();
+    });
+
+    it('names a moved structure and how far it moved @links:SRS-043 @testing:T7', async () => {
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      const moved = setStructure(1);
+      moved.structures[0].contours[0].points = new Float32Array([25, 0, 10, 35, 0, 10, 35, 10, 10, 25, 10, 10]);
+      mocks.importRtstructArrayBuffer.mockResolvedValueOnce(setStructure(1)).mockResolvedValueOnce(moved);
+
+      chooseFromRowMenu('Compare previous');
+
+      const row = await screen.findByRole('button', { name: /PTV changed/i });
+      expect(row.textContent).toContain('Δvol 0.0 cc');
+      expect(row.textContent).toContain('outline 25.0 mm');
+    });
+
+    it('names the limits when nothing differs @links:SRS-015 @testing:T4', async () => {
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      mocks.importRtstructArrayBuffer.mockResolvedValueOnce(setStructure(1)).mockResolvedValueOnce(setStructure(1));
+
+      chooseFromRowMenu('Compare previous');
+
+      expect(await screen.findByText('No ROI differs by more than 0.1 mm or 0.1 cc.')).toBeTruthy();
+    });
+
+    it('shows the volume difference as unknown when the image set is not loaded @links:SRS-015 @testing:T7', async () => {
+      await renderPanel([instance('rtss-1', undefined, '100000'), instance('rtss-2', 'rtss-1')]);
+      act(() => useVolumeStore.setState({ loadedSeries: [] }));
+      mocks.importRtstructArrayBuffer.mockResolvedValueOnce(setStructure(1)).mockResolvedValueOnce(setStructure(3));
+
+      chooseFromRowMenu('Compare previous');
+
+      const row = await screen.findByRole('button', { name: /PTV changed/i });
+      expect(row.textContent).toContain('Δvol unknown');
     });
 
     it('compares when no structure set is active @links:SRS-043 @testing:T5', async () => {
