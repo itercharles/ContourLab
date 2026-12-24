@@ -1,0 +1,158 @@
+id: CR-118
+title: Export structures with holes so that other systems keep the holes
+description: |-
+  A ring is held as an outer and an inner contour, and the workspace treats the inner one as a hole. The export writes both as CLOSED_PLANAR. DICOM PS3.3 C.8.8.6.3 allows two ways to represent an excluded inner part: one contour with a channel (keyhole), or contours of the type CLOSEDPLANAR_XOR. Two separate CLOSED_PLANAR contours are neither, so another system may fill the hole.
+  Rings are made in the workspace by subtraction, margins, the eraser and drawing. A structure read as CLOSEDPLANAR_XOR is written back as CLOSED_PLANAR too.
+  None of the seven structure sets in the repository of the workstation has a slice with a hole.
+status: develop
+affected_items:
+- RCM-030
+- RISK-007
+- SRS-010
+- SWDD-006
+affected_risk_items:
+- RCM-009
+- RCM-013
+- RCM-015
+- RCM-019
+- RCM-027
+- RCM-028
+- RCM-029
+- RCM-030
+- RISK-003
+- RISK-004
+- RISK-006
+- RISK-007
+reviewed_items:
+- RCM-009
+- RCM-013
+- RCM-015
+- RCM-019
+- RCM-027
+- RCM-028
+- RCM-029
+- SRS-005
+- SRS-006
+- SRS-009
+- SRS-013
+- SRS-015
+- SRS-039
+- SRS-040
+- SRS-044
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-073
+- SRS-074
+- SWDD-004
+- SWDD-008
+- SWDD-009
+- SWDD-023
+- SYS-006
+implementation_notes: A structure with contours nested or crossing on a slice is exported with all its outlines as CLOSEDPLANAR_XOR, the DICOM type for inner and outer contours. All other structures are exported as CLOSED_PLANAR, as before.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a ring was written as two CLOSED_PLANAR contours, which DICOM does not define as a hole. It is written as CLOSEDPLANAR_XOR now.
+  - How other planning systems read the old or the new files was not tested. The change follows the text of DICOM PS3.3 C.8.8.6.1 and C.8.8.6.3 (2026e).
+  - A system without support for CLOSEDPLANAR_XOR may refuse a structure with a hole.
+  - None of the seven structure sets in the repository of the workstation has a slice with a hole, and none would be written differently.
+  - |-
+    RISK-007 gains a cause and a control; its estimates stay. RISK-003, RISK-004 and RISK-006 were reviewed: volumes, identity checks and contour operations do not change.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-010
+    evidence: exportRtstructObject() wrote ContourGeometricType 'CLOSED_PLANAR' for every outline, also for the two contours of a ring
+  unchanged:
+  - id: SWDD-008
+    reason: Inferring types, duplicating and renaming do not use the function added to this module.
+    covers:
+    - SRS-005
+    - SRS-039
+    - SRS-040
+  - id: SWDD-009
+    reason: The volume and the extent are computed as before; the added function only answers whether contours on a slice overlap.
+    covers:
+    - SRS-006
+    - SRS-044
+  - id: SWDD-004
+    reason: It uses computeVolume(), which is not changed.
+  - id: SWDD-023
+    reason: It uses slabThickness(), which is not changed.
+  - id: SRS-009
+    reason: A draft holds contours, not DICOM types; it is not changed.
+  - id: SRS-013
+    reason: The quality check is not changed.
+  - id: SRS-015
+    reason: The comparison works on contours after import, which reads both types alike.
+  - id: SRS-047
+    reason: Which structure sets are listed is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-073
+    reason: Loading is not changed.
+  - id: SRS-074
+    reason: Contours that are kept apart are still written with the type they were read with.
+  - id: SYS-006
+    reason: It asks for a conformant RT Structure Set; how a hole is written is said in SRS-010.
+  - id: RCM-009
+    reason: The push path is not changed.
+  - id: RCM-013
+    reason: The identity checks on export are not changed.
+  - id: RCM-015
+    reason: Deleting a structure is not changed.
+  - id: RCM-019
+    reason: Slice actions are not changed.
+  - id: RCM-027
+    reason: Loading over unpushed work is not changed.
+  - id: RCM-028
+    reason: The comparison of outlines is not changed.
+  - id: RCM-029
+    reason: What is kept as read is not changed.
+  created:
+  - id: RCM-030
+    reason: No control covered a hole that another system fills because of how it is written.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Pushing structure sets exists; it writes holes as DICOM defines them.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-010 says which geometric type is written.
+    items:
+    - SRS-010
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 describes how the type is chosen.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: A hole filled by another system is a new cause of RISK-007 with its own control.
+    items:
+    - RISK-007
+    - RCM-030
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for rings, crossing contours, separate pieces and stacked outlines.
+    items:
+    - SRS-010
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Nothing on the screen changes.
+    items: []
