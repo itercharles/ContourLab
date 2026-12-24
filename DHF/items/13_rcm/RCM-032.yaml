@@ -1,0 +1,10 @@
+id: RCM-032
+title: A measurement is shown on its own plane only and removed one at a time in the view in use
+content: A measurement is drawn only while the view shows the plane that holds it (SRS-041 T7). One key press removes at most one measurement, in the view in use, and never one that is not shown (SRS-041 T8, T9).
+mitigates:
+- RISK-014
+implements:
+- SYS-019
+- SRS-041
+control_type: Protective Measure
+implementation_status: Implemented

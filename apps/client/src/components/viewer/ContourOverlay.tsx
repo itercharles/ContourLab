@@ -112,6 +112,8 @@ export default function ContourOverlay({
   const workflowStage = useUIStore((state) => state.workflowStage);
   const structuresLoading = useStructuresLoading();
   const waitingForImages = useVolumeStore(imagesPending);
+  // Every view hears the keys; those that remove a measurement are for the view in use.
+  const isViewInUse = useUIStore((state) => (state.maximizedViewport ?? state.activeViewport ?? 'AXIAL') === orientation);
 
   const [revision, setRevision] = useState(0);
   const [draftPoints, setDraftPoints] = useState<WorldPoint[]>([]);
@@ -166,8 +168,12 @@ export default function ContourOverlay({
     return true;
   };
 
-  const deleteLatestMeasurement = () =>
-    deleteMeasurement(selectedMeasurementId ?? measurements.at(-1)?.id);
+  // Only a measurement the user can see is removed: the selected one, else the latest on this plane.
+  const deleteShownMeasurement = () => {
+    const target = shownMeasurements.find((entry) => entry.id === selectedMeasurementId) ?? shownMeasurements.at(-1);
+    if (target) deleteMeasurement(target.id);
+    else setStatusMessage('No measurement on the plane shown to remove.');
+  };
 
   useEffect(() => {
     if (!viewportElement) return;
@@ -193,6 +199,11 @@ export default function ContourOverlay({
     setSelectedMeasurementId(null);
     setMeasurementDraftPoints([]);
   }, [activeSeriesUID]);
+
+  // A measurement is made in one view; what was begun in a view the user has left is dropped.
+  useEffect(() => {
+    if (!isViewInUse) setMeasurementDraftPoints([]);
+  }, [isViewInUse]);
 
   useEffect(() => {
     if (!measurementNotice) return;
@@ -261,6 +272,16 @@ export default function ContourOverlay({
     }
   }, [viewport, revision]);
   const focalPointZ = focalPoint[2];
+
+  // A measurement belongs to the plane it was placed on: on another one its value would be read for the
+  // wrong anatomy. One that runs between planes is shown on each plane that holds one of its points.
+  const shownMeasurements = useMemo(() => {
+    const axis = { SAGITTAL: 0, CORONAL: 1, AXIAL: 2 }[orientation];
+    const halfStep = (activeSeries?.volume.spacing[axis] || 1) / 2;
+    return measurements.filter((measurement) =>
+      measurement.points.some((point) => Math.abs(point[axis] - focalPoint[axis]) <= halfStep)
+    );
+  }, [activeSeries, focalPoint, measurements, orientation]);
 
   const currentFrame = useMemo(() => {
     const sourceInstances = activeSeries?.series.instances ?? [];
@@ -435,11 +456,12 @@ export default function ContourOverlay({
       if (
         event.key === 'Escape' &&
         isMeasurementTool &&
+        isViewInUse &&
         measurementDraftPoints.length === 0 &&
         measurements.length > 0
       ) {
         event.preventDefault();
-        deleteLatestMeasurement();
+        deleteShownMeasurement();
         return;
       }
 
@@ -459,11 +481,12 @@ export default function ContourOverlay({
       if (
         (event.key === 'Delete' || event.key === 'Backspace') &&
         isMeasurementTool &&
+        isViewInUse &&
         measurementDraftPoints.length === 0 &&
         measurements.length > 0
       ) {
         event.preventDefault();
-        deleteLatestMeasurement();
+        deleteShownMeasurement();
         return;
       }
 
@@ -489,10 +512,12 @@ export default function ContourOverlay({
     isContourEditTool,
     isInteractiveTool,
     isMeasurementTool,
+    isViewInUse,
     measurementDraftPoints,
     measurements,
     orientation,
     selectedMeasurementId,
+    shownMeasurements,
     viewportId,
   ]);
 
@@ -619,14 +644,14 @@ export default function ContourOverlay({
 
   const renderableMeasurements = useMemo(() => {
     void revision;
-    return measurements.flatMap((measurement) => {
+    return shownMeasurements.flatMap((measurement) => {
       const canvasPoints = measurement.points
         .map(projectMeasurementPoint)
         .filter((point): point is [number, number] => Boolean(point));
       if (canvasPoints.length === 0) return [];
       return [{ ...measurement, canvasPoints }];
     });
-  }, [canvasMetrics.offsetX, canvasMetrics.offsetY, measurements, revision, viewport]);
+  }, [canvasMetrics.offsetX, canvasMetrics.offsetY, revision, shownMeasurements, viewport]);
 
   const measurementDraftCanvasPoints = useMemo(() => {
     void revision;
