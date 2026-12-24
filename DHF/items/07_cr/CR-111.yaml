@@ -1,0 +1,126 @@
+id: CR-111
+title: Keep the structure set of a patient that is opened with a double click
+description: |-
+  CR-110 made the last request win when patients or image sets are opened one after the other. On a slow machine the second click of a double click on a patient lands on the image set listed under the closing browser. It counted as a new request for the image set alone, so the structure set that was on its way was dropped without notice and the panel was empty.
+  Found by the clinical workflow tests on main after CR-110 was merged. The runs failed, so the version was not deployed. Reproduced with the browser slowed down six times: 4 of 6 attempts lost the structure set with CR-110, none of 6 before it.
+status: develop
+affected_items:
+- SRS-073
+- SWDD-006
+reviewed_items:
+- RCM-006
+- RCM-027
+- SRS-001
+- SRS-002
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-033
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SWDD-002
+- SWDD-015
+- SYS-007
+affected_risk_items:
+- RCM-006
+- RCM-027
+- RISK-001
+- RISK-007
+implementation_notes: The repository panel remembers which image set the last request opens together with its structure set. Choosing the same image set alone meanwhile no longer counts as a new request, so a double click on a patient cannot drop the structure set.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: after a double click on a patient on a slow machine the panel is empty with CR-110; after the change it shows the structure set.
+  - Choosing another image set, patient or structure set version meanwhile is still a new request and wins, as CR-110 decided.
+  - |-
+    CR-110 was not deployed: both runs of main failed on this and the deployment was skipped.
+  - In the first CI run of CR-110 the same test failed and was put down to two test files sharing a patient. That was true of the other failure in that run, not of this one.
+  - |-
+    RISK-001 and RISK-007 were reviewed: their causes, controls and estimates stay.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-073
+    evidence: DicomRepoPanel.tsx onLoadSeries raised openRequestRef for every choice of an image set, also the one openPatientWorkspace was opening
+  unchanged:
+  - id: RCM-006
+    reason: It says that only the image set asked for last is shown, which still holds; the same image set asked for twice is one request.
+  - id: RCM-027
+    reason: A structure set still never replaces unpushed work unnoticed; the questions are not changed.
+  - id: SRS-001
+    reason: Reading metadata is not changed.
+  - id: SRS-002
+    reason: Image identifiers are not changed.
+  - id: SRS-009
+    reason: Drafts are not changed.
+  - id: SRS-010
+    reason: The export is not changed; the push was checked and keeps its own image set.
+  - id: SRS-013
+    reason: The quality checks are not changed.
+  - id: SRS-015
+    reason: Comparisons are not changed.
+  - id: SRS-033
+    reason: The version history is not changed.
+  - id: SRS-043
+    reason: What the comparison lists is not changed; when it is removed is in SRS-015.
+  - id: SRS-047
+    reason: Which objects are listed under an image set is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-070
+    reason: What a plan row shows is not changed; whose plans are listed is in SRS-059 T8.
+  - id: SWDD-002
+    reason: The lists are not changed.
+  - id: SWDD-015
+    reason: Version grouping is not changed.
+  - id: SYS-007
+    reason: It asks that the chosen structure set is loaded for its image set, which still holds.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No new function.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-073 T9 says that the same image set chosen again does not interrupt its opening.
+    items:
+    - SRS-073
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 names how the panel knows.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: An empty panel is visible, and nothing stored is lost; reviewed, no change.
+    items:
+    - RISK-007
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: Component tests at each stage of opening, and an end-to-end double click in a slowed-down browser.
+    items:
+    - SRS-073
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: A double click on a patient works on a slow machine.
+    items:
+    - SRS-073

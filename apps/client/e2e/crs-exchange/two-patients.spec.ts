@@ -238,4 +238,20 @@ test.describe('two patients in one session @links:CRS-005,CRS-006', () => {
     await page.getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
     await expect(page.getByTestId('dose-name')).toHaveText('Phantom plan dose', { timeout: 30_000 });
   });
+
+  test('a patient opened with a double click on a slow machine shows its structure set @links:CRS-006 @testing:T1', async ({ page }) => {
+    await openPatient(page, A);
+    await addStructure(page, 'ORGAN A');
+    await push(page);
+    await page.waitForTimeout(1_000);
+    await page.goto('/workspace');
+
+    // Slow enough for the second click to land on what the closing browser uncovers.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await page.getByRole('button', { name: /Load patient/i }).click();
+    await page.getByPlaceholder(/Search patient/i).fill(A);
+    await page.getByText(A).first().dblclick();
+    await expect(page.getByRole('button', { name: 'Duplicate ORGAN A' })).toBeVisible({ timeout: 45_000 });
+  });
 });

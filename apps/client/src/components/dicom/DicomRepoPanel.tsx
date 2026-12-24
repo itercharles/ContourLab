@@ -243,6 +243,8 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
   const lastSeriesSignatureRef = useRef('');
   // The patient, image set or structure set last asked for; an image set that loads later than it is not shown.
   const openRequestRef = useRef(0);
+  // The image set that request opens together with its structure set, until both are there.
+  const openingRef = useRef<{ request: number; seriesUID: string } | null>(null);
   const addSeries = useVolumeStore((s) => s.addSeries);
   const loadedSeries = useVolumeStore((s) => s.loadedSeries);
   const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
@@ -573,6 +575,10 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
   const onLoadSeries = useCallback(
     async (seriesUID: string, options?: { skipUnsyncedConfirm?: boolean; request?: number }) => {
       if (options?.request !== undefined && options.request !== openRequestRef.current) return false;
+      // Already on its way with its structure set: starting again would lose that one. The second click of a
+      // double click on a patient lands here.
+      const opening = openingRef.current;
+      if (options?.request === undefined && opening?.request === openRequestRef.current && opening.seriesUID === seriesUID) return false;
       if (
         !options?.skipUnsyncedConfirm &&
         activeSeriesUID !== seriesUID &&
@@ -697,6 +703,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       );
       const label = instance.seriesDescription || 'RTSTRUCT';
       const load = beginStructureLoad(targetSeriesUID, 'repository');
+      openingRef.current = { request, seriesUID: targetSeriesUID };
 
       try {
         setImportingRtstructSop(instance.sopInstanceUID);
@@ -804,6 +811,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         logClientDebug('DicomRepoPanel', `import:rtstruct:error ${message}`);
       } finally {
         endStructureLoad(load);
+        if (openingRef.current?.request === request) openingRef.current = null;
         setImportingRtstructSop(null);
       }
     },
@@ -914,6 +922,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
     }
 
     const load = beginStructureLoad(seriesUID, 'repository');
+    openingRef.current = { request, seriesUID };
     try {
       setStatus({
         tone: 'muted',
@@ -963,6 +972,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       logClientDebug('DicomRepoPanel', `open:patient:error ${message}`);
     } finally {
       endStructureLoad(load);
+      if (openingRef.current?.request === request) openingRef.current = null;
     }
   }, [
     activePatientKey,

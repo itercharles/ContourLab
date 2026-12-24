@@ -170,6 +170,41 @@ describe('opening another patient before the first one has loaded @links:SRS-073
   });
 });
 
+describe('choosing the image set that is already being opened @links:SRS-073', () => {
+  // The second click of a double click on the patient lands on the image set listed under the closing browser.
+  it.each(['looked up', 'loaded', 'downloaded'])('keeps its structure set while that is being %s @testing:T9', async (stage) => {
+    const finish: Array<() => void> = [];
+    const hold = <T,>(value: T) => new Promise<T>((resolve) => { finish.push(() => resolve(value)); });
+    if (stage === 'looked up') mocks.rtstructs.mockImplementation(() => hold([rtstruct('a')]));
+    if (stage === 'loaded') mocks.loadSeries.mockImplementation(() => hold(loaded('a')));
+    if (stage === 'downloaded') mocks.retrieve.mockImplementation(() => hold(new ArrayBuffer(0)));
+    await renderWorkspace();
+    await openPatient('a');
+    fireEvent.doubleClick(await screen.findByRole('treeitem', { name: /^Image set CT a/ }));
+    await settle();
+    await act(async () => finish.forEach((done) => done()));
+    await settle();
+
+    expect(activeSeries()).toBe('series-a');
+    expect(structures().activeStructureSetId).toBe('set-a');
+  });
+
+  it('is a new request when another patient was asked for in between @testing:T9', async () => {
+    const finish: Array<() => void> = [];
+    mocks.rtstructs.mockImplementation((study: string) =>
+      new Promise((resolve) => { finish.push(() => resolve([rtstruct(study.at(-1) as Key)])); }));
+    await renderWorkspace();
+    await openPatient('a');
+    await openPatient('b');
+    await openPatient('a');
+    await act(async () => finish.forEach((done) => done()));
+    await settle();
+
+    expect(activeSeries()).toBe('series-a');
+    expect(structures().activeStructureSetId).toBe('set-a');
+  });
+});
+
 describe('going back to a patient with unpushed changes @links:SRS-073', () => {
   it('shows its structure set again @testing:T8', async () => {
     bothLoaded('b');
