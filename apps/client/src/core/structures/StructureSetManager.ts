@@ -136,6 +136,10 @@ export const StructureSetManager = {
       isLocked: false,
       // Same contours on the same image set; installVolumeRefresh confirms it from the contours.
       volume_cc: source.volume_cc ?? 0,
+      ...(source.otherContours
+        ? { otherContours: source.otherContours.map((contour) => ({ ...contour, points: [...contour.points] })) }
+        : {}),
+      ...(source.interpretedType === undefined ? {} : { interpretedType: source.interpretedType }),
     };
 
     store.addStructure(setId, structure);

@@ -74,6 +74,7 @@ export default function RtstructCompareSummary({
                 {' · '}
                 Δslices {row.sliceDelta >= 0 ? '+' : ''}{row.sliceDelta}
                 {row.outlineDistanceMm > OUTLINE_TOLERANCE_MM ? ` · outline ${row.outlineDistanceMm.toFixed(1)} mm` : ''}
+                {row.otherContoursDiffer ? ' · points or lines differ' : ''}
                 {row.typeChange ? ` · ${row.typeChange}` : ''}
               </span>
               {row.targetSlicePosition !== undefined ? (

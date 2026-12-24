@@ -3,6 +3,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
 import { StructureSetManager, nextUniqueName } from '../../core/structures/StructureSetManager';
+import { describeOtherContours, shortOtherContours, structureTypeLabel } from '../../core/structures/rtstructOtherContent';
 import { createStructureForSeries } from '../../core/structures/createStructureForSeries';
 import { computeStructureExtent } from '../../core/structures/structureExtent';
 import type {
@@ -355,10 +356,14 @@ function StructureRow({
     // A structure with contours is work: one click on a small icon should not discard it. An empty one
     // costs nothing to lose, and either can be undone.
     const contourCount = structure.contours.length;
+    const content = [
+      contourCount > 0 ? `${contourCount} contour${contourCount === 1 ? '' : 's'}` : '',
+      describeOtherContours(structure) ?? '',
+    ].filter(Boolean).join(', ');
     if (
-      contourCount > 0 &&
+      content &&
       !window.confirm(
-        `Delete ${structure.name} and its ${contourCount} contour${contourCount === 1 ? '' : 's'}? You can undo this with Ctrl/Cmd+Z.`
+        `Delete ${structure.name} and its ${content}? You can undo this with Ctrl/Cmd+Z.`
       )
     ) {
       onStatus(`${structure.name} was not deleted.`);
@@ -418,6 +423,8 @@ function StructureRow({
 
   const isVisible = structure.isVisible ?? true;
   const isLocked = structure.isLocked ?? false;
+  // Without outlines there is no volume to show, only what else the structure holds.
+  const listedContent = structure.contours.length === 0 ? shortOtherContours(structure) : undefined;
 
   return (
     <li
@@ -491,8 +498,11 @@ function StructureRow({
         </button>
       )}
 
-      <span className="w-[46px] flex-none text-right font-mono text-[11px] text-[var(--color-text-sec)]" title="Volume">
-        {formatVolumeCc(structure.volume_cc)}
+      <span
+        className="min-w-[46px] flex-none whitespace-nowrap text-right font-mono text-[11px] text-[var(--color-text-sec)]"
+        title={listedContent ? `Holds ${describeOtherContours(structure)}, not shown in the views` : 'Volume'}
+      >
+        {listedContent ?? formatVolumeCc(structure.volume_cc)}
       </span>
 
       {/* Lock — always visible so editability is readable without hover. */}
@@ -951,11 +961,12 @@ export default function StructurePanel() {
       setStatusMessage(`${activeStructure.name} is locked. Unlock it to change its type.`);
       return;
     }
+    if (event.target.value === '') return;
     const nextType = event.target.value as StructureType;
     const changed = pushStructurePatchCommand(
       activeSeriesStructureSet.id,
       activeStructure,
-      { type: nextType },
+      activeStructure.interpretedType === undefined ? { type: nextType } : { type: nextType, interpretedType: undefined },
       `Change ${activeStructure.name} type`
     );
     setIsEditingActiveType(false);
@@ -1488,12 +1499,15 @@ export default function StructurePanel() {
                 {isEditingActiveType ? (
                   <select
                     aria-label="Active structure type"
-                    value={activeStructure.type}
+                    value={activeStructure.interpretedType === undefined ? activeStructure.type : ''}
                     onChange={handleActiveStructureTypeChange}
                     onBlur={() => setIsEditingActiveType(false)}
                     autoFocus
                     className="h-6 w-24 border border-[var(--color-border-input)] bg-[var(--color-hover)] px-1 text-[12px] font-semibold text-[var(--color-text)] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
+                    {activeStructure.interpretedType !== undefined && (
+                      <option value="">{structureTypeLabel(activeStructure)}</option>
+                    )}
                     {STRUCTURE_TYPES.map((type) => (
                       <option key={type} value={type}>
                         {type}
@@ -1503,7 +1517,7 @@ export default function StructurePanel() {
                 ) : (
                   <div className="flex flex-none items-center gap-1">
                     <span className="text-[11px] uppercase tracking-widest text-[var(--color-text-muted)]">
-                      {activeStructure.type}
+                      {structureTypeLabel(activeStructure)}
                     </span>
                     <button
                       type="button"
@@ -1534,6 +1548,14 @@ export default function StructurePanel() {
                 </span>
                 <span className="ml-auto text-[11px]">Manual</span>
               </div>
+              {describeOtherContours(activeStructure) && (
+                <p
+                  data-testid="other-contours"
+                  className="border-b border-[var(--color-border)] px-3 py-1 text-[11px] text-[var(--color-text-muted)]"
+                >
+                  Holds {describeOtherContours(activeStructure)}: kept as read, not shown in the views and not in the volume.
+                </p>
+              )}
               {activeStructureExtent && (
                 <div
                   data-testid="structure-extent"

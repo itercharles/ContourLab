@@ -1777,3 +1777,57 @@ describe('extent of the active structure in the structure panel', () => {
     expect(screen.getByTestId('structure-extent')).toBeTruthy();
   });
 });
+
+describe('a structure with content that cannot be edited @links:SRS-074', () => {
+  const structure = () => useStructureStore.getState().structureSets[0].structures[0];
+  beforeEach(() => {
+    const set = makeStructureSet();
+    Object.assign(set.structures[0], {
+      name: 'ISO',
+      type: 'OAR',
+      interpretedType: 'MARKER',
+      contours: [],
+      volume_cc: 0,
+      otherContours: [{ geometricType: 'POINT', points: [1, 2, 3], referencedSOPInstanceUID: '' }],
+    });
+    useStructureStore.setState({ structureSets: [set], activeStructureSetId: set.id, activeStructureId: set.structures[0].id });
+  });
+
+  it('shows the number of points, the type as read, and that they are not drawn @testing:T5', () => {
+    render(<StructurePanel />);
+
+    expect(screen.getByText('1 pt')).toBeTruthy();
+    expect(screen.queryByText('0.0 cc')).toBeNull();
+    expect(screen.getByText('MARKER')).toBeTruthy();
+    expect(screen.getByTestId('other-contours').textContent).toMatch(/1 point.*not shown/i);
+  });
+
+  it('asks before deleting it @testing:T5', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<StructurePanel />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ISO' }));
+
+    expect(confirm.mock.calls[0][0]).toContain('1 point');
+    expect(useStructureStore.getState().structureSets[0].structures).toHaveLength(1);
+  });
+
+  it('gives up the read type only when the user chooses one, and undo brings it back @testing:T3', () => {
+    render(<StructurePanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit active structure type' }));
+    expect((screen.getByLabelText('Active structure type') as HTMLSelectElement).selectedOptions[0].textContent).toBe('MARKER');
+    fireEvent.change(screen.getByLabelText('Active structure type'), { target: { value: 'OAR' } });
+
+    expect(structure().interpretedType).toBeUndefined();
+    act(() => { UndoRedoManager.undo(); });
+    expect(structure().interpretedType).toBe('MARKER');
+    expect(structure().type).toBe('OAR');
+  });
+
+  it('keeps the read type of a locked structure @testing:T3', () => {
+    useStructureStore.getState().updateStructure('ss-1', structure().id, { isLocked: true });
+    useStructureStore.getState().updateStructure('ss-1', structure().id, { type: 'PTV', interpretedType: undefined });
+
+    expect(structure().interpretedType).toBe('MARKER');
+  });
+});

@@ -95,7 +95,7 @@ export function analyzeRtssQuality(
   });
 
   structureSet.structures.forEach((structure) => {
-    if (isRuleEnabled('empty-roi') && structure.contours.length === 0) {
+    if (isRuleEnabled('empty-roi') && structure.contours.length === 0 && !structure.otherContours?.length) {
       issues.push({
         type: 'empty-roi',
         severity: 'info',

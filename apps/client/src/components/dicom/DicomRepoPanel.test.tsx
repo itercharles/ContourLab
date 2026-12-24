@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import DicomRepoPanel from './DicomRepoPanel';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useActivityStore } from '../../core/store/activityStore';
 import { useDoseStore } from '../../core/store/doseStore';
 import type { StructureSet } from '@contourlab/shared-types';
 import { DicomMetadataStore } from '../../core/dicom/DicomMetadataStore';
@@ -676,6 +677,48 @@ describe('DicomRepoPanel', () => {
 
     await waitFor(() => expect(mocks.importRtstructArrayBuffer).toHaveBeenCalled());
     expect(useStructureStore.getState().repositoryDirtySeriesUIDs).not.toContain('series-1');
+  });
+
+  describe('a structure set with content that cannot be shown @links:SRS-074', () => {
+    async function load(change: (structure: StructureSet['structures'][number]) => void) {
+      useActivityStore.setState({ activities: [] });
+      const set = makeStructureSet();
+      change(set.structures[0]);
+      mocks.importRtstructArrayBuffer.mockResolvedValue(set);
+      mocks.queryRtstructInstancesForStudy.mockResolvedValue([{
+        studyInstanceUID: 'study-1',
+        seriesInstanceUID: 'rtss-series-1',
+        sopInstanceUID: 'rtss-1',
+        seriesDescription: 'RTSTRUCT Axial',
+        seriesDate: '20260412',
+        seriesTime: '090000',
+        referencedSeriesInstanceUIDs: ['series-1'],
+      }]);
+      mocks.retrieveDicomWebInstance.mockResolvedValue(new ArrayBuffer(8));
+      render(<DicomRepoPanel />);
+      await waitFor(() => expect(mocks.queryRtstructInstancesForStudy).toHaveBeenCalledWith('study-1'));
+      expandImageSet('Axial');
+      fireEvent.doubleClick((await screen.findByText('RTSTRUCT Axial')).closest('[role="treeitem"]')!);
+      await waitFor(() => expect(useStructureStore.getState().structureSets.some((s) => s.source?.sopInstanceUID === 'rtss-1')).toBe(true));
+      return useActivityStore.getState().activities.map((item) => `${item.title}: ${item.message}`);
+    }
+
+    it('names the structures it belongs to @testing:T6', async () => {
+      const notices = await load((structure) => {
+        structure.otherContours = [{ geometricType: 'POINT', points: [1, 2, 3], referencedSOPInstanceUID: '' }];
+      });
+      expect(notices).toContainEqual(expect.stringMatching(/not shown in the views.*PTV \(1 point\)/i));
+    });
+
+    it('says what could not be read @testing:T7', async () => {
+      const notices = await load((structure) => { structure.unreadableContours = 2; });
+      expect(notices).toContainEqual(expect.stringMatching(/could not be read.*PTV \(2\)/i));
+    });
+
+    it('says nothing when there are only outlines @testing:T6', async () => {
+      const notices = await load(() => {});
+      expect(notices.filter((notice) => /not shown|could not be read/i.test(notice))).toEqual([]);
+    });
   });
 
   it('keeps the active image set when unsynced changes are not confirmed', async () => {

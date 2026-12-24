@@ -15,6 +15,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { addUserActivity } from '../../core/store/activityStore';
 import { importRtstructArrayBuffer } from '../../core/structures/rtstructImport';
+import { otherContentNotices } from '../../core/structures/rtstructOtherContent';
 import { replaceStructureSetsForSeries } from '../../core/structures/structurePersistence';
 import { applyDraft, resolveDraft, type DraftDecision } from '../../core/structures/draftFreshnessDecision';
 import { deleteStructureDraftForSeries, loadStructureDraftForSeries } from '../../core/structures/structureDraftStore';
@@ -795,6 +796,9 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           void deleteStructureDraftForSeries(targetSeriesUID).catch((error: unknown) => {
             logClientDebug('DicomRepoPanel', `draft:delete:error ${error instanceof Error ? error.message : String(error)}`);
           });
+        }
+        for (const notice of otherContentNotices(sourcedStructureSet)) {
+          addUserActivity({ ...notice, tone: 'warning' });
         }
         setStatus({
           tone: 'muted',

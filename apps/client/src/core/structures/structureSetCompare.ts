@@ -1,5 +1,6 @@
-import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
+import type { ContourSlice, OtherContour, Structure, StructureSet } from '@contourlab/shared-types';
 import { outlineDistanceMm } from './outlineDistance';
+import { structureTypeLabel } from './rtstructOtherContent';
 
 export interface StructureComparisonRow {
   /** Unique within a comparison, also when several ROIs have the same name. */
@@ -14,6 +15,8 @@ export interface StructureComparisonRow {
   sliceDelta: number;
   /** Largest distance between the two outlines on the slices they share. */
   outlineDistanceMm: number;
+  /** Points or open lines, which have no outline to compare, differ in number, kind or place. */
+  otherContoursDiffer: boolean;
   typeChange?: string;
 }
 
@@ -51,6 +54,15 @@ function bySlice(structure: Structure | undefined): Map<number, ContourSlice[]> 
   return new Map([...slices].sort(([a], [b]) => a - b));
 }
 
+function sameOtherContours(before: OtherContour[], after: OtherContour[]): boolean {
+  return before.length === after.length && before.every((contour, index) => {
+    const other = after[index];
+    return contour.geometricType === other.geometricType &&
+      contour.points.length === other.points.length &&
+      contour.points.every((value, at) => Math.abs(value - other.points[at]) <= OUTLINE_TOLERANCE_MM);
+  });
+}
+
 function compareStructures(key: string, previous?: Structure, current?: Structure): StructureComparisonRow {
   const before = bySlice(previous);
   const after = bySlice(current);
@@ -78,13 +90,17 @@ function compareStructures(key: string, previous?: Structure, current?: Structur
   const addedSlice = firstOnlyIn(after, before);
   const removedSlice = firstOnlyIn(before, after);
   const typeChange =
-    previous && current && previous.type !== current.type ? `${previous.type} → ${current.type}` : undefined;
+    previous && current && structureTypeLabel(previous) !== structureTypeLabel(current)
+      ? `${structureTypeLabel(previous)} → ${structureTypeLabel(current)}`
+      : undefined;
+  const otherContoursDiffer = !sameOtherContours(previous?.otherContours ?? [], current?.otherContours ?? []);
 
   let status: StructureComparisonRow['status'] = 'unchanged';
   if (!previous) status = 'added';
   else if (!current) status = 'removed';
   else if (
     typeChange !== undefined ||
+    otherContoursDiffer ||
     addedSlice !== undefined ||
     removedSlice !== undefined ||
     Math.abs(volumeDeltaCc ?? 0) >= VOLUME_TOLERANCE_CC ||
@@ -101,6 +117,7 @@ function compareStructures(key: string, previous?: Structure, current?: Structur
     volumeDeltaCc,
     sliceDelta: after.size - before.size,
     outlineDistanceMm: largestDistance,
+    otherContoursDiffer,
     typeChange,
   };
 }

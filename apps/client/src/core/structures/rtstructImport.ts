@@ -1,4 +1,4 @@
-import type { ContourSlice, Structure, StructureSet, StructureType } from '@contourlab/shared-types';
+import type { ContourSlice, OtherContour, Structure, StructureSet, StructureType } from '@contourlab/shared-types';
 import { v4 as uuidv4 } from 'uuid';
 import { computeVolume } from './VolumeCalculator';
 
@@ -22,6 +22,7 @@ interface RtstructRoiContour {
 }
 
 interface RtstructContour {
+  ContourGeometricType?: string;
   ContourData?: number[] | string[];
   NumberOfContourPoints?: number | string;
   ContourImageSequence?: Array<{
@@ -31,7 +32,7 @@ interface RtstructContour {
 
 interface RtstructObservation {
   ReferencedROINumber?: number | string;
-  RTROIInterpretedType?: string;
+  RTROIInterpretedType?: string | null;
 }
 
 function toNumber(value: number | string | undefined): number {
@@ -50,20 +51,59 @@ function toNumberArray(values: number[] | string[] | undefined): number[] {
     .filter((value) => Number.isFinite(value));
 }
 
-function mapRtRoiType(type: string | undefined): StructureType {
+/** The structure type, and the type as read when the software has none that stands for it. */
+function mapRtRoiType(value: string | null | undefined): { type: StructureType; interpretedType?: string } {
+  const type = value?.trim() ?? '';
   switch (type) {
     case 'GTV':
     case 'CTV':
     case 'PTV':
     case 'EXTERNAL':
-      return type;
     case 'AVOIDANCE':
-      return 'AVOIDANCE';
     case 'SUPPORT':
-      return 'SUPPORT';
+      return { type };
+    case 'ORGAN':
+      return { type: 'OAR' };
     default:
-      return 'OAR';
+      return { type: 'OAR', interpretedType: type };
   }
+}
+
+// A missing geometric type is read as an outline; outlines with holes (XOR) are stored as such here too.
+const OUTLINE_TYPES = new Set(['', 'CLOSED_PLANAR', 'CLOSEDPLANAR_XOR']);
+
+function sortContours(sequence: RtstructContour[]): {
+  contours: ContourSlice[];
+  otherContours: OtherContour[];
+  unreadableContours: number;
+} {
+  const contours: ContourSlice[] = [];
+  const otherContours: OtherContour[] = [];
+  let unreadableContours = 0;
+  for (const contour of sequence) {
+    const points = toNumberArray(contour.ContourData);
+    if (
+      points.length === 0 ||
+      points.length % 3 !== 0 ||
+      points.length < toNumber(contour.NumberOfContourPoints) * 3
+    ) {
+      unreadableContours += 1;
+      continue;
+    }
+    const geometricType = contour.ContourGeometricType?.trim() ?? '';
+    const referencedSOPInstanceUID = contour.ContourImageSequence?.[0]?.ReferencedSOPInstanceUID ?? '';
+    if (OUTLINE_TYPES.has(geometricType) && points.length >= 9) {
+      contours.push({
+        referencedSOPInstanceUID,
+        slicePosition: getSlicePosition(points),
+        points: new Float32Array(points),
+        isClosed: true,
+      });
+    } else {
+      otherContours.push({ geometricType: geometricType || 'CLOSED_PLANAR', points, referencedSOPInstanceUID });
+    }
+  }
+  return { contours, otherContours, unreadableContours };
 }
 
 function getSlicePosition(points: number[]): number {
@@ -100,26 +140,12 @@ export function importRtstructDataset(
     const roiContour = contoursByRoi.get(roiNumber);
     const observation = observationsByRoi.get(roiNumber);
     const color = toNumberArray(roiContour?.ROIDisplayColor);
-    const contours: ContourSlice[] = (roiContour?.ContourSequence ?? []).flatMap((contour) => {
-      const points = toNumberArray(contour.ContourData);
-      const expectedLength = toNumber(contour.NumberOfContourPoints) * 3;
-      if (points.length < 9 || (expectedLength > 0 && points.length < expectedLength)) {
-        return [];
-      }
-
-      return [{
-        referencedSOPInstanceUID:
-          contour.ContourImageSequence?.[0]?.ReferencedSOPInstanceUID ?? '',
-        slicePosition: getSlicePosition(points),
-        points: new Float32Array(points),
-        isClosed: true,
-      }];
-    });
+    const { contours, otherContours, unreadableContours } = sortContours(roiContour?.ContourSequence ?? []);
 
     const structure: Structure = {
       id: buildId('roi', roiNumber),
       name: roi.ROIName?.trim() || `ROI ${roiNumber}`,
-      type: mapRtRoiType(observation?.RTROIInterpretedType),
+      ...mapRtRoiType(observation?.RTROIInterpretedType),
       color: [
         color[0] ?? 255,
         color[1] ?? 255,
@@ -129,6 +155,8 @@ export function importRtstructDataset(
       isVisible: true,
       isLocked: false,
       volume_cc: 0,
+      ...(otherContours.length > 0 ? { otherContours } : {}),
+      ...(unreadableContours > 0 ? { unreadableContours } : {}),
     };
     if (sliceThickness_mm && sliceThickness_mm > 0) {
       structure.volume_cc = computeVolume(structure, sliceThickness_mm);

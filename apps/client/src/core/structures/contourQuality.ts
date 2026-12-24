@@ -124,7 +124,7 @@ export function analyzeContourQuality(
     normalizedContext.enabledRules?.[rule] !== false;
 
   if (structure.contours.length === 0) {
-    if (isRuleEnabled('empty')) {
+    if (isRuleEnabled('empty') && !structure.otherContours?.length) {
       issues.push({
         type: 'empty',
         severity: 'info',
