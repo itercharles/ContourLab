@@ -1,4 +1,5 @@
 import type { ContourSlice, Structure } from '@contourlab/shared-types';
+import { contoursBySlice, sliceRegion } from './VolumeCalculator';
 
 export type ContourQualityIssueType =
   | 'empty'
@@ -26,6 +27,8 @@ export interface ContourQualitySummary {
 
 export interface ContourQualityContext {
   sliceSpacingMm?: number;
+  /** z positions of the image slices; without them a gap is judged by sliceSpacingMm. */
+  slicePositions?: number[];
   imageBounds?: {
     minX: number;
     maxX: number;
@@ -40,23 +43,6 @@ const AREA_JUMP_RATIO = 3;
 const MIN_AREA_JUMP_MM2 = 50;
 const MIN_CENTROID_JUMP_MM = 20;
 
-function getContourAreaMm2(contour: ContourSlice): number {
-  const pointCount = contour.points.length / 3;
-  if (pointCount < 3) return 0;
-
-  let area = 0;
-  for (let index = 0; index < pointCount; index += 1) {
-    const nextIndex = (index + 1) % pointCount;
-    const x = contour.points[index * 3];
-    const y = contour.points[index * 3 + 1];
-    const nextX = contour.points[nextIndex * 3];
-    const nextY = contour.points[nextIndex * 3 + 1];
-    area += x * nextY - nextX * y;
-  }
-
-  return Math.abs(area) / 2;
-}
-
 function inferExpectedSpacingMm(contours: ContourSlice[], fallbackSpacingMm: number): number {
   if (Number.isFinite(fallbackSpacingMm) && fallbackSpacingMm > 0) return fallbackSpacingMm;
 
@@ -70,31 +56,13 @@ function inferExpectedSpacingMm(contours: ContourSlice[], fallbackSpacingMm: num
   return deltas.length > 0 ? Math.min(...deltas) : 1;
 }
 
-function getContourCentroidMm(contour: ContourSlice): { x: number; y: number } | null {
-  const pointCount = contour.points.length / 3;
-  if (pointCount < 3) return null;
-
-  let signedArea = 0;
-  let centroidX = 0;
-  let centroidY = 0;
-  for (let index = 0; index < pointCount; index += 1) {
-    const nextIndex = (index + 1) % pointCount;
-    const x1 = contour.points[index * 3];
-    const y1 = contour.points[index * 3 + 1];
-    const x2 = contour.points[nextIndex * 3];
-    const y2 = contour.points[nextIndex * 3 + 1];
-    const cross = x1 * y2 - x2 * y1;
-    signedArea += cross;
-    centroidX += (x1 + x2) * cross;
-    centroidY += (y1 + y2) * cross;
+/** Index of the image slice nearest to a position. */
+function nearestSlice(position: number, positions: number[]): number {
+  let nearest = 0;
+  for (let index = 1; index < positions.length; index += 1) {
+    if (Math.abs(positions[index] - position) < Math.abs(positions[nearest] - position)) nearest = index;
   }
-
-  if (Math.abs(signedArea) <= Number.EPSILON) return null;
-
-  return {
-    x: centroidX / (3 * signedArea),
-    y: centroidY / (3 * signedArea),
-  };
+  return nearest;
 }
 
 function contourExceedsBounds(
@@ -138,11 +106,20 @@ export function analyzeContourQuality(
     };
   }
 
-  const contoursBySlice = [...structure.contours].sort((a, b) => a.slicePosition - b.slicePosition);
-  const expectedSpacingMm = inferExpectedSpacingMm(contoursBySlice, sliceSpacingMm);
+  const slices = contoursBySlice(structure.contours).map((contours) => ({
+    contours,
+    slicePosition: contours[0].slicePosition,
+    region: sliceRegion(contours),
+  }));
+  const imagePositions = [...(normalizedContext.slicePositions ?? [])].sort((a, b) => a - b);
+  const expectedSpacingMm = inferExpectedSpacingMm(structure.contours, sliceSpacingMm);
+  const skipsSlice = (from: number, to: number) =>
+    imagePositions.length > 1
+      ? nearestSlice(to, imagePositions) - nearestSlice(from, imagePositions) > 1
+      : to - from > expectedSpacingMm * 1.5;
 
-  contoursBySlice.forEach((contour) => {
-    const area = getContourAreaMm2(contour);
+  slices.flatMap((slice) => slice.contours).forEach((contour) => {
+    const area = sliceRegion([contour]).area_mm2;
     if (isRuleEnabled('open-contour') && !contour.isClosed) {
       issues.push({
         type: 'open-contour',
@@ -173,11 +150,10 @@ export function analyzeContourQuality(
     }
   });
 
-  for (let index = 1; index < contoursBySlice.length; index += 1) {
-    const previous = contoursBySlice[index - 1];
-    const current = contoursBySlice[index];
-    const gap = current.slicePosition - previous.slicePosition;
-    if (isRuleEnabled('slice-gap') && gap > expectedSpacingMm * 1.5) {
+  for (let index = 1; index < slices.length; index += 1) {
+    const previous = slices[index - 1];
+    const current = slices[index];
+    if (isRuleEnabled('slice-gap') && skipsSlice(previous.slicePosition, current.slicePosition)) {
       issues.push({
         type: 'slice-gap',
         severity: 'warning',
@@ -186,8 +162,8 @@ export function analyzeContourQuality(
       });
     }
 
-    const previousArea = getContourAreaMm2(previous);
-    const currentArea = getContourAreaMm2(current);
+    const previousArea = previous.region.area_mm2;
+    const currentArea = current.region.area_mm2;
     const smallerArea = Math.min(previousArea, currentArea);
     const largerArea = Math.max(previousArea, currentArea);
     if (
@@ -204,8 +180,8 @@ export function analyzeContourQuality(
       });
     }
 
-    const previousCentroid = getContourCentroidMm(previous);
-    const currentCentroid = getContourCentroidMm(current);
+    const previousCentroid = previous.region.centroid;
+    const currentCentroid = current.region.centroid;
     if (previousCentroid && currentCentroid) {
       const centroidDistance = Math.hypot(
         currentCentroid.x - previousCentroid.x,

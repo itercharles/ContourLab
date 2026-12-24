@@ -1,6 +1,6 @@
 id: SRS-013
 title: Software shall summarize contour quality issues for active structures
-content: |-
+content: |
   For the active structure, the client software shall compute and display a
   contour quality summary using available contour geometry and image slice
   spacing. The summary shall report empty structures as informational items and
@@ -16,6 +16,7 @@ content: |-
   checklist. Selecting a checklist item with a slice position shall activate the
   corresponding structure and navigate the axial viewport to the closest image
   slice for that issue.
+  The area and centroid checks shall compare slices, not single contours: the area of a slice is the area of all its contours together with holes subtracted, as for the volume (SRS-006), and its centroid is that of the same area. Contours on one slice shall not be compared with each other. When the positions of the image slices are known, a gap shall be reported only where an image slice between two contoured slices has no contour; otherwise the slice spacing shall be used.
 derives_from:
 - SYS-010
 verification_method:
@@ -28,4 +29,7 @@ testing: |
   T5: Given a structure set with reference and naming problems, analyzeRtssQuality detects series-mismatch, missing-rtstruct-source, duplicate-roi-name, foreign-contour-reference, and empty-roi issues.
   T6: Given a disabled RTSS QA rule, analyzeRtssQuality omits issues of that type.
   T7: Given a structure set with only geometry issues, analyzeRtssQuality does not report them as RTSS-level issues.
+  T8: Given a structure with a hole, or in two parts, that is the same on every slice, no area or centroid jump is reported, whatever the order of its contours.
+  T9: Given a structure in two parts of which one ends, or whose hole ends, one jump is reported at the slice where it changes.
+  T10: Given image slices with uneven spacing and a contour on each of them, no gap is reported; given one image slice left out, one gap is reported, also where the spacing is small.
 verification_criteria: analyzeContourQuality reports an empty structure as informational with no warnings and detects open polygons, slice gaps, abrupt area changes, centroid jumps and out-of-bounds contours; analyzeRtssQuality detects the five RTSS issue types and reports no geometry issues as RTSS-level; disabled rules report nothing.

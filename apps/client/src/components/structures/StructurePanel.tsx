@@ -656,6 +656,7 @@ export default function StructurePanel() {
     ? analyzeContourQuality(activeStructure, activeLoadedSeries
       ? {
           sliceSpacingMm: activeLoadedSeries.volume.spacing[2] ?? 1,
+          slicePositions: activeLoadedSeries.series.instances.flatMap((instance) => slicePositionZ(instance) ?? []),
           imageBounds: {
             minX: activeLoadedSeries.volume.origin[0] - activeLoadedSeries.volume.spacing[0] / 2,
             maxX:
