@@ -1,0 +1,86 @@
+id: CR-105
+title: Update the nginx and ASP.NET base images, and settle whether HIGH findings block the build
+description: |-
+  The image scan reports 12 HIGH vulnerabilities with a fix in the ASP.NET runtime image of the API and 19 in the nginx image of the client. Newer images of the same tags exist: ASP.NET 10.0.16 has none, nginx 1.30.9 has 9, all in busybox, for which the upstream image has no update yet. Move both pins. CR-045 left open whether HIGH findings should block the build once MedHarness lets several findings share one acceptance, which it does now; decide that.
+status: develop
+affected_items:
+- SOUP-040
+- SOUP-041
+reviewed_items:
+- SRS-017
+- SRS-035
+- SWDD-007
+- SWDD-018
+affected_risk_items: []
+implementation_notes: |-
+  The API container moves from ASP.NET 10.0.15 to 10.0.16 and the client container from nginx 1.30.8 to 1.30.9, both by digest in the Dockerfiles and in SOUP-040 and SOUP-041. HIGH findings with a fix go from 12 to 0 and from 19 to 9. The open question of CR-045 is settled: the build stays blocked on CRITICAL findings with a fix, and HIGH findings stay reported.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the deployed containers run patch releases of the same runtime and web server; the product code and configuration are the same.
+  - Scanned with the pinned Trivy on 2026-12-24. The 9 findings left in nginx are in busybox, busybox-binsh and ssl_client; the current upstream image of the tag still has them.
+  - |-
+    HIGH does not block: a finding fixed in the distribution but not yet in the upstream image cannot be fixed here, so every unrelated pull request would fail until each finding is accepted by hand. The report shows the count on every run.
+  - MedHarness can now record several findings under one rationale, which CR-045 waited for; it makes accepting cheaper, but does not remove that reason.
+  - |-
+    The Orthanc image is not changed: it holds the data and its upgrade needs a backup and a decision of its own (RISK-011).
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner, who can still choose to block on HIGH.
+  anchors:
+  - id: SOUP-040
+    evidence: apps/api/Dockerfile pins the digest that SOUP-040 records
+  - id: SOUP-041
+    evidence: apps/client/Dockerfile pins the digest that SOUP-041 records
+  unchanged:
+  - id: SRS-017
+    reason: The health endpoint answers the same on the new runtime, tried through the client container.
+  - id: SRS-035
+    reason: Ports and proxy rules do not change; /orthanc/ on the new image returns the client page, not the repository.
+  - id: SWDD-007
+    reason: The CI phases and the smoke check do not change.
+  - id: SWDD-018
+    reason: The compose files and nginx.conf do not change, and both images stay pinned by digest.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The containers, their ports and their connections stay the same.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, control or estimate changes; the exposure of RISK-010 is limited by the loopback ports, which stay.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-040 and SOUP-041 record the new digests.
+    items:
+    - SOUP-040
+    - SOUP-041
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; CI runs the smoke check, the end-to-end tests and the image scan.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: |-
+      22 HIGH findings with a fix are removed. The question of CR-045, whether HIGH findings should block, is decided: they stay reported, for the reason given under assumptions.
+    items:
+    - SOUP-040
+    - SOUP-041
+    follows_up:
+    - CR-045
+  - dimension: usability
+    verdict: not_required
+    reason: Users see nothing different.
+    items: []
