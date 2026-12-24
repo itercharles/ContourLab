@@ -1,0 +1,170 @@
+id: CR-115
+title: Check contour quality slice by slice and against the image slices
+description: |-
+  The contour quality check compares each contour with the next one in the list, not each slice with the next slice. When a slice holds several contours (a ring, or a structure in several parts), it compares contours of the same slice with each other and reports area and centroid jumps that do not exist.
+  The gap check takes one spacing for the whole image set, so on an image set with 2.5 mm and 5 mm regions a structure drawn on every slice can be reported as having gaps.
+  Measured on the seven structure sets in the repository of the workstation: 2088 jump warnings, nearly all on the external outline of the body (729 on one of 221 slices). A real problem cannot be found among them.
+status: develop
+affected_items:
+- SRS-013
+- SWDD-006
+- SWDD-009
+reviewed_items:
+- SYS-010
+- SRS-005
+- SRS-006
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-015
+- SRS-037
+- SRS-039
+- SRS-040
+- SRS-044
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-073
+- SRS-074
+- SWDD-004
+- SWDD-008
+- SWDD-016
+- SWDD-021
+implementation_notes: The contour quality check groups contours by slice, takes area and centroid of each slice with holes subtracted, and compares slices with the next slice. Gaps are found from the positions of the image slices. The area function is shared with the volume calculation.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: an external outline of 221 slices with 659 contours gives 729 jump warnings today and none after the change.
+  - On an image set with 2.5 mm and 5 mm spacing a structure drawn on every slice gives 21 gap warnings today and none after the change.
+  - A part or a hole that ends still gives a warning at the slice where it ends, unless the area changes by less than the limits and the centroid moves by less than 20 mm.
+  - The check is advice in the panel. No risk control in the DHF relies on it, so no risk item changes.
+  - SWDD-009 described an earlier volume calculation and is corrected; the calculation itself gives the same volumes.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-013
+    evidence: analyzeContourQuality() compared contoursBySlice[index - 1] with contoursBySlice[index], which were single contours sorted by position
+  unchanged:
+  - id: SYS-010
+    reason: It asks for warnings about abrupt changes between adjacent slices and gaps larger than the image spacing. The check now does that; how is said in SRS-013.
+  - id: SRS-005
+    reason: Inferring a type from a name is not changed.
+  - id: SRS-006
+    reason: |-
+      The volume is the same: area with holes subtracted times the thickness of the slice. Its tests pass unchanged.
+  - id: SRS-007
+    reason: The undo stack is not changed.
+  - id: SRS-008
+    reason: Drawing works on the contours as before; only the quality check and the shared area function change.
+  - id: SRS-009
+    reason: Drafts are not changed.
+  - id: SRS-010
+    reason: The export is not changed.
+  - id: SRS-011
+    reason: Going to a slice from an issue is not changed.
+  - id: SRS-012
+    reason: The overlay is not changed.
+  - id: SRS-014
+    reason: Micro-editing and interpolation are not changed.
+  - id: SRS-015
+    reason: The comparison uses the volumes, which are the same.
+  - id: SRS-037
+    reason: What the QA stage withholds is not changed.
+  - id: SRS-039
+    reason: Duplicating is not changed.
+  - id: SRS-040
+    reason: Renaming is not changed.
+  - id: SRS-044
+    reason: The extent is not changed.
+  - id: SRS-047
+    reason: Which structure sets are listed is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-050
+    reason: Plane editing works on the contours as before; only the quality check and the shared area function change.
+  - id: SRS-051
+    reason: The tools in the other planes are not changed.
+  - id: SRS-052
+    reason: Vertex editing works on the contours as before; only the quality check and the shared area function change.
+  - id: SRS-053
+    reason: The tool rail is not changed.
+  - id: SRS-054
+    reason: Creating a structure is not changed.
+  - id: SRS-055
+    reason: Clear slice is not changed.
+  - id: SRS-056
+    reason: Copy previous slice is not changed.
+  - id: SRS-057
+    reason: The status bar is not changed.
+  - id: SRS-058
+    reason: Brush and eraser are not changed.
+  - id: SRS-073
+    reason: Loading is not changed.
+  - id: SRS-074
+    reason: A structure that holds only a point is still not reported as empty.
+  - id: SWDD-004
+    reason: The command pattern is not changed.
+  - id: SWDD-008
+    reason: Type inference is not changed.
+  - id: SWDD-016
+    reason: The slice mask is not changed; the area uses the same even-odd rule.
+  - id: SWDD-021
+    reason: The tools and slice actions are not changed.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The quality check exists; it stops giving false warnings.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-013 says what is compared and how a gap is found.
+    items:
+    - SRS-013
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 and SWDD-009 describe the shared slice functions.
+    items:
+    - SWDD-006
+    - SWDD-009
+  - dimension: risk
+    verdict: not_required
+    reason: No risk control relies on the quality check, and the volumes do not change.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for rings, parts, ends of parts and uneven spacing.
+    items:
+    - SRS-013
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Real problems are no longer hidden among false warnings.
+    items:
+    - SRS-013
+affected_risk_items: []
