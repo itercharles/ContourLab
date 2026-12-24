@@ -1,0 +1,70 @@
+id: CR-116
+title: Upgrade MedHarness to 0.111.0
+description: Move the MedHarness pin from 0.110.0 to 0.111.0. From 0.111.0 one reason in an impact record can cover the requirements a design item implements, verify impact ignores past CRs that changed more than 30 items when it looks for what changed together, and verify dhf words a design path that matches no file more clearly. Compare the checks and the generated documents of both versions before the change.
+status: develop
+affected_items:
+- SOUP-002
+reviewed_items:
+- SRS-017
+- SRS-035
+- SWDD-007
+- SWDD-018
+affected_risk_items: []
+implementation_notes: MedHarness moves from 0.110.0 to 0.111.0 in the pin, the setup action, the integration guide and SOUP-002. Checks and generated documents were compared on both versions. No product code, requirement or design changes.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: none in the product. For developers, verify impact gives fewer history hints, and one reason in an impact record can cover the requirements a design item implements.
+  - verify dhf --strict gives the same output on 0.110.0 and 0.111.0. A preview of the release documents differs only in version, times and checksums.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SOUP-002
+    evidence: requirements.txt pins the version that SOUP-002 records
+  unchanged:
+  - id: SRS-017
+    reason: The health check of the running system does not use MedHarness.
+  - id: SWDD-007
+    reason: The phases of the CI pipeline and the commands they run stay the same.
+  - id: SWDD-018
+    reason: The compose files, nginx.conf and deploy.sh do not change, and the contract check that keeps ports on the loopback interface passes on 0.111.0 with the same rules.
+    covers:
+    - SRS-035
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: MedHarness is a development tool and not part of the product.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: No design item changes.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No product hazard or control changes.
+    items: []
+  - dimension: soup
+    verdict: required
+    reason: SOUP-002 records the new version; verify soup --strict finds nothing against it.
+    items:
+    - SOUP-002
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; the workflow tests run on the new version.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No new permission, token or network access.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Users of the product see nothing different.
+    items: []
