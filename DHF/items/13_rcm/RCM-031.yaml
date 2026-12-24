@@ -1,0 +1,10 @@
+id: RCM-031
+title: Contours reach a structure only through its own ROI number
+content: The import matches contours to structures by the ROI number as written, and refuses a structure set whose numbers are missing, repeated or not listed instead of guessing (SRS-075 T1 to T4).
+mitigates:
+- RISK-013
+implements:
+- SYS-007
+- SRS-075
+control_type: Protective Measure
+implementation_status: Implemented

@@ -20,7 +20,7 @@ comes, it will integrate an existing dose calculation engine rather than build o
 
 ContourLab is **IEC 62304 Safety Class C** software (§4.3).
 
-A wrong or misplaced contour (RISK-001 to RISK-003, RISK-005 to RISK-009), or a structure set
+A wrong or misplaced contour (RISK-001 to RISK-003, RISK-005 to RISK-009, RISK-013), or a structure set
 stored under the wrong patient or series (RISK-004), carries into the treatment plan made from
 it and can put dose on the wrong tissue or leave a target under-dosed. Serious injury or death
 is possible. Since Phase B, a dose shown or evaluated wrongly in review (RISK-012) is a further
