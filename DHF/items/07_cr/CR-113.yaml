@@ -3,7 +3,7 @@ title: Report a structure whose outline changed when two structure set versions 
 description: |-
   The comparison of two structure set versions looks only at a structure's volume, type and number of slices. A structure that was moved or reshaped with nearly the same volume is left out, and the summary says that no differences were detected.
   Found by reading the code. In the same function: a structure moved to other slices, the same number of them, is left out too; of two ROIs with the same name only the last is compared; the workspace volume counts each slice's own thickness and the repository volume the average one, so on an image set with uneven spacing the difference is wrong; and when the image set is not loaded the unknown volume difference is shown as 0.0 cc.
-status: develop
+status: completed
 affected_items:
 - MODULE-005
 - RCM-028
