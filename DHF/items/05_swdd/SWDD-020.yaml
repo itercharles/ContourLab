@@ -11,3 +11,7 @@ implements:
 - SRS-042
 module:
 - MODULE-005
+paths:
+- apps/client/src/core/measurement/measurementPersistence*
+- apps/client/src/core/measurement/measurementTestDb*
+- apps/client/src/core/store/measurementStore*
