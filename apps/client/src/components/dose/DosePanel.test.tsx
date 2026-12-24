@@ -107,6 +107,16 @@ function twoDoses(plans: [string | null, string | null] = [null, null], summatio
 }
 
 describe('DosePanel, two doses', () => {
+  it('@links:SRS-069 @testing:T5 shows a range of differences that rounds to zero without a sign', () => {
+    const { combined } = twoDoses();
+    const grid = { ...combined('difference'), minDoseGy: -0.0001, maxDoseGy: 0.0049 };
+    act(() => useDoseStore.getState().showDose('difference', grid));
+    render(<DosePanel />);
+    expect(screen.getByTestId('dose-summary').textContent).toContain('Gy · 0.00 Gy to 0.00 Gy ·');
+    act(() => useDoseStore.getState().showDose('difference', { ...grid, minDoseGy: -0.0051, maxDoseGy: 0.0051 }));
+    expect(screen.getByTestId('dose-summary').textContent).toContain('Gy · −0.01 Gy to +0.01 Gy ·');
+  });
+
   it('@links:SRS-069 @testing:T1 names the dose still drawn while a sum is made, and the sum only when it is drawn', () => {
     const { combined } = twoDoses();
     render(<DosePanel />);

@@ -159,7 +159,7 @@ describe('DoseLayer, a difference', () => {
     expect(screen.getByTestId('dose-readout').textContent).not.toContain('%');
   });
 
-  it('@links:SRS-069 @testing:T4 says there is no difference of 0.01 Gy or more instead of showing a scale', () => {
+  it('@links:SRS-069 @testing:T4 @testing:T5 says there is no difference of 0.01 Gy or more instead of showing a scale, and reads 0.00 Gy without a sign', () => {
     const same = makeTestGrid({ dimensions: [21, 21, 5], dose: ([x, y, z]) => x + y + z + 0.0001, sopInstanceUID: 'same' });
     const result = combineDoses(grid, same, 'difference');
     if (!result.ok) throw new Error(result.reason);
@@ -168,9 +168,11 @@ describe('DoseLayer, a difference', () => {
       useDoseStore.getState().setSecond(same, 's');
       useDoseStore.getState().showDose('difference', result.grid);
     });
-    const { container } = renderLayer('axial');
+    const { container, element } = renderLayer('axial');
     expect(within(container).getByTestId('dose-legend').textContent).toContain('No difference of 0.01 Gy or more');
     expect(within(container).queryByTestId('difference-legend-range')).toBeNull();
+    move(element, 10, 10);
+    expect(screen.getByTestId('dose-readout').textContent).toBe('Difference: 0.00 Gy');
   });
 });
 

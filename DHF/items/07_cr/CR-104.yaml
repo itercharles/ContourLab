@@ -1,0 +1,121 @@
+id: CR-104
+title: Show a dose difference that rounds to zero without a sign
+description: A difference is shown with its sign to 0.01 Gy. A difference of 0.0001 Gy, storage rounding between two equal doses, reads -0.00 Gy or +0.00 Gy at the cursor and in the dose panel, which tells the reader that one dose is lower or higher where none is to the shown precision. Show 0.00 Gy without a sign.
+status: develop
+affected_items:
+- SRS-069
+- SWDD-027
+reviewed_items:
+- RCM-026
+- SYS-029
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-071
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SWDD-026
+affected_risk_items:
+- RCM-026
+- RISK-012
+implementation_notes: A dose difference that rounds to 0.00 Gy is shown without a sign, at the cursor and in the dose panel, because a sign on storage rounding tells the reader that one dose is lower where none is. One formatting function in the dose review module changes. Differences of 0.01 Gy or more keep their sign.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a difference between -0.005 and +0.005 Gy reads -0.00 Gy or +0.00 Gy today and 0.00 Gy after the change.
+  - Only the text changes; the value, the colours and the legend stay as CR-099 left them.
+  - |-
+    Expected before running the impact check: SRS-069, SWDD-027, SYS-029, RCM-026 and RISK-012. The check named these and 16 more, because the changed function is in doseStore.ts, which all six design items name.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-069
+    evidence: doseStore.ts formatDifference carries SRS-069 T2 in its comment; the end-to-end test of CRS-017 T1 accepted a signed zero
+  unchanged:
+  - id: RCM-026
+    reason: The control names the dose shown and withholds what a difference does not have; how a zero is written is not part of it.
+  - id: SYS-029
+    reason: It asks for the difference with its sign shown; a value that is zero to the shown precision has none.
+  - id: SRS-059
+    reason: Loading an RT Dose does not format a difference.
+  - id: SRS-060
+    reason: The legend and readout of a dose use formatDose, which is not changed.
+  - id: SRS-061
+    reason: Dose statistics are not offered for a difference.
+  - id: SRS-062
+    reason: The DVH plot shows no difference.
+  - id: SRS-063
+    reason: Goals are not evaluated on a difference.
+  - id: SRS-064
+    reason: Protocols store no dose value.
+  - id: SRS-065
+    reason: The plan summary shows prescriptions, not differences.
+  - id: SRS-066
+    reason: Beam axes carry no dose value.
+  - id: SRS-067
+    reason: Choosing a second dose is not changed.
+  - id: SRS-068
+    reason: The values of the difference are not changed, only how one is written.
+  - id: SRS-071
+    reason: A plan without a dose shows no difference.
+  - id: SWDD-022
+    reason: Its state and formatting of a dose are not changed.
+  - id: SWDD-023
+    reason: DVH entries in the store are not changed.
+  - id: SWDD-024
+    reason: Goals in the store are not changed.
+  - id: SWDD-025
+    reason: The plan state in the store is not changed.
+  - id: SWDD-026
+    reason: The beam setting in the store is not changed.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The user compares two doses in the same steps.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-069 says when the sign is left out and gains test point T5.
+    items:
+    - SRS-069
+  - dimension: architecture
+    verdict: not_required
+    reason: One formatting function changes; no interface does.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RISK-012 covers a dose shown wrongly. A signed zero suggests a difference that is not there; leaving the sign out removes it and hides no value of 0.01 Gy or more. No control and no estimate changes.
+    items:
+    - RCM-026
+    - RISK-012
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: SRS-069 T5 is verified by component tests of the dose panel and the dose layer.
+    items:
+    - SRS-069
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: A zero difference reads as zero.
+    items:
+    - SRS-069

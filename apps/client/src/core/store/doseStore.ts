@@ -262,9 +262,11 @@ export function percentBase(grid: DoseGrid, referenceDoseGy: number | null): { g
     : { gy: grid.maxDoseGy, label: `% of max (${grid.maxDoseGy.toFixed(2)} Gy)` };
 }
 
-/** A difference of two doses as shown: signed, always in Gy, never a percentage (SRS-069 T2). */
+/** A difference of two doses as shown: always in Gy, never a percentage, signed unless it rounds to zero (SRS-069 T2, T5). */
 export function formatDifference(gy: number): string {
-  return `${gy < 0 ? '−' : '+'}${Math.abs(gy).toFixed(2)} Gy`;
+  const size = Math.abs(gy).toFixed(2);
+  if (size === '0.00') return '0.00 Gy';
+  return `${gy < 0 ? '−' : '+'}${size} Gy`;
 }
 
 /** The largest absolute value of a difference grid, the scale of its colours and threshold. */
