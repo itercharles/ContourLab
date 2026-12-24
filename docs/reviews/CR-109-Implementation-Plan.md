@@ -12,7 +12,7 @@ Reproduced on the current code:
 | Case | Result |
 |---|---|
 | Patients A and B loaded, contour drawn on B | the contour is added to A, and A is marked as changed |
-| Contours replaced (boolean, margin), another version loaded, undo | all contours of the earlier version come back |
+| Contours replaced (boolean, interpolation, brush, editing a contour, clearing a slice), another version loaded, undo | all contours of the earlier version come back |
 | Contour deleted, another version loaded, undo | the old contour is added to the new version |
 
 ## Changes Required
