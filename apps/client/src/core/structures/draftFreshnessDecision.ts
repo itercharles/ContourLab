@@ -41,8 +41,10 @@ export function applyDraft(seriesUID: string, draft: ImportedStructurePayload): 
   const restored = draft.structureSets.map((set) => ({ ...set, id: uuidv4() }));
   const activeIndex = draft.structureSets.findIndex((set) => set.id === draft.activeStructureSetId);
   store.replaceStructureSets(replaceStructureSetsForSeries(store.structureSets, restored, seriesUID));
-  store.setActiveStructureSet(restored[activeIndex]?.id ?? null);
-  store.setActiveStructure(draft.activeStructureId);
+  // A draft stored after the user had left the image set names no active set; its first one is shown.
+  const active = restored[activeIndex] ?? restored[0];
+  store.setActiveStructureSet(active?.id ?? null);
+  store.setActiveStructure(activeIndex === -1 ? active?.structures[0]?.id ?? null : draft.activeStructureId);
   store.markSeriesDirty(seriesUID);
   // It came from the draft storage, so it does not have to be stored again.
   store.markSeriesClean(seriesUID);

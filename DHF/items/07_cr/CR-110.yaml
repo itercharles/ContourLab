@@ -1,0 +1,362 @@
+id: CR-110
+title: Keep late results and unfinished work of one image set away from the next one
+description: |-
+  A search for more defects like CR-109, where something of one patient reaches another. Each was shown with a failing test before it was fixed.
+  (1) The images of the earlier patient can land on the views after the next one is shown, and until the images change a contour can be drawn on the old images into the new patient's structures.
+  (2) When a second patient is opened while the first still loads, the workspace ends on the first.
+  (3) An outline or stroke begun on one patient is saved into the structure of the next.
+  (4) A dose still loading is shown on the next image set, leaves the dose list waiting, or reports its error there; the structures chosen for the DVH carry over.
+  (5) The lists of doses and plans show, or are overwritten by, those of the earlier study.
+  (6) Going back to a patient with unpushed changes shows no structure set, so the changes cannot be seen or pushed.
+  (7) The local draft misses an edit made while an earlier one is stored, or just before another patient is shown; a draft stored after that is restored without being shown.
+  (8) The rows of a comparison made for one patient select structures of another.
+status: develop
+affected_items:
+- RCM-006
+- RCM-020
+- RCM-027
+- RISK-001
+- RISK-007
+- RISK-012
+- SRS-009
+- SRS-015
+- SRS-059
+- SRS-073
+- SWDD-001
+- SWDD-002
+- SWDD-003
+- SWDD-004
+- SWDD-006
+- SWDD-022
+reviewed_items:
+- RCM-001
+- RCM-004
+- RCM-005
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-026
+- RISK-006
+- SRS-001
+- SRS-002
+- SRS-007
+- SRS-008
+- SRS-010
+- SRS-011
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-018
+- SRS-019
+- SRS-028
+- SRS-029
+- SRS-045
+- SRS-046
+- SRS-030
+- SRS-032
+- SRS-033
+- SRS-034
+- SRS-037
+- SRS-038
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-070
+- SRS-071
+- SWDD-010
+- SWDD-011
+- SWDD-012
+- SWDD-014
+- SWDD-015
+- SWDD-016
+- SWDD-017
+- SWDD-019
+- SWDD-020
+- SWDD-021
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SWDD-027
+- SYS-005
+- SYS-007
+- SYS-008
+- SYS-024
+affected_risk_items:
+- RCM-001
+- RCM-004
+- RCM-005
+- RCM-006
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-026
+- RCM-027
+- RISK-001
+- RISK-006
+- RISK-007
+- RISK-012
+implementation_notes: Work that belongs to one image set no longer reaches the next one. Requests to open a patient or load a dose are numbered and late results dropped; images go on the views one set at a time, and nothing can be drawn until they are there; an unfinished outline is discarded with its image set; the lists of doses and plans belong to their study; the draft holds every edit; going back to a loaded patient shows its structure set; a comparison ends with its image set.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta 1: today contours can be drawn on the earlier patient's images into the next patient's structures; after the change drawing waits, and a line above the views says why.
+  - |-
+    Behaviour delta 2: today opening a second patient while the first loads ends on the first; after the change it ends on the second.
+  - |-
+    Behaviour delta 3: today going back to a patient with unpushed changes shows an empty panel; after the change its structure set is shown and can be pushed.
+  - |-
+    Behaviour delta 4: today a dose still loading is shown on the next image set; after the change it is dropped and has to be loaded again.
+  - The code was written before this design was recorded, because each defect had to be shown with a failing test first. The design was then checked against the code.
+  - When the images cannot be put on the views, drawing stays blocked for that image set. This is the safer failure.
+  - Structure sets already pushed are not changed. One that took a contour of another patient before this fix still holds it; when both patients have slices at the same positions, no check of the file can find it.
+  - |-
+    The estimates of RISK-001, RISK-007 and RISK-012 stay: the new causes are controlled by RCM-006, RCM-027 and RCM-020, and the residual probabilities assume this fix.
+  - A search cannot prove that no such defect is left. The plan lists what was looked at.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-073
+    evidence: ImageViewer.tsx started setVolume for each image set without waiting for or checking the earlier one; DicomRepoPanel.tsx openPatientWorkspace did not check that it was still the last request
+  - id: SRS-059
+    evidence: doseReview.ts loadRtdose checked the image set after the download but not after the parse or in the catch
+  - id: SRS-009
+    evidence: StructurePanel.tsx stored the draft of the active image set only and marked it stored whatever had changed meanwhile
+  - id: SRS-015
+    evidence: DicomRepoPanel.tsx kept the comparison when the active image set changed; its rows select structures by id
+  unchanged:
+  - id: RCM-001
+    reason: The command stack is not changed.
+  - id: RCM-004
+    reason: Review navigation is not changed.
+  - id: RCM-005
+    reason: Interpolation and the contour edits themselves are not changed.
+  - id: RCM-009
+    reason: The push fixes its image set and structure set at the start, checked in this search; it is not changed.
+  - id: RCM-015
+    reason: Deleting asks as before.
+  - id: RCM-019
+    reason: Slice actions keep their rules; they are refused in one more case, while the images are not shown.
+  - id: RCM-021
+    reason: Sampling, isodoses and the DVH calculation are not changed.
+  - id: RCM-022
+    reason: How incomplete or stale results are marked is not changed.
+  - id: RCM-023
+    reason: The verdicts are computed as before.
+  - id: RCM-024
+    reason: The plan is still tied to its dose; both are now always unloaded with the image set.
+  - id: RCM-026
+    reason: The rules for combining are not changed; the second dose already dropped late results.
+  - id: RISK-006
+    reason: It is about slice actions on the wrong slice; its causes and controls stay.
+  - id: SRS-001
+    reason: Reading metadata is not changed.
+  - id: SRS-002
+    reason: Image identifiers are not changed.
+  - id: SRS-007
+    reason: The history and its reset are not changed.
+  - id: SRS-008
+    reason: How a drawn contour is added is not changed, only when drawing is allowed.
+  - id: SRS-010
+    reason: The export is not changed; the push was checked and keeps its own image set.
+  - id: SRS-011
+    reason: Navigation is not changed.
+  - id: SRS-012
+    reason: Keeping contours registered with the view is not changed.
+  - id: SRS-013
+    reason: The quality checks are not changed.
+  - id: SRS-014
+    reason: Interpolation is not changed.
+  - id: SRS-018
+    reason: The context menu is not changed.
+  - id: SRS-019
+    reason: Maximizing, and its reset with the patient, is not changed.
+  - id: SRS-028
+    reason: The 3D view already drops a build for an earlier image set.
+  - id: SRS-029
+    reason: The 3D controls are not changed.
+  - id: SRS-045
+    reason: The 3D surfaces are not changed.
+  - id: SRS-046
+    reason: The 3D surfaces are not changed.
+  - id: SRS-030
+    reason: The patient name is shown from the active image set as before.
+  - id: SRS-032
+    reason: The new line uses the existing colours.
+  - id: SRS-033
+    reason: The version history is not changed.
+  - id: SRS-034
+    reason: The markers come from the camera as before.
+  - id: SRS-037
+    reason: The stage rule is not changed.
+  - id: SRS-038
+    reason: Selecting a structure in a view is not changed.
+  - id: SRS-043
+    reason: What the comparison lists is not changed; when it is removed is in SRS-015.
+  - id: SRS-047
+    reason: Which objects are listed under an image set is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-050
+    reason: Plane edits write as before.
+  - id: SRS-051
+    reason: The plane tools are not changed; an edit in progress is discarded under SRS-073.
+  - id: SRS-052
+    reason: Moving vertices is not changed; a move in progress is discarded under SRS-073.
+  - id: SRS-053
+    reason: The tool rail is not changed.
+  - id: SRS-054
+    reason: Creating a structure on the image is not changed.
+  - id: SRS-055
+    reason: What Clear slice does is not changed; it waits for the images under SRS-073.
+  - id: SRS-056
+    reason: What Copy previous slice does is not changed; it waits for the images under SRS-073.
+  - id: SRS-057
+    reason: The status bar is not changed.
+  - id: SRS-058
+    reason: What a stroke does is not changed.
+  - id: SRS-060
+    reason: Drawing a dose is not changed.
+  - id: SRS-061
+    reason: The DVH calculation is not changed.
+  - id: SRS-062
+    reason: The plot is not changed; what stays selected is in SRS-059.
+  - id: SRS-063
+    reason: Goals belong to structures by name and are not changed.
+  - id: SRS-064
+    reason: Protocols are not changed.
+  - id: SRS-065
+    reason: The plan of a dose is kept with that dose as before.
+  - id: SRS-067
+    reason: The second dose already ends with the image set.
+  - id: SRS-068
+    reason: Combining is not changed.
+  - id: SRS-069
+    reason: Naming the dose shown is not changed.
+  - id: SRS-070
+    reason: What a plan row shows is not changed; whose plans are listed is in SRS-059 T8.
+  - id: SRS-071
+    reason: Loading a plan on its own already drops late results.
+  - id: SWDD-010
+    reason: The layout of the views is not changed.
+  - id: SWDD-011
+    reason: It names ImageViewer for the layout of the 3D view, which is not changed.
+  - id: SWDD-012
+    reason: The context bar is not changed.
+  - id: SWDD-014
+    reason: No colour token is added.
+  - id: SWDD-015
+    reason: Version grouping is not changed.
+  - id: SWDD-016
+    reason: The mask geometry is not changed.
+  - id: SWDD-017
+    reason: The markers are not changed.
+  - id: SWDD-019
+    reason: Picking is not changed.
+  - id: SWDD-020
+    reason: Measurements are stored by image set as before; measuring waits for the images, which SWDD-004 describes.
+  - id: SWDD-021
+    reason: The actions work as before; SWDD-004 says when they are refused.
+  - id: SWDD-023
+    reason: The DVH worker is not changed.
+  - id: SWDD-024
+    reason: Goal evaluation is not changed.
+  - id: SWDD-025
+    reason: Reading a plan is not changed.
+  - id: SWDD-027
+    reason: The second dose and the combination are not changed.
+  - id: SYS-005
+    reason: It asks for drafts that survive a reload; the software requirement says which edits they hold.
+  - id: SYS-007
+    reason: It asks that the chosen structure set is loaded for its image set, which still holds.
+  - id: SYS-008
+    reason: It asks for the comparison, which is made as before.
+  - id: SYS-024
+    reason: It asks that a dose is shown only on its own image set, which now also holds for late results.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No new function; the user works in the same steps.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-073 T6 to T8, SRS-059 T7 and T8, SRS-009 T11 and SRS-015 T2 say what happens when the image set changes.
+    items:
+    - SRS-073
+    - SRS-059
+    - SRS-009
+    - SRS-015
+  - dimension: architecture
+    verdict: required
+    reason: The detailed designs say how late results and unfinished work are dropped.
+    items:
+    - SWDD-001
+    - SWDD-002
+    - SWDD-003
+    - SWDD-004
+    - SWDD-006
+    - SWDD-022
+  - dimension: risk
+    verdict: required
+    reason: RISK-001, RISK-007 and RISK-012 name the causes found, and RCM-006, RCM-027 and RCM-020 the controls.
+    items:
+    - RISK-001
+    - RISK-007
+    - RISK-012
+    - RCM-006
+    - RCM-020
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: Unit and component tests hold each load open and change the image set; an end-to-end test with two patients reads back what was pushed.
+    items:
+    - SRS-073
+    - SRS-059
+    - SRS-009
+    - SRS-015
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not affected.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The views say when they do not show the images yet, and drawing waits.
+    items:
+    - SRS-073

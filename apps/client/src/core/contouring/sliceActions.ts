@@ -4,7 +4,7 @@ import { structureLoadBlock } from './structureGuard';
 import { findPreviousContourSlice } from './previousContourSlice';
 import { useAxialSliceStore } from '../store/axialSliceStore';
 import { useStructureStore } from '../store/structureStore';
-import { useVolumeStore } from '../store/volumeStore';
+import { imagesPending, useVolumeStore } from '../store/volumeStore';
 import { StructureSetManager } from '../structures/StructureSetManager';
 
 export interface SliceActionResult {
@@ -25,6 +25,7 @@ function resolveContext() {
   const series = volume.loadedSeries.find((candidate) => candidate.seriesUID === volume.activeSeriesUID);
   const loading = structureLoadBlock(volume.activeSeriesUID);
   if (loading) return { error: loading } as const;
+  if (imagesPending(volume)) return { error: 'Wait until the images are shown.' } as const;
   if (!set || !structure) return { error: 'Create or select a structure first.' } as const;
   if (!slice.current) return { error: 'Show the axial view to use slice actions.' } as const;
   return { error: undefined, set, structure, series, slice: slice.current, frames: slice.frames } as const;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { MPRController, VIEWPORT_IDS } from '../../core/rendering/MPRController';
-import { useVolumeStore } from '../../core/store/volumeStore';
+import { imagesPending, useVolumeStore } from '../../core/store/volumeStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { brushSizingActive, stepBrushSize } from '../../core/input/viewerShortcuts';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
@@ -155,6 +155,7 @@ export default function ImageViewer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
   const loadedSeries = useVolumeStore((s) => s.loadedSeries);
+  const waitingForImages = useVolumeStore(imagesPending);
   const windowLevelPreset = useUIStore((s) => s.windowLevelPreset);
   const maximizedViewport = useUIStore((s) => s.maximizedViewport);
   const resetMaximizeViewport = useUIStore((s) => s.resetMaximizeViewport);
@@ -165,6 +166,7 @@ export default function ImageViewer() {
   const setupDone = useRef(false);
   const readyViewportIds = useRef(new Set<string>());
   const prevActiveSeriesUID = useRef<string | null>(null);
+  const volumeQueue = useRef<Promise<void>>(Promise.resolve());
 
   const pushDebugEvent = useCallback((message: string) => {
     logClientDebug('ImageViewer', message);
@@ -234,7 +236,10 @@ export default function ImageViewer() {
     // controller and the listeners are removed automatically — no
     // dangling-listener leak per the review feedback.
     const abort = new AbortController();
+    // Separate from the controller, which the first paint aborts too.
+    let superseded = false;
     const applyVolume = async () => {
+      if (superseded) return;
       const t0 = performance.now();
       try {
         pushDebugEvent(`volume:start ${volumeId}`);
@@ -243,6 +248,7 @@ export default function ImageViewer() {
         if (crosshairsEnabled) {
           await MPRController.enableCrosshairs();
         }
+        if (superseded) return;
         const tToolgroup = performance.now();
         if (import.meta.env.DEV) {
           pushDebugEvent(`volume:toolgroup ${volumeId} ms=${Math.round(tToolgroup - t0)}`);
@@ -253,6 +259,8 @@ export default function ImageViewer() {
           ViewportManager.setVolume(VIEWPORT_IDS.SAGITTAL, volumeId),
           ViewportManager.setVolume(VIEWPORT_IDS.CORONAL, volumeId),
         ]);
+        if (superseded) return;
+        useVolumeStore.getState().setImagesPending(null);
         const tSetVolume = performance.now();
         ViewportManager.setWindowLevel(VIEWPORT_IDS.AXIAL, windowLevelPreset);
         ViewportManager.setWindowLevel(VIEWPORT_IDS.SAGITTAL, windowLevelPreset);
@@ -291,8 +299,10 @@ export default function ImageViewer() {
       }
     };
 
-    void applyVolume();
+    // One at a time: a slower earlier image set would otherwise land on the views after this one.
+    volumeQueue.current = volumeQueue.current.then(applyVolume);
     return () => {
+      superseded = true;
       abort.abort();
     };
   }, [activeSeriesUID, crosshairsEnabled, loadedSeries, viewportsReady, windowLevelPreset]);
@@ -354,6 +364,11 @@ export default function ImageViewer() {
     >
       <ToolOptions />
       <StructureQuickCreate />
+      {waitingForImages && (
+        <p role="status" className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-[var(--color-border)] bg-black/80 px-2 py-1 text-xs text-yellow-400">
+          The views do not show the images of this image set yet.
+        </p>
+      )}
       <div className="grid h-full grid-cols-2 grid-rows-2 gap-[1px]">
         <ViewportPanel
           id={VIEWPORT_IDS.AXIAL}

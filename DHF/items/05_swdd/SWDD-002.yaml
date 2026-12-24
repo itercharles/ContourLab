@@ -1,6 +1,6 @@
 id: SWDD-002
 title: DICOMweb repository loading pipeline using QIDO-RS, STOW-RS, and WADO-RS
-content: |-
+content: |
   Repository-backed DICOM loading follows this pipeline:
   1. DicomRepoPanel queries the repository via QIDO-RS to list available
      planning CT image series, excluding MR/PT and CBCT-like acquisition
@@ -35,6 +35,8 @@ content: |-
 
   Local development uses an Orthanc DICOMweb repository running via Docker,
   but the client-side repository contract is vendor-neutral DICOMweb.
+
+  The lists of RT Dose and RT Plan objects (useStudyRtdose, useStudyRtplans) keep each answer with the study it is for; an answer for another study than the one shown is neither shown nor kept (CR-110).
 implements:
 - SRS-001
 - SRS-002

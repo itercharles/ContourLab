@@ -1,7 +1,7 @@
 id: RCM-006
 title: Undo and redo refuse stale commands; the history ends with the image set or its structure set; loaded sets are kept apart; locks are enforced in the store
 content: |-
-  A command is refused, with the reason shown, when its structure has since been locked or deleted. The undo history is cleared when the active image set changes and when its structure set is replaced by another one. Every loaded structure set has an id of its own, so an edit cannot reach the structure set of another image set. Ctrl/Cmd+Z in a text field is left to the field. The store refuses to delete a locked structure or change its type or contours. Tests: UndoRedoManager, structureStore, ContourEngine and structure panel tests (SRS-007 T8-T11, SRS-073 T5, SYS-003 T4).
+  A command is refused, with the reason shown, when its structure has since been locked or deleted. The undo history is cleared when the active image set changes and when its structure set is replaced by another one. Every loaded structure set has an id of its own, so an edit cannot reach the structure set of another image set. Nothing can be drawn until the views show the images of the active image set, an outline not finished when the image set changes is discarded, and only the image set asked for last is shown. Ctrl/Cmd+Z in a text field is left to the field. The store refuses to delete a locked structure or change its type or contours. Tests: UndoRedoManager, structureStore, ContourEngine and structure panel tests (SRS-007 T8-T11, SRS-073 T5-T7, SYS-003 T4).
 mitigates:
 - RISK-001
 implements:

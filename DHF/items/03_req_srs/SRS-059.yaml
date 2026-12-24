@@ -2,14 +2,17 @@ id: SRS-059
 title: Software shall list the RT Dose objects of the active image set in the repository panel and load the one chosen
 derives_from:
 - SYS-024
-content: The repository panel shall list, under the active image set, the RT Dose objects of its study, each with its description, date, dose type and summation type, and marked when its frame of reference differs from the image set's. Loading one shall replace any dose already loaded, and the loaded dose shall be named in the dose panel with its unit, maximum dose, dose type and summation type. A dose whose summation type is not the whole plan, such as one beam or one fraction, shall carry a warning saying what it covers. A dose that cannot be read, that does not give its dose in Gy, that is an uncertainty (ERROR) grid, or that has no usable grid geometry shall not be shown, and the dose panel shall say why. Unloading the dose, or opening another image set, shall remove it from every view. Each dose shall also name, by label, the RT Plan it references when the repository holds that plan.
+content: |
+  The repository panel shall list, under the active image set, the RT Dose objects of its study, each with its description, date, dose type and summation type, and marked when its frame of reference differs from the image set's. Loading one shall replace any dose already loaded, and the loaded dose shall be named in the dose panel with its unit, maximum dose, dose type and summation type. A dose whose summation type is not the whole plan, such as one beam or one fraction, shall carry a warning saying what it covers. A dose that cannot be read, that does not give its dose in Gy, that is an uncertainty (ERROR) grid, or that has no usable grid geometry shall not be shown, and the dose panel shall say why. Unloading the dose, or opening another image set, shall remove it from every view. Each dose shall also name, by label, the RT Plan it references when the repository holds that plan. A dose or plan still being loaded then, or when another dose is asked for, shall not be shown and shall not report its failure, and the structures chosen for the DVH shall not carry over to another image set. The lists shall hold only the objects of the study shown.
 verification_method:
 - Test
-testing: |-
+testing: |
   T1: The panel lists the RT Dose objects of the study under the image set with description, date, dose type and summation type, and marks one whose frame of reference differs.
   T2: Loading a second dose replaces the first in every view and in the dose panel.
   T3: A dose in relative units, without grid frame offsets, or that fails to parse is refused with its reason.
   T4: Unloading the dose, or opening another image set, removes it from every view.
   T5: An ERROR dose is refused with its reason, and a BEAM or FRACTION dose is shown with its dose type, summation type and the warning.
   T6: A dose whose plan is in the study names the plan's label; a dose whose plan is not in the study, or that names none, names no plan.
+  T7: Given a dose still being loaded when another image set is opened or another dose is asked for, it is not shown, reports no failure and leaves no loading state, and no structure stays chosen for the DVH on another image set.
+  T8: The doses and plans listed are those of the study shown, also when the answer for an earlier study comes later.
 verification_criteria: Each test point passes against the repository panel, the dose panel and the dose store with mocked DICOMweb responses.
