@@ -4,7 +4,7 @@ description: |-
   A structure set made by another system can hold ROIs that are not closed outlines, such as a marker or an isocentre stored as one point, or an open line, and ROI types that ContourLab does not have, such as MARKER or CAVITY.
   Loading such a structure set drops every contour with fewer than three points without a word, reads an open line as a closed outline, and turns every unknown type into OAR. Pushing it after any edit writes a new version in which the point is gone, the line is an outline and the type is ORGAN. Nothing tells the user.
   Found by reading the code; one of the seven structure sets in the repository of the workstation holds such a ROI (type MARKER, one point).
-status: develop
+status: completed
 affected_items:
 - RCM-029
 - RISK-007
