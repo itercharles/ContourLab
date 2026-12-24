@@ -10,7 +10,7 @@ description: |-
   (6) Going back to a patient with unpushed changes shows no structure set, so the changes cannot be seen or pushed.
   (7) The local draft misses an edit made while an earlier one is stored, or just before another patient is shown; a draft stored after that is restored without being shown.
   (8) The rows of a comparison made for one patient select structures of another.
-status: develop
+status: completed
 affected_items:
 - RCM-006
 - RCM-020
