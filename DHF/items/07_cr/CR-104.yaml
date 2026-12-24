@@ -1,7 +1,7 @@
 id: CR-104
 title: Show a dose difference that rounds to zero without a sign
 description: A difference is shown with its sign to 0.01 Gy. A difference of 0.0001 Gy, storage rounding between two equal doses, reads -0.00 Gy or +0.00 Gy at the cursor and in the dose panel, which tells the reader that one dose is lower or higher where none is to the shown precision. Show 0.00 Gy without a sign.
-status: develop
+status: completed
 affected_items:
 - SRS-069
 - SWDD-027
