@@ -1,7 +1,8 @@
-import type { StructureSet } from '@contourlab/shared-types';
+import type { Structure, StructureSet } from '@contourlab/shared-types';
 import type { LoadedSeries } from '../store/volumeStore';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
 import { slicePositionZ } from '../dicom/slicePosition';
+import { contoursOverlap } from './VolumeCalculator';
 
 const RT_STRUCTURE_SET_STORAGE_UID = '1.2.840.10008.5.1.4.1.1.481.3';
 const EXPLICIT_VR_LITTLE_ENDIAN_UID = '1.2.840.10008.1.2.1';
@@ -42,6 +43,17 @@ function mapRoiType(type: string): string {
     default:
       return 'ORGAN';
   }
+}
+
+/**
+ * Two separate CLOSED_PLANAR contours do not say that the inner one is a hole; CLOSEDPLANAR_XOR does, and
+ * all outlines of an ROI must then have it (PS3.3 C.8.8.6.1 and C.8.8.6.3).
+ */
+function outlineType(structure: Structure): string {
+  const xor = 'CLOSEDPLANAR_XOR';
+  return contoursOverlap(structure.contours) || structure.otherContours?.some((contour) => contour.geometricType === xor)
+    ? xor
+    : 'CLOSED_PLANAR';
 }
 
 /** The structure set cannot be exported faithfully; nothing is written. */
@@ -132,13 +144,14 @@ export async function exportRtstructObject(
     ROIGenerationAlgorithm: 'MANUAL',
   }));
 
+  const outlineTypes = structureSet.structures.map(outlineType);
   const roiContourSequence = structureSet.structures.map((structure, index) => ({
     ReferencedROINumber: index + 1,
     ROIDisplayColor: structure.color,
     ContourSequence: [...structure.contours.map((contour) => {
       const imageUID = referencedImageUID(contour, loadedSeries.series.instances, contourTolerance_mm);
       return {
-        ContourGeometricType: 'CLOSED_PLANAR',
+        ContourGeometricType: outlineTypes[index],
         NumberOfContourPoints: contour.points.length / 3,
         ContourData: Array.from(contour.points),
         ...(imageUID
