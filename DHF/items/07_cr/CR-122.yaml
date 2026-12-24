@@ -5,7 +5,7 @@ description: |-
   2. The key also deletes contours while a measurement tool is active and the view has no measurement to delete, in the QA stage too.
   3. It deletes only the contours with exactly the same position. An outline and its hole can differ by rounding; then only one is deleted and a hole becomes solid.
   4. Previous and Next contour review compare positions exactly. When the stored positions are a rounding error away from the images, one of the two directions stays on the same slice. One of the seven structure sets in the repository of the workstation is like this: 174 of its 348 steps do not move.
-status: develop
+status: completed
 affected_items:
 - RCM-019
 - RISK-007
