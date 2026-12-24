@@ -1,0 +1,138 @@
+id: CR-117
+title: Keep closed contours that do not lie on an axial slice out of the volume and the views
+description: |-
+  A closed contour of a loaded structure set is taken as an outline on one axial slice, at the average z of its points, also when it was drawn in a sagittal, coronal or oblique plane. Several such contours can end up on the same slice.
+  Reproduced: three square contours at 45 degrees, 5 mm apart, are put on one slice and give a volume of 1.0 cc with no quality warning. Three sagittal squares give 0.0 cc and are reported as degenerate.
+  None of the 2453 contours in the repository of the workstation is affected; all of them are flat.
+status: develop
+affected_items:
+- RCM-029
+- RISK-003
+- SRS-015
+- SRS-074
+- SWDD-006
+affected_risk_items:
+- RCM-003
+- RCM-028
+- RCM-029
+- RISK-003
+- RISK-007
+reviewed_items:
+- RCM-003
+- RCM-028
+- SRS-001
+- SRS-002
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-033
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SRS-073
+- SWDD-002
+- SWDD-015
+- SYS-006
+- SYS-007
+- SYS-008
+- RISK-007
+implementation_notes: |-
+  A closed contour of a loaded structure set that does not lie on an axial slice is kept with the points and open lines of CR-114: not drawn, not counted in the volume, written back unchanged and named to the user. The limit follows the tilt accepted for an image series.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: three oblique outlines gave a volume of 1.0 cc on one slice without a warning. They now give no volume, and the user is told that the structure holds three non-axial outlines.
+  - |-
+    No contour of the seven structure sets in the repository of the workstation is affected: all 2453 are flat.
+  - An outline tilted by up to 2.6 degrees is still read as axial, because an image series with that tilt is accepted as axial.
+  - RISK-003 gains a cause, and RCM-029 controls it; its estimates stay.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-074
+    evidence: sortContours() took every closed contour of three or more points as an outline at the average z of its points
+  unchanged:
+  - id: RCM-003
+    reason: The volume formula and its tests are not changed; which contours reach it is controlled by RCM-029.
+  - id: SWDD-002
+    reason: Only the wording of one line in the comparison summary changes in this module; queries, image identifiers, loading and the list of plans do not.
+    covers:
+    - SRS-001
+    - SRS-002
+    - SRS-070
+  - id: SWDD-015
+    reason: How versions are grouped, loaded and compared with their predecessor is not changed; the comparison takes its rules from SRS-015.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SRS-009
+    reason: A draft holds the whole structure, including contours that are kept apart; when it is written or restored is not changed.
+  - id: SRS-010
+    reason: How outlines, references and identity are written is not changed; SRS-074 covers the rest.
+  - id: SRS-013
+    reason: The checks are not changed. SRS-074 says that a structure holding only such contours is not empty.
+  - id: SRS-047
+    reason: Which structure sets are listed is not changed.
+  - id: SRS-048
+    reason: The patient browser is not changed.
+  - id: SRS-049
+    reason: The settings are not changed.
+  - id: SRS-073
+    reason: What happens to structures during a load is not changed; the notice comes after it.
+  - id: SYS-006
+    reason: It asks for a conformant RTSTRUCT of the structure set; what is written for content that cannot be edited is said in SRS-074.
+  - id: SYS-007
+    reason: It asks to load a chosen RTSTRUCT; what happens to content that cannot be edited is said in SRS-074.
+  - id: SYS-008
+    reason: It asks for added, removed and changed ROIs; which contours are compared is said in SRS-015.
+  - id: RCM-028
+    reason: Outlines are compared as before; it does not speak of contours that are kept apart.
+  - id: RISK-007
+    reason: Such contours were written back with their coordinates before this change as well, so it gains no new cause.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Loading structure sets exists; it stops misreading one kind of contour.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-074 says when an outline is axial; SRS-015 names these contours in the comparison.
+    items:
+    - SRS-074
+    - SRS-015
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 names the check.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: A wrong volume from such contours is a new cause of RISK-003, controlled by RCM-029.
+    items:
+    - RISK-003
+    - RCM-029
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for the three planes and for the limit.
+    items:
+    - SRS-074
+    - SRS-015
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The list, the details and the notice name these contours.
+    items:
+    - SRS-074

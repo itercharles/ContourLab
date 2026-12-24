@@ -169,6 +169,22 @@ describe('what counts as a changed structure @links:SRS-015', () => {
     expect(row([5], [5, 6])).toMatchObject({ status: 'changed', otherContoursDiffer: true });
   });
 
+  it('reports an outline off the axial slices that was moved @testing:T8', () => {
+    const withSagittal = (y: number) => ({
+      ...roi(everySlice(square)),
+      otherContours: [{
+        geometricType: 'CLOSED_PLANAR',
+        points: [5, y, 0, 5, y + 20, 0, 5, y + 20, 30, 5, y, 30],
+        referencedSOPInstanceUID: '',
+      }],
+    });
+    const row = (y: number) =>
+      compareStructureSets(structureSet('a', [withSagittal(0)]), structureSet('b', [withSagittal(y)])).rows[0];
+
+    expect(row(0)).toMatchObject({ status: 'unchanged', otherContoursDiffer: false });
+    expect(row(4)).toMatchObject({ status: 'changed', otherContoursDiffer: true });
+  });
+
   it('leaves an unknown volume difference unknown @testing:T7', () => {
     const unknown = { ...roi(everySlice(square)), volume_cc: undefined };
     const comparison = compareStructureSets(structureSet('a', [unknown]), structureSet('b', [unknown]));
