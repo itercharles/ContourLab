@@ -4,7 +4,7 @@ description: |-
   The contour quality check compares each contour with the next one in the list, not each slice with the next slice. When a slice holds several contours (a ring, or a structure in several parts), it compares contours of the same slice with each other and reports area and centroid jumps that do not exist.
   The gap check takes one spacing for the whole image set, so on an image set with 2.5 mm and 5 mm regions a structure drawn on every slice can be reported as having gaps.
   Measured on the seven structure sets in the repository of the workstation: 2088 jump warnings, nearly all on the external outline of the body (729 on one of 221 slices). A real problem cannot be found among them.
-status: develop
+status: completed
 affected_items:
 - SRS-013
 - SWDD-006
