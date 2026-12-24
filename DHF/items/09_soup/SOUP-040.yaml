@@ -1,6 +1,6 @@
 id: SOUP-040
 name: mcr.microsoft.com/dotnet/aspnet
-version: 10.0@sha256:bfd912c83295ce66d4b706ebb8541b9f14259b0e76fbb88b2751f58ce2399d2e
+version: 10.0@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4
 manufacturer: Microsoft Corporation
 purpose: |-
   Runtime base image of the API container: provides the ASP.NET Core and .NET runtime that run the ContourLab API.

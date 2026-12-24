@@ -8,7 +8,7 @@ RUN dotnet restore apps/api/api.csproj
 COPY apps/api/ apps/api/
 RUN dotnet publish apps/api/api.csproj --configuration Release --output /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:bfd912c83295ce66d4b706ebb8541b9f14259b0e76fbb88b2751f58ce2399d2e AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS runtime
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:4000
 EXPOSE 4000
