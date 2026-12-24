@@ -1,7 +1,8 @@
 id: RCM-029
 title: What the software cannot edit in a structure set is kept, written back and named to the user
-content: Points, open lines and ROI types that the software does not handle are kept as read and written back unchanged, so a push does not remove them from the newest version (SRS-074 T1 to T4). The structure panel and a notice after loading say what is held but not shown, and name contours that could not be read (SRS-074 T5 to T7). The version a push was made from stays in the repository.
+content: Points, open lines, outlines that do not lie on an axial slice and ROI types that the software does not handle are kept as read and written back unchanged, so a push does not remove them from the newest version (SRS-074 T1 to T4, T9). They are not counted in a volume or shown as an outline on a slice they do not lie on (SRS-074 T1, T9). The structure panel and a notice after loading say what is held but not shown, and name contours that could not be read (SRS-074 T5 to T7). The version a push was made from stays in the repository.
 mitigates:
+- RISK-003
 - RISK-007
 implements:
 - SYS-006
