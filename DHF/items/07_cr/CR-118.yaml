@@ -4,7 +4,7 @@ description: |-
   A ring is held as an outer and an inner contour, and the workspace treats the inner one as a hole. The export writes both as CLOSED_PLANAR. DICOM PS3.3 C.8.8.6.3 allows two ways to represent an excluded inner part: one contour with a channel (keyhole), or contours of the type CLOSEDPLANAR_XOR. Two separate CLOSED_PLANAR contours are neither, so another system may fill the hole.
   Rings are made in the workspace by subtraction, margins, the eraser and drawing. A structure read as CLOSEDPLANAR_XOR is written back as CLOSED_PLANAR too.
   None of the seven structure sets in the repository of the workstation has a slice with a hole.
-status: develop
+status: completed
 affected_items:
 - RCM-030
 - RISK-007
