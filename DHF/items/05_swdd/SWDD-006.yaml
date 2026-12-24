@@ -242,3 +242,5 @@ implements:
 - SRS-073
 module:
 - MODULE-005
+paths:
+- apps/client/src/components/dicom/DicomRepoPanel.tsx
