@@ -1,0 +1,89 @@
+id: CR-107
+title: Upgrade the Orthanc image to 26.12.0 and assess the new findings of the image scan
+description: |-
+  The image scan fails since 2026-12-24: the vulnerability database lists three more CRITICAL findings in the kernel headers package of the pinned Orthanc image 26.11.1, and a failed scan on main holds back the deploy. Image 26.12.0 exists and fixes the 18 findings that CR-055 accepted until such an image was available. Upgrade, remove those 18 acceptances and assess the three that remain.
+status: develop
+affected_items:
+- SOUP-038
+reviewed_items:
+- SRS-017
+- SRS-035
+- SWDD-007
+- SWDD-018
+- RCM-010
+- RCM-016
+affected_risk_items:
+- RISK-011
+- RCM-016
+implementation_notes: The DICOM repository moves from image 26.11.1 to 26.12.0, by digest, in both compose files, SOUP-038 and its source list, and the two plans that name the version. Both images hold Orthanc 1.13.1. The 18 accepted findings are fixed in the new image and their entries are removed; three new CRITICAL findings in the kernel headers package are assessed and accepted.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the repository runs the same Orthanc version, 1.13.1, on newer system packages. Interface and database version (6) are the same.
+  - |-
+    Data was tried on a scratch volume: 90 phantom instances written by the old image read back byte for byte identical on the new image and again on the old one, so going back is possible.
+  - The deploy recreates the repository container. It stops it and backs up the data directory first, and stops the deploy if the backup fails (RCM-016).
+  - The three accepted findings are in linux-libc-dev, which holds 1012 files in the image, all under /usr/include, /usr/share/doc or /usr/lib/linux. No newer image exists.
+  - |-
+    Scanned for amd64, the platform of CI, on 2026-12-24: 3 CRITICAL and 55 HIGH findings with a fix, 53 of the HIGH in the same package.
+  - The design and the acceptance of the three findings were decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SOUP-038
+    evidence: docker-compose.yml and docker-compose.deploy.yml pin the digest that SOUP-038 records
+  unchanged:
+  - id: SRS-017
+    reason: The health endpoint of the API does not depend on the repository image.
+  - id: SRS-035
+    reason: The published ports and their loopback bindings do not change.
+  - id: SWDD-007
+    reason: The CI phases and the smoke check stay the same.
+  - id: SWDD-018
+    reason: The bindings and the proxy rules of the compose files do not change; the image stays pinned by digest.
+  - id: RCM-010
+    reason: The real-DICOM tests run in CI against the new image without a change.
+  - id: RCM-016
+    reason: Pinning by digest and the backup before the container is recreated apply to this upgrade as written.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No user workflow or need changes.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: No requirement changes.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The repository, its ports and its interfaces stay the same.
+    items: []
+  - dimension: risk
+    verdict: required
+    reason: RISK-011 names a repository upgrade as a cause of data loss. The database version does not change, the data was read back identical, and the backup of RCM-016 runs first. No control and no estimate changes.
+    items:
+    - RISK-011
+    - RCM-016
+  - dimension: soup
+    verdict: required
+    reason: SOUP-038 records the new image, drops 18 acceptances and gains 3.
+    items:
+    - SOUP-038
+  - dimension: test
+    verdict: not_required
+    reason: No test point changes; CI runs the real-DICOM tests on the new image.
+    items: []
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: required
+    reason: 18 CRITICAL findings are fixed. The 3 left are flaws of the host kernel, reported for a headers package that runs no code in the container.
+    items:
+    - SOUP-038
+    follows_up:
+    - CR-055
+  - dimension: usability
+    verdict: not_required
+    reason: Users see nothing different.
+    items: []
