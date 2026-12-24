@@ -1,7 +1,7 @@
 id: CR-120
 title: Upgrade MedHarness to 0.112.0
 description: Move the MedHarness pin from 0.111.0 to 0.112.0. From 0.112.0 verify impact leaves out a history hint when an error of the same run already asks about the item, or when the item is a risk that the CR lists as affected. Compare the checks and the generated documents of both versions before the change.
-status: develop
+status: completed
 affected_items:
 - SOUP-002
 reviewed_items:
