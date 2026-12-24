@@ -241,6 +241,8 @@ function reportUnreadableDraft(error: unknown): void {
 export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshStateChange }: DicomRepoPanelProps) {
   const lastRefreshRequestTokenRef = useRef(refreshRequestToken);
   const lastSeriesSignatureRef = useRef('');
+  // The patient, image set or structure set last asked for; an image set that loads later than it is not shown.
+  const openRequestRef = useRef(0);
   const addSeries = useVolumeStore((s) => s.addSeries);
   const loadedSeries = useVolumeStore((s) => s.loadedSeries);
   const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
@@ -289,6 +291,14 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           : undefined
       )
     : undefined;
+  // The rows of a comparison with the workspace select structures by id, which mean others in another set.
+  const activeSetKey = activeSeriesStructureSet?.id ?? null;
+  useEffect(() => {
+    setRtstructComparison((current) => (current?.workspaceRows ? null : current));
+  }, [activeSetKey]);
+  useEffect(() => {
+    setRtstructComparison(null);
+  }, [activeSeriesUID]);
   const confirmUnsyncedWorkspaceChange = useCallback((target: string) => {
     if (!activeSeriesUID || !repositoryDirtySeriesUIDs.includes(activeSeriesUID)) return true;
 
@@ -561,7 +571,8 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
   }, [refreshRepository, selectedPatient]);
 
   const onLoadSeries = useCallback(
-    async (seriesUID: string, options?: { skipUnsyncedConfirm?: boolean }) => {
+    async (seriesUID: string, options?: { skipUnsyncedConfirm?: boolean; request?: number }) => {
+      if (options?.request !== undefined && options.request !== openRequestRef.current) return false;
       if (
         !options?.skipUnsyncedConfirm &&
         activeSeriesUID !== seriesUID &&
@@ -571,6 +582,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         return false;
       }
 
+      const request = options?.request ?? (openRequestRef.current += 1);
       const target = series.find((entry) => entry.seriesInstanceUID === seriesUID);
       if (target) {
         setSelectedPatientKey(target.patientId || target.patientName || 'unknown-patient');
@@ -580,6 +592,12 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
 
       if (existing) {
         setActiveSeries(seriesUID);
+        const structures = useStructureStore.getState();
+        const own = structures.structureSets.filter((set) => set.referencedSeriesUID === seriesUID);
+        if (own.length > 0 && !own.some((set) => set.id === structures.activeStructureSetId)) {
+          structures.setActiveStructureSet(own[0].id);
+          structures.setActiveStructure(own[0].structures[0]?.id ?? null);
+        }
         setExpandedImageSetUIDs((current) =>
           current.includes(seriesUID) ? current : [...current, seriesUID]
         );
@@ -605,6 +623,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
 
       try {
         const loaded = await loadSeriesFromDicomWeb(target);
+        if (request !== openRequestRef.current) return false;
         addSeries(loaded);
         setExpandedImageSetUIDs((current) =>
           current.includes(seriesUID) ? current : [...current, seriesUID]
@@ -616,13 +635,16 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         setLeftSidebarOpen(false);
         return true;
       } catch (error) {
+        if (request !== openRequestRef.current) return false;
         const message = error instanceof Error ? error.message : 'Failed to load series from repository.';
         setError(message);
         setStatus({ tone: 'error', message });
         return false;
       } finally {
-        setLoading(false);
-        setLoadingSeriesUID(null);
+        if (request === openRequestRef.current) {
+          setLoading(false);
+          setLoadingSeriesUID(null);
+        }
       }
     },
     [
@@ -642,7 +664,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
     async (
       instance: DicomWebRtstructInstance,
       imageSeries: DicomWebSeriesSummary[],
-      options?: { skipUnsyncedConfirm?: boolean; draftResolved?: boolean }
+      options?: { skipUnsyncedConfirm?: boolean; draftResolved?: boolean; request?: number }
     ) => {
       const activeSeriesInStudy = activeSeriesUID
         ? imageSeries.some((entry) => entry.seriesInstanceUID === activeSeriesUID)
@@ -661,6 +683,8 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         return;
       }
 
+      const request = options?.request ?? (openRequestRef.current += 1);
+      if (request !== openRequestRef.current) return;
       const before = useStructureStore.getState();
       const revisionBefore = before.editRevisions[targetSeriesUID] ?? 0;
       const hadChanges = before.repositoryDirtySeriesUIDs.includes(targetSeriesUID);
@@ -699,6 +723,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         setStatus({ tone: 'muted', message: `Loading image set and structures from RTSTRUCT ${instance.sopInstanceUID}...` });
         const imageSetLoaded = await onLoadSeries(targetSeriesUID, {
           skipUnsyncedConfirm: true,
+          request,
         });
         if (!imageSetLoaded) return;
 
@@ -865,6 +890,8 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       return;
     }
 
+    const request = (openRequestRef.current += 1);
+    const superseded = () => request !== openRequestRef.current;
     setSelectedPatientKey(patient.patientKey);
     setIsPatientSelectorOpen(false);
 
@@ -877,7 +904,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
     const seriesUID = latestImageSeries.seriesInstanceUID;
     const inWorkspace = useVolumeStore.getState().loadedSeries.some((entry) => entry.seriesUID === seriesUID);
     if (inWorkspace && useStructureStore.getState().repositoryDirtySeriesUIDs.includes(seriesUID)) {
-      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true });
+      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true, request });
       addUserActivity({
         title: 'Local changes kept',
         message: 'The structures of this image set have changes that are not pushed, so the repository version was not loaded over them.',
@@ -893,6 +920,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         message: `Opening ${patient.patientName}: loading latest image set and RTSS...`,
       });
       const patientRtstructs = await fetchRtstructsForPatient(patient);
+      if (superseded()) return;
       const latestImageStudy = patient.studies.find(
         (study) => study.studyInstanceUID === latestImageSeries.studyInstanceUID
       );
@@ -907,12 +935,13 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       );
       const decision: DraftDecision = hasStructures
         ? { status: 'none' }
-        : await resolveDraft(seriesUID, latestImageSeries.studyInstanceUID).catch((error: unknown) => {
+        : await resolveDraft(seriesUID, latestImageSeries.studyInstanceUID, superseded).catch((error: unknown) => {
             reportUnreadableDraft(error);
             return { status: 'none' as const };
           });
+      if (superseded()) return;
       if (decision.status === 'restore') {
-        if (!(await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true }))) return;
+        if (!(await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true, request }))) return;
         applyDraft(seriesUID, decision.draft);
         const message = `Restored the local draft from ${new Date(decision.draft.exportedAt).toLocaleString()}. Its changes have not been pushed.`;
         setStatus({ tone: 'muted', message });
@@ -921,12 +950,13 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       }
 
       if (latestRtstruct) {
-        await onLoadRtstruct(latestRtstruct, [latestImageSeries], { skipUnsyncedConfirm: true, draftResolved: true });
+        await onLoadRtstruct(latestRtstruct, [latestImageSeries], { skipUnsyncedConfirm: true, draftResolved: true, request });
         return;
       }
 
-      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true });
+      await onLoadSeries(seriesUID, { skipUnsyncedConfirm: true, request });
     } catch (error) {
+      if (superseded()) return;
       const message = error instanceof Error ? error.message : 'Failed to open patient workspace.';
       setStatus({ tone: 'error', message });
       addUserActivity({ title: 'Patient not opened', message, tone: 'error' });
@@ -963,6 +993,11 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           targetSeriesUID,
           sliceThickness
         );
+        const now = useStructureStore.getState();
+        if (useVolumeStore.getState().activeSeriesUID !== targetSeriesUID || now.activeStructureSetId !== activeSeriesStructureSet.id) {
+          setStatus({ tone: 'muted', message: 'Comparison dropped: another structure set was opened.' });
+          return;
+        }
         const summary = compareStructureSets(repositoryStructureSet, activeSeriesStructureSet);
         setRtstructComparison({
           label: `${instance.seriesDescription || 'RTSTRUCT'} vs active workspace`,
@@ -1007,6 +1042,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         return;
       }
 
+      const shownSeriesUID = useVolumeStore.getState().activeSeriesUID;
       try {
         setComparingRtstructSop(instance.sopInstanceUID);
         const sliceThickness = useVolumeStore
@@ -1027,6 +1063,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
           targetSeriesUID,
           sliceThickness
         );
+        if (useVolumeStore.getState().activeSeriesUID !== shownSeriesUID) return;
         const summary = compareStructureSets(previousStructureSet, currentStructureSet);
         setRtstructComparison({
           label: `${description} vs previous version`,

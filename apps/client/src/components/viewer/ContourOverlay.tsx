@@ -16,7 +16,7 @@ import { useStructureStore } from '../../core/store/structureStore';
 import { useAxialSliceStore } from '../../core/store/axialSliceStore';
 import { canEditContours, useUIStore } from '../../core/store/uiStore';
 import { useStructuresLoading } from '../../core/contouring/structureGuard';
-import { useVolumeStore } from '../../core/store/volumeStore';
+import { imagesPending, useVolumeStore } from '../../core/store/volumeStore';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import {
@@ -110,6 +110,7 @@ export default function ContourOverlay({
   const brushSizeMm = useUIStore((state) => state.brushSizeMm);
   const workflowStage = useUIStore((state) => state.workflowStage);
   const structuresLoading = useStructuresLoading();
+  const waitingForImages = useVolumeStore(imagesPending);
 
   const [revision, setRevision] = useState(0);
   const [draftPoints, setDraftPoints] = useState<WorldPoint[]>([]);
@@ -293,9 +294,9 @@ export default function ContourOverlay({
       : undefined,
     [activeStructure, currentFrame?.sopInstanceUID, currentSlicePosition, sliceTolerance]
   );
-  const editable = canEditContours(workflowStage) && !structuresLoading;
+  const editable = canEditContours(workflowStage) && !structuresLoading && !waitingForImages;
   const isContourEditTool = editable && ['edit', 'freehand', 'polygon', 'brush', 'eraser'].includes(activeTool);
-  const canMeasure = isMeasurementTool && !!viewport && !!activeSeries;
+  const canMeasure = isMeasurementTool && !waitingForImages && !!viewport && !!activeSeries;
   const isInteractiveTool = isContourEditTool || isMeasurementTool;
   const isSelectTool = activeTool === 'pointer' && orientation === 'AXIAL';
 
@@ -378,10 +379,17 @@ export default function ContourOverlay({
     commit: (path, radiusMm, operation) => commitSliceRegion({ kind: 'sweep', path, radiusMm }, operation, operation === 'add' ? 'Brushed' : 'Erased'),
   });
 
+  const dropUnfinished = () => {
+    clearDraft();
+    axialStroke.cancel();
+    planeEdit.cancel();
+  };
+
+  // What was begun on one image set must not be finished on another one, nor on a structure set loaded since.
+  useEffect(dropUnfinished, [activeSeriesUID]);
+
   useEffect(() => {
-    if (!isInteractiveTool) {
-      clearDraft();
-    }
+    if (!isInteractiveTool) dropUnfinished();
   }, [isInteractiveTool]);
 
   useEffect(() => {

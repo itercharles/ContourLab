@@ -233,6 +233,8 @@ content: |
   The workspace selector is closed when the image set appears, before the RTSTRUCT is downloaded, and not when the load ends.
 
   Identity of structure sets (CR-109): the store, ContourEngine and the undo commands find a structure set by its id alone, so an id is never used twice. rtstructImport gives every imported set a new id, and applyDraft() gives every set of a restored draft a new one, because drafts written before CR-109 hold ids made from the label. The ids of the structures within a set still come from their ROI numbers.
+
+  Changing the patient (CR-110): DicomRepoPanel numbers every request to open a patient, image set or structure set; a result whose number is no longer the last is dropped. Showing an image set that is already loaded selects its structure set and its first structure. A comparison is cleared with the image set it was made for, and one in progress is dropped. StructurePanel stores the draft of every changed image set, not only the active one, and marks it as stored only when its edit revision is the one that was written. applyDraft() shows the first structure set when the draft names no active one.
 implements:
 - SRS-009
 - SRS-010

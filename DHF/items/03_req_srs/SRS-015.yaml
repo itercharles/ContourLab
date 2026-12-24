@@ -1,14 +1,15 @@
 id: SRS-015
 title: Software shall compare repository RTSTRUCT versions with active workspace structures
-content: |-
+content: |
   From the repository panel, the client software shall compare a repository RTSTRUCT object with the structure set
   active for the same image set, leaving the active workspace as it is. The result shall list the ROIs added, removed or changed,
   by name, with the change in contour-bearing slice count and in volume where they are known, and shall appear inline in the
-  repository review workflow.
+  repository review workflow. A comparison shall be removed when another image set is shown, and a comparison with the workspace also when another structure set becomes active.
 derives_from:
 - SYS-008
 verification_method:
 - Test
 testing: |
   T1: Given two structure sets, compareStructureSets reports added, removed, and changed ROI names along with volume deltas and target slice positions for each changed structure.
-verification_criteria: compareStructureSets reports the added, removed and changed ROI names with volume differences and target slice positions for each changed structure.
+  T2: Given a comparison shown or being made, showing another image set removes it.
+verification_criteria: compareStructureSets reports the added, removed and changed ROI names with volume differences and target slice positions for each changed structure. A comparison is never shown for another image set than the one it was made for.

@@ -1,6 +1,6 @@
 id: SWDD-004
 title: ContourEngine and UndoRedoManager command pattern
-content: |-
+content: |
   UndoRedoManager: Singleton command stack (MAX_DEPTH = 50). Each command
   implements { execute(), undo(), description }. push() calls execute()
   immediately, appends to undoStack, clears redoStack. undo() pops undoStack,
@@ -83,6 +83,8 @@ content: |-
   Keys: while the Brush or Eraser is active and contour editing is allowed, a capture-phase keydown handler takes [ and ] for the brush size and calls preventDefault, and StructurePanel's review navigation, which ignores defaultPrevented events, keeps the keys otherwise. Shift with the wheel over a view changes the size in ImageViewer's wheel handler instead of scrolling.
 
   Margin (CR-091): StructurePanel's margin apply no longer calls replaceContours() on the active structure. It computes the contours with computeMarginContoursForStructure(), then adds a new structure to the same set (named from the source and the signed margin, made unique under the creation/rename comparison; source type; a colour different from the source's; unlocked and visible; made active) as one undo command built like the duplicate command, so the source's contours, name and lock are never touched. The new structure's volume is not copied from the source: it starts at 0 and installVolumeRefresh (MODULE-007) computes it from the new contours through VolumeCalculator, and addStructure marks the series unsaved. A zero margin or an empty result adds nothing.
+
+  Changing the image set (CR-110): ContourOverlay discards the outline, axial stroke or plane edit in progress when the active image set changes and when editing stops being allowed, as during a structure set load. Contour tools, slice actions and measuring are refused while the views do not show the images of the active image set.
 implements:
 - SRS-007
 - SRS-008

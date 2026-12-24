@@ -1,6 +1,6 @@
 id: SWDD-003
 title: Cornerstone3D rendering engine and viewport management
-content: |-
+content: |
   cornerstoneInit.ts: Singleton initialization guard (let initialized = false).
   Initializes @cornerstonejs/core and @cornerstonejs/dicom-image-loader once.
 
@@ -15,6 +15,8 @@ content: |-
 
   Cross-Origin isolation (COEP/COOP headers) is set in vite.config.ts for
   dev and must be set in the production server for SharedArrayBuffer support.
+
+  Changing the image set (CR-110): ImageViewer puts one image set on the views at a time, through a promise queue, because a slower earlier one would otherwise land after the later one. A request that a later one has overtaken stops after each step. While volumeStore.imagesPending() holds, a line above the views says that they do not show the images yet; when the images cannot be put on the views it stays, and drawing stays blocked.
 implements:
 - SRS-012
 module:

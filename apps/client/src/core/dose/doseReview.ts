@@ -13,6 +13,9 @@ import { parseRtplanMetadata } from './rtplanSummary';
 
 const RECOMPUTE_DEBOUNCE_MS = 300;
 
+// The dose last asked for; a retrieval answers only while it is still this one (SRS-059 T8).
+let doseRequest = 0;
+
 /** Retrieves an RT Dose and loads it, or records why it was refused (SRS-059). */
 export async function loadRtdose(instance: DicomWebInstanceRef): Promise<void> {
   const store = useDoseStore.getState();
@@ -22,12 +25,16 @@ export async function loadRtdose(instance: DicomWebInstanceRef): Promise<void> {
     return;
   }
   const frameOfReferenceUID = DicomMetadataStore.getFirstImageMetadataForSeries(activeSeriesUID)?.frameOfReferenceUID ?? '';
+  doseRequest += 1;
+  const request = doseRequest;
   store.setLoading(true);
+  // The image set may change, or another dose be asked for, while this one is retrieved and read.
+  const current = () => request === doseRequest && useVolumeStore.getState().activeSeriesUID === activeSeriesUID;
   try {
     const buffer = await retrieveDicomWebInstance(instance);
-    // The image set may have changed while the dose was being retrieved.
-    if (useVolumeStore.getState().activeSeriesUID !== activeSeriesUID) return;
+    if (!current()) return;
     const result = await importRtdoseArrayBuffer(buffer, frameOfReferenceUID);
+    if (!current()) return;
     if (result.ok) {
       cancelCombination();
       useDoseStore.getState().setGrid(result.grid, instance.studyInstanceUID);
@@ -36,6 +43,7 @@ export async function loadRtdose(instance: DicomWebInstanceRef): Promise<void> {
       useDoseStore.getState().setLoadError(result.reason);
     }
   } catch (error) {
+    if (!current()) return;
     const message = error instanceof Error ? error.message : String(error);
     useDoseStore.getState().setLoadError(`The RT Dose could not be retrieved: ${message}`);
   }
@@ -119,6 +127,7 @@ export function unloadPlan(): void {
 }
 
 export function unloadDose(): void {
+  doseRequest += 1;
   cancelCombination();
   useDoseStore.getState().clear();
 }
@@ -286,8 +295,10 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
 
   const unsubscribeVolume = useVolumeStore.subscribe((state, previous) => {
     if (state.activeSeriesUID !== previous.activeSeriesUID) {
-      if (useDoseStore.getState().grid) unloadDose();
+      unloadDose();
       unloadPlan();
+      // Structure ids come from ROI numbers, so another image set has the same ones for other structures.
+      useDoseStore.setState({ selectedStructureIds: [] });
     }
   });
 

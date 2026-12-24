@@ -558,6 +558,7 @@ export default function StructurePanel() {
   const setActiveStructure = useStructureStore((s) => s.setActiveStructure);
   const setActiveStructureSet = useStructureStore((s) => s.setActiveStructureSet);
   const dirtySeriesUIDs = useStructureStore((s) => s.dirtySeriesUIDs);
+  const editRevisions = useStructureStore((s) => s.editRevisions);
   const repositoryDirtySeriesUIDs = useStructureStore((s) => s.repositoryDirtySeriesUIDs);
   const markSeriesClean = useStructureStore((s) => s.markSeriesClean);
   const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
@@ -588,7 +589,6 @@ export default function StructurePanel() {
   const [qaVisibleCountByRule, setQaVisibleCountByRule] = useState<Record<string, number>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const attemptedAutoLoadSeriesRef = useRef(new Set<string>());
-  const draftSaveTimerRef = useRef<number | null>(null);
   const isActiveSeriesDirty = !!activeSeriesUID && dirtySeriesUIDs.includes(activeSeriesUID);
   const activeStructureSetById = structureSets.find(
     (structureSet) => structureSet.id === activeStructureSetId
@@ -875,44 +875,26 @@ export default function StructurePanel() {
     };
   }, [activeSeriesUID, repositoryLoading]);
 
+  // Every edited image set, not only the one shown: the user may leave it within the delay.
   useEffect(() => {
-    if (!activeSeriesUID || !isActiveSeriesDirty) return;
+    if (dirtySeriesUIDs.length === 0) return;
 
-    if (draftSaveTimerRef.current !== null) {
-      window.clearTimeout(draftSaveTimerRef.current);
-    }
-
-    draftSaveTimerRef.current = window.setTimeout(() => {
-      void saveStructureDraftForSeries(
-        activeSeriesUID,
-        structureSets,
-        activeStructureSetId,
-        activeStructureId
-      )
-        .then(() => {
-          markSeriesClean(activeSeriesUID);
-          logClientDebug('StructurePanel', `draft:save series=${activeSeriesUID}`);
-        })
-        .catch((error) => {
-          const message = error instanceof Error ? error.message : 'Failed to auto-save local draft.';
-          setStatusMessage(message);
-          logClientDebug('StructurePanel', `draft:save:error ${message}`);
-        });
-    }, 600);
-
-    return () => {
-      if (draftSaveTimerRef.current !== null) {
-        window.clearTimeout(draftSaveTimerRef.current);
+    const save = async (seriesUID: string) => {
+      const revision = editRevisions[seriesUID];
+      try {
+        await saveStructureDraftForSeries(seriesUID, structureSets, activeStructureSetId, activeStructureId);
+        // An edit made while the draft was being written is not in it; its own save follows.
+        if (useStructureStore.getState().editRevisions[seriesUID] === revision) markSeriesClean(seriesUID);
+        logClientDebug('StructurePanel', `draft:save series=${seriesUID}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to auto-save local draft.';
+        setStatusMessage(message);
+        logClientDebug('StructurePanel', `draft:save:error ${message}`);
       }
     };
-  }, [
-    activeSeriesUID,
-    activeStructureId,
-    activeStructureSetId,
-    isActiveSeriesDirty,
-    markSeriesClean,
-    structureSets,
-  ]);
+    const timer = window.setTimeout(() => dirtySeriesUIDs.forEach((seriesUID) => void save(seriesUID)), 600);
+    return () => window.clearTimeout(timer);
+  }, [activeStructureId, activeStructureSetId, dirtySeriesUIDs, editRevisions, markSeriesClean, structureSets]);
 
   const handleAddClick = (type: StructureType) => {
     if (!activeSeriesUID) return;
