@@ -4,7 +4,7 @@ description: |-
   1. A distance, angle, area or HU value is drawn on every slice of the view it was placed in. A HU value read at one place is so shown over other anatomy after scrolling.
   2. The axial, sagittal and coronal views each act on Delete, Backspace and Escape. One key press removes up to three measurements, one in each view, and Escape during a measurement in one view removes the measurements of the others. Removing a measurement cannot be undone and it is removed from browser storage as well.
   Both were reproduced with the three views mounted together.
-status: develop
+status: completed
 affected_items:
 - RCM-032
 - RISK-014
