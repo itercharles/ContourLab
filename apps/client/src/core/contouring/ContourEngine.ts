@@ -168,11 +168,13 @@ export const ContourEngine = {
   },
 
   /**
-   * Delete all contours for a structure on a given slice.
+   * Delete the contours of a structure for which `isOnSlice` holds, as one undoable step. The caller
+   * says what lies on the slice, by image or by position with a tolerance: positions are not exact.
    */
   deleteContourOnSlice(
     structureSetId: string,
     structureId: string,
+    isOnSlice: (contour: ContourSlice) => boolean,
     slicePosition: number
   ): boolean {
     const store = useStructureStore.getState();
@@ -180,25 +182,20 @@ export const ContourEngine = {
     const structure = ss?.structures.find((s) => s.id === structureId);
     if (!structure || structureEditBlock(structureSetId, structureId)) return false;
 
-    const removed = structure.contours.filter((c) => c.slicePosition === slicePosition);
-    if (removed.length === 0) return false;
+    const before = structure.contours;
+    const after = before.filter((contour) => !isOnSlice(contour));
+    if (after.length === before.length) return false;
 
     UndoRedoManager.push({
       canApply: () => structureEditBlock(structureSetId, structureId),
       description: `Delete contour at z=${slicePosition.toFixed(1)}`,
-      execute: () =>
-        store.updateStructure(structureSetId, structureId, {
-          contours: structure.contours.filter((c) => c.slicePosition !== slicePosition),
-        }),
-      undo: () => {
-        for (const slice of removed) {
-          store.addContourSlice(structureSetId, structureId, slice);
-        }
-      },
+      execute: () => store.updateStructure(structureSetId, structureId, { contours: after }),
+      undo: () => store.updateStructure(structureSetId, structureId, { contours: before }),
     });
 
     return true;
   },
+
   /**
    * Copy the contours of one slice onto another slice of the same structure as one undoable step.
    * The copy is placed on the target slice's own position and image; it never replaces a contour.

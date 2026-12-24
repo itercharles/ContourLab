@@ -1,0 +1,190 @@
+id: CR-122
+title: Delete clears only the axial slice shown, and contour review reaches every slice
+description: |-
+  1. With a contour tool active, the Delete key also deletes contours on slices that are not shown. The axial, sagittal and coronal views each act on the key; the last two take the slice at their centre. Reproduced with the axial view on z = 10 and the other two centred on z = 14: one Delete removes the contours of both slices, and only the deletion in the axial view is wanted.
+  2. The key also deletes contours while a measurement tool is active and the view has no measurement to delete, in the QA stage too.
+  3. It deletes only the contours with exactly the same position. An outline and its hole can differ by rounding; then only one is deleted and a hole becomes solid.
+  4. Previous and Next contour review compare positions exactly. When the stored positions are a rounding error away from the images, one of the two directions stays on the same slice. One of the seven structure sets in the repository of the workstation is like this: 174 of its 348 steps do not move.
+status: develop
+affected_items:
+- RCM-019
+- RISK-007
+- SRS-011
+- SRS-055
+- SWDD-004
+- SWDD-021
+reviewed_items:
+- RCM-004
+- RCM-009
+- RCM-015
+- RCM-027
+- RCM-028
+- RCM-029
+- RCM-030
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-012
+- SRS-013
+- SRS-014
+- SRS-015
+- SRS-037
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-073
+- SRS-074
+- SRS-075
+- SWDD-006
+- SWDD-016
+- SWDD-020
+- SWDD-022
+- SYS-004
+- SYS-009
+affected_risk_items:
+- RCM-004
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-027
+- RCM-028
+- RCM-029
+- RCM-030
+- RISK-001
+- RISK-003
+- RISK-006
+- RISK-007
+implementation_notes: The Delete key runs Clear slice, from the axial view only and only with a contour tool. Contour review compares slices by the image they lie on, so rounding in stored positions no longer stops it.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: Delete removed contours on the axial slice shown and on the slice at the centre of the sagittal and coronal views. It removes those of the axial slice shown only.
+  - |-
+    Behaviour delta: Delete with a measurement tool active could remove contours once the view had no measurement left. It never does now.
+  - |-
+    Behaviour delta: Delete with the sagittal or coronal view active did remove contours. It changes nothing now and gives the reason, as the Clear slice button does.
+  - Contours that were deleted unnoticed before this change cannot be found by the software. Each deletion was an undo step of its own, but nothing told the user of it.
+  - The severity and probability of RISK-007 are not changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-055
+    evidence: ContourOverlay handles Delete in every view; only the pointer handling asked for the axial orientation
+  - id: SRS-011
+    evidence: findAdjacentReviewSlice() compared slicePosition with the camera position exactly
+  unchanged:
+  - id: SWDD-006
+    reason: Only contourReview.ts changes in this module; scrolling to a slice for a comparison row or a quality issue gives the same result. The tests of one other file follow the changed function.
+    covers:
+    - SRS-009
+    - SRS-010
+    - SRS-013
+    - SRS-015
+    - SRS-047
+    - SRS-048
+    - SRS-049
+    - SRS-073
+    - SRS-074
+    - SRS-075
+  - id: SWDD-016
+    reason: Drawing, brush and plane edits write contours as before; only the handling of the Delete key changes.
+    covers:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+    - SRS-058
+  - id: SWDD-020
+    reason: Delete still removes the selected or latest measurement of the view; only the step that went on to contours is gone.
+  - id: SWDD-022
+    reason: The dose layer does not handle keys and is not changed.
+  - id: SYS-004
+    reason: It asks that Clear slice removes the contours on the slice shown, and that contour shortcuts do nothing in the QA stage. The software follows it now.
+  - id: SYS-009
+    reason: It asks for navigation between contour-bearing slices; the software follows it now for positions with rounding too.
+  - id: SRS-007
+    reason: The deletion is one undoable command, as it says.
+  - id: SRS-008
+    reason: The lock is still checked before a delete.
+  - id: SRS-012
+    reason: What it asks for is not touched by the Delete key or the navigation.
+  - id: SRS-014
+    reason: Drawing, interpolation, boolean and margin operations are not changed.
+  - id: SRS-037
+    reason: It already says that contour shortcuts do nothing in the QA stage; Delete now follows it, tested by SRS-055 T7.
+  - id: SRS-053
+    reason: The slice actions are disabled in the same cases with the same reasons; the rule moved to a shared function.
+  - id: SRS-054
+    reason: Creating a structure from the image is not changed.
+  - id: SRS-056
+    reason: Copy previous slice is not changed.
+  - id: SRS-057
+    reason: The slice shown in the status bar is not changed.
+  - id: RCM-004
+    reason: It asks for tests of the navigation, which now include positions with rounding.
+  - id: RCM-009
+    reason: Pushing and drafts are not changed.
+  - id: RCM-015
+    reason: Deleting a whole structure is not changed.
+  - id: RCM-027
+    reason: Loading from the repository is not changed.
+  - id: RCM-028
+    reason: Comparing versions is not changed.
+  - id: RCM-029
+    reason: What is kept as read is not changed.
+  - id: RCM-030
+    reason: The export is not changed.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Clearing a slice and contour review exist; they are corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-055 says what the Delete key does; SRS-011 says how slices are told apart.
+    items:
+    - SRS-011
+    - SRS-055
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-004 and SWDD-021 describe the key and the navigation.
+    items:
+    - SWDD-004
+    - SWDD-021
+  - dimension: risk
+    verdict: required
+    reason: RISK-007 names the cause and RCM-019 the control.
+    items:
+    - RCM-019
+    - RISK-007
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for the key and for the navigation.
+    items:
+    - SRS-011
+    - SRS-055
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network or data handling changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The key gives the same messages as the Clear slice button.
+    items:
+    - SRS-055

@@ -75,6 +75,8 @@ beforeEach(() => {
   mockStore.structureLoads = [];
 });
 
+const at = (slicePosition: number) => (contour: ContourSlice) => contour.slicePosition === slicePosition;
+
 describe('ContourEngine while a structure set is loading @links:SRS-073', () => {
   const contour: ContourSlice = {
     referencedSOPInstanceUID: 'sop-1', slicePosition: 0, points: new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0]), isClosed: true,
@@ -89,13 +91,13 @@ describe('ContourEngine while a structure set is loading @links:SRS-073', () => 
     expect(ContourEngine.replaceContour('ss-1', 'struct-1', contour, drawn)).toBe(false);
     expect(ContourEngine.addContours('ss-1', 'struct-1', [contour])).toBe(false);
     expect(ContourEngine.replaceContours('ss-1', 'struct-1', [])).toBe(false);
-    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 0)).toBe(false);
+    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(0), 0)).toBe(false);
     expect(ContourEngine.copyContoursFromSlice('ss-1', 'struct-1', [contour], { slicePosition: 5, sopInstanceUID: 'sop-5' }))
       .toEqual({ ok: false, reason: 'loading' });
     expect(UndoRedoManager.push).not.toHaveBeenCalled();
 
     mockStore.structureLoads = [{ seriesUID: 'other-series' }];
-    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 0)).toBe(true);
+    expect(ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(0), 0)).toBe(true);
   });
 });
 
@@ -303,7 +305,7 @@ describe('ContourEngine.deleteContourOnSlice @links:SYS-004', () => {
     const ss = makeStructureSet([structure]);
     mockStore.structureSets = [ss];
 
-    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 10);
+    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(10), 10);
 
     expect(UndoRedoManager.push).not.toHaveBeenCalled();
     expect(capturedCommands).toHaveLength(0);
@@ -320,7 +322,7 @@ describe('ContourEngine.deleteContourOnSlice @links:SYS-004', () => {
     const ss = makeStructureSet([structure]);
     mockStore.structureSets = [ss];
 
-    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 10);
+    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(10), 10);
 
     expect(capturedCommands).toHaveLength(1);
     // execute() was already called by our mock push; verify updateStructure was called
@@ -334,7 +336,7 @@ describe('ContourEngine.deleteContourOnSlice @links:SYS-004', () => {
     expect(patch.contours!.every((c) => c.slicePosition !== 10)).toBe(true);
   });
 
-  it("undo of deleteContourOnSlice calls addContourSlice for the removed slice @testing:T4", () => {
+  it("undo of deleteContourOnSlice puts the contours back as they were @testing:T4", () => {
     const existingSlice: ContourSlice = {
       referencedSOPInstanceUID: '9.9.9',
       slicePosition: 10,
@@ -345,22 +347,13 @@ describe('ContourEngine.deleteContourOnSlice @links:SYS-004', () => {
     const ss = makeStructureSet([structure]);
     mockStore.structureSets = [ss];
 
-    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 10);
+    ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(10), 10);
 
     expect(capturedCommands).toHaveLength(1);
 
-    // Clear the call record so we can isolate the undo call
-    mockStore.addContourSlice.mockClear();
-
+    mockStore.updateStructure.mockClear();
     capturedCommands[0].undo();
-
-    expect(mockStore.addContourSlice).toHaveBeenCalledOnce();
-    const [calledSetId, calledStructId, restoredSlice] = mockStore.addContourSlice.mock.calls[0] as [
-      string, string, ContourSlice
-    ];
-    expect(calledSetId).toBe('ss-1');
-    expect(calledStructId).toBe('struct-1');
-    expect(restoredSlice.slicePosition).toBe(10);
+    expect(mockStore.updateStructure).toHaveBeenCalledExactlyOnceWith('ss-1', 'struct-1', { contours: [existingSlice] });
   });
 
   it('does not delete contours from a locked structure', () => {
@@ -374,7 +367,7 @@ describe('ContourEngine.deleteContourOnSlice @links:SYS-004', () => {
     const ss = makeStructureSet([structure]);
     mockStore.structureSets = [ss];
 
-    const deleted = ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', 10);
+    const deleted = ContourEngine.deleteContourOnSlice('ss-1', 'struct-1', at(10), 10);
 
     expect(deleted).toBe(false);
     expect(UndoRedoManager.push).not.toHaveBeenCalled();
