@@ -23,6 +23,7 @@ import { isVec3, type ViewportCamera } from './orientationMarkers';
 import { viewDirectionCamera, type ViewDirection } from './viewDirections';
 import {
   buildStructureMaskVolume,
+  withEmptyBorder,
   chooseStructureMaskStride,
   deriveStrideVolume,
   downsampleVolume,
@@ -574,11 +575,12 @@ function createStructureActor(
   // default for the small structures (PTV, OARs, lungs).
   const stride = chooseStructureMaskStride(structure, volume);
   const maskGridVolume = stride > 1 ? deriveStrideVolume(volume, stride) : volume;
-  const maskVolume = buildStructureMaskVolume(structure, maskGridVolume);
-  if (!maskVolume) {
+  const structureMask = buildStructureMaskVolume(structure, maskGridVolume);
+  if (!structureMask) {
     pushDebug(`structure skip id=${structure.id} reason=empty-mask`);
     return null;
   }
+  const maskVolume = withEmptyBorder(structureMask);
   const maskMs = Math.round(performance.now() - startedAt);
   if (stride > 1) {
     pushDebug(`structure stride id=${structure.id} stride=${stride} mask=${maskVolume.dimensions.join('x')}`);

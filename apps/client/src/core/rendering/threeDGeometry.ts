@@ -153,6 +153,23 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
   };
 }
 
+/**
+ * The mask with one empty voxel on every side. Marching cubes makes a surface between filled and empty
+ * voxels only, so a structure that reaches the first or last image would be left open there.
+ */
+export function withEmptyBorder(mask: MaskVolume): MaskVolume {
+  const [width, height, depth] = mask.dimensions;
+  const dimensions: [number, number, number] = [width + 2, height + 2, depth + 2];
+  const scalars = new Uint8Array(dimensions[0] * dimensions[1] * dimensions[2]);
+  for (let k = 0; k < depth; k += 1) {
+    for (let j = 0; j < height; j += 1) {
+      const row = (k * height + j) * width;
+      scalars.set(mask.scalars.subarray(row, row + width), ((k + 1) * dimensions[1] + j + 1) * dimensions[0] + 1);
+    }
+  }
+  return { ...mask, dimensions, scalars, origin: voxelToWorld([-1, -1, -1], mask) };
+}
+
 // Cheap "metadata only" downsample for code paths that only need the volume
 // geometry (dimensions / spacing / origin / direction) and do not touch the
 // pixel data. buildStructureMaskVolume falls into this category — handing it a
