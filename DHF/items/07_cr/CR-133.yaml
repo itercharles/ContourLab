@@ -1,7 +1,7 @@
 id: CR-133
 title: Leave the pieces an edit does not reach as they were drawn
 description: A boolean operation redraws every slice of a structure along the pixels of the image, also slices and pieces the other structure does not reach. A brush or eraser stroke, or an edit in the sagittal or coronal view, does so with every piece on the slices it changes. After subtracting a structure that touches nothing, a nerve of 0.6 mm radius is gone, a ring 1 mm wide falls into 48 pieces and a node of 2 mm radius is 20 % smaller. Nothing says so. A piece thinner than a pixel cannot be erased either. Boolean operations on a body-sized structure also block the page for many seconds, because every pixel is compared with every edge.
-status: develop
+status: completed
 affected_items:
 - RCM-008
 - RISK-006
