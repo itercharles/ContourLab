@@ -10,6 +10,7 @@ content: |
   series' voxels have loaded, without a further user action, and the viewport shall not report
   it as ready before then.
   A structure shall be drawn from the contours of its slices, solid where they enclose tissue and open where they leave a hole, also when its surface is built on a grid coarser than the images.
+  The surface of a structure shall be closed, also where the structure reaches the first or last image or a side of the images.
 derives_from:
 - SYS-014
 verification_method:
@@ -23,4 +24,5 @@ testing: |
   T6: Given a loaded Cornerstone volume whose getScalarData throws but whose voxel manager has the complete scalar array, the loaded series' volume has those voxels once the volume reports loaded, whether or not the load callback was called.
   T7: Given a series with added planes between slices, the mask of a structure fills every plane that shows a drawn slice and no other, also on a coarser grid.
   T8: Given a structure built on a grid one to four times coarser than the images, on even and uneven series, the filled volume agrees with that of its contours to within 15 %, and a hole drawn on every slice stays open.
+  T9: Given a structure drawn on all slices, on the first slice only or past the sides of the image, head first and feet first, every edge of its surface belongs to two triangles, and each voxel stays where it was.
 verification_criteria: World and voxel coordinates round-trip unchanged, a structure with stacked contours gives a mask of the right dimensions with filled voxels, nested contours keep their interior holes, and the 3D viewport shows its label and the visible-structure count, and a CT surface is drawn from the loaded voxels but never reported ready before them, and a loaded series carries its voxels whichever way Cornerstone stores them.

@@ -1,3 +1,9 @@
+import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray';
+import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData';
+// vtk.js ships this module without a public .d.ts in the version we use.
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-expect-error
+import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarchingCubes';
 import { describe, expect, it } from 'vitest';
 import type { Structure, Volume } from '@contourlab/shared-types';
 import {
@@ -7,6 +13,7 @@ import {
   downsampleVolume,
   estimateStructureVoxelExtent,
   voxelToWorld,
+  withEmptyBorder,
   worldToContinuousVoxel,
 } from './threeDGeometry';
 
@@ -228,5 +235,57 @@ describe('mask on a coarser grid @links:SRS-028', () => {
     const contours = [0, 1, 3, 5, 7].map((z, i) => square(z, 10 + (i % 2) * 0.5, 70 - (i % 2) * 0.5));
     const mask = buildStructureMaskVolume({ ...structure, contours }, deriveStrideVolume(uneven, 2))!;
     expect(mask.filledVoxelCount).toBeGreaterThan(4 * 30 * 30 * 0.85);
+  });
+});
+
+describe('surface of a structure that reaches the edge of the images @links:SRS-028', () => {
+  const small: Volume = { ...volume, dimensions: [10, 10, 5], spacing: [1, 1, 2], origin: [0, 0, 0] };
+  const feetFirst: Volume = { ...small, origin: [0, 9, 8], directionCosines: [1, 0, 0, 0, -1, 0, 0, 0, -1] };
+  const slab = (z: number, from: number, to: number) => ({
+    referencedSOPInstanceUID: '', slicePosition: z, isClosed: true,
+    points: new Float32Array([from, from, z, to, from, z, to, to, z, from, to, z]),
+  });
+
+  /** Edges of the marching-cubes surface that belong to one triangle only: the rim of an opening. */
+  function openEdges(mask: NonNullable<ReturnType<typeof buildStructureMaskVolume>>): number {
+    const image = vtkImageData.newInstance();
+    image.setDimensions(...mask.dimensions);
+    image.getPointData().setScalars(vtkDataArray.newInstance({ name: 'mask', values: mask.scalars, numberOfComponents: 1 }));
+    const filter = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, mergePoints: true });
+    filter.setInputData(image);
+    const polys = filter.getOutputData().getPolys().getData();
+    expect(polys.length).toBeGreaterThan(0);
+    const uses = new Map<string, number>();
+    for (let i = 0; i < polys.length; i += 4) {
+      const corners = [polys[i + 1], polys[i + 2], polys[i + 3]];
+      corners.forEach((a, n) => {
+        const b = corners[(n + 1) % 3];
+        const edge = a < b ? `${a}-${b}` : `${b}-${a}`;
+        uses.set(edge, (uses.get(edge) ?? 0) + 1);
+      });
+    }
+    return [...uses.values()].filter((count) => count === 1).length;
+  }
+
+  it.each([
+    ['all slices', [0, 2, 4, 6, 8], 2.5, 6.5],
+    ['all slices and the sides of the image', [0, 2, 4, 6, 8], -1, 11],
+    ['the first slice only', [0], 2.5, 6.5],
+  ])('is closed when it is drawn on %s @testing:T9', (_, zs, from, to) => {
+    for (const images of [small, feetFirst]) {
+      const mask = buildStructureMaskVolume({ ...structure, contours: zs.map((z) => slab(z, from, to)) }, images)!;
+      expect(openEdges(withEmptyBorder(mask))).toBe(0);
+    }
+  });
+
+  it('leaves every voxel where it was @testing:T9', () => {
+    for (const images of [small, feetFirst]) {
+      const mask = buildStructureMaskVolume({ ...structure, contours: [slab(0, 2.5, 6.5), slab(2, 3.5, 5.5)] }, images)!;
+      const filled = ({ dimensions: [w, h], scalars, ...rest }: typeof mask) =>
+        Array.from(scalars).flatMap((value, i) =>
+          value ? [voxelToWorld([i % w, Math.floor(i / w) % h, Math.floor(i / (w * h))], rest).join()] : []
+        );
+      expect(filled(withEmptyBorder(mask))).toEqual(filled(mask));
+    }
   });
 });

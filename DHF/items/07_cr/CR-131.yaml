@@ -1,0 +1,80 @@
+id: CR-131
+title: Close the 3D surface of a structure that reaches the first or last image
+description: A structure drawn up to the first or last image, as the body nearly always is, has no surface there in the 3D view. Seen from above or below it is an empty tube. A structure drawn on the first or last slice only has no top or bottom, and one that reaches past all sides of the images is not drawn. Found while looking at the result of CR-126 in the browser.
+status: develop
+affected_items:
+- SRS-028
+- SWDD-011
+reviewed_items:
+- SRS-012
+- SRS-029
+- SRS-045
+- SRS-046
+- SWDD-003
+- SYS-014
+affected_risk_items: []
+implementation_notes: The 3D mask gets an empty border before the surface is made, so the surface is closed at the ends of the images.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a structure that reaches the first or last image was drawn as an open tube; its surface is closed.
+  - The CT surface stays open at the ends of the images.
+  - Volumes, DVH, contours and export do not use the mask.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-028
+    evidence: the mask passed to vtkImageMarchingCubes ended with filled voxels, where the filter makes no surface
+  unchanged:
+  - id: SRS-029
+    reason: When surfaces are made again is not changed.
+  - id: SRS-045
+    reason: The markers follow the camera only.
+  - id: SRS-046
+    reason: The camera follows patient directions only.
+  - id: SWDD-003
+    reason: The overlays of the planar views do not use the mask.
+    covers:
+    - SRS-012
+  - id: SYS-014
+    reason: It asks for the 3D view of the series and its structures, which stays.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The 3D view exists; its picture is corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-028 now says that surfaces are closed.
+    items:
+    - SRS-028
+  - dimension: architecture
+    verdict: required
+    reason: The border added before the surface is made.
+    items:
+    - SWDD-011
+  - dimension: risk
+    verdict: not_required
+    reason: The 3D view is for orientation; no volume, dose or stored contour comes from it.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test point T9.
+    items:
+    - SRS-028
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Controls and texts stay.
+    items: []

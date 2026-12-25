@@ -79,6 +79,7 @@ content: |
     when no series is active or the scene failed.
   Uneven spacing (CR-125): buildStructureMaskVolume fills every plane that shows the slice of a contour (Volume.planeSlicePositions), so added planes leave no gaps in the surface.
   Coarser grids (CR-126): when several slices fall on one plane of the mask, buildStructureMaskVolume fills the contours of the slice nearest to the plane only. Holes are found among the contours of one slice, never between slices.
+  Closed surfaces (CR-131): marching cubes makes a surface between filled and empty voxels only. threeDScene so passes the mask through threeDGeometry.withEmptyBorder, which adds one empty voxel on every side and moves the origin to match.
 implements:
 - SRS-028
 - SRS-029
