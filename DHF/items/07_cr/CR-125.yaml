@@ -5,7 +5,7 @@ description: |-
   2. The warning shown for such a series gives the difference between the largest and the smallest spacing as the largest error, which is far too small.
   3. A contour without an image reference is shown on the neighbouring slices too when slices are thinner than 1 mm.
   All were reproduced, the first in a browser with a real repository.
-status: develop
+status: completed
 affected_items:
 - RCM-007
 - SRS-001
