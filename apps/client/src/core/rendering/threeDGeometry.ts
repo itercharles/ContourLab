@@ -1,5 +1,6 @@
 import type { Structure, Volume } from '@contourlab/shared-types';
 import { logClientDebug } from '../debug/clientDebugLog';
+import { nearestSliceIndex } from '../dicom/sliceGrid';
 
 export interface MaskVolume {
   dimensions: [number, number, number];
@@ -25,6 +26,14 @@ const DEFAULT_DIRECTION: [number, number, number, number, number, number, number
 const SLOW_MASK_BUILD_MS = 40;
 const SLOW_DOWNSAMPLE_MS = 25;
 
+/** On a series with uneven spacing, the planes that show the image slice a contour lies on; else none. */
+function planesOfSlice(slicePosition: number, volume: Volume): number[] {
+  const shown = volume.planeSlicePositions;
+  if (!shown) return [];
+  const slice = shown[nearestSliceIndex(shown, slicePosition)];
+  return shown.flatMap((position, k) => (position === slice ? [k] : []));
+}
+
 export function hasRenderableContours(structure: Structure): boolean {
   return structure.contours.some((contour) => contour.isClosed && contour.points.length >= 9);
 }
@@ -38,13 +47,13 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
 
   // Precompute world→voxel transform for all valid contours once (was computed twice before).
   const precomputeStart = performance.now();
-  const validContours: Array<{ voxelPoints: Vec3[]; k: number }> = [];
+  const validContours: Array<{ voxelPoints: Vec3[]; k: number; planes: number[] }> = [];
   for (const contour of structure.contours) {
     if (!contour.isClosed || contour.points.length < 9) continue;
     const voxelPoints = toContinuousVoxelPoints(contour.points, volume);
     if (voxelPoints.length < 3) continue;
     const avgK = voxelPoints.reduce((sum, p) => sum + p[2], 0) / voxelPoints.length;
-    validContours.push({ voxelPoints, k: avgK });
+    validContours.push({ voxelPoints, k: avgK, planes: planesOfSlice(contour.slicePosition, volume) });
   }
   const precomputeMs = Math.round(performance.now() - precomputeStart);
 
@@ -59,7 +68,11 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
   let minJ = Number.POSITIVE_INFINITY, maxJ = Number.NEGATIVE_INFINITY;
   let minK = Number.POSITIVE_INFINITY, maxK = Number.NEGATIVE_INFINITY;
 
-  for (const { voxelPoints } of validContours) {
+  for (const { voxelPoints, planes } of validContours) {
+    for (const k of planes) {
+      if (k < minK) minK = k;
+      if (k > maxK) maxK = k;
+    }
     for (const [i, j, k] of voxelPoints) {
       if (i < minI) minI = i;
       if (i > maxI) maxI = i;
@@ -89,18 +102,19 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
 
   // Group polygons by slice using the already-transformed voxel points.
   const slicePolygons = new Map<number, SlicePolygon[]>();
-  for (const { voxelPoints, k: rawK } of validContours) {
-    const k = clamp(Math.round(rawK), boundsMinK, boundsMaxK);
+  for (const { voxelPoints, k: rawK, planes } of validContours) {
     const polygon = voxelPoints.map(([i, j]) => [i - boundsMinI, j - boundsMinJ] as [number, number]);
     const polyBounds = getPolygonBounds(polygon, width, height);
     if (!polyBounds) continue;
     const area = Math.abs(computeSignedPolygonArea(polygon));
     if (area < Number.EPSILON) continue;
 
-    const localK = k - boundsMinK;
-    const polygons = slicePolygons.get(localK) ?? [];
-    polygons.push({ polygon, bounds: polyBounds, area });
-    slicePolygons.set(localK, polygons);
+    for (const k of planes.length > 0 ? planes : [clamp(Math.round(rawK), boundsMinK, boundsMaxK)]) {
+      const localK = k - boundsMinK;
+      const polygons = slicePolygons.get(localK) ?? [];
+      polygons.push({ polygon, bounds: polyBounds, area });
+      slicePolygons.set(localK, polygons);
+    }
   }
 
   // Rasterize with scanline fill — O(height × edges + filled_pixels) per polygon,
@@ -145,6 +159,7 @@ export function deriveStrideVolume(volume: Volume, stride: number): Volume {
   if (safeStride === 1) return volume;
   return {
     ...volume,
+    planeSlicePositions: volume.planeSlicePositions?.filter((_, k) => k % safeStride === 0),
     dimensions: [
       Math.max(1, Math.ceil(volume.dimensions[0] / safeStride)),
       Math.max(1, Math.ceil(volume.dimensions[1] / safeStride)),
@@ -253,6 +268,7 @@ export function downsampleVolume(volume: Volume, stride = 2): Volume {
 
   return {
     ...volume,
+    planeSlicePositions: volume.planeSlicePositions?.filter((_, k) => k % safeStride === 0),
     dimensions: nextDimensions,
     spacing: [
       volume.spacing[0] * safeStride,

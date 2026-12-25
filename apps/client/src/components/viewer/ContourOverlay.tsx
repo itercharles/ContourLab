@@ -38,6 +38,8 @@ import {
   strokeOperation,
   type SliceOperation,
 } from '../../core/contouring/sliceEdit';
+import { sliceTolerance as halfSlice } from '../../core/contouring/sliceMask';
+import { nearestSliceIndex } from '../../core/dicom/sliceGrid';
 import { worldToContinuousVoxel } from '../../core/rendering/threeDGeometry';
 
 interface VolumeViewportLike {
@@ -294,16 +296,12 @@ export default function ContourOverlay({
     });
     if (instances.length === 0) return undefined;
 
-    const [firstFrame, ...restFrames] = instances;
-    return restFrames.reduce((closest, frame) => {
-      return Math.abs(frame.sliceLocation - focalPointZ) < Math.abs(closest.sliceLocation - focalPointZ)
-        ? frame
-        : closest;
-    }, firstFrame);
+    // The same rule as for the image each plane shows, so contour and image are of one slice.
+    return instances[nearestSliceIndex(instances.map((frame) => frame.sliceLocation), focalPointZ)];
   }, [activeSeries, focalPointZ]);
 
   const currentSlicePosition = currentFrame?.sliceLocation ?? focalPointZ;
-  const sliceTolerance = Math.max(activeSeries?.volume.spacing[2] ?? 1, 1) / 2;
+  const sliceTolerance = activeSeries ? halfSlice(activeSeries.volume) : 0.5;
   const publishAxialSlice = useAxialSliceStore((state) => state.publish);
   const activeContourOnSlice = useMemo(
     () => activeStructure

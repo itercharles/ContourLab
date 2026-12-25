@@ -1,11 +1,53 @@
 import type { Volume } from '@contourlab/shared-types';
-import type { ParsedSeries } from './DicomLoader';
+import type { ParsedInstance, ParsedSeries } from './DicomLoader';
 import type { LoadedSeries } from '../store/volumeStore';
 import { cornerstoneInit } from '../rendering/cornerstoneInit';
 import { logClientDebug } from '../debug/clientDebugLog';
 import { addUserActivity } from '../store/activityStore';
 import { DicomMetadataStore } from './DicomMetadataStore';
 import { SeriesGeometryError, validateSeriesGeometry } from './seriesGeometry';
+import { layOutSlices } from './sliceGrid';
+
+type ImageLoader = typeof import('@cornerstonejs/dicom-image-loader');
+
+/** Another image id for the same image, so that it can stand on a second plane. */
+function imageIdForPlane({ wadors, wadouri }: ImageLoader, instance: ParsedInstance, plane: number): string {
+  if (instance.file) return wadouri.fileManager.add(instance.file);
+  const imageId = `${instance.imageId}?plane=${plane}`; // the server ignores the query
+  wadors.metaDataManager.add(imageId, wadors.metaDataManager.get(instance.imageId));
+  return imageId;
+}
+
+/**
+ * The image ids of the volume's planes. Cornerstone spaces them evenly, so on a series with uneven
+ * spacing planes are added that show the nearest slice again, and every slice lies at its own position.
+ */
+async function layOutPlanes(instances: ParsedInstance[]): Promise<{ imageIds: string[]; planeSlicePositions?: number[] }> {
+  const own = instances.map((instance) => instance.imageId);
+  const positions = own.map((imageId) => DicomMetadataStore.getImageMetadata(imageId)?.imagePositionPatient[2] ?? Number.NaN);
+  const grid = positions.every(Number.isFinite) ? layOutSlices(positions) : null;
+  if (!grid || grid.planes.length === instances.length) return { imageIds: own };
+
+  const ownPlane = new Map<number, number>();
+  grid.sliceOfPlane.forEach((slice, plane) => {
+    const chosen = ownPlane.get(slice);
+    if (chosen === undefined || Math.abs(grid.planes[plane] - positions[slice]) < Math.abs(grid.planes[chosen] - positions[slice])) {
+      ownPlane.set(slice, plane);
+    }
+  });
+  const loader = await import('@cornerstonejs/dicom-image-loader');
+  const imageIds = grid.sliceOfPlane.map((slice, plane) => {
+    if (ownPlane.get(slice) === plane) return own[slice];
+    const imageId = imageIdForPlane(loader, instances[slice], plane);
+    const source = DicomMetadataStore.getImageMetadata(own[slice]);
+    if (source) {
+      const [x, y] = source.imagePositionPatient;
+      DicomMetadataStore.setImageMetadata(imageId, { ...source, imagePositionPatient: [x, y, grid.planes[plane]], sliceLocation: grid.planes[plane] });
+    }
+    return imageId;
+  });
+  return { imageIds, planeSlicePositions: grid.sliceOfPlane.map((slice) => positions[slice]) };
+}
 
 /**
  * Build a Cornerstone3D streaming volume from a parsed DICOM series.
@@ -42,7 +84,7 @@ export async function buildVolume(parsedSeries: ParsedSeries): Promise<LoadedSer
   }
 
   const volumeId = `cornerstoneStreamingImageVolume:${seriesUID}`;
-  const imageIds = instances.map((i) => i.imageId);
+  const { imageIds, planeSlicePositions } = await layOutPlanes(instances);
 
   const volume = await volumeLoader.createAndCacheVolume(volumeId, { imageIds });
 
@@ -100,6 +142,10 @@ export async function buildVolume(parsedSeries: ParsedSeries): Promise<LoadedSer
     spacing: csVolume.spacing,
     origin: csVolume.origin,
     directionCosines: csVolume.direction,
+    // Cornerstone may count the planes from the other end (feet first).
+    ...(planeSlicePositions
+      ? { planeSlicePositions: csVolume.direction[8] < 0 ? [...planeSlicePositions].reverse() : planeSlicePositions }
+      : {}),
     get pixelData(): Volume['pixelData'] {
       if (voxels.length === 0 && csVolume.loadStatus?.loaded !== false) {
         const read = readVoxels();

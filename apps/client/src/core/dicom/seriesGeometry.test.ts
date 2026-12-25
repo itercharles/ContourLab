@@ -99,7 +99,14 @@ describe('validateSeriesGeometry @links:SRS-001 @testing:T3', () => {
     expect(errors).toEqual([]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('2.50 to 5.00 mm');
-    expect(warnings[0]).toContain('2.50 mm');
+    expect(warnings[0]).toContain('nearest image is shown again');
+    expect(warnings[0]).not.toContain('from their position');
+  });
+
+  it('says how far images are from their position when no even grid fits, and refuses slices that cannot be told apart @testing:T5', () => {
+    const odd = Array.from({ length: 180 }, (_, i) => slice(i < 60 ? i * 2.137 : i < 120 ? 128 + (i - 60) * 5.291 : 446 + (i - 120) * 3.719));
+    expect(validateSeriesGeometry(odd).warnings[0]).toMatch(/shown up to 0\.\d\d mm from their position/);
+    expect(validateSeriesGeometry([0, 0.02, 500].map((z) => slice(z))).errors[0]).toContain('so close together');
   });
 
   it('does not warn about rounding in the slice positions', () => {

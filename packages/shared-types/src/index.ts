@@ -47,6 +47,8 @@ export interface Volume {
   spacing: [number, number, number];          // mm
   origin: [number, number, number];           // mm (DICOM patient coords)
   directionCosines: number[];                 // 9-element matrix
+  /** For a series with uneven spacing: the z position of the image slice each plane shows. */
+  planeSlicePositions?: number[];
   pixelData: Float32Array | Int16Array | Uint16Array | Uint8Array; // HU/stored values for CT
   windowCenter: number;
   windowWidth: number;

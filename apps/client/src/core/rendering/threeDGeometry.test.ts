@@ -168,3 +168,29 @@ describe('threeDGeometry @links:SRS-028', () => {
     expect(estimateStructureVoxelExtent(skin, bigVolume)).toBeGreaterThan(1_000_000);
   });
 });
+
+describe('mask on a series with uneven spacing @links:SRS-028', () => {
+  const box = (z: number, size = 4) => ({
+    referencedSOPInstanceUID: '', slicePosition: z, isClosed: true,
+    points: new Float32Array([2, 2, z, 2 + size, 2, z, 2 + size, 2 + size, z, 2, 2 + size, z]),
+  });
+  // Slices at 0, 1, 6, 11 on planes of 1 mm: planes between them show the nearest slice.
+  const shown = [0, 1, 1, 1, 6, 6, 6, 6, 6, 11, 11, 11];
+  const uneven: Volume = { ...volume, dimensions: [12, 12, 12], spacing: [1, 1, 1], origin: [0, 0, 0], planeSlicePositions: shown };
+  const filledPlanes = (mask: ReturnType<typeof buildStructureMaskVolume>) => {
+    const [width, height, depth] = mask!.dimensions;
+    return Array.from({ length: depth }, (_, k) => k)
+      .filter((k) => mask!.scalars.subarray(k * width * height, (k + 1) * width * height).some(Boolean))
+      .map((k) => k + mask!.origin[2]);
+  };
+
+  it('fills every plane that shows a drawn slice, so a structure is not a stack of separate plates @testing:T7', () => {
+    const drawn = (...zs: number[]) => ({ ...structure, contours: zs.map((z) => box(z)) });
+    expect(filledPlanes(buildStructureMaskVolume(drawn(1, 6), uneven))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(filledPlanes(buildStructureMaskVolume(drawn(0, 11), uneven))).toEqual([0, 9, 10, 11]);
+  });
+
+  it('keeps the slice each plane shows when the grid is made coarser @testing:T7', () => {
+    expect(deriveStrideVolume(uneven, 2).planeSlicePositions).toEqual([0, 1, 6, 6, 6, 11]);
+  });
+});

@@ -1,6 +1,6 @@
 id: SWDD-011
 title: 3D viewport rendering and contour-to-surface reconstruction
-content: |-
+content: |
   ThreeDViewport mounts a vtk.js-backed renderer in the fourth ImageViewer
   quadrant and keeps renderer lifecycle state outside Zustand. The renderer
   consumes the active image series and visible structures only.
@@ -77,6 +77,7 @@ content: |-
     draws nothing when the camera cannot be read. ThreeDViewport keeps the scene
     in state so the component mounts once the scene exists, and hides the markers
     when no series is active or the scene failed.
+  Uneven spacing (CR-125): buildStructureMaskVolume fills every plane that shows the slice of a contour (Volume.planeSlicePositions), so added planes leave no gaps in the surface.
 implements:
 - SRS-028
 - SRS-029
