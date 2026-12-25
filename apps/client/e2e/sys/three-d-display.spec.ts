@@ -108,7 +108,7 @@ test.describe('3D viewport system requirements @links:SYS-014,SYS-015', () => {
     await expect(page.getByLabel('3D viewport')).toBeVisible();
     await expect(page.getByText(/CT surface ready/i)).toBeVisible();
     await expect(page.getByText(/1 visible structure/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hide CT' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Skin' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('system refreshes 3D structure presentation after a manual refresh @links:SYS-015 @testing:T1', async ({ page }) => {

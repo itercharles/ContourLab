@@ -107,7 +107,7 @@ test.describe('3D clinical review @links:CRS-012', () => {
     await expect(page.getByLabel('3D viewport')).toBeVisible();
     await expect(page.getByText(/CT surface ready/i)).toBeVisible();
     await expect(page.getByText(/1 visible structure/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hide CT' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Skin' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Refresh 3D' })).toBeVisible();
   });
 });

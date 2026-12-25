@@ -358,7 +358,34 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
   });
 
-  test('@links:SYS-028 @testing:T6 the beams of the phantom plan are drawn on the side the orientation markers name', async ({ page }) => {
+  test('@links:SYS-014 @testing:T5 the 3D view shows the surface of the isodose level chosen', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    const orange = async () => {
+      const png = await page.getByLabel('3D viewport').screenshot();
+      return page.evaluate(async (base64) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+        ctx.drawImage(bitmap, 0, 0);
+        const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+        let count = 0;
+        // #ff9500 at any brightness: green a little over half of red, hardly any blue.
+        for (let i = 0; i < data.length; i += 4) if (data[i] > 40 && Math.abs(data[i + 1] / data[i] - 0.58) < 0.12 && data[i + 2] < data[i] * 0.25) count += 1;
+        return count;
+      }, png.toString('base64'));
+    };
+    const surface = page.getByLabel('3D isodose surface');
+    await expect(surface).toHaveValue('', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Off', exact: true }).click();
+    const before = await orange();
+    await surface.selectOption({ index: 2 });
+    await expect.poll(orange).toBeGreaterThan(before + 200);
+    await surface.selectOption({ index: 0 });
+    await expect.poll(orange).toBeLessThan(before + 50);
+  });
+
+  test('@links:SYS-028 @testing:T6 @testing:T7 the beams of the phantom plan are drawn on the side the orientation markers name', async ({ page }) => {
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);
     await loadPhantomPlanDose(page);
@@ -392,9 +419,25 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     // The isocenter slice is shown, so the in-plane axes are solid.
     await expect(axial.locator('[data-testid="beam-axis"][data-beam="G90"]')).toHaveAttribute('data-in-plane', 'true');
 
+    // The 3D view, seen from the front: gantry 90 comes from the side its L marker names, gantry 0 toward the viewer.
+    await page.getByRole('button', { name: 'View from anterior' }).click();
+    const beams = page.getByRole('group', { name: 'Beams (3D)' });
+    const line = async (name: string) => {
+      const g = beams.locator(`[data-beam="${name}"] line`);
+      const at = async (key: string) => Number(await g.getAttribute(key));
+      return { dx: (await at('x1')) - (await at('x2')), dy: (await at('y1')) - (await at('y2')) };
+    };
+    const gizmo = page.getByRole('group', { name: 'Patient orientation (3D)' });
+    const leftSign = Math.sign(Number(await gizmo.locator('[data-orientation="L"]').first().getAttribute('x')));
+    await expect.poll(async () => Math.sign((await line('G90')).dx)).toBe(leftSign);
+    const lateral = await line('G90');
+    expect(Math.abs(lateral.dx)).toBeGreaterThan(5 * Math.abs(lateral.dy));
+    await expect(beams.locator('[data-beam="Setup AP"]')).toHaveCount(0);
+
     // Hiding the beams removes them from every view.
     await page.getByLabel('Show beams on the views').uncheck();
     await expect(page.getByTestId('beam-axis')).toHaveCount(0);
+    await expect(beams).toHaveCount(0);
   });
 });
 

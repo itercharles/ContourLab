@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
+import { ISODOSE_COLOURS } from '../../core/dose/doseSampling';
+import { percentBase, useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import {
@@ -7,11 +9,13 @@ import {
   GpuContextLostError,
   GpuUnavailableError,
   ThreeDInitError,
+  type CTSurface,
   type ThreeDScene,
 } from '../../core/rendering/threeDScene';
 import { hasLoadedVoxels } from '../../core/rendering/threeDGeometry';
-import { VIEW_DIRECTIONS, type ViewDirection } from '../../core/rendering/viewDirections';
+import ThreeDBeams from './ThreeDBeams';
 import ThreeDOrientationMarkers from './ThreeDOrientationMarkers';
+import ThreeDToolbar, { type IsodoseChoice } from './ThreeDToolbar';
 
 const VOXEL_POLL_INTERVAL_MS = 250;
 
@@ -42,14 +46,11 @@ function formatThreeDError(error: unknown, context: 'init' | 'resize' | 'render'
   }
 }
 
-function OverlayLabel({ children, className = '' }: { children: string; className?: string }) {
-  return (
-    <span
-      className={`pointer-events-none absolute left-1 top-1 z-10 bg-black/50 px-1 py-0.5 font-mono text-[11px] text-[#f97316] select-none ${className}`}
-    >
-      {children}
-    </span>
-  );
+/** A body outline lets the structures inside it be seen; the others keep the scene's own opacity. */
+const EXTERNAL_OPACITY = 0.15;
+
+function rgbOf(hex: string): [number, number, number] {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
 }
 
 export default function ThreeDViewport() {
@@ -63,7 +64,13 @@ export default function ThreeDViewport() {
   const [status, setStatus] = useState('Load a series to view 3D structures.');
   const [renderError, setRenderError] = useState<string | null>(null);
   const [ctReady, setCtReady] = useState(false);
-  const [ctVisible, setCtVisible] = useState(true);
+  const [ctSurface, setCtSurface] = useState<CTSurface>('skin');
+  const [isodoseLevel, setIsodoseLevel] = useState<number | null>(null);
+  const [isIsodoseEmpty, setIsIsodoseEmpty] = useState(false);
+  const [sizeRevision, setSizeRevision] = useState(0);
+  const grid = useDoseStore((state) => state.grid);
+  const referenceDoseGy = useDoseStore((state) => state.referenceDoseGy);
+  const isodoseLevels = useDoseStore((state) => state.isodoseLevels);
   const activeSeriesUID = useVolumeStore((state) => state.activeSeriesUID);
   const loadedSeries = useVolumeStore((state) => state.loadedSeries);
   const structureSets = useStructureStore((state) => state.structureSets);
@@ -87,6 +94,16 @@ export default function ThreeDViewport() {
       ),
     [activeStructureSet]
   );
+
+  // The levels and colours of the planar views. A difference is not a dose, so it has none (SRS-069 T2).
+  const isodoses = useMemo<IsodoseChoice[]>(() => {
+    if (!grid || grid.derived?.operation === 'difference') return [];
+    const base = percentBase(grid, referenceDoseGy).gy;
+    return isodoseLevels.map((level, index) => ({ level, gy: (level / 100) * base, index }));
+  }, [grid, referenceDoseGy, isodoseLevels]);
+  const isodose = isodoses.find(({ level }) => level === isodoseLevel) ?? null;
+  const isodoseGy = isodose?.gy ?? null;
+  const isodoseColour = isodose ? ISODOSE_COLOURS[isodose.index % ISODOSE_COLOURS.length] : null;
 
   const pushDebug = useCallback((message: string) => {
     logClientDebug('ThreeDViewport', message);
@@ -128,7 +145,7 @@ export default function ThreeDViewport() {
         const contourSig = structure.contours
           .map((c) => `${c.slicePosition}:${c.points.length}`)
           .join(',');
-        return `${structure.id}:${contourSig}`;
+        return `${structure.id}:${structure.type}:${contourSig}`;
       })
       .join('|');
 
@@ -158,6 +175,7 @@ export default function ThreeDViewport() {
           const { width: nextWidth, height: nextHeight } = element.getBoundingClientRect();
           pushDebug(`resize ${Math.round(nextWidth)}x${Math.round(nextHeight)}`);
           scene.resize();
+          setSizeRevision((revision) => revision + 1);
         } catch (error) {
           console.error('3D viewport resize failed', error);
           pushDebug(`resize error ${error instanceof Error ? error.message : String(error)}`);
@@ -192,6 +210,17 @@ export default function ThreeDViewport() {
       lastRenderSignatureRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!scene) return;
+    try {
+      const layer = grid && isodoseGy !== null && isodoseColour ? { grid, levelGy: isodoseGy, colour: rgbOf(isodoseColour) } : null;
+      setIsIsodoseEmpty(!scene.setIsodose(layer) && layer !== null);
+    } catch (error) {
+      console.error('3D isodose failed', error);
+      setRenderError(`The isodose surface cannot be shown: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, [scene, grid, isodoseGy, isodoseColour]);
 
   useEffect(() => {
     if (renderError) {
@@ -250,7 +279,10 @@ export default function ThreeDViewport() {
       if (abort.signal.aborted) return;
       const snapshot = {
         volume: activeSeries?.volume ?? null,
-        structures: visibleStructures.map((structure) => ({ structure })),
+        structures: visibleStructures.map((structure) => ({
+          structure,
+          opacity: structure.type === 'EXTERNAL' ? EXTERNAL_OPACITY : undefined,
+        })),
       };
       pushDebug(
         `render start #${attempt} volume=${snapshot.volume?.seriesUID ?? 'none'} structures=${snapshot.structures.length}`
@@ -315,118 +347,37 @@ export default function ThreeDViewport() {
   }, [activeSeries, refreshRevision, renderSignature, visibleStructures]);
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-black">
-      <OverlayLabel>3D</OverlayLabel>
-      <div className="absolute right-1 top-1 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-1 rounded border border-[var(--color-border)] bg-black/70 px-1 py-1 text-[11px] text-[var(--color-text-bright)] backdrop-blur">
-        <button
-          type="button"
-          onClick={() => {
-            pushDebug('rotate left');
-            sceneRef.current?.rotateCamera(-15, 0);
-          }}
-          disabled={renderError !== null}
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label="Rotate left"
-        >
-          Left
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            pushDebug('rotate right');
-            sceneRef.current?.rotateCamera(15, 0);
-          }}
-          disabled={renderError !== null}
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label="Rotate right"
-        >
-          Right
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            pushDebug('rotate up');
-            sceneRef.current?.rotateCamera(0, 10);
-          }}
-          disabled={renderError !== null}
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label="Rotate up"
-        >
-          Up
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            pushDebug('rotate down');
-            sceneRef.current?.rotateCamera(0, -10);
-          }}
-          disabled={renderError !== null}
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label="Rotate down"
-        >
-          Down
-        </button>
-        {ctReady && (
-          <button
-            type="button"
-            onClick={() => {
-              const next = !ctVisible;
-              pushDebug(`ct visible=${next}`);
-              setCtVisible(next);
-              sceneRef.current?.setCTVisible(next);
-            }}
-            disabled={renderError !== null}
-            className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {ctVisible ? 'Hide CT' : 'Show CT'}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() =>
-            setRefreshRevision((value) => {
-              const nextValue = value + 1;
-              pushDebug(`manual refresh revision=${nextValue}`);
-              return nextValue;
-            })
-          }
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)]"
-        >
-          Refresh 3D
-        </button>
-        <button
-          type="button"
-          onClick={() => changeCamera('reset camera', (scene) => scene.resetCamera())}
-          disabled={renderError !== null}
-          className="rounded px-1.5 py-0.5 text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Reset
-        </button>
-        <span className="mx-0.5 h-4 w-px bg-[var(--color-border)]" aria-hidden="true" />
-        <div role="group" aria-label="View from" className="flex items-center gap-0.5">
-          {VIEW_DIRECTIONS.map(({ direction, name }) => (
-            <button
-              key={direction}
-              type="button"
-              onClick={() =>
-                changeCamera(`view direction ${direction}`, (scene) => scene.setViewDirection(direction as ViewDirection))
-              }
-              disabled={renderError !== null || !activeSeries}
-              className="rounded px-1.5 py-0.5 font-mono text-[var(--color-text-sec)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text-bright)] disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label={`View from ${name}`}
-            >
-              {direction}
-            </button>
-          ))}
+    <div className="flex h-full w-full flex-col overflow-hidden bg-black">
+      <ThreeDToolbar
+        hasSeries={activeSeries !== null}
+        hasFailed={renderError !== null}
+        ctReady={ctReady}
+        ctSurface={ctSurface}
+        isodoses={isodoses}
+        isodose={isodose}
+        onView={(direction) => changeCamera(`view direction ${direction}`, (scene) => scene.setViewDirection(direction))}
+        onReset={() => changeCamera('reset camera', (scene) => scene.resetCamera())}
+        onRotate={(azimuth, elevation) => changeCamera(`rotate ${azimuth} ${elevation}`, (scene) => scene.rotateCamera(azimuth, elevation))}
+        onCTSurface={(surface) => {
+          setCtSurface(surface);
+          sceneRef.current?.setCTSurface(surface);
+        }}
+        onIsodose={setIsodoseLevel}
+        onRefresh={() => setRefreshRevision((revision) => revision + 1)}
+      />
+      <div className="relative min-h-0 flex-1">
+        <div ref={containerRef} className="absolute inset-0" aria-label="3D viewport" />
+        <ThreeDBeams
+          scene={activeSeries && !renderError ? scene : null}
+          volume={activeSeries?.volume ?? null}
+          patientPosition={activeSeries?.series.patientPosition ?? ''}
+          sizeRevision={sizeRevision}
+        />
+        <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} />
+        <div className={`pointer-events-none absolute bottom-1 left-2 right-2 truncate font-mono text-[11px] ${renderError ? 'text-red-400' : 'text-orange-200 opacity-75'}`}>
+          {renderError ?? status}
+          {isIsodoseEmpty ? ' · No dose at the chosen isodose level' : ''}
         </div>
-      </div>
-      <div ref={containerRef} className="h-full w-full" aria-label="3D viewport" />
-      <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} />
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex items-center justify-between rounded border border-[var(--color-border)] bg-black/60 px-2 py-1 text-[11px] text-[var(--color-text-muted)] backdrop-blur">
-        <span>{status}</span>
-        <span className="font-mono uppercase tracking-wide">
-          {activeSeries ? activeSeries.series.seriesDescription || activeSeries.seriesUID : 'No series'}
-        </span>
       </div>
     </div>
   );

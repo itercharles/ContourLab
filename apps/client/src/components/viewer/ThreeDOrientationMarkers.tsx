@@ -41,7 +41,7 @@ export default function ThreeDOrientationMarkers({ scene }: ThreeDOrientationMar
 
   return (
     <div
-      className="pointer-events-none absolute bottom-10 left-2 z-10 h-[72px] w-[72px] select-none rounded bg-black/50"
+      className="pointer-events-none absolute bottom-6 left-2 z-10 h-[72px] w-[72px] select-none rounded bg-black/50"
       role="group"
       aria-label="Patient orientation (3D)"
     >

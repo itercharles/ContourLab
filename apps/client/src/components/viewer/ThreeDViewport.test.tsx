@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { StructureSet } from '@contourlab/shared-types';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { RtPlanBeam, StructureSet } from '@contourlab/shared-types';
 import ThreeDViewport from './ThreeDViewport';
+import { makeTestGrid } from '../../core/dose/testDoseGrid';
+import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 
@@ -16,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   resetCamera: vi.fn(),
   setViewDirection: vi.fn(),
   rotateCamera: vi.fn(),
-  setCTVisible: vi.fn(),
+  setCTSurface: vi.fn(),
+  setIsodose: vi.fn((layer: unknown) => layer !== null),
+  projectSegment: vi.fn((from: number[], to: number[]) => [[100 + from[0], 100 + from[1]], [100 + to[0], 100 + to[1]]]),
   destroy: vi.fn(),
   getCamera: vi.fn(() => ({ viewUp: [0, 1, 0], viewPlaneNormal: [0, 0, 1] })),
   onCameraChange: vi.fn(() => vi.fn()),
@@ -51,7 +55,9 @@ vi.mock('../../core/rendering/threeDScene', () => {
       resetCamera: mocks.resetCamera,
       setViewDirection: mocks.setViewDirection,
       rotateCamera: mocks.rotateCamera,
-      setCTVisible: mocks.setCTVisible,
+      setCTSurface: mocks.setCTSurface,
+      setIsodose: mocks.setIsodose,
+      projectSegment: mocks.projectSegment,
       destroy: mocks.destroy,
       getCamera: mocks.getCamera,
       onCameraChange: mocks.onCameraChange,
@@ -137,6 +143,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
   document.body.innerHTML = '';
+  act(() => useDoseStore.getState().clear());
   useVolumeStore.setState({
     loadedSeries: [makeLoadedSeries()],
     activeSeriesUID: 'series-1',
@@ -306,5 +313,93 @@ describe('ThreeDViewport', () => {
     // Resolve the deferred mock so the dangling promise doesn't leak across
     // tests; the component is gone, so the result is ignored.
     for (const resolve of resolvers) resolve({ structureCount: 0, ctReady: false });
+  });
+
+  it('offers the CT as skin, bone or not at all once its voxels are there @links:SRS-028 @testing:T11', async () => {
+    mocks.renderSnapshot.mockImplementation(async (snapshot) => ({ structureCount: snapshot.structures.length, ctReady: false }));
+    const { unmount } = render(<ThreeDViewport />);
+    await waitFor(() => expect(screen.getByText(/1 visible structure/i)).toBeTruthy());
+    expect((screen.getByRole('button', { name: 'Bone' }) as HTMLButtonElement).disabled).toBe(true);
+    unmount();
+
+    mocks.renderSnapshot.mockImplementation(async (snapshot) => ({ structureCount: snapshot.structures.length, ctReady: true }));
+    render(<ThreeDViewport />);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Bone' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole('button', { name: 'Skin' }).getAttribute('aria-pressed')).toBe('true');
+    for (const [name, surface] of [['Bone', 'bone'], ['Off', 'off'], ['Skin', 'skin']]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      await waitFor(() => expect(mocks.setCTSurface).toHaveBeenLastCalledWith(surface));
+      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    }
+  });
+
+  it('draws a body outline see-through and the other structures as before @links:SRS-028 @testing:T12', async () => {
+    const [set] = useStructureStore.getState().structureSets;
+    const body = { ...set.structures[0], id: 'body', name: 'BODY', type: 'EXTERNAL' as const };
+    useStructureStore.setState({ structureSets: [{ ...set, structures: [set.structures[0], body] }] });
+    render(<ThreeDViewport />);
+    await waitFor(() => expect(mocks.renderSnapshot).toHaveBeenCalled());
+    const { structures } = mocks.renderSnapshot.mock.calls[0][0];
+    expect(structures.map((layer: { opacity?: number }) => layer.opacity)).toEqual([undefined, 0.15]);
+  });
+
+  it('draws the isodose level chosen, in the dose and colour of the planar views @links:SRS-028 @testing:T10', async () => {
+    render(<ThreeDViewport />);
+    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+
+    const grid = makeTestGrid({ dose: () => 60 });
+    act(() => useDoseStore.getState().setGrid(grid));
+    expect(mocks.setIsodose).toHaveBeenLastCalledWith(null);
+    const choice = screen.getByLabelText('3D isodose surface') as HTMLSelectElement;
+    expect([...choice.options].map((o) => o.textContent)).toEqual(['Off', '95% · 57.00 Gy', '80% · 48.00 Gy', '50% · 30.00 Gy', '30% · 18.00 Gy']);
+    fireEvent.change(choice, { target: { value: '80' } });
+    // The second level is #ff9500 in the legend of the planar views.
+    expect(mocks.setIsodose).toHaveBeenLastCalledWith({ grid, levelGy: 48, colour: [255, 149, 0] });
+    act(() => useDoseStore.getState().setReferenceDoseGy(50));
+    expect(mocks.setIsodose).toHaveBeenLastCalledWith({ grid, levelGy: 40, colour: [255, 149, 0] });
+
+    mocks.setIsodose.mockReturnValueOnce(false);
+    act(() => useDoseStore.getState().setReferenceDoseGy(100));
+    expect(screen.getByText(/No dose at the chosen isodose level/)).toBeTruthy();
+
+    act(() => useDoseStore.getState().setIsodoseLevels([90]));
+    expect(mocks.setIsodose).toHaveBeenLastCalledWith(null);
+    act(() => useDoseStore.getState().clear());
+    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+  });
+
+  it('offers no isodose surface for a difference of two doses @links:SRS-028 @testing:T10', () => {
+    render(<ThreeDViewport />);
+    act(() => useDoseStore.getState().setGrid({ ...makeTestGrid(), derived: { operation: 'difference', firstLabel: 'a', secondLabel: 'b' } as never }));
+    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+  });
+
+  it('draws the beams the planar views draw, from the entry side to the isocenter, and hides them with those @links:SRS-066 @testing:T6', async () => {
+    const [series] = useVolumeStore.getState().loadedSeries;
+    useVolumeStore.setState({ loadedSeries: [{ ...series, series: { ...series.series, patientPosition: 'HFS' } }] });
+    const beam = (name: string, more: Partial<RtPlanBeam>): RtPlanBeam => ({
+      number: 1, name, radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'M', energy: 6, gantryStart: 0, gantryStop: null, rotation: null,
+      collimator: 0, couch: 0, isocenter: [2, 3, 4], patientPosition: 'HFS', tableTopRotated: false, couchMoves: false, ...more,
+    });
+    render(<ThreeDViewport />);
+    act(() => useDoseStore.getState().setPlan({ status: 'loaded', plan: {
+      sopInstanceUID: 'plan', label: 'P', name: '', intent: '', approvalStatus: '', frameOfReferenceUID: null, referencedStructureSetSopInstanceUID: null,
+      targets: [], fractionGroups: [], beams: [beam('AP', {}), beam('LLAT', { gantryStart: 90 }), beam('Couch', { tableTopRotated: true })],
+    } }));
+
+    const drawn = () => [...document.querySelectorAll('[data-beam]')].map((g) => g.getAttribute('data-beam'));
+    expect(drawn()).toEqual(['AP', 'LLAT']);
+    // Half the diagonal of the 4 x 4 x 4 mm images; anterior is -y, the patient's left +x.
+    const reach = Math.sqrt(48) / 2;
+    const [ap, llat] = mocks.projectSegment.mock.calls.slice(-2);
+    expect(ap[0][0]).toBeCloseTo(2);
+    expect(ap[0][1]).toBeCloseTo(3 - reach);
+    expect(llat[0][0]).toBeCloseTo(2 + reach);
+    expect(ap[1]).toEqual([2, 3, 4]);
+    const circle = document.querySelector('[data-beam="AP"] circle');
+    expect([circle?.getAttribute('cx'), circle?.getAttribute('cy')]).toEqual(['102', '103']);
+
+    act(() => useDoseStore.getState().setShowBeams(false));
+    expect(drawn()).toEqual([]);
   });
 });

@@ -6,12 +6,13 @@ verification_method:
 satisfies:
 - CRS-016
 content: |-
-  When a plan is shown, the system shall draw each of its treatment beams on the axial, sagittal and coronal views: its isocenter and its central axis, placed in patient coordinates from the beam's gantry and couch angles, its isocenter and the plan's patient position, and labelled with the beam name on the side from which the beam enters. An arc shall be drawn with its start and stop axes. A beam whose isocenter, gantry angle, couch angle or patient position is missing, whose patient position is not head-first or feet-first, supine or prone, whose patient position differs from the image set's, whose table top is rotated (eccentric, pitch or roll), or that is an arc during which the couch moves shall not be drawn, and the reason shall be shown. The user shall be able to hide and show the beams.
-testing: |-
+  When a plan is shown, the system shall draw each of its treatment beams on the axial, sagittal and coronal views and in the 3D view: its isocenter and its central axis, placed in patient coordinates from the beam's gantry and couch angles, its isocenter and the plan's patient position, and labelled with the beam name on the side from which the beam enters. An arc shall be drawn with its start and stop axes. A beam whose isocenter, gantry angle, couch angle or patient position is missing, whose patient position is not head-first or feet-first, supine or prone, whose patient position differs from the image set's, whose table top is rotated (eccentric, pitch or roll), or that is an arc during which the couch moves shall not be drawn, and the reason shall be shown. The user shall be able to hide and show the beams.
+testing: |
   T1: For head-first and feet-first, supine and prone patients, beams at gantry 0, 90, 180 and 270 with couch 0 pass through their isocenter and enter from the patient side IEC 61217 gives (head-first supine: anterior, left, posterior, right), within 0.5 mm and 0.5 degrees.
   T2: A head-first supine beam at gantry 90 and couch 90 enters from the patient's inferior side, and one at couch 270 from the superior side.
   T3: A beam without an isocenter, gantry angle or couch angle, a plan without a patient position, a decubitus position, a patient position that differs from the image set's, a non-zero table-top eccentric, pitch or roll angle, and an arc whose couch angle changes are each not drawn, with the reason.
   T4: An arc is drawn with its start and stop axes, each labelled.
   T5: Hiding the beams removes them from every view and showing them draws them again.
   T6: On the head-first supine phantom, the label of the gantry 90 beam is drawn on the side of the axial view that the orientation marker names L.
+  T7: On the head-first supine phantom, the gantry 90 beam in the 3D view seen from anterior comes from the side that the 3D orientation marker names L.
 verification_criteria: Each test point passes against beam geometry computed from known plan values and against the phantom plan drawn in the running application.

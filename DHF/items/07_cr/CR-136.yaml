@@ -1,0 +1,116 @@
+id: CR-136
+title: |-
+  Redesign the 3D view: see-through body, bone surface, isodose surface and beams
+description: The owner asked for a new design of the 3D view, along the lines of common treatment planning systems. Today a body outline is drawn as solid as a target and colours everything inside it. The CT can only be shown as skin or hidden. Neither the dose nor the beams of a loaded plan appear in the view. The controls are a block of words on top of the picture that wraps over it in the small view. With no structure on the image set the view stays black although it says that the CT surface is ready, because the camera is only set when there is a structure.
+status: develop
+affected_items:
+- MODULE-003
+- RCM-021
+- RCM-025
+- SRS-028
+- SRS-066
+- SWDD-011
+- SYS-014
+- SYS-028
+reviewed_items:
+- CRS-012
+- CRS-016
+- RCM-017
+- SRS-012
+- SRS-029
+- SRS-045
+- SRS-046
+- SWDD-003
+- SWDD-026
+- SYSARCH-001
+affected_risk_items:
+- RCM-017
+- RCM-021
+- RCM-025
+- RISK-005
+implementation_notes: 3D view with see-through body, bone surface, isodose surface, beam axes and one row of controls; the CT is framed also without structures.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the 3D view shows one isodose surface, the beam axes, and the CT as skin, bone or nothing; body outlines are see-through; the controls are one row above the picture.
+  - |-
+    Behaviour delta: a series without structures is framed; it was black.
+  - Structure surfaces, the view directions, the orientation markers and the computation of beams and dose do not change.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-028
+    evidence: threeDScene.ts drew the CT skin and the structures only
+  - id: SRS-066
+    evidence: beamAxes was used by BeamLayer.tsx only
+  unchanged:
+  - id: CRS-012
+    reason: It asks for the image set and the structures in a 3D view, which stay.
+  - id: CRS-016
+    reason: It asks to review the beams of the plan; the 3D view is one more place to see them.
+  - id: SYSARCH-001
+    reason: The modules and their tasks stay; MODULE-003 gains one read of DoseReview.
+  - id: RCM-017
+    reason: The orientation markers are drawn by the same code from the same camera; only their distance from the lower edge changes.
+  - id: SWDD-003
+    reason: The planar viewports are not changed.
+    covers:
+    - SRS-012
+  - id: SWDD-026
+    reason: The axes come from beamAxes unchanged; how the 3D view draws them is in SWDD-011.
+  - id: SRS-029
+    reason: Structures are rebuilt at the same moments, and Refresh 3D does what it did.
+  - id: SRS-045
+    reason: The placement of the markers is not changed.
+  - id: SRS-046
+    reason: The six buttons ask the scene for the same directions and are disabled in the same cases.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Reviewing structures, dose and plan is offered already; the 3D view now shows them together.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: What the 3D view shows.
+    items:
+    - SYS-014
+    - SYS-028
+    - SRS-028
+    - SRS-066
+  - dimension: architecture
+    verdict: required
+    reason: New files of the 3D view; RenderingEngine reads the dose and the beams.
+    items:
+    - MODULE-003
+    - SWDD-011
+  - dimension: risk
+    verdict: required
+    reason: Dose and beams are shown in a new place, where they could be misplaced.
+    items:
+    - RCM-021
+    - RCM-025
+  - dimension: soup
+    verdict: not_required
+    reason: vtk.js is used already; no version changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points.
+    items:
+    - SYS-014
+    - SYS-028
+    - SRS-028
+    - SRS-066
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The layout of the 3D view changes.
+    items:
+    - SRS-028
