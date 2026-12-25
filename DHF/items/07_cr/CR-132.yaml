@@ -1,7 +1,7 @@
 id: CR-132
 title: Keep the size of a slanting structure when slices are interpolated
 description: Interpolation makes a structure that runs at a slant, such as a vessel or a nerve, too thin between the drawn slices. The outlines on either side are blended in place, and where they do not cover each other the blend cancels out. A circle shifted by its radius loses about 15 % of its area halfway, one shifted by 1.5 times its radius about a third. The volume, the DVH and a margin made from it are then too small, and nothing says so. Slices that interpolation leaves empty are not reported either.
-status: develop
+status: completed
 affected_items:
 - RCM-008
 - RISK-006
