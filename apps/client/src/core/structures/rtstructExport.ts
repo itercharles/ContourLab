@@ -1,6 +1,7 @@
 import type { Structure, StructureSet } from '@contourlab/shared-types';
 import type { LoadedSeries } from '../store/volumeStore';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
+import { dicomLocalDateTime } from '../dicom/dicomDate';
 import { slicePositionZ } from '../dicom/slicePosition';
 import { decimalString } from './rtstructText';
 import { contoursOverlap } from './VolumeCalculator';
@@ -22,14 +23,6 @@ function getImageStorageSOPClassUID(modality: string): string {
 /** The patient's name as read from the images: `family` holds the whole DICOM name, other parts included. */
 function dicomPatientName(name: LoadedSeries['patient']['name']): string {
   return name.given ? `${name.family}^${name.given}` : name.family;
-}
-
-function formatDate(date = new Date()): string {
-  return date.toISOString().slice(0, 10).replaceAll('-', '');
-}
-
-function formatTime(date = new Date()): string {
-  return date.toISOString().slice(11, 19).replaceAll(':', '');
 }
 
 // RTROIInterpretedType values; the importer maps each of these back to the same structure type.
@@ -110,12 +103,10 @@ export async function exportRtstructObject(
   const dcmjs = await import('dcmjs');
   const { DicomMetaDictionary, DicomDict } = dcmjs.data;
 
-  const now = new Date();
   const sopInstanceUID = DicomMetaDictionary.uid();
   const seriesInstanceUID = DicomMetaDictionary.uid();
   const seriesDescription = `RTSTRUCT ${loadedSeries.series.seriesDescription ?? loadedSeries.seriesUID}`;
-  const seriesDate = formatDate(now);
-  const seriesTime = formatTime(now);
+  const { date: seriesDate, time: seriesTime, offsetFromUTC } = dicomLocalDateTime(new Date());
   const imageMetadata = DicomMetadataStore.getFirstImageMetadataForSeries(loadedSeries.seriesUID);
   // The structure set is tied to the images by the frame of reference and the patient. If either is
   // missing it is refused rather than made up: a random frame of reference matches no image, and a
@@ -189,6 +180,7 @@ export async function exportRtstructObject(
 
   const dataset = {
     SpecificCharacterSet: 'ISO_IR 192', // dcmjs writes UTF-8
+    TimezoneOffsetFromUTC: offsetFromUTC,
     SOPClassUID: RT_STRUCTURE_SET_STORAGE_UID,
     SOPInstanceUID: sopInstanceUID,
     StudyInstanceUID: loadedSeries.study.studyInstanceUID,
@@ -209,7 +201,7 @@ export async function exportRtstructObject(
     PatientID: patientId,
     PatientBirthDate: loadedSeries.patient.dateOfBirth?.replaceAll('-', '') || '',
     PatientSex: loadedSeries.patient.sex ?? '',
-    StudyDate: loadedSeries.study.studyDate?.replaceAll('-', '') || formatDate(now),
+    StudyDate: loadedSeries.study.studyDate?.replaceAll('-', '') || seriesDate,
     StudyDescription: loadedSeries.study.studyDescription ?? '',
     SeriesNumber: 500,
     InstanceNumber: 1,

@@ -1,0 +1,154 @@
+id: CR-128
+title: Give the time a structure set was saved in local time
+description: |-
+  1. The date and time a structure set was saved are written in UTC, and nothing in the file says so. DICOM has them in local time. The version lists and other systems show a wrong time, and near midnight a wrong date. A structure set saved at 07:55 local time is listed as 05:55.
+  2. The check whether the repository holds newer work than a local draft reads every time as UTC. Other systems write local time. West of UTC newer work of a colleague is taken for older, and the older draft is restored without asking; east of UTC the question is asked without need.
+status: develop
+affected_items:
+- SRS-009
+- SRS-010
+- SWDD-006
+reviewed_items:
+- RCM-009
+- RCM-013
+- RCM-027
+- RCM-030
+- RCM-033
+- RISK-004
+- RISK-007
+- RISK-015
+- SRS-001
+- SRS-002
+- SRS-013
+- SRS-015
+- SRS-033
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SRS-073
+- SRS-074
+- SRS-075
+- SWDD-002
+- SWDD-015
+- SWDD-025
+- SYS-005
+- SYS-006
+affected_risk_items:
+- RCM-009
+- RCM-013
+- RCM-027
+- RCM-030
+- RCM-033
+- RISK-004
+- RISK-007
+- RISK-015
+implementation_notes: Structure sets are saved with local date and time and the offset from UTC, and what is read is converted to local time. The draft check so compares true times.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the lists show when a structure set was saved in local time; those saved by this software were shown in UTC.
+  - |-
+    Behaviour delta: a structure set of another system that is newer than the draft is recognised west of UTC, and one that is older no longer raises the question east of it.
+  - Stored files are not changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-010
+    evidence: formatDate and formatTime in rtstructExport used toISOString, which is UTC, and no offset was written
+  - id: SRS-009
+    evidence: dicomInstant in draftFreshness used Date.UTC for every file
+  unchanged:
+  - id: SYS-005
+    reason: It asks for local drafts that survive; this stays.
+  - id: SYS-006
+    reason: It asks for exchange of structure sets with the repository; the time in the file is now right for others.
+  - id: RCM-009
+    reason: The question before an older draft is restored stays, and now compares true times.
+  - id: RCM-013
+    reason: The confirmation of the destination before saving is not touched.
+  - id: RCM-027
+    reason: How structures are kept while loading or as drafts is not touched.
+  - id: RCM-030
+    reason: The content written for contours and structures is not touched.
+  - id: RCM-033
+    reason: Coordinates and names are written and read as before.
+  - id: RISK-004
+    reason: Its cause and estimates are not concerned by the time of saving.
+  - id: RISK-007
+    reason: The control works west of UTC now too; the estimates stay.
+  - id: RISK-015
+    reason: Its cause and estimates are not concerned by the time of saving.
+  - id: SWDD-002
+    reason: The loading of images is not changed.
+    covers:
+    - SRS-001
+    - SRS-002
+    - SRS-070
+  - id: SWDD-015
+    reason: The version list shows and orders by the same fields, which now hold local time.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SRS-013
+    reason: Quality checks do not use times.
+  - id: SRS-015
+    reason: The comparison of versions uses contours only.
+  - id: SRS-047
+    reason: Which rows are listed is not changed.
+  - id: SRS-048
+    reason: Patient selection does not use these times.
+  - id: SRS-049
+    reason: The endpoint and the import are not changed.
+  - id: SRS-073
+    reason: Loading and its guards are not changed.
+  - id: SRS-074
+    reason: Kept parts are written back as before.
+  - id: SRS-075
+    reason: The match of contours to structures is not changed.
+  - id: SWDD-025
+    reason: It names the client for queries that are not changed.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Saving and listing exist; the time given is corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-010 now says how the time is written; SRS-009 gets a test point.
+    items:
+    - SRS-009
+    - SRS-010
+  - dimension: architecture
+    verdict: required
+    reason: Where times are converted.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: not_required
+    reason: No new hazard; the question that guards newer work now comes when it should.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points T12 and T21.
+    items:
+    - SRS-009
+    - SRS-010
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The offset names no place or person.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Lists show local time.
+    items:
+    - SRS-010
