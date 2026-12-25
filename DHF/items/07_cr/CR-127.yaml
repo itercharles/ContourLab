@@ -1,7 +1,7 @@
 id: CR-127
 title: Draw sagittal and coronal contours on the rows of their own image on an uneven series
 description: Since CR-125 a series with uneven spacing has added planes that show the nearest image again. The sagittal and coronal views share out those planes by distance along the grid, not by the image they show. An added plane shows the image of the slice below and the contour of the slice above, and the last slice of a structure is drawn at half its height. Found by review; reproduced with tests.
-status: develop
+status: completed
 affected_items:
 - SRS-012
 - SWDD-016
