@@ -937,7 +937,7 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     fireEvent.change(screen.getByLabelText('Margin value'), { target: { value: '7' } });
     expect(screen.getByText('+7 mm')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(screen.getByText('Created PTV +7mm.')).toBeTruthy();
+    expect(screen.getByText(/^Created PTV \+7mm\. /)).toBeTruthy();
     expect(useStructureStore.getState().structureSets[0].structures[0].contours).toHaveLength(1);
     act(() => useStructureStore.getState().setActiveStructure(structureSet.structures[0].id));
 
@@ -1137,8 +1137,48 @@ describe('StructurePanel local draft and structure editing interactions', () => 
       expect(useStructureStore.getState().activeStructureId).toBe(created.id);
       expect(list()[0].contours[0].points).toEqual(new Float32Array(before));
       expect(list()[0].name).toBe(source.name);
-      expect(screen.getByText(`Created ${created.name}.`)).toBeTruthy();
+      expect(
+        screen.getByText(`Created ${created.name}. No slice was added above or below: the slices are farther apart than the margin.`)
+      ).toBeTruthy();
       expect(useStructureStore.getState().dirtySeriesUIDs).toContain('series-1');
+    });
+
+    it('says that the margin goes in all directions, and how far it went @testing:T14', () => {
+      const source = setUpMargin();
+      const series = useVolumeStore.getState().loadedSeries[0];
+      series.volume.dimensions = [32, 32, 8];
+      series.volume.spacing = [1, 1, 3];
+      series.series.instances = Array.from({ length: 8 }, (_, i) => ({ sopInstanceUID: `sop-${i * 3}`, instanceNumber: i + 1, sliceLocation: i * 3 }));
+      const drawOn = (...zs: number[]) => {
+        useStructureStore.getState().updateStructure(useStructureStore.getState().structureSets[0].id, source.id, {
+          contours: zs.map((z) => ({
+            referencedSOPInstanceUID: `sop-${z}`, slicePosition: z, isClosed: true,
+            points: new Float32Array([8, 8, z, 20, 8, z, 20, 20, z, 8, 20, z]),
+          })),
+        });
+      };
+      drawOn(9, 12, 15);
+      render(<StructurePanel />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
+      expect(screen.getByText('In all directions, also above and below')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Margin' }));
+      createMargin('5');
+      expect(list()[1].contours.map((contour) => contour.slicePosition)).toEqual([6, 9, 12, 15, 18]);
+      expect(screen.getByText(/2 slices added\.$/)).toBeTruthy();
+
+      act(() => useStructureStore.setState({ activeStructureId: source.id }));
+      createMargin('-5');
+      expect(screen.getByText(/2 slices removed\.$/)).toBeTruthy();
+
+      act(() => {
+        drawOn(0, 6);
+        useStructureStore.setState({ activeStructureId: source.id });
+      });
+      createMargin('3');
+      expect(
+        screen.getByText(/2 slices added\. It is cut off where the images end\. 1 slice between the drawn ones had no contour and counted as empty\.$/)
+      ).toBeTruthy();
     });
 
     it('computes the new structure volume from its own contours', () => {

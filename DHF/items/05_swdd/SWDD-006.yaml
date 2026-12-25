@@ -107,11 +107,10 @@ content: |
   combines the active and target structure masks per slice as union,
   intersection, or subtraction, extracts the dominant closed boundary loop for
   each resulting slice, and commits the updated contour set through
-  ContourEngine.replaceContours() as one undoable operation. Margin uses the
-  same active image grid to rasterize each contour-bearing slice, applies a
-  positive or negative in-plane morphological offset in millimeters, extracts
-  the dominant resulting closed boundary loop, and commits the updated contour
-  set through ContourEngine.replaceContours() as one undoable operation. The active structure card also computes a contour QA summary
+  ContourEngine.replaceContours() as one undoable operation. Margin works in three
+  dimensions on the same grid and adds the result as a new structure (SWDD-016,
+  SWDD-004); the panel tells the user how many slices it added or removed and where
+  it could not be applied in full. The active structure card also computes a contour QA summary
   through contourQuality.analyzeContourQuality(), using the active image slice
   spacing and active image bounds when available. The current QA checks flag
   empty structures as informational items and warn on open contours,
