@@ -1,7 +1,8 @@
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
 import { voxelToWorld, worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import type { WorldPoint } from './contourOverlayUtils';
-import { maskToContourSlices, rasterizeContoursToMask, sliceTolerance } from './sliceMask';
+import { redrawSlice } from './slicePieces';
+import { rasterizeContoursToMask, sliceTolerance } from './sliceMask';
 
 // Edits on one axial slice: a brush or eraser stroke (the area a circle sweeps along a path) or a
 // drawn outline, added to or removed from the structure's contours on that slice through the same
@@ -114,7 +115,8 @@ export function regionMask(region: SliceRegion, volume: Volume, slicePosition: n
 
 /**
  * The structure's contours after a region is added to, or removed from, one axial slice; null when
- * the slice's mask does not change. Contours on every other slice are returned as they are.
+ * the region reaches nothing. Contours on every other slice, and pieces on this one that the region does
+ * not reach, are returned as they are.
  */
 export function applySliceEdit(
   contours: ContourSlice[],
@@ -127,16 +129,22 @@ export function applySliceEdit(
   const start = sliceMaskAt(contours, volume, target.slicePosition);
   const area = regionMask(region, volume, target.slicePosition);
   const next = new Uint8Array(start.length);
-  let changed = false;
   for (let index = 0; index < start.length; index += 1) {
     const value = operation === 'add' ? start[index] | area[index] : start[index] & (area[index] ^ 1);
     next[index] = value;
-    if (value !== start[index]) changed = true;
   }
-  if (!changed) return null;
 
   const kept = contours.filter((contour) => !isOnSlice(contour, target.slicePosition, tolerance));
-  const written = maskToContourSlices(next, volume, target.slicePosition, target.sopInstanceUID);
+  const written = redrawSlice(
+    contours.filter((contour) => isOnSlice(contour, target.slicePosition, tolerance)),
+    volume,
+    start,
+    next,
+    operation === 'subtract' ? (pixel) => area[pixel] === 1 : null,
+    target.slicePosition,
+    target.sopInstanceUID
+  );
+  if (!written) return null;
   return [...kept, ...written].sort((a, b) => a.slicePosition - b.slicePosition);
 }
 

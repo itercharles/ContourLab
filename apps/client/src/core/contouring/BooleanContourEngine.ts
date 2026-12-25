@@ -1,8 +1,8 @@
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
 import type { InterpolationFrame } from './InterpolationEngine';
+import { groupPieces, placeOnSlice, redrawSlice } from './slicePieces';
 import {
   contoursWithoutFrame,
-  maskToContourSlices,
   rasterizeContoursToMask,
   sliceContoursAtPosition,
   sliceTolerance,
@@ -28,6 +28,42 @@ function combineMasks(
   return next;
 }
 
+function combineOnSlice(
+  source: ContourSlice[],
+  target: ContourSlice[],
+  volume: Volume,
+  operation: BooleanOperation,
+  frame: InterpolationFrame
+): ContourSlice[] {
+  const sourceMask = rasterizeContoursToMask(source, volume);
+  const targetMask = rasterizeContoursToMask(target, volume);
+  const isRemoved =
+    operation === 'union' ? null : (pixel: number) => targetMask[pixel] === (operation === 'subtract' ? 1 : 0);
+  return (
+    redrawSlice(
+      source,
+      volume,
+      sourceMask,
+      combineMasks(sourceMask, targetMask, operation),
+      isRemoved,
+      frame.sliceLocation,
+      frame.sopInstanceUID
+    ) ?? source.map((contour) => placeOnSlice(contour, frame.sliceLocation, frame.sopInstanceUID))
+  );
+}
+
+/** As combineOnSlice, but pieces of either structure that lie apart from the other one are taken over as drawn. */
+function uniteOnSlice(source: ContourSlice[], target: ContourSlice[], volume: Volume, frame: InterpolationFrame): ContourSlice[] {
+  const ofSource = new Set(source);
+  return groupPieces([...source, ...target], volume).flatMap((group) => {
+    const own = group.filter((contour) => ofSource.has(contour));
+    const other = group.filter((contour) => !ofSource.has(contour));
+    return own.length === 0 || other.length === 0
+      ? group.map((contour) => placeOnSlice(contour, frame.sliceLocation, frame.sopInstanceUID))
+      : combineOnSlice(own, other, volume, 'union', frame);
+  });
+}
+
 // The structure's new contours: the result on every slice that has an image frame (every outline
 // and hole of it, possibly several per slice), plus the source's own contours on slices that match
 // no frame, which are kept as they are rather than deleted.
@@ -45,12 +81,9 @@ export function computeBooleanContoursForStructure(
     const targetOnSlice = sliceContoursAtPosition(targetContours, frame.sliceLocation, tolerance);
     if (sourceOnSlice.length === 0 && targetOnSlice.length === 0) return [];
 
-    const combined = combineMasks(
-      rasterizeContoursToMask(sourceOnSlice, volume),
-      rasterizeContoursToMask(targetOnSlice, volume),
-      operation
-    );
-    return maskToContourSlices(combined, volume, frame.sliceLocation, frame.sopInstanceUID);
+    return operation === 'union'
+      ? uniteOnSlice(sourceOnSlice, targetOnSlice, volume, frame)
+      : combineOnSlice(sourceOnSlice, targetOnSlice, volume, operation, frame);
   });
 
   const unmatched = contoursWithoutFrame(

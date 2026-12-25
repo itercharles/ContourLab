@@ -1,0 +1,133 @@
+id: CR-133
+title: Leave the pieces an edit does not reach as they were drawn
+description: A boolean operation redraws every slice of a structure along the pixels of the image, also slices and pieces the other structure does not reach. A brush or eraser stroke, or an edit in the sagittal or coronal view, does so with every piece on the slices it changes. After subtracting a structure that touches nothing, a nerve of 0.6 mm radius is gone, a ring 1 mm wide falls into 48 pieces and a node of 2 mm radius is 20 % smaller. Nothing says so. A piece thinner than a pixel cannot be erased either. Boolean operations on a body-sized structure also block the page for many seconds, because every pixel is compared with every edge.
+status: develop
+affected_items:
+- RCM-008
+- RISK-006
+- SRS-014
+- SRS-050
+- SRS-058
+- SWDD-016
+reviewed_items:
+- RCM-005
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-007
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-037
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SWDD-004
+- SWDD-021
+- SYS-004
+affected_risk_items:
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+implementation_notes: Boolean, slice and plane edits trace only the pieces they reach; the others keep their points. The mask is filled row by row.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: pieces an edit does not reach keep the outlines they were drawn with. They were redrawn along the pixels, and thin ones were lost.
+  - |-
+    Behaviour delta: a piece thinner than a pixel can be erased and subtracted.
+  - Boolean operations take a fraction of the time, with the same mask.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-014
+    evidence: computeBooleanContoursForStructure traced the mask of every slice, also where the other structure had no contour
+  unchanged:
+  - id: SYS-004
+    reason: It asks for contouring tools; what they leave alone is said below it.
+  - id: RCM-005
+    reason: The checks it describes still hold; each edit is still one undoable step.
+  - id: RCM-018
+    reason: A sagittal or coronal edit still lands on the plane shown and reaches the same slices.
+  - id: RCM-019
+    reason: Clear slice and Copy previous slice do not use the changed code.
+  - id: RISK-001
+    reason: Each edit is still one undo step.
+  - id: RISK-007
+    reason: No contour is lost that was kept before; pieces out of reach are now kept as drawn.
+  - id: SWDD-004
+    reason: It says which tool calls which engine; the calls and their arguments are the same.
+    covers:
+    - SRS-007
+    - SRS-011
+    - SRS-012
+    - SRS-037
+  - id: SRS-008
+    reason: It asks that a drawn contour never replaces those it does not cover; those now also keep their points.
+  - id: SRS-051
+    reason: The tools and the planes they act on are the same; which pixels an edit changes is not touched.
+  - id: SRS-052
+    reason: Moving, inserting and deleting vertices change the same pixels as before.
+  - id: SWDD-021
+    reason: It describes the tool rail, the structure label and the slice actions, whose code is not changed.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No operation is added or moved.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: Three requirements say what an edit leaves alone.
+    items:
+    - SRS-014
+    - SRS-050
+    - SRS-058
+  - dimension: architecture
+    verdict: required
+    reason: A new module decides which pieces are traced.
+    items:
+    - SWDD-016
+  - dimension: risk
+    verdict: required
+    reason: Thin pieces lost without notice are a cause of a wrong contour.
+    items:
+    - RISK-006
+    - RCM-008
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points.
+    items:
+    - SRS-014
+    - SRS-050
+    - SRS-058
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: No control or message changes.
+    items: []
