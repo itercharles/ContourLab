@@ -1,7 +1,7 @@
 id: CR-131
 title: Close the 3D surface of a structure that reaches the first or last image
 description: A structure drawn up to the first or last image, as the body nearly always is, has no surface there in the 3D view. Seen from above or below it is an empty tube. A structure drawn on the first or last slice only has no top or bottom, and one that reaches past all sides of the images is not drawn. Found while looking at the result of CR-126 in the browser.
-status: develop
+status: completed
 affected_items:
 - SRS-028
 - SWDD-011
