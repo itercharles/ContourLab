@@ -1,0 +1,213 @@
+id: CR-135
+title: |-
+  Redesign the DVH view: dose cursor, structure table, goals on the plot and a large view
+description: The owner asked for a new design of the DVH, along the lines of common treatment planning systems. Today the plot is a small drawing with fixed proportions in one quadrant that cannot be made larger. One curve can be read at a time. Structures are chosen, and statistics and clinical goals read, in another panel. The dose axis turns to percent as soon as a reference dose is set, without a choice. A reviewer needs to compare all structures at one dose, and to see which goals the curves miss.
+status: develop
+affected_items:
+- RCM-022
+- SRS-019
+- SRS-062
+- SWDD-023
+reviewed_items:
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-018
+- SRS-028
+- SRS-029
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-037
+- SRS-038
+- SRS-045
+- SRS-046
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SWDD-001
+- SWDD-003
+- SWDD-004
+- SWDD-010
+- SWDD-011
+- SWDD-012
+- SWDD-014
+- SWDD-016
+- SWDD-017
+- SWDD-019
+- SWDD-021
+- SWDD-022
+- SWDD-024
+- SWDD-025
+- SWDD-026
+- SWDD-027
+- SYS-002
+- SYS-025
+affected_risk_items:
+- RCM-022
+- RISK-012
+implementation_notes: DVH view with dose cursor, structure list with statistics, goal marks, unit choice and a large view.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the DVH view has a dose cursor, a structure list, goal marks and a choice of dose unit, and the fourth view can fill the work area.
+  - How dose, volume, statistics and verdicts are computed does not change.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-062
+    evidence: DvhPlot.tsx drew the curves and read one point
+  - id: SRS-019
+    evidence: uiStore.maximizedViewport named only the planar views
+  unchanged:
+  - id: SYS-002
+    reason: It asks for the planar views and their layout; those behave as before.
+  - id: SYS-025
+    reason: The statistics and volumes it asks for are computed as before; they are now also shown beside the plot.
+  - id: SWDD-001
+    reason: The stores keep their design; one field takes one more value and one display setting is added.
+    covers:
+    - SRS-007
+    - SRS-008
+  - id: SWDD-003
+    reason: The planar viewports are not changed.
+    covers:
+    - SRS-012
+  - id: SWDD-004
+    reason: Only a type name in sliceActions.ts changes. With the fourth view enlarged, the slice actions are blocked by the rule that was there.
+    covers:
+    - SRS-011
+    - SRS-014
+    - SRS-037
+    - SRS-058
+  - id: SWDD-010
+    reason: The fourth view uses the maximize state and the Escape handling it describes, unchanged.
+    covers:
+    - SRS-018
+  - id: SWDD-011
+    reason: The 3D scene is not changed; it sits under a header now and is resized by its own observer.
+    covers:
+    - SRS-028
+    - SRS-029
+    - SRS-045
+    - SRS-046
+  - id: SWDD-012
+    reason: The patient name in the context bar is not touched.
+    covers:
+    - SRS-030
+  - id: SWDD-014
+    reason: The new view uses the colour tokens as they are; the plot itself stays black, like the image views.
+    covers:
+    - SRS-032
+  - id: SWDD-016
+    reason: No geometry code changes; sliceActions.ts gets a type name.
+    covers:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+  - id: SWDD-017
+    reason: The markers of the planar views are not touched.
+    covers:
+    - SRS-034
+  - id: SWDD-019
+    reason: Picking a structure in the image is not touched.
+    covers:
+    - SRS-038
+  - id: SWDD-021
+    reason: The slice actions and the tool rail work as before; the type of the maximized view is wider.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SWDD-022
+    reason: Dose loading, sampling and the planar dose layer are not changed.
+    covers:
+    - SRS-059
+    - SRS-060
+  - id: SWDD-024
+    reason: Goals are evaluated by the same function; the plot asks it for the verdict.
+    covers:
+    - SRS-063
+    - SRS-064
+  - id: SWDD-025
+    reason: Reading the plan is not changed.
+    covers:
+    - SRS-065
+    - SRS-071
+  - id: SWDD-026
+    reason: The beam layer is not changed.
+    covers:
+    - SRS-066
+  - id: SWDD-027
+    reason: Holding and combining two doses is not changed; the message for a difference stays.
+    covers:
+    - SRS-067
+    - SRS-068
+    - SRS-069
+  - id: SRS-061
+    reason: The computation of the DVH and its statistics is not changed.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: DVH review is offered already; how it looks changes.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: What the DVH view shows and the large fourth view.
+    items:
+    - SRS-019
+    - SRS-062
+  - dimension: architecture
+    verdict: required
+    reason: New components of the DVH view.
+    items:
+    - SWDD-023
+  - dimension: risk
+    verdict: required
+    reason: Goals and incomplete results are shown in a new place.
+    items:
+    - RCM-022
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points.
+    items:
+    - SRS-019
+    - SRS-062
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The layout of the DVH view changes.
+    items:
+    - SRS-062

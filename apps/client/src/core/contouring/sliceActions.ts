@@ -5,7 +5,7 @@ import { findPreviousContourSlice } from './previousContourSlice';
 import { useAxialSliceStore } from '../store/axialSliceStore';
 import { useStructureStore } from '../store/structureStore';
 import { imagesPending, useVolumeStore } from '../store/volumeStore';
-import type { ViewportOrientation } from '../store/uiStore';
+import type { MaximizableView, ViewportOrientation } from '../store/uiStore';
 import { StructureSetManager } from '../structures/StructureSetManager';
 
 export interface SliceActionResult {
@@ -16,7 +16,7 @@ export interface SliceActionResult {
 /** Why the slice actions cannot be used with the views as they are, or null. They act on the axial slice only. */
 export function sliceActionBlock(
   activeViewport: ViewportOrientation | null,
-  maximizedViewport: ViewportOrientation | null
+  maximizedViewport: MaximizableView | null
 ): string | null {
   if (maximizedViewport !== null && maximizedViewport !== 'AXIAL') return 'Show the axial view';
   if (activeViewport === 'SAGITTAL' || activeViewport === 'CORONAL') return 'Acts on the axial slice: make the axial view active';
