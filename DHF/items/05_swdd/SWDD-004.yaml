@@ -34,16 +34,7 @@ content: |
   shows per-structure contour slice counts and current axial slice contour
   indicators. StructurePanel keeps bracket-key review navigation, which targets the axial viewport.
 
-  InterpolationEngine supports review-time slice interpolation for closed
-  polygon contours. It finds adjacent lower and upper contour-bearing slices,
-  resamples both closed polygons by perimeter to a fixed point count, linearly
-  interpolates x/y points at the target z position, and returns a closed
-  ContourSlice referenced to the current image frame. The Interpolate panel is enabled only when the active unlocked structure has bracketing contours and no contour
-  on the current axial slice. The panel also offers Fill Gaps, which scans active
-  image frames and creates interpolated contours for missing slices between
-  adjacent contour-bearing slices. Single-slice interpolation is committed
-  through ContourEngine.addContour(); batch interpolation is committed through
-  ContourEngine.addContours() as one undoable command.
+  The Interpolate panel fills the missing slices between drawn ones with InterpolationEngine (SWDD-016), up to a gap the user sets, commits them through ContourEngine.addContours() as one undoable command, and says how many slices between drawn ones are still empty (countUndrawnBetween).
 
   ContourOverlay stores contour and draft points in world coordinates and
   projects them through the active Cornerstone viewport's worldToCanvas()

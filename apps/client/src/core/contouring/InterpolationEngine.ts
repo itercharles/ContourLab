@@ -119,18 +119,79 @@ export function findInterpolationBounds(
   return lower && upper ? { lower, upper } : null;
 }
 
+/** Number of pixels filled in both masks when the first is moved by whole pixels. */
+function overlap(lower: Uint8Array, upper: Uint8Array, width: number, height: number, dx: number, dy: number): number {
+  let count = 0;
+  for (let y = Math.max(0, dy); y < Math.min(height, height + dy); y += 1) {
+    for (let x = Math.max(0, dx); x < Math.min(width, width + dx); x += 1) {
+      if (upper[y * width + x] === 1 && lower[(y - dy) * width + x - dx] === 1) count += 1;
+    }
+  }
+  return count;
+}
+
+function centroid(mask: Uint8Array, width: number): [number, number] {
+  let count = 0;
+  let sumX = 0;
+  let sumY = 0;
+  for (let i = 0; i < mask.length; i += 1) {
+    if (mask[i] !== 1) continue;
+    count += 1;
+    sumX += i % width;
+    sumY += Math.floor(i / width);
+  }
+  return [sumX / count, sumY / count];
+}
+
+/**
+ * How far, in whole pixels, a structure that runs at a slant moves from the lower to the upper slice. Blended in
+ * place, its fields cancel out where the outlines do not cover each other and the shape between them comes
+ * out too thin. The move is that of the centroid, used only where it makes the two outlines cover each other
+ * better: not when a piece ends or one side grows. Outlines that do not overlap at all may be different
+ * pieces, so they are never joined.
+ */
+function slant(lower: Uint8Array, upper: Uint8Array, width: number, height: number): [number, number] {
+  const inPlace = overlap(lower, upper, width, height, 0, 0);
+  if (inPlace === 0) return [0, 0];
+  const from = centroid(lower, width);
+  const to = centroid(upper, width);
+  const move: [number, number] = [Math.round(to[0] - from[0]), Math.round(to[1] - from[1])];
+  return overlap(lower, upper, width, height, move[0], move[1]) > inPlace ? move : [0, 0];
+}
+
+/** The field moved by whole pixels; past its edge it keeps the value at the edge. */
+function moveField(field: Float64Array, width: number, height: number, dx: number, dy: number): Float64Array {
+  if (dx === 0 && dy === 0) return field;
+  const moved = new Float64Array(field.length);
+  for (let y = 0; y < height; y += 1) {
+    const row = Math.min(height - 1, Math.max(0, y - dy)) * width;
+    for (let x = 0; x < width; x += 1) {
+      moved[y * width + x] = field[row + Math.min(width - 1, Math.max(0, x - dx))];
+    }
+  }
+  return moved;
+}
+
 // One pair of drawn slices, with the field of each worked out once for all the slices between them.
 function prepareBlend(lower: DrawnSlice, upper: DrawnSlice, volume: Volume) {
-  const lowerField = signedDistance(rasterizeContoursToMask(lower.contours, volume), volume);
-  const upperField = signedDistance(rasterizeContoursToMask(upper.contours, volume), volume);
+  const [width, height] = volume.dimensions;
+  const lowerMask = rasterizeContoursToMask(lower.contours, volume);
+  const upperMask = rasterizeContoursToMask(upper.contours, volume);
+  const lowerField = signedDistance(lowerMask, volume);
+  const upperField = signedDistance(upperMask, volume);
   if (!lowerField || !upperField) return null;
+  const [dx, dy] = slant(lowerMask, upperMask, width, height);
 
   return (position: number, referencedSOPInstanceUID: string): ContourSlice[] => {
     const t = (position - lower.position) / (upper.position - lower.position);
     if (!(t > 0 && t < 1)) return [];
+    const x = Math.round(t * dx);
+    const y = Math.round(t * dy);
+    const below = moveField(lowerField, width, height, x, y);
+    const above = moveField(upperField, width, height, x - dx, y - dy);
     const mask = new Uint8Array(lowerField.length);
     for (let i = 0; i < mask.length; i += 1) {
-      mask[i] = (1 - t) * lowerField[i] + t * upperField[i] <= 0 ? 1 : 0;
+      mask[i] = (1 - t) * below[i] + t * above[i] <= 0 ? 1 : 0;
     }
     return maskToContourSlices(mask, volume, position, referencedSOPInstanceUID);
   };
@@ -192,4 +253,17 @@ export function interpolateMissingContoursForFrames(
   }
 
   return interpolated;
+}
+
+/** Image frames between the first and last drawn slice that have no contour. */
+export function countUndrawnBetween(contours: ContourSlice[], frames: InterpolationFrame[], volume: Volume): number {
+  const tolerance = sliceTolerance(volume);
+  const drawn = groupDrawnSlices(contours, volume);
+  if (drawn.length === 0) return 0;
+  return frames.filter(
+    ({ sliceLocation }) =>
+      sliceLocation > drawn[0].position &&
+      sliceLocation < drawn[drawn.length - 1].position &&
+      !drawn.some((slice) => Math.abs(slice.position - sliceLocation) <= tolerance)
+  ).length;
 }
