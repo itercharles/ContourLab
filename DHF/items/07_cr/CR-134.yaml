@@ -1,0 +1,143 @@
+id: CR-134
+title: Combine and edit outlines as drawn instead of on the pixels of the image
+description: A piece that a boolean operation, a brush or eraser stroke or a drawn shape reaches is redrawn along the pixels of the image, all the way round. A ring 1 mm wide on 1 mm pixels falls into 34 pieces when the eraser touches its rim. A click with a brush of 1.2 mm across paints nothing, although the size control allows 1 mm. A shape drawn around a contour thinner than a pixel does not notice it and turns it into a hole. The outlines themselves should be combined, so that only the part an operation reaches changes.
+status: develop
+affected_items:
+- RCM-008
+- RISK-006
+- SRS-008
+- SRS-014
+- SRS-058
+- SWDD-016
+reviewed_items:
+- RCM-005
+- RCM-006
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-007
+- SRS-007
+- SRS-011
+- SRS-012
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SWDD-001
+- SWDD-004
+- SWDD-021
+- SYS-004
+affected_risk_items:
+- RCM-005
+- RCM-006
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+implementation_notes: Boolean operations, axial strokes and drawn shapes combine the outlines themselves (sliceOutlineClip.ts, sliceClip.ts); margin, interpolation and plane edits stay on the grid.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: of a piece that a boolean operation, an axial stroke or a drawn shape reaches, only the part reached changes. It was redrawn along the pixels all round.
+  - |-
+    Behaviour delta: brushes smaller than a pixel paint, and shapes are no longer rounded to pixels.
+  - |-
+    Behaviour delta: new outlines narrower than 0.1 pixel are left out.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-014
+    evidence: BooleanContourEngine combined masks and traced them
+  - id: SRS-058
+    evidence: applySliceEdit combined masks and traced them
+  unchanged:
+  - id: SYS-004
+    reason: It asks for contouring tools; what they leave alone is said below it.
+  - id: RCM-005
+    reason: The checks it describes still hold; each edit is still one undoable step.
+  - id: RCM-018
+    reason: A sagittal or coronal edit still lands on the plane shown and reaches the same slices.
+  - id: RCM-019
+    reason: Clear slice and Copy previous slice do not use the changed code.
+  - id: RISK-001
+    reason: Each edit is still one undo step.
+  - id: RISK-007
+    reason: Contours without an image frame are still kept, and what is kept elsewhere does not change.
+  - id: SWDD-004
+    reason: It says which tool calls which engine; the calls and their arguments are the same.
+    covers:
+    - SRS-007
+    - SRS-011
+    - SRS-012
+    - SRS-037
+  - id: SRS-051
+    reason: The sagittal and coronal tools keep working on the grid; their code is not changed.
+  - id: SRS-052
+    reason: Moving, inserting and deleting vertices change the same pixels as before.
+  - id: SWDD-021
+    reason: It describes the tool rail, the structure label and the slice actions, whose code is not changed.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SRS-050
+    reason: Edits in the sagittal and coronal views keep working on the grid; only an unused option was taken out of redrawSlice.
+  - id: RCM-006
+    reason: A locked structure is still refused before an edit is stored; that code is not changed.
+  - id: SWDD-001
+    reason: Edits are still stored through the same command, with undo and the lock check.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No operation is added or moved.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: Three requirements say that the outlines themselves are combined.
+    items:
+    - SRS-008
+    - SRS-014
+    - SRS-058
+  - dimension: architecture
+    verdict: required
+    reason: Two new modules replace the mask in two engines.
+    items:
+    - SWDD-016
+  - dimension: risk
+    verdict: required
+    reason: Pieces coarsened or broken up by an edit are a cause of a wrong contour.
+    items:
+    - RISK-006
+    - RCM-008
+  - dimension: soup
+    verdict: not_required
+    reason: No library is added; the clipping is written here.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points.
+    items:
+    - SRS-008
+    - SRS-014
+    - SRS-058
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: No control or message changes.
+    items: []
