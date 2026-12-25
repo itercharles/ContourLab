@@ -85,7 +85,7 @@ vi.mock('@kitware/vtk.js/Rendering/Core/Actor', () => ({
 
 vi.mock('@kitware/vtk.js/Common/Core/DataArray', () => ({
   default: {
-    newInstance: vi.fn((config) => config),
+    newInstance: vi.fn((config) => ({ getName: () => config.name, ...config })),
   },
 }));
 
@@ -119,6 +119,7 @@ vi.mock('@kitware/vtk.js/Rendering/Core/Mapper', () => ({
     newInstance: vi.fn(() => {
       const instance = {
         setInputConnection: vi.fn(),
+        setInputData: vi.fn(),
         delete: vi.fn(),
       };
       mocks.tracked.mappers.push(instance);
@@ -165,7 +166,14 @@ vi.mock('@kitware/vtk.js/Filters/General/ImageMarchingCubes', () => ({
   },
 }));
 
-import { createThreeDScene, getDirectionSignedSpacing } from './threeDScene';
+import { makeTestGrid } from '../dose/testDoseGrid';
+import { clipInFront, createThreeDScene, getDirectionSignedSpacing } from './threeDScene';
+
+vi.mock('./threeDDose', () => ({
+  isodoseSurface: vi.fn((_grid: unknown, levelGy: number) =>
+    levelGy > 60 ? null : { points: new Float32Array(9), normals: new Float32Array(9), polys: Uint32Array.from([3, 0, 1, 2]) }
+  ),
+}));
 
 const volume: Volume = {
   seriesUID: 'series-1',
@@ -353,6 +361,54 @@ describe('threeDScene lifecycle', () => {
     const loaded = await scene.renderSnapshot({ volume, structures: [] });
     expect(loaded.ctReady).toBe(true);
     expect(mocks.tracked.actors.length).toBe(1);
+  });
+
+  const newScene = () => {
+    const container = document.createElement('div');
+    container.getBoundingClientRect = () => ({ width: 320, height: 240 } as DOMRect);
+    return createThreeDScene(container);
+  };
+
+  it('frames the CT when there is no structure to frame @links:SRS-028 @testing:T5', async () => {
+    const scene = newScene();
+    await scene.renderSnapshot({ volume, structures: [] });
+    expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
+    await scene.renderSnapshot({ volume, structures: [{ structure }] });
+    expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the bone surface when it is first shown and keeps one surface visible @links:SRS-028 @testing:T11', async () => {
+    const scene = newScene();
+    await scene.renderSnapshot({ volume, structures: [] });
+    const [skin] = mocks.tracked.actors as unknown as { setVisibility: ReturnType<typeof vi.fn> }[];
+    scene.setCTSurface('bone');
+    const bone = mocks.tracked.actors[1] as unknown as { setVisibility: ReturnType<typeof vi.fn> };
+    expect(skin.setVisibility).toHaveBeenLastCalledWith(false);
+    expect(bone.setVisibility).toHaveBeenLastCalledWith(true);
+    scene.setCTSurface('off');
+    expect(bone.setVisibility).toHaveBeenLastCalledWith(false);
+    scene.setCTSurface('bone');
+    expect(mocks.tracked.actors).toHaveLength(2);
+
+    // Without a series the surfaces of the last one go.
+    await scene.renderSnapshot({ volume: null, structures: [] });
+    expect(mocks.tracked.actors.every((actor) => actor.delete.mock.calls.length === 1)).toBe(true);
+  });
+
+  it('replaces the isodose surface and says when there is none @links:SRS-028 @testing:T10', () => {
+    const scene = newScene();
+    const grid = makeTestGrid();
+    expect(scene.setIsodose({ grid, levelGy: 40, colour: [255, 0, 0] })).toBe(true);
+    expect(scene.setIsodose({ grid, levelGy: 70, colour: [255, 0, 0] })).toBe(false);
+    expect(mocks.tracked.actors).toHaveLength(1);
+    expect(mocks.tracked.actors[0].delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('cuts a beam off where it passes the viewer @links:SRS-066 @testing:T6', () => {
+    expect(clipInFront([0, 0, 0], [0, 0, 10], 21, 11)).toEqual([[0, 0, 0], [0, 0, 10]]);
+    expect(clipInFront([0, 0, 0], [0, 0, 10], -4, 6)).toEqual([[0, 0, 5], [0, 0, 10]]);
+    expect(clipInFront([0, 0, 0], [0, 0, 10], 6, -4)).toEqual([[0, 0, 0], [0, 0, 5]]);
+    expect(clipInFront([0, 0, 0], [0, 0, 10], -9, 0)).toBeNull();
   });
 
   it('rotates the camera explicitly when requested', () => {

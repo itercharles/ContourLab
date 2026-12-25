@@ -80,6 +80,11 @@ content: |
   Uneven spacing (CR-125): buildStructureMaskVolume fills every plane that shows the slice of a contour (Volume.planeSlicePositions), so added planes leave no gaps in the surface.
   Coarser grids (CR-126): when several slices fall on one plane of the mask, buildStructureMaskVolume fills the contours of the slice nearest to the plane only. Holes are found among the contours of one slice, never between slices.
   Closed surfaces (CR-131): marching cubes makes a surface between filled and empty voxels only. threeDScene so passes the mask through threeDGeometry.withEmptyBorder, which adds one empty voxel on every side and moves the origin to match.
+  CT surfaces (CR-136): threeDScene.setCTSurface shows skin (-400 HU, every fourth voxel, opacity 0.2), bone (200 HU, opacity 0.55) or nothing. The bone is built when first asked for, on a stride that keeps it near 2.5 million voxels, at most four. Both belong to the series drawn and go with it. The scene is framed on the first content, which may be the CT alone.
+  Opacity (CR-136): ThreeDViewport asks for 0.15 for structures of type EXTERNAL; the others keep 0.72.
+  Isodose surface (CR-136): threeDDose.isodoseSurface crops the dose grid to the voxels at or above the level and one around them, runs marching cubes on voxel indices, and places every point with the grid's row and column directions, spacing and frame offsets. No border is added, so the surface is open at the edge of the grid. ThreeDViewport takes levels, base dose and colours from doseStore and ISODOSE_COLOURS, as DoseLayer does.
+  Beams (CR-136): ThreeDBeams takes the axes from beamAxes (SWDD-026) and draws them as an SVG over the picture, from the isocenter toward the source over half the diagonal of the images. threeDScene.projectSegment projects them with the scene's own camera and first cuts off what lies less than 1 mm in front of the viewer. Being on top, they are not hidden by anatomy.
+  Controls (CR-136): ThreeDToolbar is one row above the picture, not over it.
 implements:
 - SRS-028
 - SRS-029

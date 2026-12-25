@@ -9,6 +9,8 @@ import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray';
 import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData';
 import vtkInteractorStyleTrackballCamera from '@kitware/vtk.js/Interaction/Style/InteractorStyleTrackballCamera';
 import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper';
+import vtkPoints from '@kitware/vtk.js/Common/Core/Points';
+import vtkPolyData from '@kitware/vtk.js/Common/DataModel/PolyData';
 import vtkOpenGLRenderWindow from '@kitware/vtk.js/Rendering/OpenGL/RenderWindow';
 import vtkRenderWindow from '@kitware/vtk.js/Rendering/Core/RenderWindow';
 import vtkRenderWindowInteractor from '@kitware/vtk.js/Rendering/Core/RenderWindowInteractor';
@@ -18,8 +20,9 @@ import { logClientDebug } from '../debug/clientDebugLog';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-expect-error
 import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarchingCubes';
-import type { Structure, Volume } from '@contourlab/shared-types';
+import type { DoseGrid, Structure, Volume } from '@contourlab/shared-types';
 import { isVec3, type ViewportCamera } from './orientationMarkers';
+import { isodoseSurface } from './threeDDose';
 import { viewDirectionCamera, type ViewDirection } from './viewDirections';
 import {
   buildStructureMaskVolume,
@@ -41,6 +44,17 @@ export interface ThreeDSceneSnapshot {
   structures: ThreeDStructureLayer[];
 }
 
+/** Which surface of the CT is drawn as context. */
+export type CTSurface = 'off' | 'skin' | 'bone';
+
+export interface IsodoseLayer {
+  grid: DoseGrid;
+  levelGy: number;
+  colour: [number, number, number];
+}
+
+type Vec3 = [number, number, number];
+
 export interface ThreeDScene {
   renderSnapshot: (
     snapshot: ThreeDSceneSnapshot,
@@ -54,7 +68,11 @@ export interface ThreeDScene {
   getCamera: () => ViewportCamera | null;
   /** Calls the listener whenever the camera changes; returns the function that stops it. */
   onCameraChange: (listener: () => void) => () => void;
-  setCTVisible: (visible: boolean) => void;
+  setCTSurface: (surface: CTSurface) => void;
+  /** Draws the surface of one dose level, or none; returns whether there is a surface to see. */
+  setIsodose: (layer: IsodoseLayer | null) => boolean;
+  /** Where the part of a segment in front of the viewer is on the screen, in CSS pixels, or null. */
+  projectSegment: (from: Vec3, to: Vec3) => [[number, number], [number, number]] | null;
   destroy: () => void;
 }
 
@@ -187,9 +205,10 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   let mountedProps: ScenePropHandle[] = [];
   let hasFramedContent = false;
   const cachedStructureProps = new Map<string, CachedPropHandle>();
-  let ctPropHandle: ScenePropHandle | null = null;
-  let lastCtSeriesUID: string | null = null;
-  let ctActorVisible = true;
+  const ctProps = new Map<Exclude<CTSurface, 'off'>, ScenePropHandle>();
+  let ctVolume: Volume | null = null;
+  let ctSurface: CTSurface = 'skin';
+  let isodoseProp: ScenePropHandle | null = null;
   const cameraSubscriptions = new Set<{ unsubscribe: () => void }>();
 
   // renderer.resetCamera() keeps the view direction and only frames the scene.
@@ -212,6 +231,34 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       renderer.removeActor(prop.actor);
     }
     mountedProps = [];
+  };
+
+  const clearCT = () => {
+    for (const prop of ctProps.values()) {
+      renderer.removeActor(prop.actor);
+      prop.dispose();
+    }
+    ctProps.clear();
+    ctVolume = null;
+  };
+
+  // The skin is built with the series; the bone only when it is first asked for.
+  const showCT = () => {
+    if (ctVolume && ctSurface !== 'off' && !ctProps.has(ctSurface)) {
+      const handle = createCTActor(ctVolume, ctSurface, pushDebug);
+      if (handle) {
+        ctProps.set(ctSurface, handle);
+        renderer.addActor(handle.actor);
+      }
+    }
+    for (const [surface, prop] of ctProps) prop.actor.setVisibility(surface === ctSurface);
+  };
+
+  const clearIsodose = () => {
+    if (!isodoseProp) return;
+    renderer.removeActor(isodoseProp.actor);
+    isodoseProp.dispose();
+    isodoseProp = null;
   };
 
   const disposeCachedProp = (prop: CachedPropHandle | null) => {
@@ -237,22 +284,14 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       // marching-cubes work for each structure.
       let ctReady = false;
       if (snapshot.volume) {
-        const nextCtSeriesUID = snapshot.volume.seriesUID;
-        if (lastCtSeriesUID !== nextCtSeriesUID) {
-          if (ctPropHandle) {
-            renderer.removeActor(ctPropHandle.actor);
-            ctPropHandle.dispose();
-            ctPropHandle = null;
-          }
-          const handle = createCTActor(snapshot.volume, pushDebug);
-          if (handle) {
-            ctPropHandle = handle;
-            handle.actor.setVisibility(ctActorVisible);
-            renderer.addActor(handle.actor);
-            lastCtSeriesUID = nextCtSeriesUID;
-          }
+        if (ctVolume?.seriesUID !== snapshot.volume.seriesUID) {
+          clearCT();
+          if (hasLoadedVoxels(snapshot.volume)) ctVolume = snapshot.volume;
         }
-        ctReady = ctPropHandle !== null;
+        showCT();
+        ctReady = ctVolume !== null && (ctSurface === 'off' || ctProps.has(ctSurface));
+      } else {
+        clearCT();
       }
 
       await yieldToMainThread();
@@ -317,7 +356,7 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         return { structureCount, ctReady, cancelled: true };
       }
 
-      const hasSceneContent = structureCount > 0;
+      const hasSceneContent = structureCount > 0 || ctProps.size > 0;
       if (hasSceneContent && !hasFramedContent) {
         renderer.resetCamera();
         pushDebug('camera reset for initial framing');
@@ -373,13 +412,38 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         cameraSubscriptions.delete(subscription);
       };
     },
-    setCTVisible(visible: boolean) {
-      ctActorVisible = visible;
-      if (ctPropHandle) {
-        ctPropHandle.actor.setVisibility(visible);
+    setCTSurface(surface) {
+      ctSurface = surface;
+      if (!ctVolume) return;
+      showCT();
+      renderer.resetCameraClippingRange();
+      renderWindow.render();
+      pushDebug(`ct surface=${surface}`);
+    },
+    setIsodose(layer) {
+      const hadSurface = isodoseProp !== null;
+      clearIsodose();
+      if (layer) isodoseProp = createIsodoseActor(layer, pushDebug);
+      if (isodoseProp) renderer.addActor(isodoseProp.actor);
+      if (hadSurface || isodoseProp) {
+        renderer.resetCameraClippingRange();
         renderWindow.render();
-        pushDebug(`ct visibility=${visible}`);
       }
+      return isodoseProp !== null;
+    },
+    projectSegment(from, to) {
+      const camera = renderer.getActiveCamera();
+      const position = camera.getPosition();
+      const forward = camera.getDirectionOfProjection();
+      const depth = (p: Vec3) => (p[0] - position[0]) * forward[0] + (p[1] - position[1]) * forward[1] + (p[2] - position[2]) * forward[2];
+      const clipped = clipInFront(from, to, depth(from), depth(to));
+      if (!clipped) return null;
+      const { height } = container.getBoundingClientRect();
+      const [a, b] = clipped.map((p): [number, number] => {
+        const [x, y] = openGLRenderWindow.worldToDisplay(p[0], p[1], p[2], renderer);
+        return [x, Math.floor(height) - y];
+      });
+      return [a, b];
     },
     destroy() {
       for (const subscription of cameraSubscriptions) subscription.unsubscribe();
@@ -389,11 +453,8 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         disposeCachedProp(prop);
       }
       cachedStructureProps.clear();
-      if (ctPropHandle) {
-        renderer.removeActor(ctPropHandle.actor);
-        ctPropHandle.dispose();
-        ctPropHandle = null;
-      }
+      clearCT();
+      clearIsodose();
       interactor.unbindEvents();
       renderWindow.removeView(openGLRenderWindow);
       openGLRenderWindow.delete();
@@ -402,6 +463,45 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       interactor.delete();
       interactorStyle.delete();
       pushDebug('destroy');
+    },
+  };
+}
+
+/** Closest a drawn point may be to the camera, mm; behind it a projection would come out mirrored. */
+const NEAREST_MM = 1;
+
+/** The part of a segment in front of the camera, from the depths of its ends; null when it has none. */
+export function clipInFront(from: Vec3, to: Vec3, fromDepth: number, toDepth: number): [Vec3, Vec3] | null {
+  if (fromDepth < NEAREST_MM && toDepth < NEAREST_MM) return null;
+  const at = (t: number): Vec3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+  const crossing = (NEAREST_MM - fromDepth) / (toDepth - fromDepth);
+  return [fromDepth < NEAREST_MM ? at(crossing) : from, toDepth < NEAREST_MM ? at(crossing) : to];
+}
+
+function createIsodoseActor(layer: IsodoseLayer, pushDebug: (msg: string) => void): ScenePropHandle | null {
+  const startedAt = performance.now();
+  const mesh = isodoseSurface(layer.grid, layer.levelGy);
+  if (!mesh) return null;
+  const points = vtkPoints.newInstance();
+  points.setData(mesh.points, 3);
+  const polyData = vtkPolyData.newInstance();
+  polyData.setPoints(points);
+  polyData.getPolys().setData(mesh.polys);
+  polyData.getPointData().setNormals(vtkDataArray.newInstance({ name: 'Normals', values: mesh.normals, numberOfComponents: 3 }));
+  const mapper = vtkMapper.newInstance();
+  mapper.setInputData(polyData);
+  const actor = vtkActor.newInstance();
+  actor.setMapper(mapper);
+  actor.getProperty().setColor(layer.colour[0] / 255, layer.colour[1] / 255, layer.colour[2] / 255);
+  actor.getProperty().setOpacity(0.35);
+  actor.getProperty().setInterpolationToPhong();
+  pushDebug(`isodose ms=${Math.round(performance.now() - startedAt)} level=${layer.levelGy.toFixed(2)} triangles=${mesh.polys.length / 4}`);
+  return {
+    actor,
+    dispose: () => {
+      actor.delete();
+      mapper.delete();
+      polyData.delete();
     },
   };
 }
@@ -493,14 +593,27 @@ export function getDirectionSignedSpacing(
 // paths read renderer-level bounds that derive from imageData.
 const IDENTITY_DIRECTION_FLAT = Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
-function createCTActor(volume: Volume, pushDebug: (msg: string) => void): ScenePropHandle | null {
+const CT_SURFACES: Record<Exclude<CTSurface, 'off'>, { hu: number; colour: [number, number, number]; opacity: number }> = {
+  skin: { hu: -400, colour: [0.85, 0.82, 0.78], opacity: 0.2 },
+  bone: { hu: 200, colour: [0.93, 0.89, 0.78], opacity: 0.55 },
+};
+const SKIN_STRIDE = 4;
+/** Bone needs a finer grid than the skin; the stride keeps its marching cubes near this many voxels. */
+const BONE_VOXELS = 2_500_000;
+
+function ctStride(surface: Exclude<CTSurface, 'off'>, [x, y, z]: readonly number[]): number {
+  return surface === 'skin' ? SKIN_STRIDE : Math.min(SKIN_STRIDE, Math.max(1, Math.ceil(Math.cbrt((x * y * z) / BONE_VOXELS))));
+}
+
+function createCTActor(volume: Volume, surface: Exclude<CTSurface, 'off'>, pushDebug: (msg: string) => void): ScenePropHandle | null {
   const startedAt = performance.now();
   if (!hasLoadedVoxels(volume)) {
     pushDebug(`ct actor skip uid=${volume.seriesUID} reason=voxels-not-loaded`);
     return null;
   }
   try {
-    const downsampled = downsampleVolume(volume, 4);
+    const { hu, colour, opacity } = CT_SURFACES[surface];
+    const downsampled = downsampleVolume(volume, ctStride(surface, volume.dimensions));
     const signedSpacing = getDirectionSignedSpacing(downsampled.spacing, downsampled.directionCosines);
     const imageData = vtkImageData.newInstance();
     imageData.setDimensions(...downsampled.dimensions);
@@ -515,7 +628,7 @@ function createCTActor(volume: Volume, pushDebug: (msg: string) => void): SceneP
       })
     );
     const marchingCubes = vtkImageMarchingCubes.newInstance({
-      contourValue: -400,
+      contourValue: hu,
       computeNormals: true,
       mergePoints: true,
     });
@@ -524,8 +637,8 @@ function createCTActor(volume: Volume, pushDebug: (msg: string) => void): SceneP
     mapper.setInputConnection(marchingCubes.getOutputPort());
     const actor = vtkActor.newInstance();
     actor.setMapper(mapper);
-    actor.getProperty().setColor(0.85, 0.82, 0.78);
-    actor.getProperty().setOpacity(0.12);
+    actor.getProperty().setColor(...colour);
+    actor.getProperty().setOpacity(opacity);
     actor.getProperty().setInterpolationToPhong();
     const elapsedMs = Math.round(performance.now() - startedAt);
     pushDebug(`ct actor ms=${elapsedMs} uid=${volume.seriesUID} dims=${downsampled.dimensions.join('x')}`);

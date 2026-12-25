@@ -5,12 +5,15 @@ content: |
   viewport component. The component shall render the active image series with a
   CT-derived 3D context layer and overlay all visible structures from the
   active structure set as colored 3D surfaces. The viewport shall expose
-  rotate, pan, zoom, camera reset, CT show/hide, and manual refresh controls
+  rotate, pan, zoom, camera reset, CT surface and manual refresh controls
   while preserving the existing 2x2 viewer layout. The CT-derived layer shall appear once the
   series' voxels have loaded, without a further user action, and the viewport shall not report
   it as ready before then.
   A structure shall be drawn from the contours of its slices, solid where they enclose tissue and open where they leave a hole, also when its surface is built on a grid coarser than the images.
   The surface of a structure shall be closed, also where the structure reaches the first or last image or a side of the images.
+  The CT-derived layer shall be the skin, the bone or nothing, as the user chooses, and the skin at first. The scene shall be framed also when the series has no structure. The surfaces of a series that is no longer shown shall be removed.
+  A structure of type EXTERNAL shall be drawn more transparent than the others, so that what lies inside it is seen.
+  When a dose is loaded the user shall be able to show the surface of one of the isodose levels of the planar views, at the same dose and in the same colour, and none at first. The surface shall lie where the dose has that value in patient coordinates, for every orientation and frame spacing of the dose grid the software loads. It shall be left open where the level reaches the edge of the dose grid. The view shall say so when the dose does not reach the level. A difference of two doses is not a dose and shall have no such surface.
 derives_from:
 - SYS-014
 verification_method:
@@ -25,4 +28,7 @@ testing: |
   T7: Given a series with added planes between slices, the mask of a structure fills every plane that shows a drawn slice and no other, also on a coarser grid.
   T8: Given a structure built on a grid one to four times coarser than the images, on even and uneven series, the filled volume agrees with that of its contours to within 15 %, and a hole drawn on every slice stays open.
   T9: Given a structure drawn on all slices, on the first slice only or past the sides of the image, head first and feet first, every edge of its surface belongs to two triangles, and each voxel stays where it was.
+  T10: Every point of an isodose surface lies where the dose is the chosen level, within 0.01 Gy, for dose grids stored head first, feet first, with reversed directions, decreasing offsets and uneven frames; the surface is open at the edge of the grid; there is none for a level the dose does not reach or for a difference; the level, dose and colour are those of the planar views and follow the reference dose.
+  T11: Skin, bone and off show that surface and no other; the choice is not offered before the voxels are loaded; without a series no surface is left.
+  T12: A structure of type EXTERNAL is drawn at a lower opacity than the others.
 verification_criteria: World and voxel coordinates round-trip unchanged, a structure with stacked contours gives a mask of the right dimensions with filled voxels, nested contours keep their interior holes, and the 3D viewport shows its label and the visible-structure count, and a CT surface is drawn from the loaded voxels but never reported ready before them, and a loaded series carries its voxels whichever way Cornerstone stores them.
