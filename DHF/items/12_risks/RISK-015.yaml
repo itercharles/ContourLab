@@ -1,0 +1,10 @@
+id: RISK-015
+title: A structure set file does not hold what was drawn or typed
+hazard: The RT Structure Set written to the repository has outline points at other places than those shown, or names that cannot be read; or names are garbled on loading.
+cause: A number that does not fit a DICOM decimal string cut in its exponent; text written without a character set, or read in another one than the file declares; a patient name made up or changed.
+effect: Planning takes an outline with points several millimetres off, or a structure or patient is not recognised in another system.
+severity_pre: S4
+probability_pre: P2
+severity_post: S4
+probability_post: P1
+risk_acceptability: Acceptable

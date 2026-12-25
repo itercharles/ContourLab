@@ -1,5 +1,6 @@
 import type { ContourSlice, OtherContour, Structure, StructureSet, StructureType } from '@contourlab/shared-types';
 import { v4 as uuidv4 } from 'uuid';
+import { decodeText } from './rtstructText';
 import { computeVolume } from './VolumeCalculator';
 
 interface RtstructDataset {
@@ -245,6 +246,23 @@ export function importRtstructDataset(
   };
 }
 
+/** The character set as the file declares it; dcmjs replaces the value by its own and keeps the one read beside it. */
+function declaredCharacterSet(dict: Record<string, { _rawValue?: unknown }>): string | undefined {
+  const raw = dict['00080005']?._rawValue;
+  const first: unknown = Array.isArray(raw) ? raw[0] : raw;
+  return typeof first === 'string' ? first.trim() || undefined : undefined;
+}
+
+/** dcmjs decodes the names inside sequences as Latin-1, and the label too when no character set is declared. */
+function decodeNames(dataset: RtstructDataset, characterSet: string | undefined): void {
+  for (const roi of dataset.StructureSetROISequence ?? []) {
+    if (roi.ROIName) roi.ROIName = decodeText(roi.ROIName, characterSet);
+  }
+  if (characterSet) return;
+  if (dataset.StructureSetName) dataset.StructureSetName = decodeText(dataset.StructureSetName, undefined);
+  if (dataset.StructureSetLabel) dataset.StructureSetLabel = decodeText(dataset.StructureSetLabel, undefined);
+}
+
 export async function importRtstructArrayBuffer(
   buffer: ArrayBuffer,
   referencedSeriesUID: string,
@@ -254,5 +272,6 @@ export async function importRtstructArrayBuffer(
   const { DicomMessage, DicomMetaDictionary } = dcmjs.data;
   const dicomData = DicomMessage.readFile(buffer);
   const dataset = DicomMetaDictionary.naturalizeDataset(dicomData.dict) as RtstructDataset;
+  decodeNames(dataset, declaredCharacterSet(dicomData.dict));
   return importRtstructDataset(dataset, referencedSeriesUID, sliceThickness_mm);
 }

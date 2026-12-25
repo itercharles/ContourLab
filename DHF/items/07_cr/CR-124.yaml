@@ -1,0 +1,145 @@
+id: CR-124
+title: Write and read a structure set file so that its coordinates and names stay as drawn and typed
+description: |-
+  1. A coordinate very close to 0 is written wrongly. dcmjs cuts a decimal string at 16 characters without looking for its exponent, so 2.842170943040401e-14 becomes 2.84217094304040. On a centred scan of 512 pixels of 0.9 mm every outline corner on the middle row or column is so written 2.8 mm off.
+  2. Text outside ASCII is written without a character set, so other systems show a garbled patient name, label and structure names. On reading, dcmjs takes text inside sequences as Latin-1 whatever the file declares, so structure names of any system in UTF-8 or GB18030 are garbled on loading.
+  3. The patient name is written with an added caret at the end, and as Anonymous when the images carry none.
+  All were reproduced with the real library.
+status: develop
+affected_items:
+- RCM-033
+- RISK-015
+- SOUP-011
+- SRS-010
+- SRS-075
+- SWDD-006
+reviewed_items:
+- RCM-009
+- RCM-013
+- RCM-030
+- RCM-031
+- RISK-004
+- RISK-007
+- RISK-013
+- SRS-009
+- SRS-013
+- SRS-015
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-073
+- SRS-074
+- SYS-006
+- SYS-007
+affected_risk_items:
+- RCM-009
+- RCM-013
+- RCM-030
+- RCM-031
+- RCM-033
+- RISK-004
+- RISK-007
+- RISK-013
+- RISK-015
+implementation_notes: Coordinates are written as decimal strings that fit without losing the exponent. The file declares its character set, structure names are read in the declared one, and the patient name is written as read.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a coordinate very close to 0 was written up to 10 mm off. It is written as it is, to at least 0.000001 mm.
+  - |-
+    Behaviour delta: names outside ASCII were garbled in other systems and on loading. They are written and read as typed.
+  - |-
+    Behaviour delta: a missing patient name was written as Anonymous and every name got a caret at the end. The name is written as read.
+  - Files in the repository are not rewritten. Points written wrongly before this change stay so in those files.
+  - RISK-015 is new. Its estimates are those of the agent and were not reviewed by a clinical expert.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-010
+    evidence: rtstructExport handed plain numbers to dcmjs, which cuts them at 16 characters, and wrote no Specific Character Set
+  - id: SRS-075
+    evidence: rtstructImport took ROIName as dcmjs decodes it inside sequences, as Latin-1
+  unchanged:
+  - id: SRS-009
+    reason: Local drafts are stored in the browser and do not go through the DICOM file.
+  - id: SRS-013
+    reason: Quality checks read the contours in memory, which are not changed.
+  - id: SRS-015
+    reason: The comparison reads both sets with the same import; it now shows structure names as written.
+  - id: SRS-047
+    reason: Which image set a structure set belongs to is read from UIDs, not from text.
+  - id: SRS-048
+    reason: The patient browser reads names from the repository listing, not from the file.
+  - id: SRS-049
+    reason: The endpoint setting and the upload of files are not changed.
+  - id: SRS-073
+    reason: The guard while a structure set is loaded is not changed.
+  - id: SRS-074
+    reason: Points and lines are still written back as read; only the text form of a coordinate that does not fit changes, by less than 0.000001 mm.
+  - id: SYS-006
+    reason: It asks for a conformant RT Structure Set object; the software follows it more closely now.
+  - id: SYS-007
+    reason: It asks for correct names and contour points; the software follows it more closely now.
+  - id: RCM-009
+    reason: The upload, its result and the unsaved state are not changed.
+  - id: RCM-013
+    reason: Patient ID, frame of reference and the confirmation are not changed; the patient name written is now the one read.
+  - id: RCM-030
+    reason: The geometric type of outlines is not changed.
+  - id: RCM-031
+    reason: Contours are still matched by ROI number only; the name plays no part.
+  - id: RISK-004
+    reason: The cause and the estimates stay; the patient name in the file is no longer altered.
+  - id: RISK-007
+    reason: Loss of edits is not concerned.
+  - id: RISK-013
+    reason: Matching by ROI number and its estimates stay.
+  created:
+  - id: RISK-015
+    reason: No risk item covered a file that differs from what was drawn or typed.
+  - id: RCM-033
+    reason: It controls RISK-015.
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Exchange of structure sets exists; its files are corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-010 and SRS-075 say how coordinates and names are written and read.
+    items:
+    - SRS-010
+    - SRS-075
+  - dimension: architecture
+    verdict: required
+    reason: SWDD-006 describes the formatting and decoding.
+    items:
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: A file that differs from what was drawn is a new risk with its own control.
+    items:
+    - RISK-015
+    - RCM-033
+  - dimension: soup
+    verdict: required
+    reason: dcmjs stays at its version; its known behaviour is recorded.
+    items:
+    - SOUP-011
+  - dimension: test
+    verdict: required
+    reason: New test points with the real library.
+    items:
+    - SRS-010
+    - SRS-075
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access or network changes; the same patient data is written.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: No control or message changes.
+    items: []

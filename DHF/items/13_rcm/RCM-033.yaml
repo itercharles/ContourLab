@@ -1,0 +1,12 @@
+id: RCM-033
+title: Coordinates and names survive writing and reading a structure set file
+content: Coordinates are formatted to fit a DICOM decimal string without losing their size, the file declares its character set, and names are read in the character set declared. The tests write and read files with the real library, not a mock (SRS-010 T19, T20, SRS-075 T5).
+mitigates:
+- RISK-015
+implements:
+- SYS-006
+- SYS-007
+- SRS-010
+- SRS-075
+control_type: Protective Measure
+implementation_status: Implemented

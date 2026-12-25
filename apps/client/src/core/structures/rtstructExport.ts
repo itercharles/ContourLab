@@ -2,6 +2,7 @@ import type { Structure, StructureSet } from '@contourlab/shared-types';
 import type { LoadedSeries } from '../store/volumeStore';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
 import { slicePositionZ } from '../dicom/slicePosition';
+import { decimalString } from './rtstructText';
 import { contoursOverlap } from './VolumeCalculator';
 
 const RT_STRUCTURE_SET_STORAGE_UID = '1.2.840.10008.5.1.4.1.1.481.3';
@@ -18,8 +19,9 @@ function getImageStorageSOPClassUID(modality: string): string {
   return IMAGE_STORAGE_UID_BY_MODALITY[modality] ?? IMAGE_STORAGE_UID_BY_MODALITY.CT;
 }
 
-function formatPatientName(name: LoadedSeries['patient']['name']): string {
-  return `${name.family || 'Anonymous'}^${name.given || ''}`;
+/** The patient's name as read from the images: `family` holds the whole DICOM name, other parts included. */
+function dicomPatientName(name: LoadedSeries['patient']['name']): string {
+  return name.given ? `${name.family}^${name.given}` : name.family;
 }
 
 function formatDate(date = new Date()): string {
@@ -153,7 +155,7 @@ export async function exportRtstructObject(
       return {
         ContourGeometricType: outlineTypes[index],
         NumberOfContourPoints: contour.points.length / 3,
-        ContourData: Array.from(contour.points),
+        ContourData: Array.from(contour.points, decimalString),
         ...(imageUID
           ? { ContourImageSequence: [{ ReferencedSOPClassUID: referencedSOPClassUID, ReferencedSOPInstanceUID: imageUID }] }
           : {}),
@@ -163,7 +165,7 @@ export async function exportRtstructObject(
     ...(structure.otherContours ?? []).map((contour) => ({
       ContourGeometricType: contour.geometricType,
       NumberOfContourPoints: contour.points.length / 3,
-      ContourData: [...contour.points],
+      ContourData: contour.points.map(decimalString),
       ...(contour.referencedSOPInstanceUID
         ? { ContourImageSequence: [{ ReferencedSOPClassUID: referencedSOPClassUID, ReferencedSOPInstanceUID: contour.referencedSOPInstanceUID }] }
         : {}),
@@ -186,6 +188,7 @@ export async function exportRtstructObject(
       : undefined;
 
   const dataset = {
+    SpecificCharacterSet: 'ISO_IR 192', // dcmjs writes UTF-8
     SOPClassUID: RT_STRUCTURE_SET_STORAGE_UID,
     SOPInstanceUID: sopInstanceUID,
     StudyInstanceUID: loadedSeries.study.studyInstanceUID,
@@ -202,7 +205,7 @@ export async function exportRtstructObject(
     ContentTime: seriesTime,
     InstanceCreationDate: seriesDate,
     InstanceCreationTime: seriesTime,
-    PatientName: formatPatientName(loadedSeries.patient.name),
+    PatientName: dicomPatientName(loadedSeries.patient.name),
     PatientID: patientId,
     PatientBirthDate: loadedSeries.patient.dateOfBirth?.replaceAll('-', '') || '',
     PatientSex: loadedSeries.patient.sex ?? '',
