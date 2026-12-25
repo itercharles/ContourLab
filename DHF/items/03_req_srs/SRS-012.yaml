@@ -11,6 +11,7 @@ content: |
   plane. Editing interactions shall remain restricted to the axial contour
   overlay until non-axial editing tools are explicitly implemented.
   The axial view shall take as its slice the one whose image it shows, and shall show a contour that names no image only on its own slice, whatever the slice spacing.
+  The sagittal and coronal views shall draw each contour on the rows that show the image of its slice.
 derives_from:
 - SYS-002
 verification_method:
@@ -22,4 +23,5 @@ testing: |
   T4: Given cross-plane contour slices, buildCrossPlaneBoundaryPath produces the correct SVG boundary path string.
   T5: Given a series with changing spacing, the slice of the axial view is the one whose image is shown, also half-way between two slices.
   T6: Given slices 0.5 mm apart, a contour without an image reference is drawn on its own slice only.
+  T7: Given a series with changing spacing, head first and feet first, the sagittal section fills for each contour the rows that show its image and no others, and an edit starts from the contour of the slice it is made on.
 verification_criteria: Each distinct camera, zoom or canvas change gives a different transform signature, and the sagittal and coronal intersections and the cross-plane boundary path of axial contours are correct.
