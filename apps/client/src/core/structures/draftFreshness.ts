@@ -8,22 +8,19 @@ export type DraftCheck =
   | { status: 'unchecked'; reason: string }
   | { status: 'repository-newer'; repositorySavedAt: Date; label: string };
 
-// DICOM DA "YYYYMMDD" and TM "HHMMSS[.ffffff]" (the time may be shorter) as an instant. They carry no
-// time zone; ContourLab writes them in UTC, so they are read as UTC, and a structure set from a system
-// that writes local time can be off by the zone's offset.
+// DICOM DA "YYYYMMDD" and TM "HHMMSS[.ffffff]" (the time may be shorter) as an instant. The repository
+// query gives them in local time (toLocalDicomDateTime).
 function dicomInstant(date: string, time: string): Date | undefined {
   const day = /^(\d{4})(\d{2})(\d{2})$/.exec(date.trim());
   if (!day) return undefined;
   const clock = /^(\d{2})(\d{2})?(\d{2})?/.exec(time.trim());
   const instant = new Date(
-    Date.UTC(
-      Number(day[1]),
-      Number(day[2]) - 1,
-      Number(day[3]),
-      Number(clock?.[1] ?? 0),
-      Number(clock?.[2] ?? 0),
-      Number(clock?.[3] ?? 0)
-    )
+    Number(day[1]),
+    Number(day[2]) - 1,
+    Number(day[3]),
+    Number(clock?.[1] ?? 0),
+    Number(clock?.[2] ?? 0),
+    Number(clock?.[3] ?? 0)
   );
   return Number.isNaN(instant.getTime()) ? undefined : instant;
 }

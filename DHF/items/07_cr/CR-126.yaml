@@ -1,0 +1,81 @@
+id: CR-126
+title: Show large structures solid in the 3D view
+description: |-
+  The 3D view builds the surface of a large structure, such as the body, on a grid that is two to four times coarser than the images. Several contour slices then fall on one plane, and the outline of one slice is taken as a hole in the next. The structure is drawn hollow or not at all. Reproduced with a body of 6144 cc: 307 cc were filled at half resolution and none at a quarter.
+status: completed
+affected_items:
+- SRS-028
+- SWDD-011
+reviewed_items:
+- SRS-012
+- SRS-029
+- SRS-045
+- SRS-046
+- SWDD-003
+- SYS-014
+affected_risk_items: []
+implementation_notes: On a grid coarser than the images, each plane of the 3D mask is filled from the nearest contour slice only.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a large structure was drawn hollow or not at all in the 3D view; it is drawn solid.
+  - At full resolution nothing changes.
+  - Volumes, DVH, contours and export do not use the mask.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-028
+    evidence: buildStructureMaskVolume grouped contours by rounded plane and classifySlicePolygons nested outlines of different slices
+  unchanged:
+  - id: SRS-029
+    reason: When surfaces are made again is not changed.
+  - id: SRS-045
+    reason: The markers follow the camera only.
+  - id: SRS-046
+    reason: The camera follows patient directions only.
+  - id: SWDD-003
+    reason: The overlays of the planar views do not use the mask.
+    covers:
+    - SRS-012
+  - id: SYS-014
+    reason: It asks for the 3D view of the series and its structures, which stays.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The 3D view exists; its picture is corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-028 now says that structures are drawn solid on a coarser grid.
+    items:
+    - SRS-028
+  - dimension: architecture
+    verdict: required
+    reason: The rule for planes that several slices fall on.
+    items:
+    - SWDD-011
+  - dimension: risk
+    verdict: not_required
+    reason: The 3D view is for orientation; no volume, dose or stored contour comes from it.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test point T8.
+    items:
+    - SRS-028
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Controls and texts stay.
+    items: []

@@ -8,6 +8,7 @@ import {
   type NormalizedDicomMetadata,
 } from './DicomMetadataStore';
 import type { ParsedInstance, ParsedSeries } from './DicomLoader';
+import { toLocalDicomDateTime } from './dicomDate';
 
 export type DicomWebSequenceItem = Record<string, DicomWebElement>;
 type DicomWebValue = Array<string | number | boolean | { Alphabetic?: string } | DicomWebSequenceItem>;
@@ -299,6 +300,18 @@ async function assertStowAccepted(response: Response): Promise<void> {
   );
 }
 
+/**
+ * The offset from UTC at which an object gives its dates and times; undefined means local time. ContourLab
+ * wrote UTC without saying so before CR-128.
+ */
+function datesOffsetFromUTC(dataset: DicomWebDataset): string | undefined {
+  return (
+    getOptionalStringValue(dataset, '00080201') ??
+    (getStringValue(dataset, '00080070') === 'ContourLab' ? '+0000' : undefined)
+  );
+}
+
+/** The structure sets of a study, with the dates and times they were saved in local time. */
 export async function queryRtstructInstancesForStudy(
   studyInstanceUID: string
 ): Promise<DicomWebRtstructInstance[]> {
@@ -350,6 +363,25 @@ export async function queryRtstructInstancesForStudy(
         const sopInstanceUID = getStringValue(dataset, '00080018');
         if (!sopInstanceUID) return [];
         const predecessor = getRtstructPredecessorReference(dataset);
+        const offset = datesOffsetFromUTC(dataset);
+        const seriesSaved = toLocalDicomDateTime(
+          getStringValue(
+            dataset,
+            '00080021',
+            getStringValue(dataset, '00080023', getStringValue(dataset, '00080012'))
+          ),
+          getStringValue(
+            dataset,
+            '00080031',
+            getStringValue(dataset, '00080033', getStringValue(dataset, '00080013'))
+          ),
+          offset
+        );
+        const structureSetSaved = toLocalDicomDateTime(
+          getStringValue(dataset, '30060008'),
+          getStringValue(dataset, '30060009'),
+          offset
+        );
 
         return [{
           studyInstanceUID,
@@ -357,21 +389,13 @@ export async function queryRtstructInstancesForStudy(
           sopClassUID: getStringValue(dataset, '00080016', '1.2.840.10008.5.1.4.1.1.481.3'),
           sopInstanceUID,
           seriesDescription: series.seriesDescription,
-          seriesDate: getStringValue(
-            dataset,
-            '00080021',
-            getStringValue(dataset, '00080023', getStringValue(dataset, '00080012'))
-          ),
-          seriesTime: getStringValue(
-            dataset,
-            '00080031',
-            getStringValue(dataset, '00080033', getStringValue(dataset, '00080013'))
-          ),
+          seriesDate: seriesSaved.date,
+          seriesTime: seriesSaved.time,
           structureSetLabel: getStringValue(dataset, '30060002'),
           structureSetName: getStringValue(dataset, '30060004'),
           structureSetDescription: getStringValue(dataset, '30060006'),
-          structureSetDate: getStringValue(dataset, '30060008'),
-          structureSetTime: getStringValue(dataset, '30060009'),
+          structureSetDate: structureSetSaved.date,
+          structureSetTime: structureSetSaved.time,
           predecessorSopClassUID: predecessor?.sopClassUID,
           predecessorSopInstanceUID: predecessor?.sopInstanceUID,
           approvalStatus: getOptionalStringValue(dataset, '300E0002'),

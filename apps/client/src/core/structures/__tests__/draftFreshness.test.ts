@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DicomWebRtstructInstance } from '../../dicom/dicomWebClient';
 import { checkDraftAgainstRepository } from '../draftFreshness';
 
@@ -24,6 +24,13 @@ function rtstruct(patch: Partial<DicomWebRtstructInstance> = {}): DicomWebRtstru
 // `study` is null for an unknown study; undefined would pick the default.
 const check = (instances: DicomWebRtstructInstance[], draftSavedAt = '2026-10-01T09:00:00.000Z', study: string | null = 'study-1') =>
   checkDraftAgainstRepository(study ?? undefined, 'series-1', draftSavedAt, async () => instances);
+
+beforeEach(() => {
+  vi.stubEnv('TZ', 'UTC');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('checkDraftAgainstRepository @links:SRS-009 @testing:T6', () => {
   it('says the repository is newer when it holds a later structure set for the series', async () => {
@@ -75,5 +82,19 @@ describe('checkDraftAgainstRepository @links:SRS-009 @testing:T6', () => {
 
     expect(await check([rtstruct()], '2026-10-01T09:00:00.000Z', null)).toMatchObject({ status: 'unchecked' });
     expect(await check([rtstruct()], 'not a date')).toMatchObject({ status: 'unchecked' });
+  });
+});
+
+describe('time zones @links:SRS-009', () => {
+  // Saved in the repository at 10:00 local time.
+  it.each([
+    ['America/New_York', '2026-10-01T14:00:00.000Z'],
+    ['Europe/Helsinki', '2026-10-01T07:00:00.000Z'],
+    ['Asia/Shanghai', '2026-10-01T02:00:00.000Z'],
+  ])('compares the times rightly in %s @testing:T12', async (zone, savedAt) => {
+    vi.stubEnv('TZ', zone);
+    const minutes = (count: number) => new Date(Date.parse(savedAt) + count * 60_000).toISOString();
+    expect(await check([rtstruct()], minutes(-5))).toMatchObject({ status: 'repository-newer', repositorySavedAt: new Date(savedAt) });
+    expect(await check([rtstruct()], minutes(5))).toEqual({ status: 'current' });
   });
 });
