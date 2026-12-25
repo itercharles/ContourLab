@@ -35,7 +35,7 @@ import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { ContourEngine } from '../../core/contouring/ContourEngine';
 import { computeBooleanContoursForStructure, type BooleanOperation } from '../../core/contouring/BooleanContourEngine';
 import { interpolateMissingContoursForFrames } from '../../core/contouring/InterpolationEngine';
-import { computeMarginContoursForStructure } from '../../core/contouring/MarginContourEngine';
+import { computeMarginContoursForStructure, type MarginResult } from '../../core/contouring/MarginContourEngine';
 import { slicePositionZ } from '../../core/dicom/slicePosition';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { VIEWPORT_IDS } from '../../core/rendering/MPRController';
@@ -212,6 +212,27 @@ function pushMarginStructureCommand(
 
 function formatMargin(margin: number): string {
   return `${margin > 0 ? '+' : ''}${margin}mm`;
+}
+
+/** What the user cannot see from the slice shown: how far the margin went above and below. */
+function describeMarginReach(margin: number, result: MarginResult): string {
+  const slices = (count: number) => `${count} slice${count === 1 ? '' : 's'}`;
+  const notes = [
+    margin > 0
+      ? result.slicesAdded > 0
+        ? `${slices(result.slicesAdded)} added.`
+        : result.cutAtImageEnd
+          ? ''
+          : 'No slice was added above or below: the slices are farther apart than the margin.'
+      : result.slicesRemoved > 0
+        ? `${slices(result.slicesRemoved)} removed.`
+        : '',
+    result.cutAtImageEnd ? 'It is cut off where the images end.' : '',
+    result.undrawnBetween > 0
+      ? `${slices(result.undrawnBetween)} between the drawn ones had no contour and counted as empty.`
+      : '',
+  ];
+  return notes.filter(Boolean).join(' ');
 }
 
 function marginStructureName(sourceName: string, margin: number): string {
@@ -1161,14 +1182,14 @@ export default function StructurePanel() {
       return;
     }
 
-    const nextContours = computeMarginContoursForStructure(
+    const margin = computeMarginContoursForStructure(
       activeStructure.contours,
       frames,
       activeLoadedSeries.volume,
       marginValue
     );
 
-    if (nextContours.length === 0) {
+    if (margin.contours.length === 0) {
       setStatusMessage(`A ${formatMargin(marginValue)} margin leaves no contour, so no structure was created.`);
       return;
     }
@@ -1177,10 +1198,10 @@ export default function StructurePanel() {
       const created = pushMarginStructureCommand(
         activeSeriesStructureSet.id,
         activeStructure.id,
-        nextContours,
+        margin.contours,
         marginStructureName(activeStructure.name, marginValue)
       );
-      setStatusMessage(`Created ${created.name}.`);
+      setStatusMessage(`Created ${created.name}. ${describeMarginReach(marginValue, margin)}`.trim());
     } catch {
       setStatusMessage('Unable to create the margin structure.');
     }
@@ -1624,6 +1645,9 @@ export default function StructurePanel() {
                             {m > 0 ? '+' : ''}{m}
                           </button>
                         ))}
+                      </div>
+                      <div className="mb-2.5 flex justify-between font-mono text-[12px] text-[var(--color-text-muted)]">
+                        <span>In all directions, also above and below</span>
                       </div>
                       <div className="mb-2.5 flex justify-between font-mono text-[12px] text-[var(--color-text-muted)]">
                         <span>{'→ new structure: '}{marginValue !== 0 ? nextUniqueName(activeSeriesStructureSet, marginStructureName(activeStructure.name, marginValue)) : '—'}</span>

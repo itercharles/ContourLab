@@ -28,7 +28,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
       { sopInstanceUID: 'sop-10', sliceLocation: 10 },
     ];
 
-    const nextContours = computeMarginContoursForStructure(contours, frames, volume, 2);
+    const { contours: nextContours } = computeMarginContoursForStructure(contours, frames, volume, 2);
 
     expect(nextContours).toHaveLength(1);
     const xs = Array.from(nextContours[0].points).filter((_, index) => index % 3 === 0);
@@ -53,7 +53,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
       { sopInstanceUID: 'sop-10', sliceLocation: 10 },
     ];
 
-    const nextContours = computeMarginContoursForStructure(contours, frames, volume, -2);
+    const { contours: nextContours } = computeMarginContoursForStructure(contours, frames, volume, -2);
 
     expect(nextContours).toHaveLength(0);
   });
@@ -67,7 +67,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
     });
     const frames = [{ sopInstanceUID: 'sop-0', sliceLocation: 0 }];
 
-    const nextContours = computeMarginContoursForStructure([square(2, 8), square(20, 30)], frames, volume, 1);
+    const { contours: nextContours } = computeMarginContoursForStructure([square(2, 8), square(20, 30)], frames, volume, 1);
 
     expect(nextContours).toHaveLength(2);
   });
@@ -86,7 +86,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
     };
 
     // An outer outline with a nested one inside it is a ring (even-odd).
-    const nextContours = computeMarginContoursForStructure([square(4, 24), square(10, 18)], frames, volume, 2);
+    const { contours: nextContours } = computeMarginContoursForStructure([square(4, 24), square(10, 18)], frames, volume, 2);
 
     expect(nextContours).toHaveLength(2);
     const spans = nextContours.map(spanOf).sort((a, b) => a - b);
@@ -108,7 +108,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
       isClosed: true,
     };
 
-    const nextContours = computeMarginContoursForStructure(
+    const { contours: nextContours } = computeMarginContoursForStructure(
       [inFrame, orphan],
       [{ sopInstanceUID: 'sop-0', sliceLocation: 0 }],
       volume,
@@ -127,7 +127,7 @@ describe('computeMarginContoursForStructure @links:SRS-014 @testing:T8', () => {
       isClosed: true,
     };
 
-    const nextContours = computeMarginContoursForStructure(
+    const { contours: nextContours } = computeMarginContoursForStructure(
       [contour],
       [{ sopInstanceUID: 'sop-0', sliceLocation: 0 }],
       flipped,
