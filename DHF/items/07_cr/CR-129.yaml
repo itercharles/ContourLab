@@ -1,7 +1,7 @@
 id: CR-129
 title: Make the redo shortcut work on Windows and Linux
 description: Ctrl+Shift+Z does nothing on Windows and Linux, and Ctrl+Z does nothing there with Caps Lock on. With either, the browser names the key "Z", and the handler looks for "z" only. SRS-007 asks for the shortcut. Reproduced with a test.
-status: develop
+status: completed
 affected_items:
 - SRS-007
 - SWDD-004
