@@ -3,7 +3,7 @@ title: Give the time a structure set was saved in local time
 description: |-
   1. The date and time a structure set was saved are written in UTC, and nothing in the file says so. DICOM has them in local time. The version lists and other systems show a wrong time, and near midnight a wrong date. A structure set saved at 07:55 local time is listed as 05:55.
   2. The check whether the repository holds newer work than a local draft reads every time as UTC. Other systems write local time. West of UTC newer work of a colleague is taken for older, and the older draft is restored without asking; east of UTC the question is asked without need.
-status: develop
+status: completed
 affected_items:
 - SRS-009
 - SRS-010
