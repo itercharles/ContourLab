@@ -1,7 +1,7 @@
 id: CR-134
 title: Combine and edit outlines as drawn instead of on the pixels of the image
 description: A piece that a boolean operation, a brush or eraser stroke or a drawn shape reaches is redrawn along the pixels of the image, all the way round. A ring 1 mm wide on 1 mm pixels falls into 34 pieces when the eraser touches its rim. A click with a brush of 1.2 mm across paints nothing, although the size control allows 1 mm. A shape drawn around a contour thinner than a pixel does not notice it and turns it into a hole. The outlines themselves should be combined, so that only the part an operation reaches changes.
-status: develop
+status: completed
 affected_items:
 - RCM-008
 - RISK-006
