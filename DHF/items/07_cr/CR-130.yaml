@@ -1,7 +1,7 @@
 id: CR-130
 title: Apply a margin in all directions, also above and below
 description: The Margin operation grows or shrinks a structure within each slice only. "PTV +5mm" has no margin above its first and below its last slice, nor where the outline changes from slice to slice, and nothing says so. A target planned on such a structure lacks its margin at both ends. A structure on slices 2.5 mm apart gets no slice added with a margin of 5 mm; it needs two at each end.
-status: develop
+status: completed
 affected_items:
 - RCM-008
 - RISK-006
