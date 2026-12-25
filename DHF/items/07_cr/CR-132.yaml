@@ -1,0 +1,139 @@
+id: CR-132
+title: Keep the size of a slanting structure when slices are interpolated
+description: Interpolation makes a structure that runs at a slant, such as a vessel or a nerve, too thin between the drawn slices. The outlines on either side are blended in place, and where they do not cover each other the blend cancels out. A circle shifted by its radius loses about 15 % of its area halfway, one shifted by 1.5 times its radius about a third. The volume, the DVH and a margin made from it are then too small, and nothing says so. Slices that interpolation leaves empty are not reported either.
+status: develop
+affected_items:
+- RCM-008
+- RISK-006
+- SRS-014
+- SWDD-004
+- SWDD-016
+reviewed_items:
+- RCM-005
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-007
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-006
+- SWDD-021
+- SYS-004
+affected_risk_items:
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+implementation_notes: Interpolation moves both distance fields to the place of the missing slice before it blends them, where that makes the outlines overlap better, and the user is told which slices stayed empty.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a slanting structure keeps its size on interpolated slices. It came out too thin or was missing.
+  - |-
+    Behaviour delta: the panel says how many slices between drawn ones are still empty.
+  - Contours interpolated before this change are not changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-014
+    evidence: prepareBlend added the two distance fields in place, so they cancelled out where the outlines did not cover each other
+  unchanged:
+  - id: SYS-004
+    reason: It asks for contouring tools; interpolation is described below it.
+  - id: RCM-005
+    reason: The checks it describes still hold; interpolation is still one undoable step.
+  - id: RCM-018
+    reason: It does not concern interpolation.
+  - id: RCM-019
+    reason: It does not concern interpolation.
+  - id: RISK-001
+    reason: Interpolation is still one undo step.
+  - id: RISK-007
+    reason: No drawn contour is changed or lost.
+  - id: SWDD-006
+    reason: It says that the panel fills missing slices up to a gap; that still holds.
+  - id: SRS-008
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+  - id: SRS-050
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+  - id: SRS-051
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+  - id: SRS-052
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+  - id: SRS-058
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+  - id: SWDD-021
+    reason: The operation does not use interpolation; the code it shares, the slice mask, is not changed.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SRS-007
+    reason: Interpolation is still one command that can be undone and redone; the undo code is not changed.
+  - id: SRS-011
+    reason: Review navigation goes to the slices that have contours, interpolated ones included, as before.
+  - id: SRS-012
+    reason: How contours are drawn on the images is not changed.
+  - id: SRS-037
+    reason: The interpolation controls are shown at the same stage as before.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The interpolation exists and stays where it is.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-014 asks for the size to be kept and for empty slices to be reported.
+    items:
+    - SRS-014
+  - dimension: architecture
+    verdict: required
+    reason: The blend moves the fields first; the old description in SWDD-004 is replaced.
+    items:
+    - SWDD-004
+    - SWDD-016
+  - dimension: risk
+    verdict: required
+    reason: A structure that is too thin without notice is a cause of a wrong volume.
+    items:
+    - RISK-006
+    - RCM-008
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points T15 and T16.
+    items:
+    - SRS-014
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The message says what was left empty.
+    items:
+    - SRS-014

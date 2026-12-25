@@ -34,7 +34,7 @@ import { findRtstructHistoryGroup } from '../../core/dicom/rtstructHistory';
 import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { ContourEngine } from '../../core/contouring/ContourEngine';
 import { computeBooleanContoursForStructure, type BooleanOperation } from '../../core/contouring/BooleanContourEngine';
-import { interpolateMissingContoursForFrames } from '../../core/contouring/InterpolationEngine';
+import { countUndrawnBetween, interpolateMissingContoursForFrames } from '../../core/contouring/InterpolationEngine';
 import { computeMarginContoursForStructure, type MarginResult } from '../../core/contouring/MarginContourEngine';
 import { slicePositionZ } from '../../core/dicom/slicePosition';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
@@ -1081,9 +1081,17 @@ export default function StructurePanel() {
     );
     // A slice can get several contours (separate pieces and holes), so count slices, not contours.
     const interpolatedSliceCount = new Set(interpolatedContours.map((contour) => contour.slicePosition)).size;
+    const stillEmpty = countUndrawnBetween(
+      [...activeStructure.contours, ...interpolatedContours],
+      frames,
+      activeLoadedSeries.volume
+    );
+    const stillEmptyNote = stillEmpty === 0
+      ? ''
+      : `${stillEmpty} slice${stillEmpty === 1 ? ' is' : 's are'} still empty: the gap is longer than the limit, or the outlines around it do not overlap.`;
 
     if (interpolatedContours.length === 0) {
-      setStatusMessage('No missing contour slices were eligible for interpolation.');
+      setStatusMessage(['No missing contour slices were eligible for interpolation.', stillEmptyNote].filter(Boolean).join(' '));
       setActiveStructureOperationPanel(null);
       return;
     }
@@ -1097,7 +1105,7 @@ export default function StructurePanel() {
 
     setStatusMessage(
       applied
-        ? `Interpolated ${interpolatedSliceCount} contour slice${interpolatedSliceCount === 1 ? '' : 's'}.`
+        ? [`Interpolated ${interpolatedSliceCount} contour slice${interpolatedSliceCount === 1 ? '' : 's'}.`, stillEmptyNote].filter(Boolean).join(' ')
         : 'Unable to interpolate the selected structure.'
     );
     setActiveStructureOperationPanel(null);

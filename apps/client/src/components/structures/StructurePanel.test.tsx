@@ -1074,6 +1074,33 @@ describe('StructurePanel local draft and structure editing interactions', () => 
     expect(screen.getByText('Interpolated 2 contour slices.')).toBeTruthy();
   });
 
+  it('says how many slices interpolation left empty @links:SRS-014 @testing:T16', () => {
+    const loadedSeries = makeLoadedSeries();
+    loadedSeries.volume.dimensions = [48, 48, 8];
+    loadedSeries.volume.pixelData = new Float32Array(48 * 48 * 8);
+    loadedSeries.series.instances = Array.from({ length: 8 }, (_, i) => ({ sopInstanceUID: `sop-${i * 10}`, instanceNumber: i + 1, sliceLocation: i * 10 }));
+    useVolumeStore.setState({ loadedSeries: [loadedSeries], activeSeriesUID: loadedSeries.seriesUID, isLoading: false, loadError: null });
+    const square = (z: number, x: number) => ({
+      referencedSOPInstanceUID: `sop-${z}`, slicePosition: z, isClosed: true,
+      points: new Float32Array([x, 5, z, x + 10, 5, z, x + 10, 15, z, x, 15, z]),
+    });
+    const structureSet = makeStructureSet();
+    structureSet.structures[0].contours = [square(0, 5), square(20, 5), square(70, 5)];
+    useStructureStore.setState({ structureSets: [structureSet], activeStructureSetId: structureSet.id, activeStructureId: structureSet.structures[0].id });
+    render(<StructurePanel />);
+    const interpolate = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Interpolate' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    };
+
+    interpolate();
+    expect(
+      screen.getByText('Interpolated 1 contour slice. 4 slices are still empty: the gap is longer than the limit, or the outlines around it do not overlap.')
+    ).toBeTruthy();
+    interpolate();
+    expect(screen.getByText(/^No missing contour slices were eligible for interpolation\. 4 slices are still empty:/)).toBeTruthy();
+  });
+
   describe('Margin creates a new structure @links:SRS-014 @testing:T12', () => {
     function setUpMargin(options: { locked?: boolean } = {}): Structure {
       const loadedSeries = makeLoadedSeries();
