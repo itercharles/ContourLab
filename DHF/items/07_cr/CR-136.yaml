@@ -2,7 +2,7 @@ id: CR-136
 title: |-
   Redesign the 3D view: see-through body, bone surface, isodose surface and beams
 description: The owner asked for a new design of the 3D view, along the lines of common treatment planning systems. Today a body outline is drawn as solid as a target and colours everything inside it. The CT can only be shown as skin or hidden. Neither the dose nor the beams of a loaded plan appear in the view. The controls are a block of words on top of the picture that wraps over it in the small view. With no structure on the image set the view stays black although it says that the CT surface is ready, because the camera is only set when there is a structure.
-status: develop
+status: completed
 affected_items:
 - MODULE-003
 - RCM-021
