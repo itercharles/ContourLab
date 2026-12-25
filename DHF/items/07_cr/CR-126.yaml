@@ -2,7 +2,7 @@ id: CR-126
 title: Show large structures solid in the 3D view
 description: |-
   The 3D view builds the surface of a large structure, such as the body, on a grid that is two to four times coarser than the images. Several contour slices then fall on one plane, and the outline of one slice is taken as a hole in the next. The structure is drawn hollow or not at all. Reproduced with a body of 6144 cc: 307 cc were filled at half resolution and none at a quarter.
-status: develop
+status: completed
 affected_items:
 - SRS-028
 - SWDD-011
