@@ -1,6 +1,6 @@
 id: SRS-028
 title: Software shall present CT context and visible structures in the 3D workspace quadrant
-content: |-
+content: |
   ImageViewer shall replace the fourth workspace placeholder with a dedicated 3D
   viewport component. The component shall render the active image series with a
   CT-derived 3D context layer and overlay all visible structures from the
@@ -9,6 +9,7 @@ content: |-
   while preserving the existing 2x2 viewer layout. The CT-derived layer shall appear once the
   series' voxels have loaded, without a further user action, and the viewport shall not report
   it as ready before then.
+  A structure shall be drawn from the contours of its slices, solid where they enclose tissue and open where they leave a hole, also when its surface is built on a grid coarser than the images.
 derives_from:
 - SYS-014
 verification_method:
@@ -21,4 +22,5 @@ testing: |
   T5: Given a series whose voxels have not loaded yet, no CT surface is drawn and the status does not say it is ready; once the voxels load, the CT surface is built, has triangles and the status says it is ready.
   T6: Given a loaded Cornerstone volume whose getScalarData throws but whose voxel manager has the complete scalar array, the loaded series' volume has those voxels once the volume reports loaded, whether or not the load callback was called.
   T7: Given a series with added planes between slices, the mask of a structure fills every plane that shows a drawn slice and no other, also on a coarser grid.
+  T8: Given a structure built on a grid one to four times coarser than the images, on even and uneven series, the filled volume agrees with that of its contours to within 15 %, and a hole drawn on every slice stays open.
 verification_criteria: World and voxel coordinates round-trip unchanged, a structure with stacked contours gives a mask of the right dimensions with filled voxels, nested contours keep their interior holes, and the 3D viewport shows its label and the visible-structure count, and a CT surface is drawn from the loaded voxels but never reported ready before them, and a loaded series carries its voxels whichever way Cornerstone stores them.

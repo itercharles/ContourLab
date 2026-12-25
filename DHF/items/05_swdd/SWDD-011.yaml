@@ -78,6 +78,7 @@ content: |
     in state so the component mounts once the scene exists, and hides the markers
     when no series is active or the scene failed.
   Uneven spacing (CR-125): buildStructureMaskVolume fills every plane that shows the slice of a contour (Volume.planeSlicePositions), so added planes leave no gaps in the surface.
+  Coarser grids (CR-126): when several slices fall on one plane of the mask, buildStructureMaskVolume fills the contours of the slice nearest to the plane only. Holes are found among the contours of one slice, never between slices.
 implements:
 - SRS-028
 - SRS-029
