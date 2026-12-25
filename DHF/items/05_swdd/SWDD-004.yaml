@@ -6,7 +6,7 @@ content: |
   immediately, appends to undoStack, clears redoStack. undo() pops undoStack,
   calls undo(), pushes to redoStack. redo() pops redoStack, calls execute(),
   pushes to undoStack. installUndoRedoKeyHandler() attaches a global keydown
-  listener for Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z. installUndoHistoryReset() clears both
+  listener for Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z, whatever the case in which the browser names the key. installUndoHistoryReset() clears both
   stacks when the active image set changes and when a structure set of the active image set
   is no longer in the store under its id, which is how a load or a restored draft replaces it.
   Recording a push keeps the id, and so the history.

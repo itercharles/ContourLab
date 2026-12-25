@@ -114,7 +114,7 @@ export function installUndoRedoKeyHandler(): () => void {
   const handler = (e: KeyboardEvent) => {
     const isMac = navigator.platform.toUpperCase().includes('MAC');
     const ctrl = isMac ? e.metaKey : e.ctrlKey;
-    if (!ctrl || e.key !== 'z') return;
+    if (!ctrl || e.key.toLowerCase() !== 'z') return;
     // In a text field Ctrl+Z belongs to the field, not to a contour edit the user cannot see.
     if (isEditableTarget(e.target)) return;
     if (!canEditContours(useUIStore.getState().workflowStage)) return;
