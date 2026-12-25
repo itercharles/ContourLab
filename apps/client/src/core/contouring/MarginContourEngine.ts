@@ -1,5 +1,5 @@
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
-import type { InterpolationFrame } from './InterpolationEngine';
+import { distanceTo, type InterpolationFrame } from './InterpolationEngine';
 import {
   contoursWithoutFrame,
   maskToContourSlices,
@@ -36,103 +36,136 @@ function computeFilledBounds(mask: Uint8Array, width: number, height: number): {
   return { minX, maxX, minY, maxY };
 }
 
-function buildKernel(volume: Volume, marginMm: number): Array<[number, number]> {
-  const radius = Math.abs(marginMm);
-  if (radius <= 0) return [[0, 0]];
-
-  const maxDx = Math.ceil(radius / volume.spacing[0]);
-  const maxDy = Math.ceil(radius / volume.spacing[1]);
-  const kernel: Array<[number, number]> = [];
-
-  for (let dy = -maxDy; dy <= maxDy; dy += 1) {
-    for (let dx = -maxDx; dx <= maxDx; dx += 1) {
-      const distanceMm = Math.hypot(dx * volume.spacing[0], dy * volume.spacing[1]);
-      if (distanceMm <= radius + 1e-6) {
-        kernel.push([dx, dy]);
-      }
-    }
-  }
-
-  return kernel;
+/** A mask cut to its filled part and a border, with the distance in mm of each pixel to the shape or out of it. */
+interface DistanceField {
+  x0: number;
+  y0: number;
+  width: number;
+  height: number;
+  distance: Float64Array;
 }
 
-function applyMaskMargin(mask: Uint8Array, volume: Volume, marginMm: number): Uint8Array {
-  if (marginMm === 0) return new Uint8Array(mask);
-
-  const width = volume.dimensions[0];
-  const height = volume.dimensions[1];
-  const result = new Uint8Array(width * height);
-  const bounds = computeFilledBounds(mask, width, height);
-  if (!bounds) return result;
-
-  const kernel = buildKernel(volume, marginMm);
-  const expand = marginMm > 0;
-  const rangeX = Math.ceil(Math.abs(marginMm) / volume.spacing[0]);
-  const rangeY = Math.ceil(Math.abs(marginMm) / volume.spacing[1]);
-  const startX = Math.max(0, bounds.minX - rangeX);
-  const endX = Math.min(width - 1, bounds.maxX + rangeX);
-  const startY = Math.max(0, bounds.minY - rangeY);
-  const endY = Math.min(height - 1, bounds.maxY + rangeY);
-
-  for (let yIndex = startY; yIndex <= endY; yIndex += 1) {
-    for (let xIndex = startX; xIndex <= endX; xIndex += 1) {
-      const sourceFilled = mask[yIndex * width + xIndex] === 1;
-      if (!expand && !sourceFilled) continue;
-
-      if (expand) {
-        let hit = false;
-        for (const [dx, dy] of kernel) {
-          const nx = xIndex + dx;
-          const ny = yIndex + dy;
-          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-          if (mask[ny * width + nx] === 1) {
-            hit = true;
-            break;
-          }
-        }
-        result[yIndex * width + xIndex] = Number(hit);
-      } else {
-        let preserved = true;
-        for (const [dx, dy] of kernel) {
-          const nx = xIndex + dx;
-          const ny = yIndex + dy;
-          if (nx < 0 || nx >= width || ny < 0 || ny >= height || mask[ny * width + nx] !== 1) {
-            preserved = false;
-            break;
-          }
-        }
-        result[yIndex * width + xIndex] = Number(preserved);
-      }
-    }
+/**
+ * The distance to the nearest filled pixel (`to` = 1) or empty one (`to` = 0), for the pixels within
+ * `border_mm` of the shape. The border is empty, also where it lies outside the image.
+ */
+function distanceField(mask: Uint8Array, volume: Volume, border_mm: number, to: 0 | 1): DistanceField | null {
+  const [imageWidth, imageHeight] = volume.dimensions;
+  const bounds = computeFilledBounds(mask, imageWidth, imageHeight);
+  if (!bounds) return null;
+  const borderX = Math.ceil(border_mm / volume.spacing[0]) + 1;
+  const borderY = Math.ceil(border_mm / volume.spacing[1]) + 1;
+  const x0 = bounds.minX - borderX;
+  const y0 = bounds.minY - borderY;
+  const width = bounds.maxX + borderX - x0 + 1;
+  const height = bounds.maxY + borderY - y0 + 1;
+  const cut = new Uint8Array(width * height);
+  for (let y = bounds.minY; y <= bounds.maxY; y += 1) {
+    const row = y * imageWidth;
+    cut.set(mask.subarray(row + bounds.minX, row + bounds.maxX + 1), (y - y0) * width + borderX);
   }
-
-  return result;
+  return { x0, y0, width, height, distance: distanceTo(cut, width, height, [volume.spacing[0], volume.spacing[1]], to) };
 }
 
-// The structure's new contours: the grown or shrunk result on every slice that has an image frame
-// and a contour (every outline and hole of it), plus the contours on slices that match no frame,
-// which are kept as they are rather than deleted.
+export interface MarginResult {
+  contours: ContourSlice[];
+  /** Image slices that have a contour in the result and none in the source, and the other way round. */
+  slicesAdded: number;
+  slicesRemoved: number;
+  /** Image slices without a contour between the first and last drawn one. They count as empty. */
+  undrawnBetween: number;
+  /** The structure would grow past the first or last image. */
+  cutAtImageEnd: boolean;
+}
+
+const ROUNDING_MM = 1e-6;
+
+/**
+ * The structure grown (positive margin) or shrunk (negative) by the same distance in all directions, on
+ * every image slice. A voxel belongs to the grown structure when the centre of a voxel of the source lies
+ * within the margin, and is left in the shrunk one when none outside the source does. A source slice at a
+ * distance d so reaches sqrt(margin^2 - d^2) into the plane. Contours on slices that match no image are
+ * kept as they are.
+ */
 export function computeMarginContoursForStructure(
   contours: ContourSlice[],
   frames: InterpolationFrame[],
   volume: Volume,
   marginMm: number
-): ContourSlice[] {
+): MarginResult {
   const tolerance = sliceTolerance(volume);
-
-  const computed = frames.flatMap((frame) => {
-    const onSlice = sliceContoursAtPosition(contours, frame.sliceLocation, tolerance);
-    if (onSlice.length === 0) return [];
-
-    const marginMask = applyMaskMargin(rasterizeContoursToMask(onSlice, volume), volume, marginMm);
-    return maskToContourSlices(marginMask, volume, frame.sliceLocation, frame.sopInstanceUID);
-  });
-
-  const unmatched = contoursWithoutFrame(
-    contours,
-    frames.map((frame) => frame.sliceLocation),
-    tolerance
+  const [width, height] = volume.dimensions;
+  const margin_mm = Math.abs(marginMm);
+  const grow = marginMm > 0;
+  const slices = [...frames].sort((a, b) => a.sliceLocation - b.sliceLocation);
+  const z = slices.map((frame) => frame.sliceLocation);
+  const sources = z.map((position) => sliceContoursAtPosition(contours, position, tolerance));
+  const drawn = sources.flatMap((onSlice, index) => (onSlice.length > 0 ? [index] : []));
+  const masks = sources.map((onSlice) =>
+    grow ? new Uint8Array(width * height) : onSlice.length > 0 ? rasterizeContoursToMask(onSlice, volume) : null
   );
 
-  return [...computed, ...unmatched].sort((a, b) => a.slicePosition - b.slicePosition);
+  /** The slices a slice reaches, with how far it reaches in their plane. */
+  const reached = (from: number) =>
+    z.flatMap((position, index) => {
+      const distance = Math.abs(position - z[from]);
+      return distance <= margin_mm + ROUNDING_MM
+        ? [{ index, inPlane_mm: Math.sqrt(Math.max(0, margin_mm ** 2 - distance ** 2)) + ROUNDING_MM }]
+        : [];
+    });
+
+  for (const from of drawn) {
+    const field = distanceField(rasterizeContoursToMask(sources[from], volume), volume, grow ? margin_mm : 0, grow ? 1 : 0);
+    for (const { index, inPlane_mm } of reached(from)) {
+      const mask = masks[index];
+      if (!mask) continue;
+      if (!field) {
+        if (!grow) mask.fill(0);
+        continue;
+      }
+      if (grow) {
+        for (let y = Math.max(0, field.y0); y < Math.min(height, field.y0 + field.height); y += 1) {
+          for (let x = Math.max(0, field.x0); x < Math.min(width, field.x0 + field.width); x += 1) {
+            if (field.distance[(y - field.y0) * field.width + x - field.x0] <= inPlane_mm) mask[y * width + x] = 1;
+          }
+        }
+      } else {
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            if (mask[y * width + x] === 0) continue;
+            const column = x - field.x0;
+            const row = y - field.y0;
+            const inField = column >= 0 && column < field.width && row >= 0 && row < field.height;
+            if (!inField || field.distance[row * field.width + column] <= inPlane_mm) mask[y * width + x] = 0;
+          }
+        }
+      }
+    }
+  }
+
+  const last = z.length - 1;
+  // The next slice past the images, as far away as the last two are apart. No structure is known there.
+  const past = last > 0 ? [2 * z[0] - z[1], 2 * z[last] - z[last - 1]] : [];
+  if (!grow) {
+    const empty = [...z.filter((_, index) => sources[index].length === 0), ...past];
+    z.forEach((position, index) => {
+      if (empty.some((other) => Math.abs(other - position) <= margin_mm + ROUNDING_MM)) masks[index]?.fill(0);
+    });
+  }
+
+  const computed = slices.flatMap((frame, index) => {
+    const mask = masks[index];
+    return mask ? maskToContourSlices(mask, volume, frame.sliceLocation, frame.sopInstanceUID) : [];
+  });
+  const unmatched = contoursWithoutFrame(contours, z, tolerance);
+
+  const filled = new Set(computed.map((contour) => contour.slicePosition));
+  const before = new Set(drawn.map((index) => z[index]));
+  return {
+    contours: [...computed, ...unmatched].sort((a, b) => a.slicePosition - b.slicePosition),
+    slicesAdded: [...filled].filter((position) => !before.has(position)).length,
+    slicesRemoved: [...before].filter((position) => !filled.has(position)).length,
+    undrawnBetween: drawn.length > 0 ? drawn[drawn.length - 1] - drawn[0] + 1 - drawn.length : 0,
+    cutAtImageEnd: grow && drawn.some((index) => past.some((other) => Math.abs(other - z[index]) <= margin_mm + ROUNDING_MM)),
+  };
 }

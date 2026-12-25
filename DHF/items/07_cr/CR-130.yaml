@@ -1,0 +1,136 @@
+id: CR-130
+title: Apply a margin in all directions, also above and below
+description: The Margin operation grows or shrinks a structure within each slice only. "PTV +5mm" has no margin above its first and below its last slice, nor where the outline changes from slice to slice, and nothing says so. A target planned on such a structure lacks its margin at both ends. A structure on slices 2.5 mm apart gets no slice added with a margin of 5 mm; it needs two at each end.
+status: completed
+affected_items:
+- RCM-008
+- RISK-006
+- SRS-014
+- SWDD-006
+- SWDD-016
+reviewed_items:
+- RCM-005
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-007
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-004
+- SWDD-021
+- SYS-004
+affected_risk_items:
+- RCM-005
+- RCM-008
+- RCM-018
+- RCM-019
+- RISK-001
+- RISK-006
+- RISK-007
+implementation_notes: A margin is applied in three dimensions between voxel centres, with the true slice positions, and the user is told how far it went.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a margin adds slices above and below, or removes end slices when it shrinks, and follows changes of the outline between slices. It was applied within each slice only.
+  - |-
+    Behaviour delta: the panel says that the margin goes in all directions and tells its reach.
+  - Structures made with a margin before this change are not changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-014
+    evidence: the requirement asked for a slice-level margin, and computeMarginContoursForStructure left out every slice without a contour
+  unchanged:
+  - id: SYS-004
+    reason: It asks for contouring tools; the margin operation is described below it.
+  - id: RCM-005
+    reason: The checks it describes still hold; the margin result is still added as one undoable step.
+  - id: RCM-018
+    reason: It does not concern margins.
+  - id: RCM-019
+    reason: It does not concern margins.
+  - id: RISK-001
+    reason: A margin is still added as a new structure in one undo step.
+  - id: RISK-007
+    reason: No contour is lost; the source of a margin is never changed.
+  - id: SWDD-004
+    reason: The panel still adds the margin as a new structure in the way it describes.
+    covers:
+    - SRS-007
+    - SRS-011
+    - SRS-012
+    - SRS-037
+  - id: SRS-008
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+  - id: SRS-050
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+  - id: SRS-051
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+  - id: SRS-052
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+  - id: SRS-058
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+  - id: SWDD-021
+    reason: The operation does not use margins; the code it shares, the slice mask, is not changed.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The margin operation exists and stays where it is.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-014 asks for a margin in all directions.
+    items:
+    - SRS-014
+  - dimension: architecture
+    verdict: required
+    reason: The engine works across slices.
+    items:
+    - SWDD-006
+    - SWDD-016
+  - dimension: risk
+    verdict: required
+    reason: A margin missing at the ends without notice is a cause of a wrong target.
+    items:
+    - RISK-006
+    - RCM-008
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points T13 and T14.
+    items:
+    - SRS-014
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The control and the message say what the margin did.
+    items:
+    - SRS-014

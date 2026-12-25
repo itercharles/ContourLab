@@ -56,8 +56,8 @@ function distanceTransform1D(values: Float64Array, length: number, step: number,
   }
 }
 
-// Distance in mm from every pixel to the nearest pixel where `foreground(mask value)` holds.
-function distanceTo(mask: Uint8Array, width: number, height: number, spacing: [number, number], foreground: number): Float64Array {
+// Distance in mm from every pixel to the nearest pixel whose mask value is `foreground`.
+export function distanceTo(mask: Uint8Array, width: number, height: number, spacing: [number, number], foreground: number): Float64Array {
   const squared = new Float64Array(width * height);
   for (let i = 0; i < squared.length; i += 1) squared[i] = mask[i] === foreground ? 0 : FAR;
 

@@ -1,6 +1,6 @@
 id: SRS-014
 title: Software shall provide contour review micro-editing and interpolation
-content: |-
+content: |
   The client software shall provide contour review correction tools for the
   active axial image set and active unlocked structure. At minimum, the software
   shall support freehand drawing, polygon vertex-click drawing, polygon point
@@ -9,8 +9,8 @@ content: |-
   when the current slice has no contour, and batch interpolation that fills
   missing image slices between adjacent contour-bearing slices, and slice-level
   boolean structure operations (union, intersection, subtract) against another
-  structure on the same image set, and slice-level margin
-  expansion/contraction on the active image grid, which shall create a new structure
+  structure on the same image set, and margin
+  expansion/contraction by the same distance in all directions, above and below included, on the active image grid, which shall create a new structure
   holding the result and leave the source structure unchanged (a non-zero margin; a margin that leaves
   no contour creates nothing and says so). The new structure shall have the source's type, a colour different from the source's and a name that shows the margin and is unique in the set, shall be unlocked, and shall become the active structure; margin works from the active structure whether or not it is locked, because it only reads the source. Corrections shall use the
   shared contour command path so contour changes remain undoable and update
@@ -19,6 +19,7 @@ content: |-
   Active viewport tools with contextual secondary controls shall be dismissible
   by activating the same tool again, returning the workspace to a no-active-tool
   state without changing the selected image, structure set, or structure. Interpolation shall blend the shapes drawn on the slices on either side of a missing slice on the image grid (a signed-distance blend), not their outlines point by point, so the result does not depend on where an outline starts or which way it is drawn, and it shall keep separate pieces and holes and cope with a piece that splits, merges, appears or vanishes.
+  A margin shall be measured in three dimensions between the centres of voxels, with the true positions of the image slices. A slice without a contour, and what lies past the first and last image, count as empty. The margin control shall say that the margin goes in all directions. After a margin is made, the software shall say how many slices were added or removed, that none was added when the slices are farther apart than the margin, that the structure is cut off when the images end within the margin, and how many slices between the drawn ones had no contour.
 derives_from:
 - SYS-004
 verification_method:
@@ -31,10 +32,12 @@ testing: |
   T5: Given multiple interpolated contours, ContourEngine.addContours wraps all in a single undoable command that restores the prior contour state on undo.
   T6: Given a locked structure, ContourEngine.addContours returns false without mutating data or pushing a command.
   T7: Given a target structure that overlaps the active structure, computeBooleanContoursForStructure produces the union, the intersection (dropping slices with no overlap) and the subtraction (source area outside the target) of the two structures, keeps every separate piece and every hole as its own contour on the slice (a target inside the source leaves a ring, two apart pieces stay two), gives the same result on volumes whose columns or rows run the other way (HFP) and whose slices run feet-first (FFS), and leaves the source's contours on slices that match no image frame untouched.
-  T8: Given a structure with contours, computeMarginContoursForStructure expands the contour for a positive margin and contracts it for a negative margin, removing slices that vanish, keeps every separate piece and every hole (a hole shrinks as the ring grows), gives the same result on a volume whose columns run the other way, and carries the source's contours on slices that match no image frame into the result unchanged.
+  T8: Given a structure with contours, computeMarginContoursForStructure expands the contour for a positive margin and contracts it for a negative margin, removing slices that vanish, keeps every separate piece and every hole within a slice (a hole shrinks as the ring grows), gives the same result on a volume whose columns run the other way, and carries the source's contours on slices that match no image frame into the result unchanged.
   T9: Given an active tool with secondary controls, activating the same tool again returns to no active tool without changing the image, structure set or structure.
   T10: Given an image instance, slicePositionZ returns its ImagePositionPatient z, which is the coordinate contours are stored in, and uses SliceLocation only when the instance has no position, so frames for boolean, margin, interpolation and review navigation line up with the contours on feet-first scans.
   T11: Given slices with separate pieces, holes, a piece that splits, and volumes whose columns run the other way, interpolation keeps every piece and hole, returns the same shape when both slices are the same whatever the outline's start point or direction, gives a shape between the two drawn ones in proportion to the distance, and does not interpolate within half a slice thickness of a drawn slice.
   T12: Given an active structure, applying a margin of +5 mm or -2 mm adds one structure to the same set holding the expanded or contracted contours, with the source's type, a colour different from the source's and a name unique in the set that shows the margin, and makes it the active structure; the source keeps its contours, name and lock; a locked source can be used and the new structure is unlocked; a margin of 0, or one that leaves no contour, adds nothing and says why; the new structure's volume equals the volume of its own contours; the series is marked as having unsaved changes; one undo removes the new structure and one redo restores it.
+  T13: Given a ring that becomes a solid block, on even and on changing slice spacing, the grown and shrunk structures hold exactly the voxels that the definition in three dimensions gives; slices are added or removed at both ends, on their own images, feet first too.
+  T14: Given a margin, the control says that it goes in all directions, and the message gives the slices added or removed, a margin smaller than the slice distance, a structure cut off where the images end, and slices in between without a contour.
 verification_criteria: |-
   Interpolation finds the bounding contours, produces a closed contour at the target slice, fills missing slices only within the configured maximum gap, and is one undoable step; a locked structure is not changed; boolean union, intersect and subtract, margin expansion and contraction into a new structure (T12), the slice positions they use, and turning a tool off by choosing it again behave as stated in T7 to T10. T11: interpolation keeps separate pieces and holes and does not depend on where an outline starts or which way it winds.
