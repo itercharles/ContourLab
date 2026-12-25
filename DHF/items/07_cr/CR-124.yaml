@@ -5,7 +5,7 @@ description: |-
   2. Text outside ASCII is written without a character set, so other systems show a garbled patient name, label and structure names. On reading, dcmjs takes text inside sequences as Latin-1 whatever the file declares, so structure names of any system in UTF-8 or GB18030 are garbled on loading.
   3. The patient name is written with an added caret at the end, and as Anonymous when the images carry none.
   All were reproduced with the real library.
-status: develop
+status: completed
 affected_items:
 - RCM-033
 - RISK-015
