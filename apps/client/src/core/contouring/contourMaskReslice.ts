@@ -1,4 +1,5 @@
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
+import { nearestSliceIndex } from '../dicom/sliceGrid';
 import { voxelToWorld, worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import type { WorldPoint } from './contourOverlayUtils';
 
@@ -141,7 +142,8 @@ export interface SlabMember {
 
 // Contours that share an axial slice, with the volume slices (kStart..kEnd) the section draws from
 // them. A slice owns the rows half-way to its neighbours; the first and last extend half a slice.
-// kStart > kEnd means the slab owns no row.
+// kStart > kEnd means the slab owns no row. On a series with uneven spacing (planeSlicePositions) a
+// slice also owns the rows that show its image again.
 export interface SliceSlab {
   kCenter: number;
   kStart: number;
@@ -155,13 +157,19 @@ const slabTolerance = 1e-3;
 // occupies its slab in the K ordering, which stops a neighbour's window from reaching across a slice
 // where the structure legitimately leaves the MPR plane. Callers filter by plane themselves.
 export function computeSliceSlabs(contours: ContourSlice[], volume: Volume): SliceSlab[] {
-  const verticalSize = volume.dimensions[2];
+  const shown = volume.planeSlicePositions;
+  // The first row of each image slice; without added rows every row is a slice of its own.
+  const firstRows = shown?.flatMap((position, k) => (position === shown[k - 1] ? [] : [k]));
+  const slicePositions = firstRows?.map((k) => shown![k]);
+  const sliceCount = firstRows?.length ?? volume.dimensions[2];
   const members: Array<SlabMember & { kCenter: number }> = [];
   for (const contour of contours) {
     if (contour.points.length < 9) continue;
     const voxelPoints = pointsToVoxel(contour.points, volume);
     if (voxelPoints.length < 3) continue;
-    const kCenter = getAverageVoxelAxis(voxelPoints, 2);
+    const kCenter = slicePositions
+      ? nearestSliceIndex(slicePositions, contour.slicePosition)
+      : getAverageVoxelAxis(voxelPoints, 2);
     if (!Number.isFinite(kCenter)) continue;
     members.push({ contour, voxelPoints, kCenter });
   }
@@ -182,8 +190,14 @@ export function computeSliceSlabs(contours: ContourSlice[], volume: Volume): Sli
     const prevK = index > 0 ? groups[index - 1].kCenter : group.kCenter - 0.5;
     const nextK = index < groups.length - 1 ? groups[index + 1].kCenter : group.kCenter + 0.5;
     const kStart = Math.max(0, Math.ceil((prevK + group.kCenter) / 2));
-    const kEnd = Math.min(verticalSize - 1, Math.ceil((group.kCenter + nextK) / 2) - 1);
-    return { kCenter: group.kCenter, kStart, kEnd, members: group.members };
+    const kEnd = Math.min(sliceCount - 1, Math.ceil((group.kCenter + nextK) / 2) - 1);
+    if (!firstRows || kStart > kEnd) return { kCenter: group.kCenter, kStart, kEnd, members: group.members };
+    return {
+      kCenter: firstRows[group.kCenter],
+      kStart: firstRows[kStart],
+      kEnd: (firstRows[kEnd + 1] ?? volume.dimensions[2]) - 1,
+      members: group.members,
+    };
   });
 }
 

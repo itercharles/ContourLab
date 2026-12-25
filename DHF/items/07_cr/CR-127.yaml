@@ -1,0 +1,110 @@
+id: CR-127
+title: Draw sagittal and coronal contours on the rows of their own image on an uneven series
+description: Since CR-125 a series with uneven spacing has added planes that show the nearest image again. The sagittal and coronal views share out those planes by distance along the grid, not by the image they show. An added plane shows the image of the slice below and the contour of the slice above, and the last slice of a structure is drawn at half its height. Found by review; reproduced with tests.
+status: develop
+affected_items:
+- SRS-012
+- SWDD-016
+reviewed_items:
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-014
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-003
+- SWDD-004
+- SWDD-021
+- SYS-002
+affected_risk_items: []
+implementation_notes: The sagittal and coronal sections share out image slices instead of grid rows, so a contour is drawn where its image is shown.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: on an uneven series a contour was drawn on a row showing the image of the slice below, and the last slice at half its height; both now follow the image.
+  - A series with even spacing is drawn as before.
+  - Stored contours are not changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-016
+    evidence: computeSliceSlabs used midpoints in grid rows, and the rows added by CR-125 lie on such midpoints
+  unchanged:
+  - id: SYS-002
+    reason: It asks for registered planar views; the software follows it more closely now.
+  - id: SWDD-003
+    reason: The axial overlay does not use these sections.
+  - id: SWDD-004
+    reason: Tools of the axial view do not use these sections.
+    covers:
+    - SRS-007
+    - SRS-011
+    - SRS-037
+  - id: SRS-008
+    reason: Contours on a slice are still kept apart from each other as before.
+  - id: SRS-014
+    reason: Boolean and margin work on image slices and do not use these sections.
+  - id: SRS-050
+    reason: A sagittal or coronal edit still writes to the image slices it reaches, starting from what the view shows.
+  - id: SRS-051
+    reason: Refusals and undo of these edits are not changed.
+  - id: SRS-052
+    reason: The outlines to edit are traced from the same section, which is now right on uneven series.
+  - id: SRS-058
+    reason: The slice masks are not changed.
+  - id: SWDD-021
+    reason: Slice actions work on the axial slice.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The views exist; their contours are placed rightly.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-012 now says on which rows a contour is drawn.
+    items:
+    - SRS-012
+  - dimension: architecture
+    verdict: required
+    reason: How slices are shared out on a series with added planes.
+    items:
+    - SWDD-016
+  - dimension: risk
+    verdict: not_required
+    reason: No new hazard; the views follow the image more closely.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test point T7.
+    items:
+    - SRS-012
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: Controls and texts stay.
+    items: []
