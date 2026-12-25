@@ -2,8 +2,8 @@ import type { ContourSlice, Volume } from '@contourlab/shared-types';
 import { worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import { maskToContourSlices, rasterizeContoursToMask } from './sliceMask';
 
-// An edit is worked out on the voxel mask of a slice, and contours traced from a mask follow its pixels.
-// Only the pieces an edit reaches are traced again; the others keep the outlines they were drawn with.
+// An edit in the sagittal or coronal view is worked out on the voxel mask of a slice, and contours traced
+// from a mask follow its pixels. Only the pieces an edit reaches are traced again; the others keep the outlines they were drawn with.
 
 type Box = [minI: number, minJ: number, maxI: number, maxJ: number];
 
@@ -80,7 +80,7 @@ export function redrawSlice(
   volume: Volume,
   start: Uint8Array,
   next: Uint8Array,
-  isRemoved: ((pixel: number) => boolean) | null,
+  isRemoved: (pixel: number) => boolean,
   slicePosition: number,
   referencedSOPInstanceUID: string
 ): ContourSlice[] | null {
@@ -104,7 +104,7 @@ export function redrawSlice(
     const outline = outlinePixels(group, volume);
     const mask = groups.length === 1 ? start : rasterizeContoursToMask(group, volume);
     const isThin = !mask.includes(1);
-    if (isThin && isRemoved && outline.length > 0 && outline.every(isRemoved)) {
+    if (isThin && outline.length > 0 && outline.every(isRemoved)) {
       removed = true;
       continue;
     }

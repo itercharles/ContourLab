@@ -5,6 +5,7 @@ derives_from:
 content: |
   Dragging the Brush shall paint the area a circle of the brush size sweeps into the active structure: in the axial view on the slice shown, in the sagittal and coronal views as SRS-050 says. Dragging the Eraser shall remove that area. A Brush stroke whose circle at the start touches the structure as shown shall add when its centre is inside the structure and remove when its centre is outside (pushing the edge in); a stroke whose starting circle does not touch the structure adds; Shift held at the start makes a Brush stroke remove. The size shall be a diameter in millimetres, the same on every view and zoom, shown as a circle at the pointer and changed with the size control, Shift with the mouse wheel, or the [ and ] keys, within 1 to 50 mm. The swept area shall be shown while dragging, drawn in the structure's colour when the stroke adds and as an erase outline when it removes, and applied on release as one undoable step; a click without moving paints one circle.
   Pieces on the slice that the stroke does not reach shall keep the outlines they were drawn with. The Eraser shall also remove a piece too thin to cover the centre of a pixel.
+  In the axial view a stroke shall add or remove the area of the circle as it is, also when the circle is smaller than a pixel, and the outline shall change only where the stroke passes. A stroke shall end at the edge of the image.
 testing: |
   T1: Given a contour on the axial slice shown, a Brush drag starting inside it and leaving it gives one contour covering the old one and the swept area; other slices are unchanged.
   T2: Given a Brush drag whose centre starts just outside the contour with the circle touching it, the swept area is removed; given a Brush drag starting away from the structure, the swept area is added as a separate piece.
@@ -13,6 +14,7 @@ testing: |
   T5: Given a Brush stroke that will add and one that will remove (started outside with the circle touching, or with Shift), the preview shows the stroke in the structure's colour for the first and as an erase outline for the second before release.
   T6: Given a stroke, nothing changes until release and one undo restores the contours as before the stroke; a click without moving paints one circle.
   T7: Given several pieces on a slice, a stroke that adds to or removes from one of them leaves the others point for point; the eraser removes a piece thinner than a pixel; a stroke that reaches nothing changes nothing.
+  T8: Given a click in the axial view with a radius from 0.5 to 25 mm, the painted area is that of the circle to within 1 %; a drag paints the area it sweeps; the points of an outline away from the stroke stay; twenty strokes at one place of the rim do not change the rest; a stroke past the edge of the image ends there.
 verification_criteria: |-
   T1 to T6: a Brush or Eraser drag adds or removes exactly the area the circle sweeps, decides and shows add or remove from where it starts as stated, keeps its size in millimetres, and is one undoable step.
 verification_method:

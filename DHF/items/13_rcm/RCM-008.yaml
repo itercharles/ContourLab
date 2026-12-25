@@ -5,6 +5,7 @@ content: |
   A margin is applied in three dimensions and compared voxel by voxel with its definition, and the user is told where it could not be applied in full (SRS-014 T13, T14).
   Interpolation of moved shapes is tested for size and place, and slices left empty are reported (SRS-014 T15, T16).
   Pieces an edit does not reach are tested to stay point for point the same (SRS-014 T17, SRS-050 T11, SRS-058 T7).
+  Boolean operations, strokes in the axial view and drawn shapes work on the outlines as drawn (CR-134) and are compared with the definition at points of random outlines (SRS-014 T18), and with exact areas (SRS-058 T8, SRS-008 T8).
 mitigates:
 - RISK-006
 implements:

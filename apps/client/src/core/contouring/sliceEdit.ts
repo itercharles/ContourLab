@@ -1,12 +1,12 @@
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
-import { voxelToWorld, worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import type { WorldPoint } from './contourOverlayUtils';
-import { redrawSlice } from './slicePieces';
+import { clipOutlines, type Point } from './sliceOutlineClip';
+import { clipSlice, sweepOutlines, toOutline, withinImage } from './sliceClip';
 import { rasterizeContoursToMask, sliceTolerance } from './sliceMask';
 
 // Edits on one axial slice: a brush or eraser stroke (the area a circle sweeps along a path) or a
-// drawn outline, added to or removed from the structure's contours on that slice through the same
-// voxel mask as the boolean, margin and plane edits. Other slices are returned untouched.
+// drawn outline, added to or removed from the structure's contours on that slice, on the outlines
+// themselves like the boolean operations. Other slices are returned untouched.
 
 export type SliceOperation = 'add' | 'subtract';
 
@@ -49,18 +49,6 @@ export function isWithinPath(point: number[], path: number[][], radius: number):
   return false;
 }
 
-function isInsidePolygon(polygon: Vec2[], x: number, y: number): boolean {
-  let inside = false;
-  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
-    const [xi, yi] = polygon[index];
-    const [xj, yj] = polygon[previous];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || Number.EPSILON) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 function isOnSlice(contour: ContourSlice, slicePosition: number, tolerance: number): boolean {
   return contour.isClosed && contour.points.length >= 9 && Math.abs(contour.slicePosition - slicePosition) <= tolerance;
 }
@@ -71,46 +59,10 @@ export function sliceMaskAt(contours: ContourSlice[], volume: Volume, slicePosit
   return rasterizeContoursToMask(contours.filter((contour) => isOnSlice(contour, slicePosition, tolerance)), volume);
 }
 
-/** The mask of a region on the slice grid of `volume`. */
-export function regionMask(region: SliceRegion, volume: Volume, slicePosition: number): Uint8Array {
-  const [width, height] = volume.dimensions;
-  const mask = new Uint8Array(width * height);
-  const k = worldToContinuousVoxel([volume.origin[0], volume.origin[1], slicePosition], volume)[2];
-
-  if (region.kind === 'sweep') {
-    if (region.path.length === 0 || region.radiusMm <= 0) return mask;
-    const voxels = region.path.map((point) => worldToContinuousVoxel(point, volume));
-    const reachI = region.radiusMm / Math.abs(volume.spacing[0]);
-    const reachJ = region.radiusMm / Math.abs(volume.spacing[1]);
-    const iMin = Math.max(0, Math.ceil(Math.min(...voxels.map((v) => v[0])) - reachI));
-    const iMax = Math.min(width - 1, Math.floor(Math.max(...voxels.map((v) => v[0])) + reachI));
-    const jMin = Math.max(0, Math.ceil(Math.min(...voxels.map((v) => v[1])) - reachJ));
-    const jMax = Math.min(height - 1, Math.floor(Math.max(...voxels.map((v) => v[1])) + reachJ));
-    const path = region.path.map((point) => [point[0], point[1]]);
-    for (let j = jMin; j <= jMax; j += 1) {
-      for (let i = iMin; i <= iMax; i += 1) {
-        const world = voxelToWorld([i, j, k], volume);
-        if (isWithinPath([world[0], world[1]], path, region.radiusMm)) mask[j * width + i] = 1;
-      }
-    }
-    return mask;
-  }
-
-  const polygon: Vec2[] = region.points.map((point) => {
-    const voxel = worldToContinuousVoxel(point, volume);
-    return [voxel[0], voxel[1]];
-  });
-  if (polygon.length < 3) return mask;
-  const iMin = Math.max(0, Math.ceil(Math.min(...polygon.map((p) => p[0]))));
-  const iMax = Math.min(width - 1, Math.floor(Math.max(...polygon.map((p) => p[0]))));
-  const jMin = Math.max(0, Math.ceil(Math.min(...polygon.map((p) => p[1]))));
-  const jMax = Math.min(height - 1, Math.floor(Math.max(...polygon.map((p) => p[1]))));
-  for (let j = jMin; j <= jMax; j += 1) {
-    for (let i = iMin; i <= iMax; i += 1) {
-      if (isInsidePolygon(polygon, i, j)) mask[j * width + i] = 1;
-    }
-  }
-  return mask;
+function regionOutlines(region: SliceRegion, volume: Volume): Point[][] {
+  const outlines =
+    region.kind === 'sweep' ? sweepOutlines(region.path, region.radiusMm, volume) : [toOutline(region.points.flat(), volume)];
+  return withinImage(outlines, volume);
 }
 
 /**
@@ -126,21 +78,13 @@ export function applySliceEdit(
   operation: SliceOperation
 ): ContourSlice[] | null {
   const tolerance = sliceTolerance(volume);
-  const start = sliceMaskAt(contours, volume, target.slicePosition);
-  const area = regionMask(region, volume, target.slicePosition);
-  const next = new Uint8Array(start.length);
-  for (let index = 0; index < start.length; index += 1) {
-    const value = operation === 'add' ? start[index] | area[index] : start[index] & (area[index] ^ 1);
-    next[index] = value;
-  }
-
   const kept = contours.filter((contour) => !isOnSlice(contour, target.slicePosition, tolerance));
-  const written = redrawSlice(
+  const written = clipSlice(
     contours.filter((contour) => isOnSlice(contour, target.slicePosition, tolerance)),
+    regionOutlines(region, volume),
+    [],
     volume,
-    start,
-    next,
-    operation === 'subtract' ? (pixel) => area[pixel] === 1 : null,
+    operation === 'add' ? 'union' : 'subtract',
     target.slicePosition,
     target.sopInstanceUID
   );
@@ -148,19 +92,21 @@ export function applySliceEdit(
   return [...kept, ...written].sort((a, b) => a.slicePosition - b.slicePosition);
 }
 
-/** Whether a drawn outline covers any pixel of the structure on that slice. */
+/** Whether a drawn outline covers any part of the structure on that slice. */
 export function outlineTouchesSlice(
   contours: ContourSlice[],
   volume: Volume,
   slicePosition: number,
   points: WorldPoint[]
 ): boolean {
-  const start = sliceMaskAt(contours, volume, slicePosition);
-  const area = regionMask({ kind: 'outline', points }, volume, slicePosition);
-  for (let index = 0; index < start.length; index += 1) {
-    if (start[index] && area[index]) return true;
-  }
-  return false;
+  const tolerance = sliceTolerance(volume);
+  const drawn = contours.filter((contour) => isOnSlice(contour, slicePosition, tolerance));
+  const { keptSource, keptOther, loops } = clipOutlines(
+    drawn.map((contour) => toOutline(contour.points, volume)),
+    regionOutlines({ kind: 'outline', points }, volume),
+    'intersect'
+  );
+  return keptSource.length + keptOther.length + loops.length > 0;
 }
 
 /**
