@@ -2,7 +2,7 @@ id: CR-135
 title: |-
   Redesign the DVH view: dose cursor, structure table, goals on the plot and a large view
 description: The owner asked for a new design of the DVH, along the lines of common treatment planning systems. Today the plot is a small drawing with fixed proportions in one quadrant that cannot be made larger. One curve can be read at a time. Structures are chosen, and statistics and clinical goals read, in another panel. The dose axis turns to percent as soon as a reference dose is set, without a choice. A reviewer needs to compare all structures at one dose, and to see which goals the curves miss.
-status: develop
+status: completed
 affected_items:
 - RCM-022
 - SRS-019
