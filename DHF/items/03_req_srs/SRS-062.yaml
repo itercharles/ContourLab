@@ -2,12 +2,18 @@ id: SRS-062
 title: Software shall plot the cumulative DVH of the selected structures in the fourth viewport
 derives_from:
 - SYS-025
-content: When a dose is loaded, the fourth viewport shall offer a choice between the 3D view and a DVH plot. The plot shall draw one curve per selected structure in the structure's colour, with dose on the horizontal axis in the unit in use and volume on the vertical axis in percent or cm3 as the user chooses. Pointing at a curve shall show the structure name, dose and volume at that point. An incomplete structure's curve shall be drawn dashed and named as incomplete in the legend.
+content: |
+  When a dose is loaded, the fourth viewport shall offer a choice between the 3D view and a DVH plot. The plot shall draw one curve per selected structure in the structure's colour, with dose on the horizontal axis in the unit in use and volume on the vertical axis in percent or cm3 as the user chooses. Pointing at a curve shall show the structure name, dose and volume at that point. An incomplete structure's curve shall be drawn dashed and named as incomplete in the legend.
+  The DVH view shall list the structures of the image set, each with its colour, a box that plots it or takes it off, and its volume at the dose read: the dose under the pointer, which a vertical line marks, or else a dose kept by a click, which is the dose entered for the volume statistic. Pointing at a curve or at a structure's row shall highlight the curve. When the view fills the work area the list shall also give the structure's volume and dose statistics. The user shall choose Gy or percent for the dose, percent only while a reference dose is set. Each clinical goal of a plotted structure that has one point on the plot (a dose to a volume, a volume at a dose, a maximum or a minimum) shall be marked there, with a sign for at least or at most and the verdict of the goal list.
 verification_method:
 - Test
-testing: |-
+testing: |
   T1: With a dose loaded, the fourth viewport switches between the 3D view and the DVH plot; without a dose, only the 3D view is offered.
   T2: Each selected structure has a curve in its colour, and the axes follow the chosen dose unit and volume unit.
   T3: Pointing at a curve shows the structure, dose and volume of the nearest point.
   T4: An incomplete structure's curve is dashed and its legend entry says incomplete.
+  T5: The list gives each plotted structure's volume at the dose under the pointer, and at the dose kept by a click when the pointer is away; outside the axes nothing is read.
+  T6: A structure ticked in the list is plotted, its row highlights its curve, a structure without a result says so, and in the large view the statistics are listed in the chosen unit.
+  T7: The dose is in Gy or percent as chosen; percent cannot be chosen without a reference dose, and the axis is in Gy then.
+  T8: Goals are marked at their dose and volume, in percent or cm3, with the verdict of the goal list; a mean dose, a percentage without a reference dose, a volume larger than the structure and a goal of a structure that is not plotted have no mark.
 verification_criteria: Each test point passes against the DVH plot component with computed histograms.

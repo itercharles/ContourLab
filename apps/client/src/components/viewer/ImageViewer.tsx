@@ -388,7 +388,7 @@ export default function ImageViewer() {
           orientation="CORONAL"
           onReady={onReady}
         />
-        <FourthViewport className={maximizedViewport ? 'hidden' : ''} />
+        <FourthViewport className={layoutClass(maximizedViewport, 'FOURTH')} />
       </div>
     </div>
   );

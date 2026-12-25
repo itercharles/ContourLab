@@ -55,7 +55,7 @@ describe('ImageViewer maximize layout @links:SRS-019', () => {
     expect(mounted[0].classList.contains('hidden')).toBe(false);
     expect(mounted[1].classList.contains('hidden')).toBe(true);
     expect(mounted[2].classList.contains('hidden')).toBe(true);
-    expect(getByTestId('three-d').parentElement?.className).toContain('hidden');
+    expect(getByTestId('three-d').closest('.grid > div')?.className).toContain('hidden');
 
     act(() => useUIStore.getState().resetMaximizeViewport());
 
@@ -64,6 +64,20 @@ describe('ImageViewer maximize layout @links:SRS-019', () => {
       expect(mounted[i].classList.contains('hidden')).toBe(false);
       expect(mounted[i].className).not.toContain('col-span-2');
     });
-    expect(getByTestId('three-d').parentElement?.className).not.toContain('hidden');
+    expect(getByTestId('three-d').closest('.grid > div')?.className).not.toContain('hidden');
+  });
+
+  it('fills the work area with the fourth view and restores the four views @testing:T4', () => {
+    const { container, getByTestId, getByRole } = render(<ImageViewer />);
+    const fourth = getByTestId('three-d').closest('.grid > div');
+
+    act(() => getByRole('button', { name: 'Enlarge' }).click());
+    expect(fourth?.className).toContain('col-span-2');
+    planarIds.forEach((id) => expect(panelOf(container, id).classList.contains('hidden')).toBe(true));
+
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(fourth?.className).not.toContain('col-span-2');
+    planarIds.forEach((id) => expect(panelOf(container, id).classList.contains('hidden')).toBe(false));
+    expect(getByRole('button', { name: 'Enlarge' })).toBeTruthy();
   });
 });

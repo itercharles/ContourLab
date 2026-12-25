@@ -39,6 +39,8 @@ export type SidePanelTab = 'structures' | 'qa' | 'review' | 'audit';
 
 export type WLPreset = 'lung' | 'bone' | 'softTissue' | 'brain' | 'mediastinum' | 'abdomen' | 'custom';
 export type ViewportOrientation = 'AXIAL' | 'SAGITTAL' | 'CORONAL';
+/** The views that can fill the work area; FOURTH is the quadrant with the 3D view and the DVH. */
+export type MaximizableView = ViewportOrientation | 'FOURTH';
 
 interface UIState {
   activeTool: ViewerTool;
@@ -53,7 +55,7 @@ interface UIState {
   /** Result of the last Clear slice or Copy previous slice, shown on the axial view until the next action. */
   sliceActionMessage: SliceActionResult | null;
   theme: Theme;
-  maximizedViewport: ViewportOrientation | null;
+  maximizedViewport: MaximizableView | null;
   workflowStage: WorkflowStage;
   sidePanelTab: SidePanelTab;
   setActiveTool: (tool: ViewerTool) => void;
@@ -70,7 +72,7 @@ interface UIState {
   setCrosshairsEnabled: (v: boolean) => void;
   setActiveViewport: (v: ViewportOrientation | null) => void;
   setTheme: (t: Theme) => void;
-  toggleMaximizeViewport: (viewport: ViewportOrientation | null) => void;
+  toggleMaximizeViewport: (viewport: MaximizableView | null) => void;
   resetMaximizeViewport: () => void;
   setWorkflowStage: (stage: WorkflowStage) => void;
   setSidePanelTab: (tab: SidePanelTab) => void;
