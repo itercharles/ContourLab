@@ -201,6 +201,24 @@ describe('UndoRedoManager guards @links:SRS-007', () => {
     uninstall();
   });
 
+  // With Shift or Caps Lock, Windows and Linux name the key 'Z', macOS with Cmd 'z'.
+  it.each([
+    ['z', { ctrlKey: true, metaKey: true }],
+    ['Z', { ctrlKey: true, metaKey: true }],
+  ])('undoes and redoes when the browser names the key %s @testing:T12', (key, modifiers) => {
+    const uninstall = installUndoRedoKeyHandler();
+    const command = { execute: vi.fn(), undo: vi.fn(), description: 'edit' };
+    UndoRedoManager.push(command);
+    const press = (shiftKey: boolean) =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, ...modifiers, bubbles: true }));
+
+    press(false);
+    expect(command.undo).toHaveBeenCalledTimes(1);
+    press(true);
+    expect(command.execute).toHaveBeenCalledTimes(2);
+    uninstall();
+  });
+
   it('@links:SRS-037 @testing:T2 does not undo or redo with Ctrl+Z in the QA stage', () => {
     const counter = { value: 0 };
     UndoRedoManager.push(makeCounterCommand(counter));

@@ -1,0 +1,119 @@
+id: CR-129
+title: Make the redo shortcut work on Windows and Linux
+description: Ctrl+Shift+Z does nothing on Windows and Linux, and Ctrl+Z does nothing there with Caps Lock on. With either, the browser names the key "Z", and the handler looks for "z" only. SRS-007 asks for the shortcut. Reproduced with a test.
+status: develop
+affected_items:
+- SRS-007
+- SWDD-004
+reviewed_items:
+- RCM-001
+- RCM-006
+- RISK-001
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SWDD-001
+- SWDD-016
+- SWDD-021
+- SYS-004
+affected_risk_items:
+- RCM-001
+- RCM-006
+- RISK-001
+implementation_notes: The undo and redo shortcut compares the key in lower case.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: Ctrl+Shift+Z redoes on Windows and Linux, and Ctrl+Z undoes there with Caps Lock on; both did nothing.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-007
+    evidence: installUndoRedoKeyHandler returned early unless event.key was exactly z
+  unchanged:
+  - id: SYS-004
+    reason: It asks for undo and redo; the shortcut now works on more computers.
+  - id: RCM-001
+    reason: The tests of the command stack stay as they are.
+  - id: RCM-006
+    reason: Commands are still refused and the history still cleared as before.
+  - id: RISK-001
+    reason: The control stays; its estimates are not concerned by the shortcut.
+  - id: SWDD-001
+    reason: The stores are not changed.
+  - id: SRS-037
+    reason: The handler still returns early in the QA stage.
+  - id: SRS-011
+    reason: The Undo and Redo controls of the operation bar are not changed.
+  - id: SRS-012
+    reason: The overlays do not use the shortcut.
+  - id: SWDD-016
+    reason: The commands it records and undoes are not changed, only the key that starts undo and redo.
+    covers:
+    - SRS-014
+    - SRS-050
+    - SRS-051
+    - SRS-052
+    - SRS-058
+  - id: SWDD-021
+    reason: The commands it records and undoes are not changed, only the key that starts undo and redo.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SRS-008
+    reason: The commands it records and undoes are not changed, only the key that starts undo and redo.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The shortcut is asked for already.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-007 gets a test point.
+    items:
+    - SRS-007
+  - dimension: architecture
+    verdict: required
+    reason: The rule for the key is noted.
+    items:
+    - SWDD-004
+  - dimension: risk
+    verdict: not_required
+    reason: No new hazard; undo and redo keep their checks.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test point T12.
+    items:
+    - SRS-007
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The shortcut works on more computers.
+    items:
+    - SRS-007
