@@ -1,6 +1,6 @@
 import type { Structure, Volume } from '@contourlab/shared-types';
 import { logClientDebug } from '../debug/clientDebugLog';
-import { nearestSliceIndex } from '../dicom/sliceGrid';
+import { nearestSliceIndex, PLANE_TOLERANCE_MM } from '../dicom/sliceGrid';
 
 export interface MaskVolume {
   dimensions: [number, number, number];
@@ -16,6 +16,8 @@ interface SlicePolygon {
   polygon: Array<[number, number]>;
   bounds: [number, number, number, number];
   area: number;
+  /** Where the contour lies relative to the image slice its plane shows. */
+  offset_mm: number;
 }
 
 const DEFAULT_DIRECTION: [number, number, number, number, number, number, number, number, number] = [
@@ -47,13 +49,13 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
 
   // Precompute world→voxel transform for all valid contours once (was computed twice before).
   const precomputeStart = performance.now();
-  const validContours: Array<{ voxelPoints: Vec3[]; k: number; planes: number[] }> = [];
+  const validContours: Array<{ voxelPoints: Vec3[]; k: number; planes: number[]; slicePosition: number }> = [];
   for (const contour of structure.contours) {
     if (!contour.isClosed || contour.points.length < 9) continue;
     const voxelPoints = toContinuousVoxelPoints(contour.points, volume);
     if (voxelPoints.length < 3) continue;
     const avgK = voxelPoints.reduce((sum, p) => sum + p[2], 0) / voxelPoints.length;
-    validContours.push({ voxelPoints, k: avgK, planes: planesOfSlice(contour.slicePosition, volume) });
+    validContours.push({ voxelPoints, k: avgK, planes: planesOfSlice(contour.slicePosition, volume), slicePosition: contour.slicePosition });
   }
   const precomputeMs = Math.round(performance.now() - precomputeStart);
 
@@ -102,7 +104,7 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
 
   // Group polygons by slice using the already-transformed voxel points.
   const slicePolygons = new Map<number, SlicePolygon[]>();
-  for (const { voxelPoints, k: rawK, planes } of validContours) {
+  for (const { voxelPoints, k: rawK, planes, slicePosition } of validContours) {
     const polygon = voxelPoints.map(([i, j]) => [i - boundsMinI, j - boundsMinJ] as [number, number]);
     const polyBounds = getPolygonBounds(polygon, width, height);
     if (!polyBounds) continue;
@@ -112,7 +114,9 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
     for (const k of planes.length > 0 ? planes : [clamp(Math.round(rawK), boundsMinK, boundsMaxK)]) {
       const localK = k - boundsMinK;
       const polygons = slicePolygons.get(localK) ?? [];
-      polygons.push({ polygon, bounds: polyBounds, area });
+      const shown = volume.planeSlicePositions?.[k];
+      const offset_mm = shown === undefined ? (rawK - k) * volume.spacing[2] : slicePosition - shown;
+      polygons.push({ polygon, bounds: polyBounds, area, offset_mm });
       slicePolygons.set(localK, polygons);
     }
   }
@@ -121,7 +125,7 @@ export function buildStructureMaskVolume(structure: Structure, volume: Volume): 
   // versus the previous O(width × height × edges) per-pixel point-in-polygon approach.
   const rasterizeStart = performance.now();
   for (const [localK, polygons] of slicePolygons.entries()) {
-    const classifiedPolygons = classifySlicePolygons(polygons);
+    const classifiedPolygons = classifySlicePolygons(polygonsOfNearestSlice(polygons));
     for (const slicePolygon of classifiedPolygons) {
       scanlineFillPolygon(slicePolygon, localK, width, height, scalars);
     }
@@ -401,6 +405,15 @@ function isPointInPolygon(x: number, y: number, polygon: Array<[number, number]>
     if (intersects) inside = !inside;
   }
   return inside;
+}
+
+/**
+ * The contours of one slice only. On a coarser grid several slices fall on one plane; taken together,
+ * the outline of one would count as a hole in the next.
+ */
+function polygonsOfNearestSlice(polygons: SlicePolygon[]): SlicePolygon[] {
+  const nearest = polygons.reduce((best, { offset_mm }) => (Math.abs(offset_mm) < Math.abs(best) ? offset_mm : best), Infinity);
+  return polygons.filter(({ offset_mm }) => Math.abs(offset_mm - nearest) <= PLANE_TOLERANCE_MM);
 }
 
 function classifySlicePolygons(

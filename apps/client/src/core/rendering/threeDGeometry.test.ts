@@ -194,3 +194,39 @@ describe('mask on a series with uneven spacing @links:SRS-028', () => {
     expect(deriveStrideVolume(uneven, 2).planeSlicePositions).toEqual([0, 1, 6, 6, 6, 11]);
   });
 });
+
+describe('mask on a coarser grid @links:SRS-028', () => {
+  const grid: Volume = { ...volume, dimensions: [80, 80, 60], spacing: [1, 1, 3], origin: [0, 0, 0] };
+  const square = (z: number, from: number, to: number) => ({
+    referencedSOPInstanceUID: '', slicePosition: z, isClosed: true,
+    points: new Float32Array([from, from, z, to, from, z, to, to, z, from, to, z]),
+  });
+  const slices = Array.from({ length: 40 }, (_, i) => i);
+  const volumeOnGrid = (contours: Structure['contours'], stride: number) => {
+    const mask = buildStructureMaskVolume({ ...structure, contours }, deriveStrideVolume(grid, stride));
+    return (mask?.filledVoxelCount ?? 0) * stride ** 3 * 3;
+  };
+
+  it.each([1, 2, 3, 4])('stays solid when neighbouring slices fall on one plane, stride %i @testing:T8', (stride) => {
+    // The outline shrinks a little on every other slice, so one always lies within the next.
+    const body = slices.map((i) => square(15 + i * 3, 10 + (i % 2) * 0.5, 70 - (i % 2) * 0.5));
+    const truth = 60 * 60 * 40 * 3;
+    expect(volumeOnGrid(body, stride) / truth).toBeGreaterThan(0.85);
+    expect(volumeOnGrid(body, stride) / truth).toBeLessThan(1.15);
+  });
+
+  it.each([1, 2, 3, 4])('keeps a hole drawn on every slice, stride %i @testing:T8', (stride) => {
+    const ring = slices.flatMap((i) => [square(15 + i * 3, 10, 70), square(15 + i * 3, 26, 54)]);
+    const truth = (60 * 60 - 28 * 28) * 40 * 3;
+    expect(volumeOnGrid(ring, stride) / truth).toBeGreaterThan(0.85);
+    expect(volumeOnGrid(ring, stride) / truth).toBeLessThan(1.15);
+  });
+
+  it('draws the nearest slice on each plane of an uneven series @testing:T8', () => {
+    const shown = [0, 1, 1, 3, 3, 5, 5, 7];
+    const uneven = { ...grid, dimensions: [80, 80, 8] as [number, number, number], spacing: [1, 1, 1] as [number, number, number], planeSlicePositions: shown };
+    const contours = [0, 1, 3, 5, 7].map((z, i) => square(z, 10 + (i % 2) * 0.5, 70 - (i % 2) * 0.5));
+    const mask = buildStructureMaskVolume({ ...structure, contours }, deriveStrideVolume(uneven, 2))!;
+    expect(mask.filledVoxelCount).toBeGreaterThan(4 * 30 * 30 * 0.85);
+  });
+});
