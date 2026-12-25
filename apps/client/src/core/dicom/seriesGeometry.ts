@@ -3,6 +3,8 @@
 // contours in the wrong place, so a series that fails here is refused with a reason the user can
 // read, instead of being loaded with silent defaults.
 
+import { layOutSlices, PLANE_TOLERANCE_MM } from './sliceGrid';
+
 export interface SliceGeometry {
   imageOrientationPatient: number[];
   imagePositionPatient: number[];
@@ -24,8 +26,6 @@ export interface SeriesGeometryReport {
 
 const ORIENTATION_TOLERANCE = 1e-3;
 const POSITION_TOLERANCE_MM = 0.01;
-// Slice spacing may differ from the first gap by this much before it counts as uneven.
-const SPACING_TOLERANCE_MM = 0.1;
 
 type Vec3 = [number, number, number];
 
@@ -115,17 +115,17 @@ export function validateSeriesGeometry(slices: SliceGeometry[]): SeriesGeometryR
     return { errors, warnings };
   }
 
-  if (gaps.length > 0) {
-    const reference = gaps[0];
-    const smallest = Math.min(...gaps);
-    const largest = Math.max(...gaps);
-    if (gaps.some((gap) => Math.abs(gap - reference) > SPACING_TOLERANCE_MM)) {
-      warnings.push(
-        `The slices are not evenly spaced (${smallest.toFixed(2)} to ${largest.toFixed(2)} mm). The image is shown ` +
-          'on a uniform grid, so slice positions, contours and volumes can be off by up to ' +
-          `${(largest - smallest).toFixed(2)} mm. Check them against the source images.`
-      );
-    }
+  const grid = layOutSlices(positions);
+  if (!grid) {
+    errors.push('Some slices lie so close together, compared with the length of the scan, that they cannot be shown at their own positions.');
+  } else if (grid.planes.length > slices.length || grid.largestShift_mm > PLANE_TOLERANCE_MM) {
+    warnings.push(
+      `The slices are not evenly spaced (${Math.min(...gaps).toFixed(2)} to ${Math.max(...gaps).toFixed(2)} mm). ` +
+        'Between slices that are farther apart the nearest image is shown again; contours are stored on the image slices.' +
+        (grid.largestShift_mm > PLANE_TOLERANCE_MM
+          ? ` Images are shown up to ${grid.largestShift_mm.toFixed(2)} mm from their position.`
+          : '')
+    );
   }
 
   return { errors, warnings };

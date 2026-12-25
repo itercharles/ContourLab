@@ -37,6 +37,7 @@ content: |
   but the client-side repository contract is vendor-neutral DICOMweb.
 
   The lists of RT Dose and RT Plan objects (useStudyRtdose, useStudyRtplans) keep each answer with the study it is for; an answer for another study than the one shown is neither shown nor kept (CR-110).
+  Uneven spacing (CR-125): Cornerstone spaces the planes of a volume evenly between the first and the last slice. sliceGrid.layOutSlices finds the coarsest even grid, of at most 800 planes, that has a plane within 0.1 mm of every slice. VolumeBuilder gives Cornerstone an image id for each plane; a plane between slices gets a second id of the nearest image (the same address with a query, or the local file added again) with the plane's position in its metadata. Volume.planeSlicePositions records which slice each plane shows. The list of instances, which edits, volumes, DVH and export use, holds the real slices only.
 implements:
 - SRS-001
 - SRS-002

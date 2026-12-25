@@ -1,0 +1,169 @@
+id: CR-125
+title: Show every image of an unevenly spaced series at its own position
+description: |-
+  1. Cornerstone puts the slices of a series on evenly spaced planes, the average distance apart. When the spacing changes within a series, an image is shown away from its position, up to centimetres, and the contours shown with it and the edits made on it belong to another slice. On a test series of 2.5 mm and then 5 mm, the image of -20 mm was shown while edits went to the slice at -12.5 mm.
+  2. The warning shown for such a series gives the difference between the largest and the smallest spacing as the largest error, which is far too small.
+  3. A contour without an image reference is shown on the neighbouring slices too when slices are thinner than 1 mm.
+  All were reproduced, the first in a browser with a real repository.
+status: develop
+affected_items:
+- RCM-007
+- SRS-001
+- SRS-012
+- SRS-028
+- SWDD-002
+- SWDD-003
+- SWDD-011
+reviewed_items:
+- RCM-002
+- RISK-002
+- SRS-002
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-014
+- SRS-029
+- SRS-033
+- SRS-037
+- SRS-043
+- SRS-045
+- SRS-046
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-070
+- SWDD-001
+- SWDD-004
+- SWDD-015
+- SWDD-016
+- SWDD-021
+- SYS-001
+- SYS-002
+- SYS-014
+affected_risk_items:
+- RCM-002
+- RCM-007
+- RISK-002
+implementation_notes: Planes are added between slices that are farther apart, so that every image stands at its own position. The slice of the axial view is found by the rule that chose the image shown.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: on a series with changing spacing images were shown away from their position and edits went to another slice than the one seen. Every image is shown at its position and edits go to it.
+  - |-
+    Behaviour delta: such a series has more planes; scrolling a wide gap shows the same image on several of them.
+  - |-
+    Behaviour delta: the warning no longer names an error that was too small.
+  - An even series is loaded as before.
+  - Stored structure sets are not changed. Contours drawn on such a series before this change may lie on another slice than intended.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-001
+    evidence: Cornerstone calculateSpacingBetweenImageIds divides the range by the number of slices, and VolumeBuilder passed the slices as they are
+  - id: SRS-012
+    evidence: ContourOverlay looked for the instance nearest to the position of the plane, which is not the position of the image on it
+  unchanged:
+  - id: RISK-002
+    reason: Uneven spacing is already named as a cause; the estimates stay.
+  - id: SWDD-001
+    reason: The stores are not changed; the shared volume type only has one more optional field.
+  - id: SWDD-004
+    reason: Edits are made and undone as before, on the slice the axial view names.
+    covers:
+    - SRS-007
+    - SRS-008
+    - SRS-011
+    - SRS-014
+    - SRS-037
+    - SRS-058
+  - id: SWDD-015
+    reason: Version history is not concerned.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SWDD-016
+    reason: Edits in the sagittal and coronal views still write to the image slices only; they work on whatever planes the volume has.
+    covers:
+    - SRS-050
+    - SRS-051
+    - SRS-052
+  - id: SWDD-021
+    reason: The tools and slice actions act on the slice the axial view names, by the same functions.
+    covers:
+    - SRS-053
+    - SRS-054
+    - SRS-055
+    - SRS-056
+    - SRS-057
+  - id: SRS-002
+    reason: The image ids of the slices and their metadata are built as before; ids for added planes use the same address.
+  - id: SRS-070
+    reason: The list of plans is not concerned.
+  - id: SRS-029
+    reason: When surfaces are made again is not changed.
+  - id: SRS-045
+    reason: The markers follow the camera only.
+  - id: SRS-046
+    reason: The camera follows patient directions only.
+  - id: SYS-001
+    reason: It asks for loading of image series; the software follows it more closely now.
+  - id: RCM-002
+    reason: The tests of tag parsing and slice sorting still hold; positions are read as before.
+  - id: SYS-002
+    reason: It asks for registered planar views; the software follows it more closely now.
+  - id: SYS-014
+    reason: It asks for the 3D view of the series and its structures, which stays.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: Loading and contouring exist; the place of images is corrected.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: SRS-001, SRS-012 and SRS-028 say where images, contours and surfaces stand.
+    items:
+    - SRS-001
+    - SRS-012
+    - SRS-028
+  - dimension: architecture
+    verdict: required
+    reason: The volume builder adds planes and the volume records the slice of each.
+    items:
+    - SWDD-002
+    - SWDD-003
+    - SWDD-011
+  - dimension: risk
+    verdict: required
+    reason: The control against wrong image geometry now covers uneven spacing.
+    items:
+    - RCM-007
+  - dimension: soup
+    verdict: not_required
+    reason: No third-party software changes; Cornerstone is given more images.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points for uneven series.
+    items:
+    - SRS-001
+    - SRS-012
+    - SRS-028
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: The same images are retrieved from the same repository.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The warning says what the user will see.
+    items:
+    - SRS-001
