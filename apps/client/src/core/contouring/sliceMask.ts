@@ -45,18 +45,6 @@ function toVoxelPolygon(points: Float32Array, volume: Volume): Vec2[] {
   return polygon;
 }
 
-function isInsidePolygon(polygon: Vec2[], x: number, y: number): boolean {
-  let inside = false;
-  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
-    const [xi, yi] = polygon[index];
-    const [xj, yj] = polygon[previous];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || Number.EPSILON) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 // Even-odd fill across all contours on the slice: a contour inside another cuts a hole, which is how
 // the rest of the application (3D mask, volume) reads nested contours.
 export function rasterizeContoursToMask(contours: ContourSlice[], volume: Volume): Uint8Array {
@@ -64,34 +52,34 @@ export function rasterizeContoursToMask(contours: ContourSlice[], volume: Volume
   const height = volume.dimensions[1];
   const mask = new Uint8Array(width * height);
   if (width <= 0 || height <= 0) return mask;
+  const turns = new Uint8Array(mask.length);
 
   for (const contour of contours) {
     const polygon = toVoxelPolygon(contour.points, volume);
     if (polygon.length < 3) continue;
 
-    let minI = Number.POSITIVE_INFINITY;
-    let maxI = Number.NEGATIVE_INFINITY;
-    let minJ = Number.POSITIVE_INFINITY;
-    let maxJ = Number.NEGATIVE_INFINITY;
-    for (const [i, j] of polygon) {
-      minI = Math.min(minI, i);
-      maxI = Math.max(maxI, i);
-      minJ = Math.min(minJ, j);
-      maxJ = Math.max(maxJ, j);
-    }
-
-    const startI = Math.max(0, Math.floor(minI));
-    const endI = Math.min(width - 1, Math.ceil(maxI));
-    const startJ = Math.max(0, Math.floor(minJ));
-    const endJ = Math.min(height - 1, Math.ceil(maxJ));
-
-    for (let j = startJ; j <= endJ; j += 1) {
-      for (let i = startI; i <= endI; i += 1) {
-        if (isInsidePolygon(polygon, i, j)) mask[j * width + i] ^= 1;
+    // Row by row: an edge that crosses the row at x turns over every pixel whose centre is left of x.
+    for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+      const [xi, yi] = polygon[index];
+      const [xj, yj] = polygon[previous];
+      const endJ = Math.min(height - 1, Math.ceil(Math.max(yi, yj)));
+      for (let j = Math.max(0, Math.floor(Math.min(yi, yj))); j <= endJ; j += 1) {
+        if (yi > j === yj > j) continue;
+        const crossing = ((xj - xi) * (j - yi)) / (yj - yi) + xi;
+        const last = Math.min(width, Math.ceil(crossing)) - 1;
+        if (last >= 0) turns[j * width + last] ^= 1;
       }
     }
   }
 
+  // A pixel is filled when an odd number of crossings lie to its right.
+  for (let j = 0; j < height; j += 1) {
+    let filled = 0;
+    for (let i = width - 1; i >= 0; i -= 1) {
+      filled ^= turns[j * width + i];
+      mask[j * width + i] = filled;
+    }
+  }
   return mask;
 }
 

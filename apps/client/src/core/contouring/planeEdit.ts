@@ -11,12 +11,12 @@ import {
 import type { WorldPoint } from './contourOverlayUtils';
 import type { InterpolationFrame } from './InterpolationEngine';
 import {
-  maskToContourSlices,
   rasterizeContoursToMask,
   sliceTolerance,
   traceMaskLoops,
 } from './sliceMask';
 import { isWithinPath } from './sliceEdit';
+import { redrawSlice } from './slicePieces';
 
 // Edits made in the sagittal and coronal views. Contours stay stored per axial slice, so an edit is
 // a region that is added to, or removed from, the structure's mask on each axial slice it reaches.
@@ -117,11 +117,11 @@ function applyCells(
     seenRows.add(row);
 
     const owner = slabs.find((slab) => row >= slab.kStart && row <= slab.kEnd);
-    const start = owner
-      ? rasterizeContoursToMask(owner.members.map((member) => member.contour), volume)
-      : new Uint8Array(width * height);
+    const drawn = owner ? owner.members.map((member) => member.contour) : [];
+    const start = rasterizeContoursToMask(drawn, volume);
     const next = new Uint8Array(start);
 
+    const cleared = new Uint8Array(start.length);
     let reached = false;
     for (let j = jRange[0]; j <= jRange[1]; j += 1) {
       for (let i = iRange[0]; i <= iRange[1]; i += 1) {
@@ -129,15 +129,25 @@ function applyCells(
         if (change === 0) continue;
         reached = true;
         next[j * width + i] = change === 1 ? 1 : 0;
+        if (change === -1) cleared[j * width + i] = 1;
       }
     }
     if (!reached) continue;
     reachedSlices += 1;
 
-    if (next.every((value, index) => value === start[index])) continue;
+    const redrawn = redrawSlice(
+      drawn,
+      volume,
+      start,
+      next,
+      (pixel) => cleared[pixel] === 1,
+      frame.sliceLocation,
+      frame.sopInstanceUID
+    );
+    if (!redrawn) continue;
     changedSlices += 1;
     replacedPositions.push(frame.sliceLocation);
-    written.push(...maskToContourSlices(next, volume, frame.sliceLocation, frame.sopInstanceUID));
+    written.push(...redrawn);
   }
 
   if (changedSlices === 0) return { contours, reachedSlices, changedSlices };
