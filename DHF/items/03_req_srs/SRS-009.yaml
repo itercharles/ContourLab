@@ -24,5 +24,6 @@ testing: |
   T9: Given a restored draft, the series is marked as having changes to push.
   T10: Given a structure set loaded from the repository and not edited, no local draft is written.
   T11: Given an edit made while an earlier one is being stored, or just before another image set is shown, the local draft holds it, and restoring that draft shows its structure set.
+  T12: Given a structure set saved in the repository at a local time, a draft stored five minutes earlier is older and one stored five minutes later is newer, in time zones west and east of UTC.
 verification_criteria: |-
   Structure drafts survive a JSON round trip including their Float32Array points, an unsupported version number is rejected with a descriptive error, export returns only the requested series, and replace swaps only that series. T5: the draft of a series can be deleted and is then not restored. T6 and T7: a draft older than the repository's structure set is not restored unless the user agrees, and an unreachable repository does not stop a draft being restored. T8 to T10: opening a patient never replaces an unpushed draft without asking, a restored draft can be pushed, and an unedited repository structure set leaves no draft. T11: no edit is missing from the draft because of when it was made.
