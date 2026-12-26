@@ -3,7 +3,7 @@ title: Plot the DVH of the structures shown and always offer the DVH view
 description: |-
   The owner did not find the DVH view: its switch appears only once a dose is loaded, and nothing says so. The owner also asked that whether a DVH curve is shown follows whether its structure is shown, without a control of its own. The 3D | DVH switch is so always there; without a dose the DVH view says what is missing and offers the doses of the study to load. The boxes that chose structures for the DVH, in the dose panel and in the DVH view, go: the structures shown in the structure list are plotted and have their statistics listed.
   Defect found on the way: a structure whose contours changed while it was not chosen for the DVH kept its old curve and statistics when it was chosen again. Also, since a body outline is now plotted without being asked for, its result is handed over from the worker instead of copied, which held up the page for over a second.
-status: develop
+status: completed
 affected_items:
 - SYS-025
 - SRS-059
