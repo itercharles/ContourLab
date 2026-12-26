@@ -3,7 +3,7 @@ title: Take the buttons off the 3D view and put its settings in the right-click 
 description: |-
   The owner finds too many buttons on the 3D view and asks to follow the display and operation of the main treatment planning systems. The row of buttons above the picture goes. Dragging or the arrow keys turn the picture, a click on a letter of the orientation markers looks from that side, and the right-click menu holds the rest: the six directions, the CT surface, the isodose surface, reset and refresh.
   Defect found on the way: when the images have no surface to show, the scene counted as framed, so the structures drawn after them were shown far too close until a reset.
-status: develop
+status: completed
 affected_items:
 - SYS-014
 - SYS-022
