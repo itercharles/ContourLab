@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { isPlotted } from '../../core/dose/dvh';
 import { goalMarkers } from '../../core/dose/dvhGoalMarkers';
 import { isDvhResult, useDoseStore } from '../../core/store/doseStore';
 import { useUIStore } from '../../core/store/uiStore';
@@ -40,7 +41,6 @@ function Units<T extends string>({ name, choices, value, onChange }: { name: str
 export default function DvhPlot() {
   const grid = useDoseStore((s) => s.grid);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
-  const selected = useDoseStore((s) => s.selectedStructureIds);
   const dvh = useDoseStore((s) => s.dvh);
   const goals = useDoseStore((s) => s.goals);
   const volumeUnit = useDoseStore((s) => s.volumeUnit);
@@ -48,18 +48,18 @@ export default function DvhPlot() {
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
   const isLarge = useUIStore((s) => s.maximizedViewport === 'FOURTH');
   const structures = useDoseStructures();
+  const plotted = useMemo(() => structures.filter(isPlotted), [structures]);
   const [cursorGy, setCursorGy] = useState<number | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const curves: DvhCurve[] = useMemo(
     () =>
-      selected.flatMap((id) => {
+      plotted.flatMap(({ id, name, color }) => {
         const entry = dvh[id];
-        const structure = structures.find((s) => s.id === id);
-        if (!structure || !isDvhResult(entry) || !entry.stats) return [];
-        return [{ id, name: structure.name, colour: rgb(structure.color), result: entry }];
+        if (!isDvhResult(entry) || !entry.stats) return [];
+        return [{ id, name, colour: rgb(color), result: entry }];
       }),
-    [selected, dvh, structures]
+    [dvh, plotted]
   );
   const markers = useMemo(
     () => goalMarkers(goals, structures, curves.map((c) => c.id), dvh, referenceDoseGy),
@@ -116,13 +116,13 @@ export default function DvhPlot() {
           />
           {curves.length === 0 ? (
             <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-12 text-center text-gray-400">
-              {structures.length === 0 ? 'No structures on this image set.' : selected.length === 0 ? 'Tick structures to plot their DVH.' : 'No curve to plot yet.'}
+              {structures.length === 0 ? 'No structures on this image set.' : plotted.length === 0 ? 'Show a structure in the structure list to plot its DVH.' : 'No curve to plot yet.'}
             </p>
           ) : null}
         </div>
         <DvhPlotTable
-          structures={structures}
-          selected={selected}
+          structures={plotted}
+          hiddenCount={structures.filter((structure) => structure.isVisible === false).length}
           dvh={dvh}
           full={isLarge}
           percentOfGy={percentOfGy}
@@ -130,7 +130,6 @@ export default function DvhPlot() {
           readGy={cursorGy ?? vdQueryGy}
           highlightedId={highlightedId}
           onHighlight={setHighlightedId}
-          onToggle={store.toggleStructure}
         />
       </div>
     </div>

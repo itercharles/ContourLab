@@ -250,8 +250,8 @@ export interface DvhResult {
   curveDoseGy: number[];
   curveVolumeFraction: number[];              // of the inside volume, 1 at dose 0
   /** Voxel doses sorted descending with cumulative weights, for Vd queries. */
-  sortedDoseGy: number[];
-  cumulativeVolumeCc: number[];
+  sortedDoseGy: Float64Array;
+  cumulativeVolumeCc: Float64Array;
 }
 
 export type ClinicalGoalKind = 'dose-at-volume' | 'mean' | 'max' | 'min' | 'volume-at-dose';

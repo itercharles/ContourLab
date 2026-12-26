@@ -47,7 +47,6 @@ interface DoseState {
   opacity: number;
   thresholdFraction: number;
   isodoseLevels: number[];          // percent of the reference dose, or of the maximum when none
-  selectedStructureIds: string[];
   dvh: Record<string, DvhEntry>;
   revisions: Record<string, number>;
   vdQueryGy: number | null;
@@ -78,9 +77,9 @@ interface DoseState {
   setOpacity: (opacity: number) => void;
   setThresholdFraction: (fraction: number) => void;
   setIsodoseLevels: (levels: number[]) => void;
-  toggleStructure: (structureId: string) => void;
   bumpRevision: (structureId: string) => number;
   setDvhEntry: (structureId: string, entry: DvhEntry) => void;
+  dropDvhEntry: (structureId: string) => void;
   setVdQueryGy: (gy: number | null) => void;
   setFourthViewMode: (mode: '3d' | 'dvh') => void;
   setVolumeUnit: (unit: 'percent' | 'cc') => void;
@@ -112,7 +111,7 @@ function keepsPlanAlone(s: DoseState, grid: DoseGrid | null): boolean {
 const COMBINED_PLAN_REASON = 'The shown dose combines two doses, so it has no single plan.';
 
 /**
- * Makes `grid` the dose drawn. Opacity, threshold, isodose levels, selected structures and goals
+ * Makes `grid` the dose drawn. Opacity, threshold, isodose levels and goals
  * stay; the reference dose and its source are cleared so one set for another dose is never applied
  * (RCM-026); the DVHs belong to the old grid and go. A loaded dose waits for its plan; a sum or
  * difference has none.
@@ -143,7 +142,6 @@ export const useDoseStore = create<DoseState>()(
     loading: false,
     loadError: null,
     ...settingsDefaults,
-    selectedStructureIds: [],
     dvh: {},
     revisions: {},
     vdQueryGy: null,
@@ -212,7 +210,6 @@ export const useDoseStore = create<DoseState>()(
         s.loading = false;
         s.loadError = null;
         s.dvh = {};
-        s.fourthViewMode = '3d';
         const keep = keepsPlanAlone(s, null);
         const plan = s.plan;
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
@@ -233,18 +230,13 @@ export const useDoseStore = create<DoseState>()(
       set((s) => {
         s.isodoseLevels = [...new Set(levels.filter((l) => Number.isFinite(l) && l > 0))].sort((a, b) => b - a);
       }),
-    toggleStructure: (structureId) =>
-      set((s) => {
-        s.selectedStructureIds = s.selectedStructureIds.includes(structureId)
-          ? s.selectedStructureIds.filter((id) => id !== structureId)
-          : [...s.selectedStructureIds, structureId];
-      }),
     bumpRevision: (structureId) => {
       const next = (get().revisions[structureId] ?? 0) + 1;
       set((s) => { s.revisions[structureId] = next; });
       return next;
     },
     setDvhEntry: (structureId, entry) => set((s) => { s.dvh[structureId] = entry as never; }),
+    dropDvhEntry: (structureId) => set((s) => { delete s.dvh[structureId]; }),
     setVdQueryGy: (gy) => set((s) => { s.vdQueryGy = gy !== null && gy >= 0 ? gy : null; }),
     setFourthViewMode: (mode) => set((s) => { s.fourthViewMode = mode; }),
     setVolumeUnit: (unit) => set((s) => { s.volumeUnit = unit; }),

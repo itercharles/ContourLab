@@ -1,4 +1,4 @@
-import type { DoseGrid, Structure } from '@contourlab/shared-types';
+import type { DoseGrid, Structure, StructureSet } from '@contourlab/shared-types';
 import { DicomMetadataStore } from '../dicom/DicomMetadataStore';
 import { findRtplanMetadata, retrieveDicomWebInstance, type DicomWebInstanceRef } from '../dicom/dicomWebClient';
 import { slicePositionZ } from '../dicom/slicePosition';
@@ -7,6 +7,7 @@ import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore } from '../store/volumeStore';
 import { matchStructure } from './clinicalGoals';
 import { createDoseCombineWorker, DoseCombineClient, type CombineWorkerLike } from './doseCombineClient';
+import { isPlotted } from './dvh';
 import { createDvhWorker, DvhClient, type WorkerLike } from './dvhClient';
 import { importRtdoseArrayBuffer } from './rtdoseImport';
 import { parseRtplanMetadata } from './rtplanSummary';
@@ -222,28 +223,31 @@ export async function chooseView(view: DoseView): Promise<void> {
 }
 
 /** Structures of the active image set's active structure set: the ones a DVH can be computed for. */
-export function activeStructures(): Structure[] {
+export function activeStructures(state: { structureSets: StructureSet[]; activeStructureSetId: string | null } = useStructureStore.getState()): Structure[] {
   const { activeSeriesUID } = useVolumeStore.getState();
-  const { structureSets, activeStructureSetId } = useStructureStore.getState();
+  const { structureSets, activeStructureSetId } = state;
   const set = structureSets.find((candidate) => candidate.id === activeStructureSetId && candidate.referencedSeriesUID === activeSeriesUID);
   return set?.structures ?? [];
 }
 
 /**
- * The structures whose DVH is needed: those selected for the plot and those a clinical goal
- * matches by name (SWDD-024), so a goal is evaluated whether or not its structure is selected.
+ * The structures whose DVH is needed: those shown and those a clinical goal matches by name
+ * (SWDD-024), so a goal is evaluated whether or not its structure is shown. Body outlines come
+ * last: they take seconds and would keep the others waiting.
  */
 export function dvhTargetIds(): string[] {
-  const { selectedStructureIds, goals, grid } = useDoseStore.getState();
+  const { goals, grid } = useDoseStore.getState();
   // A difference is not a dose: it has no DVH (SYS-029).
   if (grid?.derived?.operation === 'difference') return [];
   const structures = activeStructures();
-  const ids = new Set(selectedStructureIds);
+  const ids = new Set(structures.filter(isPlotted).map((structure) => structure.id));
   for (const goal of goals) {
     const match = matchStructure(goal.structureName, structures);
     if ('structure' in match) ids.add(match.structure.id);
   }
-  return [...ids];
+  const targets = structures.filter((structure) => ids.has(structure.id));
+  const isOutline = (structure: Structure) => Number(structure.type === 'EXTERNAL');
+  return targets.sort((a, b) => isOutline(a) - isOutline(b)).map((structure) => structure.id);
 }
 
 /**
@@ -293,16 +297,22 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     }, delay));
   };
 
+  // A structure edited or removed while its DVH is not needed: the old result must not come back with it.
+  const forget = (structureId: string) => {
+    clearTimeout(timers.get(structureId));
+    timers.delete(structureId);
+    client?.forget(structureId);
+    useDoseStore.getState().dropDvhEntry(structureId);
+  };
+
   const unsubscribeVolume = useVolumeStore.subscribe((state, previous) => {
     if (state.activeSeriesUID !== previous.activeSeriesUID) {
       unloadDose();
       unloadPlan();
-      // Structure ids come from ROI numbers, so another image set has the same ones for other structures.
-      useDoseStore.setState({ selectedStructureIds: [] });
     }
   });
 
-  // A target with no DVH entry yet (newly selected, newly matched by a goal after a rename, an added
+  // A target with no DVH entry yet (newly shown, newly matched by a goal after a rename, an added
   // structure, another RTSTRUCT or structure set) is computed now, so no goal is left evaluating.
   const scheduleMissing = () => {
     const { grid, dvh } = useDoseStore.getState();
@@ -315,7 +325,7 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
       // A difference is never given to the DVH worker (SWDD-027).
       ensureClient().setGrid(state.grid?.derived?.operation === 'difference' ? null : state.grid);
       if (state.grid) dvhTargetIds().forEach((id) => schedule(id, 0));
-    } else if (state.selectedStructureIds !== previous.selectedStructureIds || state.goals !== previous.goals) {
+    } else if (state.goals !== previous.goals) {
       scheduleMissing();
     }
   });
@@ -324,15 +334,12 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     if (state.structureSets === previous.structureSets && state.activeStructureSetId === previous.activeStructureSetId) return;
     if (!useDoseStore.getState().grid) return;
     const targets = new Set(dvhTargetIds());
-    const before = new Map<string, Structure>();
-    previous.structureSets.forEach((set) => set.structures.forEach((s) => before.set(s.id, s)));
-    for (const set of state.structureSets) {
-      for (const structure of set.structures) {
-        if (!targets.has(structure.id)) continue;
-        const prior = before.get(structure.id);
-        if (!prior || prior.contours === structure.contours) continue;
-        schedule(structure.id, RECOMPUTE_DEBOUNCE_MS);
-      }
+    // Ids come from ROI numbers, so another structure set can have the same id for another structure.
+    const now = new Map(activeStructures(state).map((structure) => [structure.id, structure]));
+    for (const before of activeStructures(previous)) {
+      if (now.get(before.id)?.contours === before.contours) continue;
+      if (targets.has(before.id)) schedule(before.id, RECOMPUTE_DEBOUNCE_MS);
+      else forget(before.id);
     }
     scheduleMissing();
   });
