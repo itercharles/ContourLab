@@ -2,7 +2,7 @@ id: CR-137
 title: Maximize the 3D and DVH views from the right-click menu
 description: |-
   The owner asked that the 3D view has no Enlarge button and is maximized from the right-click menu like the other views, and asked about the DVH view as well. The two share the fourth quadrant and its button, so both change: the button goes, and a right-click on the 3D view or the DVH view offers Maximize View or Restore View, as on the axial, sagittal and coronal views. Escape restores the four views as before.
-status: develop
+status: completed
 affected_items:
 - SRS-018
 - SRS-019
