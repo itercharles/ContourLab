@@ -5,6 +5,7 @@ import { chooseView, removeSecondDose, unloadDose } from '../../core/dose/doseRe
 import { isPlotted, volumeAtLeast } from '../../core/dose/dvh';
 import { formatDifference, formatDose, isDvhResult, useDoseStore, type DoseView } from '../../core/store/doseStore';
 import ClinicalGoalsSection from './ClinicalGoalsSection';
+import DoseLegend from './DoseLegend';
 import PlanSummary from './PlanSummary';
 import { useDoseStructures } from './useDoseStructures';
 
@@ -66,13 +67,17 @@ export default function DosePanel() {
 
   return (
     <section className="max-h-[55%] shrink-0 overflow-y-auto border-t border-[var(--color-border)] text-xs" aria-label="Dose" data-testid="dose-panel">
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-header)] px-3 py-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">{grid || loading || loadError ? 'Dose' : 'Plan'}</span>
-        {grid ? (
-          <button type="button" onClick={unloadDose} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-            Unload
-          </button>
-        ) : null}
+      {/* The legend stays in sight while the panel scrolls: the views themselves carry none. */}
+      <div className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-header)]">
+        <div className="flex items-center justify-between px-3 py-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">{grid || loading || loadError ? 'Dose' : 'Plan'}</span>
+          {grid ? (
+            <button type="button" onClick={unloadDose} className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              Unload
+            </button>
+          ) : null}
+        </div>
+        <DoseLegend className="px-3 pb-1.5" />
       </div>
       {loading ? <p className="px-3 py-2 text-blue-400">Loading dose…</p> : null}
       {loadError ? <p role="alert" className="px-3 py-2 text-red-400" data-testid="dose-load-error">{loadError}</p> : null}

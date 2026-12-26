@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DvhResult } from '@contourlab/shared-types';
 import type { DvhGoalMarker } from '../../core/dose/dvhGoalMarkers';
 
@@ -55,7 +55,7 @@ export default function DvhPlotChart({
   const [size, setSize] = useState(DEFAULT_SIZE);
   const [hover, setHover] = useState<{ x: number; y: number; text: string } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = boxRef.current;
     if (!element) return;
     const measure = () => {

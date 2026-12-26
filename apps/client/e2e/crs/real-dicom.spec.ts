@@ -275,10 +275,11 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(panel.getByTestId('dose-summary')).toContainText('PLAN', { timeout: 30_000 });
     await expect(panel.getByTestId('dose-summary')).toContainText('Gy');
 
-    // On the images: wash, legend and isodose lines in every planar view.
+    // On the images: wash and isodose lines in every planar view, and one legend for all of them in the dose panel.
+    await expect(panel.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
+    await expect(page.getByTestId('dose-legend')).toHaveCount(1);
     for (const id of VIEWPORTS) {
       const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
-      await expect(view.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
       await expect
         .poll(async () => view.locator('[data-testid="isodose-line"]').evaluateAll((paths) => paths.filter((p) => (p.getAttribute('d') ?? '') !== '').length))
         .toBeGreaterThan(0);
@@ -296,12 +297,13 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     // And the DVH plot in the fourth viewport.
     await page.getByRole('button', { name: 'DVH', exact: true }).click();
     await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
-    await expect(page.getByTestId('dvh-legend')).toContainText('HOT');
+    // The structure list beside it is the only one: the plot has the width of the view.
+    await expect(page.getByTestId('dvh-plot').getByRole('table')).toHaveCount(0);
+    await expect(page.getByTestId('dvh-notes')).toHaveCount(0);
 
     // The eye in the structure list takes the curve and the statistics off and puts them back.
     await page.getByRole('button', { name: 'Hide HOT', exact: true }).click();
     await expect(page.getByTestId('dvh-curve')).toHaveCount(1);
-    await expect(page.getByTestId('dvh-legend')).toContainText('1 hidden, not plotted');
     await expect(hot).toHaveCount(0);
     await page.getByRole('button', { name: 'Show HOT', exact: true }).click();
     await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
@@ -525,10 +527,12 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await expect(panel.getByTestId('difference-not-available')).toBeVisible();
     for (const id of VIEWPORTS) {
       const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
-      await expect(view.getByTestId('dose-legend')).toContainText('Difference (second − first, Gy)');
-      await expect(view.getByTestId('dose-legend')).toContainText('No difference of 0.01 Gy or more');
+      await expect(view.getByTestId('dose-layer')).toBeVisible();
       await expect(view.locator('[data-testid="isodose-line"]')).toHaveCount(0);
     }
+    await expect(page.getByTestId('dose-legend')).toHaveCount(1);
+    await expect(panel.getByTestId('dose-legend')).toContainText('Difference (second − first, Gy)');
+    await expect(panel.getByTestId('dose-legend')).toContainText('No difference of 0.01 Gy or more');
   });
 
   test('@links:CRS-017 @testing:T2 the sum of two doses is reviewed like a dose: twice the dose, with its DVH and the double-counting warning', async ({ page }) => {
@@ -543,10 +547,7 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     // Both doses name the phantom plan, so the sum counts it twice.
     await expect(panel.getByTestId('dose-double-count-warning')).toContainText('twice');
     await expect(panel.getByTestId('plan-none')).toContainText('no single plan');
-    for (const id of VIEWPORTS) {
-      const view = page.locator(`[data-viewport-id="${id}"]`).locator('..');
-      await expect(view.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
-    }
+    await expect(panel.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
     // The 3 Gy sphere of each dose adds to 6 Gy.
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 6.00 Gy', { timeout: 30_000 });
   });

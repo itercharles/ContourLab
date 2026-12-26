@@ -4,9 +4,6 @@ import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
 import {
   createDoseSampler,
-  DIFFERENCE_FLOOR_GY,
-  differenceColour,
-  doseColour,
   gridEdgeSegments,
   ISODOSE_COLOURS,
   isolineSegments,
@@ -15,7 +12,8 @@ import {
   segmentsToPath,
   washColour,
 } from '../../core/dose/doseSampling';
-import { formatDifference, formatDose, largestDifference, percentBase, useDoseStore } from '../../core/store/doseStore';
+import { formatDifference, formatDose, percentBase, useDoseStore } from '../../core/store/doseStore';
+import DoseLegend from '../dose/DoseLegend';
 
 interface PlanarViewportLike {
   canvasToWorld: (canvasPoint: [number, number]) => [number, number, number];
@@ -24,11 +22,11 @@ interface PlanarViewportLike {
 interface DoseLayerProps {
   viewportId: string;
   viewportElement: HTMLDivElement | null;
+  /** Set on one view at most, and only while the dose panel with the legend is closed. */
+  hasLegend?: boolean;
 }
 
 const LATTICE_STEP_PX = 2;
-const WASH_SWATCHES = Array.from({ length: 12 }, (_, i) => `rgb(${doseColour(i / 11).join(', ')})`);
-const DIFFERENCE_SWATCHES = Array.from({ length: 13 }, (_, i) => `rgb(${differenceColour((i - 6) / 6).join(', ')})`);
 
 function viewportSize(viewportElement: HTMLDivElement): { width: number; height: number } {
   const rect = viewportElement.getBoundingClientRect();
@@ -39,7 +37,7 @@ function viewportSize(viewportElement: HTMLDivElement): { width: number; height:
  * The loaded dose on one planar view: colour wash, isodose lines and the grid edge, sampled through
  * the viewport's own canvasToWorld so it stays registered with the image (SRS-060, SWDD-022).
  */
-function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
+function DoseLayerContent({ viewportId, viewportElement, hasLegend }: DoseLayerProps) {
   const grid = useDoseStore((s) => s.grid);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
   const opacity = useDoseStore((s) => s.opacity);
@@ -130,8 +128,6 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
 
   if (!grid || !drawing) return null;
   const { box, lines, edge } = drawing;
-  const isDifference = grid.derived?.operation === 'difference';
-  const largest = isDifference ? largestDifference(grid) : 0;
   return (
     <div className="pointer-events-none absolute inset-0" data-testid="dose-layer">
       <canvas ref={washRef} data-testid="dose-wash" className="absolute inset-0 h-full w-full" />
@@ -155,38 +151,7 @@ function DoseLayerContent({ viewportId, viewportElement }: DoseLayerProps) {
           />
         ))}
       </svg>
-      <div className="absolute right-1 top-7 bg-black/60 px-1.5 py-1 font-mono text-[11px] text-orange-200" data-testid="dose-legend">
-        <div className="text-[10px] text-[var(--color-text-sec)]">{isDifference ? 'Difference (second − first, Gy)' : referenceDoseGy === null ? 'Isodose (Gy)' : `Isodose (% of ${referenceDoseGy.toFixed(2)} Gy)`}</div>
-        {lines.map((line) => (
-          <div key={line.level} className="flex items-center gap-1" data-testid="dose-legend-entry">
-            <span className="inline-block h-0.5 w-3" style={{ backgroundColor: line.colour }} />
-            <span>{referenceDoseGy === null ? `${line.gy.toFixed(2)} Gy (${line.level}% max)` : `${line.level}% (${line.gy.toFixed(2)} Gy)`}</span>
-          </div>
-        ))}
-        {isDifference && largest < DIFFERENCE_FLOOR_GY ? (
-          <div className="text-[10px]" data-testid="difference-legend-none">{`No difference of ${DIFFERENCE_FLOOR_GY} Gy or more`}</div>
-        ) : isDifference ? (
-          <>
-            <div className="mt-1 flex h-1.5 w-32" aria-hidden="true">
-              {DIFFERENCE_SWATCHES.map((colour, index) => <span key={index} className="flex-1" style={{ backgroundColor: colour }} />)}
-            </div>
-            <div className="flex w-32 justify-between whitespace-nowrap text-[10px]" data-testid="difference-legend-range">
-              <span>{formatDifference(-largest)}</span>
-              <span>{formatDifference(largest)}</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mt-1 flex h-1.5 w-24" aria-hidden="true">
-              {WASH_SWATCHES.map((colour) => <span key={colour} className="flex-1" style={{ backgroundColor: colour }} />)}
-            </div>
-            <div className="flex w-24 justify-between text-[10px]">
-              <span>{formatDose(thresholdFraction * grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
-              <span>{formatDose(grid.maxDoseGy, referenceDoseGy).split(' (')[0]}</span>
-            </div>
-          </>
-        )}
-      </div>
+      {hasLegend ? <DoseLegend className="absolute right-1 top-7 w-max bg-black/60 px-1.5 py-1" /> : null}
       {readout ? (
         <div className="absolute bottom-6 right-2 bg-black/60 px-1.5 py-0.5 font-mono text-xs text-orange-200" data-testid="dose-readout">
           {readout}
@@ -235,7 +200,7 @@ export class DoseErrorBoundary extends Component<{ children: ReactNode; label: s
 export default function DoseLayer(props: DoseLayerProps & { label: string }) {
   return (
     <DoseErrorBoundary label={props.label}>
-      <DoseLayerContent viewportId={props.viewportId} viewportElement={props.viewportElement} />
+      <DoseLayerContent viewportId={props.viewportId} viewportElement={props.viewportElement} hasLegend={props.hasLegend} />
     </DoseErrorBoundary>
   );
 }
