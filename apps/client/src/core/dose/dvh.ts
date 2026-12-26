@@ -1,4 +1,4 @@
-import type { ContourSlice, DoseGrid, DvhResult, Volume } from '@contourlab/shared-types';
+import type { ContourSlice, DoseGrid, DvhResult, Structure, Volume } from '@contourlab/shared-types';
 import { rasterizeContoursToMask, sliceContoursAtPosition, sliceTolerance } from '../contouring/sliceMask';
 import { voxelToWorld, worldToContinuousVoxel } from '../rendering/threeDGeometry';
 import { slabThickness } from '../structures/VolumeCalculator';
@@ -14,6 +14,11 @@ export interface DvhInput {
   volume: DvhVolume;
   /** z positions of the image slices, for the slab thickness of each slice. */
   slicePositions: number[];
+}
+
+/** A structure's curve and statistics are shown while the structure is shown (SRS-062); without contours it has none. */
+export function isPlotted(structure: Structure): boolean {
+  return structure.isVisible !== false && structure.contours.length > 0;
 }
 
 const CURVE_BIN_GY = 0.01;
@@ -67,12 +72,12 @@ export function computeDvh(grid: DoseGrid, input: DvhInput): DvhResult {
   }
 
   const order = doses.map((_, index) => index).sort((a, b) => doses[b] - doses[a]);
-  const sortedDoseGy = order.map((index) => doses[index]);
-  const cumulativeMm3: number[] = [];
+  const sortedDoseGy = Float64Array.from(order, (index) => doses[index]);
+  const cumulativeVolumeCc = new Float64Array(order.length);
   let running = 0;
-  for (const index of order) {
-    running += weights[index];
-    cumulativeMm3.push(running);
+  for (let i = 0; i < order.length; i += 1) {
+    running += weights[order[i]];
+    cumulativeVolumeCc[i] = running / 1000;
   }
   const inside = running;
   const total = inside + outside;
@@ -88,7 +93,7 @@ export function computeDvh(grid: DoseGrid, input: DvhInput): DvhResult {
     curveDoseGy: [],
     curveVolumeFraction: [],
     sortedDoseGy,
-    cumulativeVolumeCc: cumulativeMm3.map((v) => v / 1000),
+    cumulativeVolumeCc,
   };
   if (inside <= 0) return result;
 

@@ -7,7 +7,7 @@ import { computeDvh } from './dvh';
 import { DvhClient, type WorkerLike } from './dvhClient';
 import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
 import { evaluateGoal } from './clinicalGoals';
-import { activeStructures, installDoseReview, loadPlanForDose, loadRtdose } from './doseReview';
+import { activeStructures, dvhTargetIds, installDoseReview, loadPlanForDose, loadRtdose } from './doseReview';
 import { makeTestPlanMetadata } from './testRtplan';
 import { makeTestGrid } from './testDoseGrid';
 
@@ -63,7 +63,7 @@ let worker: FakeWorker;
 beforeEach(() => {
   vi.useFakeTimers();
   useDoseStore.getState().clear();
-  useDoseStore.setState({ selectedStructureIds: [], revisions: {}, goals: [] });
+  useDoseStore.setState({ revisions: {}, goals: [] });
   setupWorkspace();
   worker = new FakeWorker();
   uninstall = installDoseReview(() => worker);
@@ -199,7 +199,6 @@ describe('plan of the loaded dose', () => {
 describe('DVH recomputation', () => {
   it('recomputes the edited structure after a contour edit @links:SYS-025 @testing:T4', () => {
     useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
-    useDoseStore.getState().toggleStructure('ptv');
     vi.advanceTimersByTime(0);
     const before = useDoseStore.getState().dvh.ptv;
     expect(isDvhResult(before) && before.insideVolumeCc).toBeCloseTo(8 / 1000, 9);
@@ -211,6 +210,34 @@ describe('DVH recomputation', () => {
     expect(isDvhResult(after) && after.insideVolumeCc).toBeCloseTo(32 / 1000, 9);
     expect(isDvhResult(after) && after.revision).toBeGreaterThan(isDvhResult(before) ? before.revision : 0);
   });
+
+  it('computes the structures shown, body outlines last, and a hidden one when it is shown @links:SRS-062 @testing:T10', () => {
+    const contours = [1, 2].map((z) => square(z, 2));
+    const add = (id: string, type: Structure['type'], isVisible: boolean) => useStructureStore.getState().addStructure('ss', { id, name: id, type, color: [0, 0, 0], contours, isVisible });
+    useStructureStore.getState().updateStructure('ss', 'ptv', { type: 'EXTERNAL' });
+    add('cord', 'OAR', true);
+    add('lung', 'OAR', false);
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    expect(dvhTargetIds()).toEqual(['cord', 'ptv']);
+    vi.advanceTimersByTime(0);
+    expect(Object.keys(useDoseStore.getState().dvh).sort()).toEqual(['cord', 'ptv']);
+    useStructureStore.getState().updateStructure('ss', 'lung', { isVisible: true });
+    vi.advanceTimersByTime(0);
+    expect(isDvhResult(useDoseStore.getState().dvh.lung)).toBe(true);
+  });
+
+  it('does not show the old curve of a structure that was edited while hidden @links:SRS-062 @testing:T10', () => {
+    useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
+    vi.advanceTimersByTime(0);
+    const update = (patch: Partial<Structure>) => useStructureStore.getState().updateStructure('ss', 'ptv', patch);
+    update({ isVisible: false });
+    update({ contours: [1, 2].map((z) => square(z, 4)) });
+    update({ isVisible: true });
+    expect(useDoseStore.getState().dvh.ptv).toEqual({ status: 'recomputing' });
+    vi.advanceTimersByTime(300);
+    const after = useDoseStore.getState().dvh.ptv;
+    expect(isDvhResult(after) && after.insideVolumeCc).toBeCloseTo(32 / 1000, 9);
+  });
 });
 
 describe('clinical goals', () => {
@@ -221,10 +248,10 @@ describe('clinical goals', () => {
     return evaluateGoal(goals[0], activeStructures(), dvh, referenceDoseGy);
   };
 
-  it('computes the DVH of a goal structure that is not selected for the plot @links:SRS-063 @testing:T5', () => {
+  it('computes the DVH of a goal structure that is hidden @links:SRS-063 @testing:T5', () => {
+    useStructureStore.getState().updateStructure('ss', 'ptv', { isVisible: false });
     useDoseStore.getState().addGoal(maxGoal);
     useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
-    expect(useDoseStore.getState().selectedStructureIds).toEqual([]);
     vi.advanceTimersByTime(0);
     expect(verdict()).toEqual({ status: 'pass', achieved: { value: 2, unit: 'Gy' } });
   });

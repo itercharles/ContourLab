@@ -15,7 +15,7 @@ content: |
 
   State: core/store/doseStore.ts (Zustand + Immer) holds the loaded DoseGrid, the load error, and the settings: referenceDoseGy (null by default), opacity, thresholdFraction and isodoseLevels (percent of the reference dose, or of the maximum when none, so a new reference moves the lines). It is cleared when the active series changes. Percent display divides by the reference dose, or by maxDoseGy with the label naming the maximum, so the unit in use is always stated.
 
-  Late results (CR-110): doseReview numbers every load; unloading, changing the image set and a later load raise the number, and a load checks it after the download, after the parse and before it reports an error. A change of image set always unloads the dose and the plan and empties the structures chosen for the DVH.
+  Late results (CR-110): doseReview numbers every load; unloading, changing the image set and a later load raise the number, and a load checks it after the download, after the parse and before it reports an error. A change of image set always unloads the dose and the plan and with the dose its DVHs.
 paths:
 - apps/client/src/core/dose/rtdoseImport*
 - apps/client/src/core/dose/doseSampling*

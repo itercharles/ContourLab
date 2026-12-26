@@ -2,19 +2,21 @@ import type { ClinicalGoal } from '@contourlab/shared-types';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDoseStore } from '../../core/store/doseStore';
+import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { combineDoses } from '../../core/dose/doseCombine';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
-import { linearDvh, seedStructures } from '../dose/doseTestState';
+import { linearDvh, seedStructures, setVisible } from '../dose/doseTestState';
 import FourthViewport from './FourthViewport';
 
+const mocks = vi.hoisted(() => ({ query: vi.fn(), load: vi.fn() }));
+vi.mock('../../core/dicom/dicomWebClient', async (original) => ({ ...(await original<object>()), queryRtdoseInstancesForStudy: mocks.query }));
+vi.mock('../../core/dose/doseReview', () => ({ loadRtdose: mocks.load }));
 vi.mock('./ThreeDViewport', () => ({ default: () => <div data-testid="three-d" /> }));
 
 function loadWithCurves() {
   act(() => {
     useDoseStore.getState().setGrid(makeTestGrid({ dose: () => 60 }));
-    useDoseStore.getState().toggleStructure('ptv');
-    useDoseStore.getState().toggleStructure('cord');
     useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 20));
     useDoseStore.getState().setDvhEntry('cord', linearDvh('cord', 40, 5, false));
     useDoseStore.getState().setFourthViewMode('dvh');
@@ -37,7 +39,7 @@ beforeEach(() => {
   seedStructures();
   act(() => {
     useDoseStore.getState().clear();
-    useDoseStore.setState({ selectedStructureIds: [], volumeUnit: 'percent', dvhDoseUnit: 'percent', vdQueryGy: null, goals: [] });
+    useDoseStore.setState({ volumeUnit: 'percent', dvhDoseUnit: 'percent', vdQueryGy: null, goals: [] });
     useUIStore.getState().resetMaximizeViewport();
   });
 });
@@ -45,19 +47,43 @@ beforeEach(() => {
 afterEach(() => act(() => useDoseStore.getState().clear()));
 
 describe('DVH plot', () => {
-  it('offers 3D and DVH with a dose loaded, and only 3D without one @links:SRS-062 @testing:T1', () => {
+  it('always offers 3D and DVH, and keeps the choice when the dose goes @links:SRS-062 @testing:T1', () => {
     render(<FourthViewport />);
     expect(screen.getByTestId('three-d')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'DVH' })).toBeNull();
-    act(() => useDoseStore.getState().setGrid(makeTestGrid()));
     fireEvent.click(screen.getByRole('button', { name: 'DVH' }));
+    expect(screen.getByTestId('dvh-no-dose')).toBeTruthy();
+    act(() => useDoseStore.getState().setGrid(makeTestGrid()));
+    expect(screen.queryByTestId('dvh-no-dose')).toBeNull();
     expect(screen.getByTestId('dvh-plot')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '3D' }));
-    expect(screen.queryByTestId('dvh-plot')).toBeNull();
-    act(() => useDoseStore.getState().setFourthViewMode('dvh'));
     act(() => useDoseStore.getState().clear());
     expect(screen.queryByTestId('dvh-plot')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'DVH' })).toBeNull();
+    expect(screen.getByTestId('dvh-no-dose')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
+    expect(screen.queryByTestId('dvh-no-dose')).toBeNull();
+  });
+
+  it('without a dose says what is missing and loads a dose of the study @links:SRS-062 @testing:T9', async () => {
+    const text = () => screen.getByTestId('dvh-no-dose').textContent;
+    act(() => {
+      useVolumeStore.setState({ loadedSeries: [], activeSeriesUID: null });
+      useDoseStore.getState().setFourthViewMode('dvh');
+    });
+    render(<FourthViewport />);
+    expect(text()).toContain('Load an image set and a dose');
+    const open = (study: string) => act(async () => useVolumeStore.setState({ loadedSeries: [{ seriesUID: study, study: { studyInstanceUID: study } } as unknown as LoadedSeries], activeSeriesUID: study }));
+    mocks.query.mockResolvedValueOnce([]);
+    await open('no-dose');
+    expect(text()).toContain('no RT Dose');
+    mocks.query.mockRejectedValueOnce(new Error('Repository is away'));
+    await open('failing');
+    expect(text()).toContain('Repository is away');
+    const instance = { sopInstanceUID: 'd1', description: 'Plan A', doseType: 'PHYSICAL', summationType: 'PLAN' };
+    mocks.query.mockResolvedValueOnce([instance]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Load dose Plan A' }));
+    expect(mocks.load).toHaveBeenCalledWith(instance);
+    act(() => useDoseStore.getState().setLoadError('The dose is in relative units.'));
+    expect(screen.getByRole('alert').textContent).toContain('relative units');
   });
 
   it.each(['3d', 'dvh'] as const)('opens the view menu at the cursor on a right-click, showing %s @links:SRS-018 @testing:T6', (mode) => {
@@ -73,7 +99,7 @@ describe('DVH plot', () => {
     expect(screen.queryByRole('button', { name: 'Maximize View' })).toBeNull();
   });
 
-  it('draws a curve per selected structure in its colour, axes in the chosen units @links:SRS-062 @testing:T2', () => {
+  it('draws a curve per structure shown in its colour, axes in the chosen units @links:SRS-062 @testing:T2', () => {
     loadWithCurves();
     render(<FourthViewport />);
     const curves = screen.getAllByTestId('dvh-curve');
@@ -100,7 +126,7 @@ describe('DVH plot', () => {
     const [ptv, cord] = screen.getAllByTestId('dvh-curve');
     expect(ptv.getAttribute('stroke-dasharray')).toBeNull();
     expect(cord.getAttribute('stroke-dasharray')).toBe('5 3');
-    const legend = screen.getAllByTestId('dvh-legend-entry').map((e) => e.querySelector('label')?.textContent);
+    const legend = screen.getAllByTestId('dvh-legend-entry').map((e) => e.querySelector('td')?.textContent);
     expect(legend).toEqual(['PTV', 'Cordincomplete']);
   });
 
@@ -126,16 +152,21 @@ describe('DVH plot', () => {
     expect(reads()).toEqual(['–', '–']);
   });
 
-  it('plots a structure ticked in the view, highlights it, and shows all statistics when the view is large @links:SRS-062 @testing:T6', () => {
+  it('plots the structures shown in the structure list, highlights them, and shows all statistics when the view is large @links:SRS-062 @testing:T6', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid({ dose: () => 60 }));
       useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 20));
       useDoseStore.getState().setFourthViewMode('dvh');
+      setVisible('ptv', false);
+      setVisible('cord', false);
     });
     render(<FourthViewport />);
     expect(screen.queryAllByTestId('dvh-curve')).toHaveLength(0);
-    fireEvent.click(screen.getByLabelText('Plot PTV'));
-    fireEvent.click(screen.getByLabelText('Plot Cord'));
+    expect(screen.getByTestId('dvh-plot').textContent).toContain('Show a structure in the structure list');
+    expect(screen.getByTestId('dvh-legend').textContent).toContain('2 hidden, not plotted');
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    act(() => { setVisible('ptv', true); setVisible('cord', true); });
+    expect(screen.getByTestId('dvh-legend').textContent).not.toContain('hidden');
     expect(screen.getAllByTestId('dvh-curve')).toHaveLength(1);
     expect(row('Cord').textContent).toContain('Recomputing');
     fireEvent.mouseEnter(row('PTV'));
@@ -182,7 +213,7 @@ describe('DVH plot', () => {
       ['PTV Dmax ≤ 50 Gy: fail', 'fail'],
       ['Cord Dmax ≤ 50 Gy: not evaluated', 'not-evaluated'],
     ]);
-    fireEvent.click(screen.getByLabelText('Plot PTV'));
+    act(() => setVisible('ptv', false));
     expect(screen.getAllByTestId('dvh-goal')).toHaveLength(1);
   });
 });

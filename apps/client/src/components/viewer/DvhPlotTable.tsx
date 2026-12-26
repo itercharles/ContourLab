@@ -9,7 +9,7 @@ const COLUMNS = [
 
 interface DvhPlotTableProps {
   structures: Structure[];
-  selected: string[];
+  hiddenCount: number;
   dvh: Record<string, DvhEntry>;
   /** All statistics, or only the volume at the dose read. */
   full: boolean;
@@ -18,12 +18,11 @@ interface DvhPlotTableProps {
   readGy: number | null;
   highlightedId: string | null;
   onHighlight: (id: string | null) => void;
-  onToggle: (id: string) => void;
 }
 
-/** Every structure with its colour, a box to plot it, its volume at the dose read and, with room, its statistics (SRS-062). */
+/** The structures shown, each with its colour, its volume at the dose read and, with room, its statistics (SRS-062). */
 export default function DvhPlotTable({
-  structures, selected, dvh, full, percentOfGy, volumeUnit, readGy, highlightedId, onHighlight, onToggle,
+  structures, hiddenCount, dvh, full, percentOfGy, volumeUnit, readGy, highlightedId, onHighlight,
 }: DvhPlotTableProps) {
   const dose = (gy: number) => (percentOfGy === null ? gy.toFixed(2) : ((gy / percentOfGy) * 100).toFixed(1));
   const doseUnit = percentOfGy === null ? 'Gy' : '%';
@@ -31,7 +30,6 @@ export default function DvhPlotTable({
 
   const cells = (structure: Structure) => {
     const span = full ? COLUMNS.length + 2 : 1;
-    if (!selected.includes(structure.id)) return <td colSpan={span} />;
     const entry = dvh[structure.id];
     if (!entry || ('status' in entry && entry.status === 'recomputing')) {
       return <td colSpan={span} className="px-1 text-right text-blue-400">Recomputing…</td>;
@@ -66,20 +64,18 @@ export default function DvhPlotTable({
         <tbody>
           {structures.map((structure) => {
             const entry = dvh[structure.id];
-            const isPlotted = selected.includes(structure.id);
-            const incomplete = isPlotted && isDvhResult(entry) && !entry.complete;
+            const incomplete = isDvhResult(entry) && !entry.complete;
             return (
               <tr
                 key={structure.id}
-                data-testid={isPlotted ? 'dvh-legend-entry' : 'dvh-unplotted-entry'}
+                data-testid="dvh-legend-entry"
                 data-structure={structure.name}
                 className={`h-6 border-t border-[var(--color-border)] font-mono ${highlightedId === structure.id ? 'bg-[var(--color-hover)]' : ''}`}
                 onMouseEnter={() => onHighlight(structure.id)}
                 onMouseLeave={() => onHighlight(null)}
               >
                 <td className={`px-2 font-sans ${full ? '' : 'max-w-0 w-full'}`}>
-                  <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={isPlotted} onChange={() => onToggle(structure.id)} aria-label={`Plot ${structure.name}`} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" />
+                  <div className="flex items-center gap-1.5">
                     <svg width={12} height={6} aria-hidden="true" className="shrink-0">
                       <line x1={0} x2={12} y1={3} y2={3} stroke={rgb(structure.color)} strokeWidth={3} strokeDasharray={incomplete ? '4 2' : undefined} />
                     </svg>
@@ -87,7 +83,7 @@ export default function DvhPlotTable({
                       <span className="truncate" title={structure.name}>{structure.name}</span>
                       {incomplete ? <span className="text-yellow-400" title={`${(entry.outsideFraction * 100).toFixed(1)}% of the structure is outside the dose grid and left out.`}>incomplete</span> : null}
                     </span>
-                  </label>
+                  </div>
                 </td>
                 {cells(structure)}
               </tr>
@@ -95,6 +91,9 @@ export default function DvhPlotTable({
           })}
         </tbody>
       </table>
+      {hiddenCount > 0 ? (
+        <p className="px-2 py-1 text-[11px] text-[var(--color-text-muted)]" title="Show them in the structure list to plot them">{hiddenCount} hidden, not plotted</p>
+      ) : null}
     </div>
   );
 }

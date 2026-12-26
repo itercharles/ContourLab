@@ -85,7 +85,7 @@ beforeEach(() => {
   findPlan.mockReset();
   retrieve.mockResolvedValue(new ArrayBuffer(8));
   useDoseStore.getState().clear();
-  useDoseStore.setState({ selectedStructureIds: ['ptv'], revisions: {}, goals: [] });
+  useDoseStore.setState({ revisions: {}, goals: [] });
   setupWorkspace();
   dvhWorker = new FakeDvhWorker();
   combineWorker = new FakeCombineWorker();
@@ -282,7 +282,7 @@ describe('the dose shown', () => {
 
   it('@links:SRS-069 @testing:T3 changing the dose shown keeps the display settings and goals, clears the reference dose and marks the DVH as recomputing', async () => {
     await loadBoth();
-    useDoseStore.setState({ referenceDoseGy: 60, referenceSource: { planLabel: 'Plan', targetDescription: 'PTV' }, opacity: 0.9, thresholdFraction: 0.3, isodoseLevels: [50, 20], selectedStructureIds: ['ptv'] });
+    useDoseStore.setState({ referenceDoseGy: 60, referenceSource: { planLabel: 'Plan', targetDescription: 'PTV' }, opacity: 0.9, thresholdFraction: 0.3, isodoseLevels: [50, 20] });
     useDoseStore.getState().addGoal({ id: 'g', structureName: 'PTV', kind: 'mean', comparison: 'at-least', limit: 1, unit: 'Gy' } as never);
     await chooseView('second');
     const state = useDoseStore.getState();
@@ -291,7 +291,6 @@ describe('the dose shown', () => {
     expect(state.opacity).toBe(0.9);
     expect(state.thresholdFraction).toBe(0.3);
     expect(state.isodoseLevels).toEqual([50, 20]);
-    expect(state.selectedStructureIds).toEqual(['ptv']);
     expect(state.goals).toHaveLength(1);
     expect(state.dvh.ptv).toEqual({ status: 'recomputing' });
     await vi.advanceTimersByTimeAsync(10);

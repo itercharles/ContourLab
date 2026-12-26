@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { partialSummationWarning } from '../../core/dose/rtdoseImport';
 import { doseLabel, doubleCountingWarning } from '../../core/dose/doseCombine';
 import { chooseView, removeSecondDose, unloadDose } from '../../core/dose/doseReview';
-import { volumeAtLeast } from '../../core/dose/dvh';
+import { isPlotted, volumeAtLeast } from '../../core/dose/dvh';
 import { formatDifference, formatDose, isDvhResult, useDoseStore, type DoseView } from '../../core/store/doseStore';
 import ClinicalGoalsSection from './ClinicalGoalsSection';
 import PlanSummary from './PlanSummary';
-import { rgb, useDoseStructures } from './useDoseStructures';
+import { useDoseStructures } from './useDoseStructures';
 
 const INPUT =
   'w-16 border border-[var(--color-border)] bg-[var(--color-elevated)] px-1 py-0.5 text-xs text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
@@ -26,7 +26,7 @@ function parseOptional(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Settings of the loaded dose, the DVH statistics of the selected structures and the clinical goals (SRS-060, SRS-061, SRS-063). */
+/** Settings of the loaded dose, the DVH statistics of the structures shown and the clinical goals (SRS-060, SRS-061, SRS-063). */
 export default function DosePanel() {
   const grid = useDoseStore((s) => s.grid);
   const first = useDoseStore((s) => s.first);
@@ -42,12 +42,11 @@ export default function DosePanel() {
   const opacity = useDoseStore((s) => s.opacity);
   const thresholdFraction = useDoseStore((s) => s.thresholdFraction);
   const isodoseLevels = useDoseStore((s) => s.isodoseLevels);
-  const selected = useDoseStore((s) => s.selectedStructureIds);
   const dvh = useDoseStore((s) => s.dvh);
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
   const hasPlan = useDoseStore((s) => s.plan !== null);
   const store = useDoseStore.getState();
-  const structures = useDoseStructures();
+  const plotted = useDoseStructures().filter(isPlotted);
   const [levelsText, setLevelsText] = useState<string | null>(null);
 
   if (!grid && !loading && !loadError && !hasPlan) return null;
@@ -178,21 +177,9 @@ export default function DosePanel() {
             </p>
           ) : (<>
 
-          <div>
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--color-text-sec)]">DVH structures</div>
-            {structures.length === 0 ? <p className="text-[var(--color-text-muted)]">No structures on this image set.</p> : null}
-            <div className="max-h-32 overflow-y-auto">
-              {structures.map((structure) => (
-                <label key={structure.id} className="flex h-6 items-center gap-2 hover:bg-[var(--color-hover)]">
-                  <input type="checkbox" checked={selected.includes(structure.id)} onChange={() => store.toggleStructure(structure.id)} aria-label={`DVH for ${structure.name}`} />
-                  <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ backgroundColor: rgb(structure.color) }} />
-                  <span className="truncate">{structure.name}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+          <ClinicalGoalsSection />
 
-          {selected.length > 0 ? (
+          {plotted.length > 0 ? (
             <div>
               <div className="mb-1 flex items-center gap-2">
                 <label htmlFor="dose-vd" className="text-[var(--color-text-sec)]">V at (Gy)</label>
@@ -203,12 +190,11 @@ export default function DosePanel() {
                   <tr><th className="w-20 text-left font-normal">Structure</th><th className="text-left font-normal">Statistics</th></tr>
                 </thead>
                 <tbody>
-                  {selected.map((id) => {
-                    const structure = structures.find((s) => s.id === id);
+                  {plotted.map(({ id, name }) => {
                     const entry = dvh[id];
                     return (
-                      <tr key={id} className="border-t border-[var(--color-border)] align-top" data-testid="dvh-row" data-structure={structure?.name ?? id}>
-                        <td className="truncate py-1 pr-1">{structure?.name ?? id}</td>
+                      <tr key={id} className="border-t border-[var(--color-border)] align-top" data-testid="dvh-row" data-structure={name}>
+                        <td className="truncate py-1 pr-1">{name}</td>
                         <td className="py-1">
                           {!entry || ('status' in entry && entry.status === 'recomputing') ? (
                             <span className="text-blue-400" data-testid="dvh-recomputing">Recomputing…</span>
@@ -244,8 +230,6 @@ export default function DosePanel() {
               </table>
             </div>
           ) : null}
-
-          <ClinicalGoalsSection />
           </>)}
         </div>
       ) : null}

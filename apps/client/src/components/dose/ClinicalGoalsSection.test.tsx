@@ -16,7 +16,7 @@ beforeEach(() => {
   seedStructures();
   act(() => {
     useDoseStore.getState().clear();
-    useDoseStore.setState({ selectedStructureIds: [], goals: [], dvh: {} });
+    useDoseStore.setState({ goals: [], dvh: {} });
     useDoseStore.getState().setGrid(makeTestGrid());
   });
 });

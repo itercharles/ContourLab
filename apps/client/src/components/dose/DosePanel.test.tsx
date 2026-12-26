@@ -4,14 +4,11 @@ import { useDoseStore } from '../../core/store/doseStore';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { combineDoses } from '../../core/dose/doseCombine';
 import DosePanel from './DosePanel';
-import { linearDvh, seedStructures } from './doseTestState';
+import { linearDvh, seedStructures, setVisible } from './doseTestState';
 
 beforeEach(() => {
   seedStructures();
-  act(() => {
-    useDoseStore.getState().clear();
-    useDoseStore.setState({ selectedStructureIds: [] });
-  });
+  act(() => useDoseStore.getState().clear());
 });
 
 afterEach(() => act(() => useDoseStore.getState().clear()));
@@ -34,10 +31,10 @@ describe('DosePanel', () => {
     expect(screen.getByTestId('dose-load-error').textContent).toContain('different frame of reference');
   });
 
-  it('lists statistics per selected structure in Gy, or in percent of the reference dose, with the volume', () => {
+  it('lists statistics per structure shown in Gy, or in percent of the reference dose, with the volume', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid());
-      useDoseStore.getState().toggleStructure('ptv');
+      setVisible('cord', false);
       useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 12.5));
     });
     render(<DosePanel />);
@@ -54,7 +51,7 @@ describe('DosePanel', () => {
   it('marks a structure partly outside the grid as incomplete with the share outside @links:SYS-025 @testing:T3', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid());
-      useDoseStore.getState().toggleStructure('cord');
+      setVisible('ptv', false);
       useDoseStore.getState().setDvhEntry('cord', linearDvh('cord', 40, 8, false));
     });
     render(<DosePanel />);
@@ -64,7 +61,7 @@ describe('DosePanel', () => {
   it('marks a row as recomputing while its result is recomputed @links:SRS-061 @testing:T4', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid());
-      useDoseStore.getState().toggleStructure('ptv');
+      setVisible('cord', false);
       useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 12.5));
     });
     render(<DosePanel />);
@@ -73,11 +70,14 @@ describe('DosePanel', () => {
     expect(screen.getByTestId('dvh-recomputing').textContent).toContain('Recomputing');
   });
 
-  it('selects structures for the DVH and sets the reference dose', () => {
+  it('lists the structures shown in the structure list, with no choice of its own, and sets the reference dose @links:SRS-061 @testing:T5', () => {
     act(() => useDoseStore.getState().setGrid(makeTestGrid()));
     render(<DosePanel />);
-    fireEvent.click(screen.getByLabelText('DVH for Cord'));
-    expect(useDoseStore.getState().selectedStructureIds).toEqual(['cord']);
+    const listed = () => screen.queryAllByTestId('dvh-row').map((row) => row.getAttribute('data-structure'));
+    expect(listed()).toEqual(['PTV', 'Cord']);
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    act(() => setVisible('ptv', false));
+    expect(listed()).toEqual(['Cord']);
     fireEvent.blur(screen.getByLabelText('Reference (Gy)'), { target: { value: '60' } });
     expect(useDoseStore.getState().referenceDoseGy).toBe(60);
     fireEvent.change(screen.getByLabelText('Isodose levels (%)'), { target: { value: '100, 50' } });
@@ -146,7 +146,6 @@ describe('DosePanel, two doses', () => {
 
   it('@links:SYS-029 @testing:T5 a difference offers no reference, isodose levels, DVH, statistics or goals, and says why', () => {
     const { combined } = twoDoses();
-    act(() => useDoseStore.getState().toggleStructure('ptv'));
     act(() => useDoseStore.getState().showDose('difference', combined('difference')));
     render(<DosePanel />);
     expect(screen.getByTestId('dose-name').textContent).toBe('Boost B minus Plan A');

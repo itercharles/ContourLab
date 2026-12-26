@@ -21,7 +21,9 @@ self.onmessage = (event: MessageEvent<DvhWorkerRequest>) => {
     return;
   }
   try {
-    self.postMessage({ type: 'result', result: computeDvh(grid, input) } satisfies DvhWorkerResponse);
+    const result = computeDvh(grid, input);
+    // Handed over, not copied: the samples of a body outline are millions, and copying them holds up the page.
+    self.postMessage({ type: 'result', result } satisfies DvhWorkerResponse, [result.sortedDoseGy.buffer, result.cumulativeVolumeCc.buffer]);
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
     self.postMessage({ type: 'error', structureId: input.structureId, revision: input.revision, message: text } satisfies DvhWorkerResponse);

@@ -285,8 +285,6 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     }
 
     // DVH statistics of each structure.
-    await panel.getByLabel('DVH for HOT').check();
-    await panel.getByLabel('DVH for MID').check();
     const hot = panel.locator('[data-testid="dvh-row"][data-structure="HOT"]');
     const mid = panel.locator('[data-testid="dvh-row"][data-structure="MID"]');
     await expect(hot).toContainText('Mean 3.00 Gy', { timeout: 30_000 });
@@ -299,6 +297,19 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await page.getByRole('button', { name: 'DVH', exact: true }).click();
     await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
     await expect(page.getByTestId('dvh-legend')).toContainText('HOT');
+
+    // The eye in the structure list takes the curve and the statistics off and puts them back.
+    await page.getByRole('button', { name: 'Hide HOT', exact: true }).click();
+    await expect(page.getByTestId('dvh-curve')).toHaveCount(1);
+    await expect(page.getByTestId('dvh-legend')).toContainText('1 hidden, not plotted');
+    await expect(hot).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show HOT', exact: true }).click();
+    await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
+
+    // Without the dose the DVH view stays and offers the doses of the study.
+    await panel.getByRole('button', { name: 'Unload', exact: true }).click();
+    await page.getByTestId('dvh-no-dose').getByRole('button', { name: 'Load dose Phantom plan dose', exact: true }).click();
+    await expect(page.getByTestId('dvh-curve')).toHaveCount(2, { timeout: 30_000 });
   });
 
   test('@links:CRS-016 @testing:T2 a saved protocol applied to the plan dose shows which goals pass and which fail', async ({ page }) => {
@@ -354,7 +365,6 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(panel.getByLabel('Reference (Gy)')).toHaveValue('3');
     await expect(panel.getByTestId('reference-source')).toHaveText('from PhantomPlan, HOT');
     // The taken reference drives the readouts like a typed one: HOT sits in the uniform 3 Gy sphere.
-    await panel.getByLabel('DVH for HOT').check();
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
   });
 
@@ -514,7 +524,6 @@ test.describe('Two doses on the phantom (CR-071)', () => {
       await expect(view.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
     }
     // The 3 Gy sphere of each dose adds to 6 Gy.
-    await panel.getByLabel('DVH for HOT').check();
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 6.00 Gy', { timeout: 30_000 });
   });
 
@@ -532,8 +541,6 @@ test.describe('Two doses on the phantom (CR-071)', () => {
 
     // A dose of half the grid: only the half both cover is combined.
     await useSecondDose(page, 'Phantom plan dose (partial grid)');
-    await panel.getByLabel('DVH for HOT').check();
-    await panel.getByLabel('DVH for MID').check();
     await panel.getByRole('button', { name: 'Sum', exact: true }).click();
     await expect(panel.getByTestId('dose-name')).toHaveText('Sum of Phantom plan dose and Phantom plan dose (partial grid)', { timeout: 60_000 });
     // HOT lies beyond the half the second dose covers; MID straddles its edge.

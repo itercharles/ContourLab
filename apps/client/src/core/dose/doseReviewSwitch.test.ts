@@ -23,7 +23,7 @@ const deferred = <T>() => {
 let uninstall = () => {};
 beforeEach(() => {
   useDoseStore.getState().clear();
-  useDoseStore.setState({ selectedStructureIds: [], goals: [], plan: null });
+  useDoseStore.setState({ goals: [], plan: null });
   useVolumeStore.setState({ loadedSeries: [] as LoadedSeries[], activeSeriesUID: 'a' });
   mocks.retrieve.mockReset().mockResolvedValue(new ArrayBuffer(8));
   mocks.importDose.mockReset();
@@ -78,8 +78,8 @@ describe('a dose still being loaded when the image set changes @links:SRS-059', 
   });
 });
 
-it('the structures chosen for the DVH do not carry over to another image set, whose structures can have the same ids @links:SRS-059 @testing:T7', () => {
-  useDoseStore.getState().toggleStructure('roi-1');
+it('the DVHs do not carry over to another image set, whose structures can have the same ids @links:SRS-059 @testing:T7', () => {
+  useDoseStore.getState().setDvhEntry('roi-1', { status: 'error', message: 'of series a' });
   switchTo('b');
-  expect(useDoseStore.getState().selectedStructureIds).toEqual([]);
+  expect(useDoseStore.getState().dvh).toEqual({});
 });
