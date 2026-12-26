@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     removeActor: vi.fn(),
     getActiveCamera: vi.fn(() => camera),
     resetCamera: vi.fn(),
+    computeVisiblePropBounds: vi.fn(() => [-10, 10, -10, 10, -10, 10]),
     resetCameraClippingRange: vi.fn(),
     delete: vi.fn(),
   };
@@ -373,6 +374,15 @@ describe('threeDScene lifecycle', () => {
     const scene = newScene();
     await scene.renderSnapshot({ volume, structures: [] });
     expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
+    await scene.renderSnapshot({ volume, structures: [{ structure }] });
+    expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('frames the structures when the CT before them had no surface @links:SRS-028 @testing:T5', async () => {
+    const scene = newScene();
+    mocks.renderer.computeVisiblePropBounds.mockReturnValueOnce([1, -1, 1, -1, 1, -1]);
+    await scene.renderSnapshot({ volume, structures: [] });
+    expect(mocks.renderer.resetCamera).not.toHaveBeenCalled();
     await scene.renderSnapshot({ volume, structures: [{ structure }] });
     expect(mocks.renderer.resetCamera).toHaveBeenCalledTimes(1);
   });

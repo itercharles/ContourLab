@@ -408,13 +408,15 @@ test.describe('Dose review on the phantom (CR-064)', () => {
         return count;
       }, png.toString('base64'));
     };
-    const surface = page.getByLabel('3D isodose surface');
-    await expect(surface).toHaveValue('', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Off', exact: true }).click();
+    const choose = async (name: string | RegExp) => {
+      await page.getByLabel('3D viewport').click({ button: 'right' });
+      await page.getByRole('button', { name, exact: true }).click({ timeout: 30_000 });
+    };
+    await choose('Off');
     const before = await orange();
-    await surface.selectOption({ index: 2 });
+    await choose(/^80% /);
     await expect.poll(orange).toBeGreaterThan(before + 200);
-    await surface.selectOption({ index: 0 });
+    await choose('None');
     await expect.poll(orange).toBeLessThan(before + 50);
   });
 
@@ -453,14 +455,36 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(axial.locator('[data-testid="beam-axis"][data-beam="G90"]')).toHaveAttribute('data-in-plane', 'true');
 
     // The 3D view, seen from the front: gantry 90 comes from the side its L marker names, gantry 0 toward the viewer.
+    // A letter of the markers turns the view; then the menu does.
+    const gizmo = page.getByRole('group', { name: 'Patient orientation (3D)' });
+    const centred = async () => gizmo.locator('[data-orientation][x="0"][y="0"]').getAttribute('data-orientation');
+    await gizmo.locator('[data-orientation="L"]').click();
+    await expect.poll(centred).toBe('L');
+    // A click gives the view the focus; then an arrow key turns it, and so does a drag.
+    const markerX = async (letter: string) => Number(await gizmo.locator(`[data-orientation="${letter}"]`).first().getAttribute('x'));
+    await page.getByLabel('3D viewport').click({ position: { x: 200, y: 40 } });
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => Math.abs(await markerX('L'))).toBeGreaterThan(3);
+    const turned = await markerX('L');
+    const view = await page.getByLabel('3D viewport').boundingBox();
+    if (!view) throw new Error('no 3D view');
+    await page.mouse.move(view.x + 200, view.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(view.x + 260, view.y + 60, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.abs((await markerX('L')) - turned)).toBeGreaterThan(1);
+    await page.getByLabel('3D viewport').click({ button: 'right' });
+    // The whole menu is inside the window, also opened from the lower half.
+    const last = await page.getByRole('button', { name: 'Refresh 3D' }).boundingBox();
+    expect((last?.y ?? Infinity) + (last?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
     await page.getByRole('button', { name: 'View from anterior' }).click();
+    await expect.poll(centred).toBe('A');
     const beams = page.getByRole('group', { name: 'Beams (3D)' });
     const line = async (name: string) => {
       const g = beams.locator(`[data-beam="${name}"] line`);
       const at = async (key: string) => Number(await g.getAttribute(key));
       return { dx: (await at('x1')) - (await at('x2')), dy: (await at('y1')) - (await at('y2')) };
     };
-    const gizmo = page.getByRole('group', { name: 'Patient orientation (3D)' });
     const leftSign = Math.sign(Number(await gizmo.locator('[data-orientation="L"]').first().getAttribute('x')));
     await expect.poll(async () => Math.sign((await line('G90')).dx)).toBe(leftSign);
     const lateral = await line('G90');

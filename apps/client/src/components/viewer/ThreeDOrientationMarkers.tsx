@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { gizmoMarkers, type GizmoMarker } from '../../core/rendering/orientationGizmo';
+import { VIEW_DIRECTIONS, type ViewDirection } from '../../core/rendering/viewDirections';
 import type { ThreeDScene } from '../../core/rendering/threeDScene';
 
 // Half the width of the drawing, in SVG units; a marker at the edge of the range sits RADIUS from the centre.
@@ -14,12 +15,14 @@ function same(a: GizmoMarker[], b: GizmoMarker[]): boolean {
 
 interface ThreeDOrientationMarkersProps {
   scene: Pick<ThreeDScene, 'getCamera' | 'onCameraChange'> | null;
+  /** Clicking a letter looks at the patient from that side. */
+  onView?: (direction: ViewDirection) => void;
 }
 
 // R/L/A/P/S/I markers of the 3D view, placed where each patient direction points on the screen and
 // redrawn as the camera moves. If the camera cannot be read nothing is drawn: a missing marker is
 // better than a wrong one, because the point of the markers is to tell left from right.
-export default function ThreeDOrientationMarkers({ scene }: ThreeDOrientationMarkersProps) {
+export default function ThreeDOrientationMarkers({ scene, onView }: ThreeDOrientationMarkersProps) {
   const [markers, setMarkers] = useState<GizmoMarker[]>([]);
 
   useEffect(() => {
@@ -66,9 +69,11 @@ export default function ThreeDOrientationMarkers({ scene }: ThreeDOrientationMar
             y={-marker.y * RADIUS}
             textAnchor="middle"
             dominantBaseline="central"
-            className={`fill-amber-200 font-mono text-[12px] font-semibold ${marker.facing ? '' : 'opacity-40'}`}
+            className={`pointer-events-auto cursor-pointer fill-amber-200 font-mono text-[12px] font-semibold hover:fill-white hover:opacity-100 ${marker.facing ? '' : 'opacity-40'}`}
+            onClick={() => onView?.(marker.letter as ViewDirection)}
           >
             {marker.letter}
+            <title>{`View from ${VIEW_DIRECTIONS.find(({ direction }) => direction === marker.letter)?.name}`}</title>
           </text>
         ))}
       </svg>

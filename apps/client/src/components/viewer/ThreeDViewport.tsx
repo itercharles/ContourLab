@@ -3,7 +3,9 @@ import { logClientDebug } from '../../core/debug/clientDebugLog';
 import { ISODOSE_COLOURS } from '../../core/dose/doseSampling';
 import { percentBase, useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
+import type { ViewDirection } from '../../core/rendering/viewDirections';
 import {
   createThreeDScene,
   GpuContextLostError,
@@ -15,9 +17,18 @@ import {
 import { hasLoadedVoxels } from '../../core/rendering/threeDGeometry';
 import ThreeDBeams from './ThreeDBeams';
 import ThreeDOrientationMarkers from './ThreeDOrientationMarkers';
-import ThreeDToolbar, { type IsodoseChoice } from './ThreeDToolbar';
+import ThreeDMenu, { IsodoseSwatch, type IsodoseChoice } from './ThreeDMenu';
+import ViewportContextMenu from './ViewportContextMenu';
 
 const VOXEL_POLL_INTERVAL_MS = 250;
+
+/** The arrow keys turn the picture as dragging it does: [azimuth, elevation] in degrees. */
+const ARROW_TURNS: Record<string, [number, number]> = {
+  ArrowLeft: [-15, 0],
+  ArrowRight: [15, 0],
+  ArrowUp: [0, 10],
+  ArrowDown: [0, -10],
+};
 
 function formatThreeDError(error: unknown, context: 'init' | 'resize' | 'render' | 'reset', seriesUID?: string | null): string {
   if (error instanceof GpuUnavailableError) {
@@ -68,6 +79,9 @@ export default function ThreeDViewport() {
   const [isodoseLevel, setIsodoseLevel] = useState<number | null>(null);
   const [isIsodoseEmpty, setIsIsodoseEmpty] = useState(false);
   const [sizeRevision, setSizeRevision] = useState(0);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const isMaximized = useUIStore((state) => state.maximizedViewport === 'FOURTH');
+  const toggleMaximizeViewport = useUIStore((state) => state.toggleMaximizeViewport);
   const grid = useDoseStore((state) => state.grid);
   const referenceDoseGy = useDoseStore((state) => state.referenceDoseGy);
   const isodoseLevels = useDoseStore((state) => state.isodoseLevels);
@@ -104,6 +118,8 @@ export default function ThreeDViewport() {
   const isodose = isodoses.find(({ level }) => level === isodoseLevel) ?? null;
   const isodoseGy = isodose?.gy ?? null;
   const isodoseColour = isodose ? ISODOSE_COLOURS[isodose.index % ISODOSE_COLOURS.length] : null;
+
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   const pushDebug = useCallback((message: string) => {
     logClientDebug('ThreeDViewport', message);
@@ -346,39 +362,65 @@ export default function ThreeDViewport() {
     };
   }, [activeSeries, refreshRevision, renderSignature, visibleStructures]);
 
+  const viewFrom = (direction: ViewDirection) => changeCamera(`view direction ${direction}`, (current) => current.setViewDirection(direction));
+  const chooseCTSurface = (surface: CTSurface) => {
+    setCtSurface(surface);
+    // Bone is built when it is first asked for, which can take a moment: let the menu close first.
+    window.setTimeout(() => sceneRef.current?.setCTSurface(surface), 0);
+  };
+  const shownScene = activeSeries && !renderError ? scene : null;
+
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-black">
-      <ThreeDToolbar
-        hasSeries={activeSeries !== null}
-        hasFailed={renderError !== null}
-        ctReady={ctReady}
-        ctSurface={ctSurface}
-        isodoses={isodoses}
-        isodose={isodose}
-        onView={(direction) => changeCamera(`view direction ${direction}`, (scene) => scene.setViewDirection(direction))}
-        onReset={() => changeCamera('reset camera', (scene) => scene.resetCamera())}
-        onRotate={(azimuth, elevation) => changeCamera(`rotate ${azimuth} ${elevation}`, (scene) => scene.rotateCamera(azimuth, elevation))}
-        onCTSurface={(surface) => {
-          setCtSurface(surface);
-          sceneRef.current?.setCTSurface(surface);
+    <div
+      className="relative h-full w-full overflow-hidden bg-black"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setMenu({ x: event.clientX, y: event.clientY });
+      }}
+    >
+      <div
+        ref={containerRef}
+        className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+        aria-label="3D viewport"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          const turn = ARROW_TURNS[event.key];
+          if (!turn || renderError || event.ctrlKey || event.metaKey || event.altKey) return;
+          event.preventDefault();
+          event.stopPropagation();
+          changeCamera(`rotate ${turn.join(' ')}`, (current) => current.rotateCamera(...turn));
         }}
-        onIsodose={setIsodoseLevel}
-        onRefresh={() => setRefreshRevision((revision) => revision + 1)}
       />
-      <div className="relative min-h-0 flex-1">
-        <div ref={containerRef} className="absolute inset-0" aria-label="3D viewport" />
-        <ThreeDBeams
-          scene={activeSeries && !renderError ? scene : null}
-          volume={activeSeries?.volume ?? null}
-          patientPosition={activeSeries?.series.patientPosition ?? ''}
-          sizeRevision={sizeRevision}
-        />
-        <ThreeDOrientationMarkers scene={activeSeries && !renderError ? scene : null} />
-        <div className={`pointer-events-none absolute bottom-1 left-2 right-2 truncate font-mono text-[11px] ${renderError ? 'text-red-400' : 'text-orange-200 opacity-75'}`}>
-          {renderError ?? status}
-          {isIsodoseEmpty ? ' · No dose at the chosen isodose level' : ''}
-        </div>
+      <ThreeDBeams
+        scene={shownScene}
+        volume={activeSeries?.volume ?? null}
+        patientPosition={activeSeries?.series.patientPosition ?? ''}
+        sizeRevision={sizeRevision}
+      />
+      <ThreeDOrientationMarkers scene={shownScene} onView={viewFrom} />
+      <div className={`pointer-events-none absolute bottom-1 left-2 right-2 truncate font-mono text-[11px] ${renderError ? 'text-red-400' : 'text-orange-200 opacity-75'}`}>
+        {renderError ?? status}
+        {isodose && !renderError ? <> · <IsodoseSwatch index={isodose.index} /> {`${isodose.level}% · ${isodose.gy.toFixed(2)} Gy`}</> : null}
+        {isIsodoseEmpty ? ' · No dose at the chosen isodose level' : ''}
       </div>
+      {menu ? (
+        <ViewportContextMenu orientation="FOURTH" isMaximized={isMaximized} onMaximize={toggleMaximizeViewport} x={menu.x} y={menu.y} onClose={closeMenu}>
+          <ThreeDMenu
+            hasSeries={activeSeries !== null}
+            hasFailed={renderError !== null}
+            ctReady={ctReady}
+            ctSurface={ctSurface}
+            isodoses={isodoses}
+            isodose={isodose}
+            onView={viewFrom}
+            onReset={() => changeCamera('reset camera', (current) => current.resetCamera())}
+            onCTSurface={chooseCTSurface}
+            onIsodose={setIsodoseLevel}
+            onRefresh={() => setRefreshRevision((revision) => revision + 1)}
+          />
+        </ViewportContextMenu>
+      ) : null}
     </div>
   );
 }

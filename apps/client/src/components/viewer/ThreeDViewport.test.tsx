@@ -159,6 +159,17 @@ beforeEach(() => {
   });
 });
 
+function openMenu() {
+  fireEvent.contextMenu(screen.getByLabelText('3D viewport'), { clientX: 40, clientY: 30 });
+}
+
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+
+function choose(name: string) {
+  openMenu();
+  fireEvent.click(button(name));
+}
+
 describe('ThreeDViewport', () => {
   it('renders the live 3D viewport status instead of the old placeholder @links:SRS-028 @testing:T4 @links:SYS-014 @testing:T1', async () => {
     render(<ThreeDViewport />);
@@ -202,13 +213,15 @@ describe('ThreeDViewport', () => {
   it('lets the user reset the 3D camera @links:SYS-014 @testing:T2', async () => {
     render(<ThreeDViewport />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    choose('Reset view');
     expect(mocks.resetCamera).toHaveBeenCalledTimes(1);
   });
 
-  it('offers a button for each patient direction that sets the view from it @links:SYS-022 @testing:T1 @links:SRS-046 @testing:T2', () => {
+  it('offers in its menu a button for each patient direction that sets the view from it @links:SYS-022 @testing:T1 @links:SRS-046 @testing:T2', () => {
     render(<ThreeDViewport />);
 
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    openMenu();
     const group = screen.getByRole('group', { name: 'View from' });
     expect(group.querySelectorAll('button')).toHaveLength(6);
     const names: Array<[string, string]> = [
@@ -220,9 +233,10 @@ describe('ThreeDViewport', () => {
       ['View from inferior', 'I'],
     ];
     for (const [name, letter] of names) {
-      const button = screen.getByRole('button', { name });
-      expect(button.textContent).toBe(letter);
-      fireEvent.click(button);
+      openMenu();
+      expect(button(name).textContent).toBe(letter);
+      fireEvent.click(button(name));
+      expect(screen.queryByRole('group', { name: 'View from' })).toBeNull();
       expect(mocks.setViewDirection).toHaveBeenLastCalledWith(letter);
     }
     expect(mocks.setViewDirection).toHaveBeenCalledTimes(6);
@@ -232,8 +246,9 @@ describe('ThreeDViewport', () => {
     useVolumeStore.setState({ loadedSeries: [], activeSeriesUID: null });
     render(<ThreeDViewport />);
 
+    openMenu();
     for (const name of ['View from anterior', 'View from inferior']) {
-      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+      expect(button(name).disabled).toBe(true);
     }
   });
 
@@ -243,26 +258,40 @@ describe('ThreeDViewport', () => {
     });
     render(<ThreeDViewport />);
 
+    openMenu();
     await waitFor(() => {
-      expect((screen.getByRole('button', { name: 'View from left' }) as HTMLButtonElement).disabled).toBe(true);
+      expect(button('View from left').disabled).toBe(true);
     });
   });
 
-  it('exposes explicit rotation controls @links:SYS-014 @testing:T3', async () => {
+  it('turns with the arrow keys and leaves other keys alone @links:SYS-014 @testing:T3', () => {
     render(<ThreeDViewport />);
+    const view = screen.getByLabelText('3D viewport');
+    expect(view.tabIndex).toBe(0);
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a']) fireEvent.keyDown(view, { key });
+    fireEvent.keyDown(view, { key: 'ArrowLeft', metaKey: true });
+    expect(mocks.rotateCamera.mock.calls).toEqual([[-15, 0], [15, 0], [0, 10], [0, -10]]);
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rotate left' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Rotate up' }));
+  it('looks from the direction whose letter is clicked @links:SRS-046 @testing:T3', async () => {
+    render(<ThreeDViewport />);
+    await waitFor(() => expect(document.querySelector('[data-orientation="L"]')).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-orientation="L"]') as Element);
+    expect(mocks.setViewDirection).toHaveBeenLastCalledWith('L');
+  });
 
-    expect(mocks.rotateCamera).toHaveBeenNthCalledWith(1, -15, 0);
-    expect(mocks.rotateCamera).toHaveBeenNthCalledWith(2, 0, 10);
+  it('has no button on the picture; its menu holds Maximize View and the settings @links:SRS-028 @testing:T13', () => {
+    render(<ThreeDViewport />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    openMenu();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Maximize View', 'A', 'P', 'L', 'R', 'S', 'I', 'Off', 'Skin', 'Bone', 'Reset view', 'Refresh 3D']);
   });
 
   it('offers a manual refresh path when the scene needs rebuilding @links:SRS-029 @testing:T6', async () => {
     render(<ThreeDViewport />);
 
     const callsBefore = mocks.renderSnapshot.mock.calls.length;
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh 3D' }));
+    choose('Refresh 3D');
 
     await waitFor(() => {
       expect(mocks.renderSnapshot.mock.calls.length).toBeGreaterThan(callsBefore);
@@ -319,17 +348,20 @@ describe('ThreeDViewport', () => {
     mocks.renderSnapshot.mockImplementation(async (snapshot) => ({ structureCount: snapshot.structures.length, ctReady: false }));
     const { unmount } = render(<ThreeDViewport />);
     await waitFor(() => expect(screen.getByText(/1 visible structure/i)).toBeTruthy());
-    expect((screen.getByRole('button', { name: 'Bone' }) as HTMLButtonElement).disabled).toBe(true);
+    openMenu();
+    expect(button('Bone').disabled).toBe(true);
     unmount();
 
     mocks.renderSnapshot.mockImplementation(async (snapshot) => ({ structureCount: snapshot.structures.length, ctReady: true }));
     render(<ThreeDViewport />);
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Bone' }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.getByRole('button', { name: 'Skin' }).getAttribute('aria-pressed')).toBe('true');
+    openMenu();
+    await waitFor(() => expect(button('Bone').disabled).toBe(false));
+    expect(button('Skin').getAttribute('aria-pressed')).toBe('true');
     for (const [name, surface] of [['Bone', 'bone'], ['Off', 'off'], ['Skin', 'skin']]) {
-      fireEvent.click(screen.getByRole('button', { name }));
+      choose(name);
       await waitFor(() => expect(mocks.setCTSurface).toHaveBeenLastCalledWith(surface));
-      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+      openMenu();
+      expect(button(name).getAttribute('aria-pressed')).toBe('true');
     }
   });
 
@@ -345,16 +377,17 @@ describe('ThreeDViewport', () => {
 
   it('draws the isodose level chosen, in the dose and colour of the planar views @links:SRS-028 @testing:T10', async () => {
     render(<ThreeDViewport />);
-    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+    const levels = () => { openMenu(); return screen.queryByRole('group', { name: 'Isodose surface' }); };
+    expect(levels()).toBeNull();
 
     const grid = makeTestGrid({ dose: () => 60 });
     act(() => useDoseStore.getState().setGrid(grid));
     expect(mocks.setIsodose).toHaveBeenLastCalledWith(null);
-    const choice = screen.getByLabelText('3D isodose surface') as HTMLSelectElement;
-    expect([...choice.options].map((o) => o.textContent)).toEqual(['Off', '95% · 57.00 Gy', '80% · 48.00 Gy', '50% · 30.00 Gy', '30% · 18.00 Gy']);
-    fireEvent.change(choice, { target: { value: '80' } });
+    expect([...(levels()?.querySelectorAll('button') ?? [])].map((o) => o.textContent)).toEqual(['✓None', '95% · 57.00 Gy', '80% · 48.00 Gy', '50% · 30.00 Gy', '30% · 18.00 Gy']);
+    choose('80% · 48.00 Gy');
     // The second level is #ff9500 in the legend of the planar views.
     expect(mocks.setIsodose).toHaveBeenLastCalledWith({ grid, levelGy: 48, colour: [255, 149, 0] });
+    expect(screen.getByText(/80% · 48.00 Gy/)).toBeTruthy();
     act(() => useDoseStore.getState().setReferenceDoseGy(50));
     expect(mocks.setIsodose).toHaveBeenLastCalledWith({ grid, levelGy: 40, colour: [255, 149, 0] });
 
@@ -365,13 +398,14 @@ describe('ThreeDViewport', () => {
     act(() => useDoseStore.getState().setIsodoseLevels([90]));
     expect(mocks.setIsodose).toHaveBeenLastCalledWith(null);
     act(() => useDoseStore.getState().clear());
-    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+    expect(levels()).toBeNull();
   });
 
   it('offers no isodose surface for a difference of two doses @links:SRS-028 @testing:T10', () => {
     render(<ThreeDViewport />);
     act(() => useDoseStore.getState().setGrid({ ...makeTestGrid(), derived: { operation: 'difference', firstLabel: 'a', secondLabel: 'b' } as never }));
-    expect(screen.queryByLabelText('3D isodose surface')).toBeNull();
+    openMenu();
+    expect(screen.queryByRole('group', { name: 'Isodose surface' })).toBeNull();
   });
 
   it('draws the beams the planar views draw, from the entry side to the isocenter, and hides them with those @links:SRS-066 @testing:T6', async () => {

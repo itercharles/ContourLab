@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { MaximizableView } from '../../core/store/uiStore';
+
+export const MENU_ITEM = 'w-full px-3 py-1 text-left text-xs text-gray-200 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
 
 interface ViewportContextMenuProps {
   orientation: MaximizableView;
@@ -8,6 +10,8 @@ interface ViewportContextMenuProps {
   x: number;
   y: number;
   onClose: () => void;
+  /** Further choices of the view; choosing one closes the menu. */
+  children?: ReactNode;
 }
 
 export default function ViewportContextMenu({
@@ -17,30 +21,19 @@ export default function ViewportContextMenu({
   x,
   y,
   onClose,
+  children,
 }: ViewportContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [adjustedPos, setAdjustedPos] = useState({ x, y });
 
-  useEffect(() => {
+  // Before the first paint, so the menu is never seen reaching past the window.
+  useLayoutEffect(() => {
     if (!menuRef.current) return;
-
-    const rect = menuRef.current.getBoundingClientRect();
-    const viewport = {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    };
-
-    let adjustedX = x;
-    let adjustedY = y;
-
-    if (x + rect.width > viewport.width) {
-      adjustedX = Math.max(0, x - rect.width);
-    }
-    if (y + rect.height > viewport.height) {
-      adjustedY = Math.max(0, y - rect.height);
-    }
-
-    setAdjustedPos({ x: adjustedX, y: adjustedY });
+    const { width, height } = menuRef.current.getBoundingClientRect();
+    setAdjustedPos({
+      x: Math.max(0, Math.min(x, window.innerWidth - width)),
+      y: Math.max(0, Math.min(y, window.innerHeight - height)),
+    });
   }, [x, y]);
 
   useEffect(() => {
@@ -50,8 +43,19 @@ export default function ViewportContextMenu({
       }
     };
 
+    // Escape closes the menu only; without the menu it restores a maximized view.
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEscape, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEscape, true);
+    };
   }, [onClose]);
 
   const handleMaximizeClick = () => {
@@ -62,18 +66,16 @@ export default function ViewportContextMenu({
   return (
     <div
       ref={menuRef}
-      className="fixed z-50 bg-gray-800 border border-gray-700 rounded shadow-lg"
+      className="fixed z-50 rounded border border-gray-700 bg-gray-800 text-xs text-gray-200"
       style={{
         left: `${adjustedPos.x}px`,
         top: `${adjustedPos.y}px`,
       }}
     >
-      <button
-        onClick={handleMaximizeClick}
-        className="w-full px-4 py-2 text-sm text-left text-gray-200 hover:bg-gray-700 transition-colors first:rounded-t last:rounded-b"
-      >
+      <button type="button" onClick={handleMaximizeClick} className={`${MENU_ITEM} py-1.5`}>
         {isMaximized ? 'Restore View' : 'Maximize View'}
       </button>
+      {children ? <div onClick={(e) => { if ((e.target as Element).closest('button')) onClose(); }}>{children}</div> : null}
     </div>
   );
 }
