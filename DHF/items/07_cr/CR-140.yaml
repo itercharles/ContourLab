@@ -1,7 +1,7 @@
 id: CR-140
 title: Show the structures and the isodose legend in one place each
 description: The owner finds that the DVH view still lists the structures beside the curves although the structure panel controls what is shown, and that the meaning of the isodose lines is repeated on every view and takes too much space. The list beside the curves goes; the statistics stay when the DVH view fills the work area. The isodose legend is given once, in the dose panel, or on one view while that panel is closed.
-status: develop
+status: completed
 affected_items:
 - SRS-060
 - SRS-062
