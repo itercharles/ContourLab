@@ -60,6 +60,19 @@ describe('DVH plot', () => {
     expect(screen.queryByRole('button', { name: 'DVH' })).toBeNull();
   });
 
+  it.each(['3d', 'dvh'] as const)('opens the view menu at the cursor on a right-click, showing %s @links:SRS-018 @testing:T6', (mode) => {
+    loadWithCurves();
+    act(() => useDoseStore.getState().setFourthViewMode(mode));
+    render(<FourthViewport />);
+    const isBrowserMenuOpen = fireEvent.contextMenu(screen.getByTestId(mode === 'dvh' ? 'dvh-plot' : 'three-d'), { clientX: 40, clientY: 30 });
+    expect(isBrowserMenuOpen).toBe(false);
+    const menu = screen.getByRole('button', { name: 'Maximize View' }).parentElement;
+    expect(menu?.style.left).toBe('40px');
+    expect(menu?.style.top).toBe('30px');
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('button', { name: 'Maximize View' })).toBeNull();
+  });
+
   it('draws a curve per selected structure in its colour, axes in the chosen units @links:SRS-062 @testing:T2', () => {
     loadWithCurves();
     render(<FourthViewport />);
@@ -129,7 +142,7 @@ describe('DVH plot', () => {
     expect(screen.getByTestId('dvh-curve').getAttribute('data-highlighted')).toBe('true');
     expect(row('PTV').querySelector('[data-stat]')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
+    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
     const stats = () => Object.fromEntries([...row('PTV').querySelectorAll('[data-stat]')].map((c) => [c.getAttribute('data-stat'), c.textContent]));
     expect(stats()).toEqual({ Min: '0.00', Max: '60.00', Mean: '30.00', D98: '1.20', D95: '3.00', D50: '30.00', D2: '58.80' });
     act(() => useDoseStore.getState().setReferenceDoseGy(50));

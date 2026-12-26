@@ -1,0 +1,130 @@
+id: CR-137
+title: Maximize the 3D and DVH views from the right-click menu
+description: |-
+  The owner asked that the 3D view has no Enlarge button and is maximized from the right-click menu like the other views, and asked about the DVH view as well. The two share the fourth quadrant and its button, so both change: the button goes, and a right-click on the 3D view or the DVH view offers Maximize View or Restore View, as on the axial, sagittal and coronal views. Escape restores the four views as before.
+status: develop
+affected_items:
+- SRS-018
+- SRS-019
+- SWDD-010
+reviewed_items:
+- SRS-012
+- SRS-028
+- SRS-029
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-038
+- SRS-045
+- SRS-046
+- SRS-061
+- SRS-062
+- SRS-067
+- SRS-068
+- SRS-069
+- SWDD-003
+- SWDD-011
+- SWDD-012
+- SWDD-014
+- SWDD-017
+- SWDD-019
+- SWDD-023
+- SWDD-027
+- SYS-002
+affected_risk_items: []
+implementation_notes: The Enlarge button of the fourth view is removed; the 3D view and the DVH are maximized from the right-click menu like the planar views.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: a right-click on the 3D view or the DVH opens the Maximize View / Restore View menu; the Enlarge button is gone.
+  - What the views show, the layout when maximized, Escape and the reset on a change of image set do not change.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-019
+    evidence: FourthViewport.tsx had an Enlarge / Four views button and no context menu
+  unchanged:
+  - id: SYS-002
+    reason: The three planar views, their images and their synchronization do not change; maximizing them works as before.
+  - id: SWDD-003
+    reason: The rendering engine and the resize after a layout change are not touched.
+    covers:
+    - SRS-012
+  - id: SWDD-011
+    reason: The scene, its camera and its mouse controls are not touched; the interactor does not use the right button.
+    covers:
+    - SRS-028
+    - SRS-029
+    - SRS-045
+    - SRS-046
+  - id: SWDD-012
+    reason: The context bar is not touched.
+    covers:
+    - SRS-030
+  - id: SWDD-014
+    reason: No colour token changes; the menu is the existing one.
+    covers:
+    - SRS-032
+  - id: SWDD-017
+    reason: The orientation markers are not touched.
+    covers:
+    - SRS-034
+  - id: SWDD-019
+    reason: Picking uses the left button in the planar views only.
+    covers:
+    - SRS-038
+  - id: SWDD-023
+    reason: Only the control that makes the DVH view large changes; curves, statistics and the large layout stay as they are.
+    covers:
+    - SRS-061
+    - SRS-062
+  - id: SWDD-027
+    reason: The second dose and combined doses are not touched.
+    covers:
+    - SRS-067
+    - SRS-068
+    - SRS-069
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The same views can be maximized; only the control differs.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: How the fourth view is maximized.
+    items:
+    - SRS-018
+    - SRS-019
+  - dimension: architecture
+    verdict: required
+    reason: FourthViewport uses the shared menu.
+    items:
+    - SWDD-010
+  - dimension: risk
+    verdict: not_required
+    reason: No clinical data is computed or shown differently.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: One new and one changed test point.
+    items:
+    - SRS-018
+    - SRS-019
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: One way to maximize every view.
+    items:
+    - SRS-018
+    - SRS-019
