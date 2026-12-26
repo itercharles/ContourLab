@@ -2,7 +2,7 @@ id: SRS-018
 derives_from:
 - SYS-002
 title: Software shall render a context menu on viewport right-click with Maximize View option
-content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view or the DVH), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside or when an option is selected. The menu shall be positioned near the cursor location.
+content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view or the DVH), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside, when an option is selected, or on Escape, which then does nothing else. The menu shall be positioned near the cursor location and lie inside the window. On the 3D view the menu shall also hold the settings of that view (SRS-028).
 verification_method:
 - Test
 testing: |
@@ -12,5 +12,7 @@ testing: |
   T4: Given a click on "Restore View", onMaximize is called with null and the menu closes.
   T5: Given a mousedown outside the menu, the menu closes.
   T6: Given a right-click on the 3D view or on the DVH view, the same menu opens at the cursor.
+  T7: Escape closes an open menu and does not restore a maximized view; pressed again it does.
+  T8: Opened near the right and bottom edges, the menu lies inside the window.
 type: SRS
 verification_criteria: The context menu shows Maximize View, or Restore View when already maximized; clicking either calls onMaximize with the viewport orientation or null and closes the menu; a mousedown outside closes it.

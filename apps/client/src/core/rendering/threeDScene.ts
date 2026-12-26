@@ -356,7 +356,9 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         return { structureCount, ctReady, cancelled: true };
       }
 
-      const hasSceneContent = structureCount > 0 || ctProps.size > 0;
+      // An image without a surface in it has an actor but no extent: there is nothing to frame yet.
+      const [xMin, xMax] = renderer.computeVisiblePropBounds();
+      const hasSceneContent = (structureCount > 0 || ctProps.size > 0) && xMin <= xMax;
       if (hasSceneContent && !hasFramedContent) {
         renderer.resetCamera();
         pushDebug('camera reset for initial framing');

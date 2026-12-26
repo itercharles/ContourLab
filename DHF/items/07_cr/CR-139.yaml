@@ -1,0 +1,138 @@
+id: CR-139
+title: Take the buttons off the 3D view and put its settings in the right-click menu
+description: |-
+  The owner finds too many buttons on the 3D view and asks to follow the display and operation of the main treatment planning systems. The row of buttons above the picture goes. Dragging or the arrow keys turn the picture, a click on a letter of the orientation markers looks from that side, and the right-click menu holds the rest: the six directions, the CT surface, the isodose surface, reset and refresh.
+  Defect found on the way: when the images have no surface to show, the scene counted as framed, so the structures drawn after them were shown far too close until a reset.
+status: develop
+affected_items:
+- SYS-014
+- SYS-022
+- SRS-018
+- SRS-028
+- SRS-046
+- SWDD-010
+- SWDD-011
+reviewed_items:
+- CRS-012
+- RCM-017
+- SRS-012
+- SRS-019
+- SRS-029
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-038
+- SRS-045
+- SWDD-003
+- SWDD-012
+- SWDD-014
+- SWDD-017
+- SWDD-019
+- SYS-002
+- SYSARCH-001
+affected_risk_items:
+- RCM-017
+- RISK-005
+implementation_notes: |-
+  The buttons above the 3D view go: dragging and the arrow keys turn it, the letters of the orientation markers choose a direction, and the right-click menu holds the settings. The scene is framed when it first has an extent.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: no buttons above the 3D picture; the settings are in its right-click menu, the orientation letters are clickable, the arrow keys turn the focused view, Escape closes an open menu first, and a menu stays inside the window.
+  - |-
+    Defect fixed: images without a surface counted as framed, so the structures drawn after them were shown too close.
+  - What the 3D view draws, the camera of each direction and where the markers stand do not change.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-028
+    evidence: ThreeDToolbar.tsx drew 15 buttons and a list; threeDScene.ts set hasFramedContent for a CT actor without triangles (bounds 1,-1)
+  unchanged:
+  - id: CRS-012
+    reason: The 3D view still shows the images and the visible structures with their count.
+  - id: SRS-012
+    reason: Contour overlays do not change.
+  - id: SRS-019
+    reason: Maximize and restore do not change; Escape restores as before once no menu is open.
+  - id: SRS-029
+    reason: Surfaces are rebuilt as before; the refresh is in the menu.
+  - id: SRS-030
+    reason: The patient name does not change.
+  - id: SRS-032
+    reason: No colour token changes.
+  - id: SRS-034
+    reason: The markers of the 2D views do not change.
+  - id: SRS-038
+    reason: Picking does not change.
+  - id: SRS-045
+    reason: The markers are placed and dimmed as before; they now also take a click.
+  - id: SWDD-003
+    reason: The planar rendering does not change.
+  - id: SWDD-012
+    reason: The context bar does not change.
+  - id: SWDD-014
+    reason: No colour token changes.
+  - id: SWDD-017
+    reason: The markers of the 2D views do not change.
+  - id: SWDD-019
+    reason: Picking does not change.
+  - id: SYS-002
+    reason: The planar views do not change; their menu keeps its one choice.
+  - id: SYSARCH-001
+    reason: No component is added or moved between parts.
+  - id: RCM-017
+    reason: |-
+      The control stays: the markers are placed from the camera and follow every turn, whichever way the view is turned.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: How the 3D view is operated.
+    items:
+    - SYS-014
+    - SYS-022
+  - dimension: requirements
+    verdict: required
+    reason: Where the controls of the 3D view are, and when it is framed.
+    items:
+    - SYS-014
+    - SYS-022
+    - SRS-018
+    - SRS-028
+    - SRS-046
+  - dimension: architecture
+    verdict: required
+    reason: The menu takes the settings of the view; the toolbar goes.
+    items:
+    - SWDD-010
+    - SWDD-011
+  - dimension: risk
+    verdict: required
+    reason: The orientation markers stay as they are and can now be clicked; a wrong direction would show in the markers themselves.
+    items:
+    - RCM-017
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New and changed test points.
+    items:
+    - SYS-014
+    - SYS-022
+    - SRS-018
+    - SRS-028
+    - SRS-046
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The picture is free of controls; a hint names the menu.
+    items:
+    - SRS-028

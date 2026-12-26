@@ -94,3 +94,30 @@ describe('ViewportContextMenu @links:SRS-018', () => {
     expect(mockOnClose).toHaveBeenCalled();
   });
 });
+
+describe('ViewportContextMenu position @links:SRS-018', () => {
+  it('stays inside the window when opened near its right and bottom edges @testing:T8', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 170, height: 300 } as DOMRect);
+    render(<ViewportContextMenu orientation="FOURTH" isMaximized={false} onMaximize={vi.fn()} x={window.innerWidth - 10} y={window.innerHeight - 10} onClose={vi.fn()} />);
+    const menu = screen.getByText('Maximize View').parentElement;
+    expect(menu?.style.left).toBe(`${window.innerWidth - 170}px`);
+    expect(menu?.style.top).toBe(`${window.innerHeight - 300}px`);
+    rect.mockRestore();
+  });
+});
+
+describe('ViewportContextMenu and Escape @links:SRS-018', () => {
+  it('closes on Escape, which goes no further, so a maximized view stays @testing:T7', () => {
+    const onEscape = vi.fn();
+    const onClose = vi.fn();
+    document.addEventListener('keydown', onEscape);
+    const { unmount } = render(<ViewportContextMenu orientation="FOURTH" isMaximized onMaximize={vi.fn()} x={0} y={0} onClose={onClose} />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onEscape).not.toHaveBeenCalled();
+    unmount();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', onEscape);
+  });
+});

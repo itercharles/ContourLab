@@ -50,9 +50,8 @@ content: |
     posterior at the top): resetCamera() is setViewDirection('S'), so the S button and Reset
     do the same on purpose. The first-render framing is unchanged and keeps the current
     direction.
-  - ThreeDViewport draws the six buttons (letters A, P, L, R, S, I, accessible names 'View
-    from anterior' and so on) in a group beside the rotate buttons, disabled with them and
-    while no series is active.
+  - ThreeDMenu draws the six buttons (letters A, P, L, R, S, I, accessible names 'View
+    from anterior' and so on), disabled after a render error and while no series is active.
   - threeDScene.ts draws no vtk axes actor: its unlabelled arrows were large enough to hide
     the CT surface and small structures, and the orientation markers name the directions
     instead.
@@ -84,7 +83,7 @@ content: |
   Opacity (CR-136): ThreeDViewport asks for 0.15 for structures of type EXTERNAL; the others keep 0.72.
   Isodose surface (CR-136): threeDDose.isodoseSurface crops the dose grid to the voxels at or above the level and one around them, runs marching cubes on voxel indices, and places every point with the grid's row and column directions, spacing and frame offsets. No border is added, so the surface is open at the edge of the grid. ThreeDViewport takes levels, base dose and colours from doseStore and ISODOSE_COLOURS, as DoseLayer does.
   Beams (CR-136): ThreeDBeams takes the axes from beamAxes (SWDD-026) and draws them as an SVG over the picture, from the isocenter toward the source over half the diagonal of the images. threeDScene.projectSegment projects them with the scene's own camera and first cuts off what lies less than 1 mm in front of the viewer. Being on top, they are not hidden by anatomy.
-  Controls (CR-136): ThreeDToolbar is one row above the picture, not over it.
+  Controls (CR-139): nothing stands on or above the picture. ThreeDMenu holds the settings as children of ViewportContextMenu; ThreeDOrientationMarkers calls onView with the letter clicked; the container takes the focus and turns the camera on the arrow keys, 15 degrees sideways and 10 up or down. The first framing needs an extent: renderSnapshot counts the scene as framed only when the visible props have bounds.
 implements:
 - SRS-028
 - SRS-029

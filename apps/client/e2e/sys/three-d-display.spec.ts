@@ -108,6 +108,7 @@ test.describe('3D viewport system requirements @links:SYS-014,SYS-015', () => {
     await expect(page.getByLabel('3D viewport')).toBeVisible();
     await expect(page.getByText(/CT surface ready/i)).toBeVisible();
     await expect(page.getByText(/1 visible structure/i)).toBeVisible();
+    await page.getByLabel('3D viewport').click({ button: 'right' });
     await expect(page.getByRole('button', { name: 'Skin' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -116,6 +117,7 @@ test.describe('3D viewport system requirements @links:SYS-014,SYS-015', () => {
 
     await expect(page.getByText(/1 visible structure/i)).toBeVisible();
 
+    await page.getByLabel('3D viewport').click({ button: 'right' });
     await page.getByRole('button', { name: 'Refresh 3D' }).click();
 
     await expect(page.getByText(/CT surface ready/i)).toBeVisible();

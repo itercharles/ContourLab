@@ -37,6 +37,7 @@ export default function FourthViewport({ className = '' }: { className?: string 
             </button>
           ))}
         </div>
+        {mode === '3d' ? <span className="ml-auto truncate pr-1 text-[var(--color-text-muted)]">Drag to turn · right-click for options</span> : null}
       </div>
       <div className="relative min-h-0 flex-1">
         {/* The 3D view stays mounted under the DVH so switching back does not rebuild its scene. */}
