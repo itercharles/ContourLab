@@ -55,6 +55,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
 
   const isActive = activeViewport === orientation;
   const isMaximized = maximizedViewport === orientation;
+  const isDosePanelOpen = useUIStore((s) => s.rightSidebarOpen);
 
   useEffect(() => {
     if (elRef.current) {
@@ -118,7 +119,7 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
         data-viewport-id={id}
         className="w-full h-full"
       />
-      <DoseLayer viewportId={id} viewportElement={viewportElement} label={label} />
+      <DoseLayer viewportId={id} viewportElement={viewportElement} label={label} hasLegend={!isDosePanelOpen && orientation === (maximizedViewport ?? 'AXIAL')} />
       <BeamLayer viewportId={id} viewportElement={viewportElement} label={label} />
       <ContourErrorBoundary label={label}>
         <ContourOverlay

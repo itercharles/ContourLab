@@ -120,18 +120,20 @@ describe('DVH plot', () => {
     expect(screen.getByTestId('dvh-hover').textContent).toBe('PTV: 30.00 Gy, 50.0%');
   });
 
-  it('dashes an incomplete structure and names it incomplete in the legend @links:SRS-062 @testing:T4', () => {
+  it('dashes an incomplete structure and says that it is incomplete @links:SRS-062 @testing:T4', () => {
     loadWithCurves();
     render(<FourthViewport />);
     const [ptv, cord] = screen.getAllByTestId('dvh-curve');
     expect(ptv.getAttribute('stroke-dasharray')).toBeNull();
     expect(cord.getAttribute('stroke-dasharray')).toBe('5 3');
-    const legend = screen.getAllByTestId('dvh-legend-entry').map((e) => e.querySelector('td')?.textContent);
-    expect(legend).toEqual(['PTV', 'Cordincomplete']);
+    expect(screen.getByTestId('dvh-notes').textContent).toMatch(/^Cord: incomplete, [\d.]+% outside the dose$/);
+    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
+    expect(screen.getAllByTestId('dvh-view-row').map((e) => e.querySelector('td')?.textContent)).toEqual(['PTV', 'Cordincomplete']);
   });
 
-  it('reads the volume of every plotted structure at the dose under the pointer, and at a dose kept by a click @links:SRS-062 @testing:T5', () => {
+  it('in the large view reads the volume of every plotted structure at the dose under the pointer, and at a dose kept by a click @links:SRS-062 @testing:T5', () => {
     loadWithCurves();
+    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
     render(<FourthViewport />);
     const reads = () => screen.getAllByTestId('dvh-read').map((cell) => cell.textContent);
     expect(reads()).toEqual(['–', '–']);
@@ -152,7 +154,7 @@ describe('DVH plot', () => {
     expect(reads()).toEqual(['–', '–']);
   });
 
-  it('plots the structures shown in the structure list, highlights them, and shows all statistics when the view is large @links:SRS-062 @testing:T6', () => {
+  it('plots the structures shown in the structure list without listing them, and gives their statistics when the view is large @links:SRS-062 @testing:T6', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid({ dose: () => 60 }));
       useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 20));
@@ -163,17 +165,18 @@ describe('DVH plot', () => {
     render(<FourthViewport />);
     expect(screen.queryAllByTestId('dvh-curve')).toHaveLength(0);
     expect(screen.getByTestId('dvh-plot').textContent).toContain('Show a structure in the structure list');
-    expect(screen.getByTestId('dvh-legend').textContent).toContain('2 hidden, not plotted');
+    expect(screen.queryByTestId('dvh-notes')).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     act(() => { setVisible('ptv', true); setVisible('cord', true); });
-    expect(screen.getByTestId('dvh-legend').textContent).not.toContain('hidden');
     expect(screen.getAllByTestId('dvh-curve')).toHaveLength(1);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByTestId('dvh-notes').textContent).toBe('Cord: recomputing…');
+
+    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
+    expect(screen.queryByTestId('dvh-notes')).toBeNull();
     expect(row('Cord').textContent).toContain('Recomputing');
     fireEvent.mouseEnter(row('PTV'));
     expect(screen.getByTestId('dvh-curve').getAttribute('data-highlighted')).toBe('true');
-    expect(row('PTV').querySelector('[data-stat]')).toBeNull();
-
-    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
     const stats = () => Object.fromEntries([...row('PTV').querySelectorAll('[data-stat]')].map((c) => [c.getAttribute('data-stat'), c.textContent]));
     expect(stats()).toEqual({ Min: '0.00', Max: '60.00', Mean: '30.00', D98: '1.20', D95: '3.00', D50: '30.00', D2: '58.80' });
     act(() => useDoseStore.getState().setReferenceDoseGy(50));

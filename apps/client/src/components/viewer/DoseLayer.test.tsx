@@ -4,6 +4,7 @@ import { useDoseStore } from '../../core/store/doseStore';
 import { combineDoses } from '../../core/dose/doseCombine';
 import { createDoseSampler, sampleDose, washColour } from '../../core/dose/doseSampling';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
+import DosePanel from '../dose/DosePanel';
 import DoseLayer from './DoseLayer';
 
 type Vec3 = [number, number, number];
@@ -45,7 +46,7 @@ function move(element: HTMLDivElement, x: number, y: number) {
 
 function renderLayer(id: string, label = id.toUpperCase()) {
   const element = viewport();
-  const utils = render(<DoseLayer viewportId={id} viewportElement={element} label={label} />);
+  const utils = render(<><DoseLayer viewportId={id} viewportElement={element} label={label} /><DosePanel /></>);
   return { element, ...utils };
 }
 
@@ -64,11 +65,12 @@ afterEach(() => {
 });
 
 describe('DoseLayer', () => {
-  it('shows the dose on the axial, sagittal and coronal views with a legend and isodose lines @links:SYS-024 @testing:T1', () => {
+  it('shows the dose on the axial, sagittal and coronal views with one legend and isodose lines @links:SYS-024 @testing:T1', () => {
     for (const id of ['axial', 'sagittal', 'coronal']) {
       const { container, unmount } = renderLayer(id);
       expect(within(container).getByTestId('dose-wash')).toBeTruthy();
       expect(within(container).getAllByTestId('dose-legend-entry')).toHaveLength(4);
+      expect(within(screen.getByTestId('dose-layer')).queryByTestId('dose-legend')).toBeNull();
       const drawn = Array.from(container.querySelectorAll('[data-testid="isodose-line"]')).filter((p) => (p.getAttribute('d') ?? '') !== '');
       expect(drawn.length, id).toBeGreaterThan(0);
       unmount();
@@ -100,6 +102,16 @@ describe('DoseLayer', () => {
     expect(screen.getByTestId('dose-readout').textContent).toContain('40.0% (12.00 Gy)');
   });
 
+  it('gives the legend once: in the dose panel, or on the one view told to while the panel is closed @links:SRS-060 @testing:T8', () => {
+    const { unmount } = renderLayer('axial');
+    expect(within(screen.getByTestId('dose-panel')).getByTestId('dose-legend')).toBeTruthy();
+    expect(screen.getAllByTestId('dose-legend')).toHaveLength(1);
+    unmount();
+    render(<>{['axial', 'sagittal'].map((id) => <DoseLayer key={id} viewportId={id} viewportElement={viewport()} label={id} hasLegend={id === 'axial'} />)}</>);
+    expect(screen.getAllByTestId('dose-layer')).toHaveLength(2);
+    expect(screen.getAllByTestId('dose-legend')).toHaveLength(1);
+  });
+
   it('draws nothing beyond the grid and says the cursor is outside the dose @links:SRS-060 @testing:T4', () => {
     views.axial = ([x, y]) => [x / 2 + 100, y / 2, 2];
     const { container, element } = renderLayer('axial');
@@ -126,7 +138,7 @@ describe('DoseLayer', () => {
   it('says the dose cannot be shown when drawing fails @links:SRS-060 @testing:T5', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     views.axial = 'throw';
-    renderLayer('axial', 'AXIAL');
+    render(<DoseLayer viewportId="axial" viewportElement={viewport()} label="AXIAL" />);
     expect(screen.getByRole('alert').textContent).toContain('Dose cannot be shown in the axial view.');
     spy.mockRestore();
   });

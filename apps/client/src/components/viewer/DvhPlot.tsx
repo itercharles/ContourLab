@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { isPlotted } from '../../core/dose/dvh';
 import { goalMarkers } from '../../core/dose/dvhGoalMarkers';
-import { isDvhResult, useDoseStore } from '../../core/store/doseStore';
+import { isDvhResult, useDoseStore, type DvhEntry } from '../../core/store/doseStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { rgb, useDoseStructures } from '../dose/useDoseStructures';
 import DvhPlotChart, { type DvhCurve } from './DvhPlotChart';
@@ -37,7 +37,15 @@ function Units<T extends string>({ name, choices, value, onChange }: { name: str
   );
 }
 
-/** The DVH view of the fourth viewport: curves, goals and dose cursor beside or above the structure table (SRS-062). */
+/** What the curves cannot tell of a structure: that it has none, or that part of it is left out. */
+function noteOf(entry: DvhEntry | undefined): string | null {
+  if (!entry || ('status' in entry && entry.status === 'recomputing')) return 'recomputing…';
+  if ('status' in entry) return entry.message;
+  if (!isDvhResult(entry) || !entry.stats) return 'outside the dose';
+  return entry.complete ? null : `incomplete, ${(entry.outsideFraction * 100).toFixed(1)}% outside the dose`;
+}
+
+/** The DVH view of the fourth viewport: curves, goals and dose cursor, above the statistics when it is large (SRS-062). */
 export default function DvhPlot() {
   const grid = useDoseStore((s) => s.grid);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
@@ -65,6 +73,11 @@ export default function DvhPlot() {
     () => goalMarkers(goals, structures, curves.map((c) => c.id), dvh, referenceDoseGy),
     [goals, structures, curves, dvh, referenceDoseGy]
   );
+
+  const notes = plotted.flatMap(({ id, name }) => {
+    const note = noteOf(dvh[id]);
+    return note === null ? [] : [`${name}: ${note}`];
+  });
 
   if (!grid) return null;
   if (grid.derived?.operation === 'difference') {
@@ -100,7 +113,7 @@ export default function DvhPlot() {
           <span className="text-[var(--color-text-muted)]">Click the plot to keep a dose line</span>
         )}
       </div>
-      <div className={`flex min-h-0 flex-1 ${isLarge ? 'flex-col' : ''}`}>
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <DvhPlotChart
             curves={curves}
@@ -120,17 +133,22 @@ export default function DvhPlot() {
             </p>
           ) : null}
         </div>
-        <DvhPlotTable
-          structures={plotted}
-          hiddenCount={structures.filter((structure) => structure.isVisible === false).length}
-          dvh={dvh}
-          full={isLarge}
-          percentOfGy={percentOfGy}
-          volumeUnit={volumeUnit}
-          readGy={cursorGy ?? vdQueryGy}
-          highlightedId={highlightedId}
-          onHighlight={setHighlightedId}
-        />
+        {isLarge && plotted.length > 0 ? (
+          <DvhPlotTable
+            structures={plotted}
+            dvh={dvh}
+            percentOfGy={percentOfGy}
+            volumeUnit={volumeUnit}
+            readGy={cursorGy ?? vdQueryGy}
+            highlightedId={highlightedId}
+            onHighlight={setHighlightedId}
+          />
+        ) : null}
+        {!isLarge && notes.length > 0 ? (
+          <p className="shrink-0 truncate border-t border-[var(--color-border)] px-2 py-0.5 text-[11px] text-yellow-400" title={notes.join('\n')} data-testid="dvh-notes">
+            {notes.join(' · ')}
+          </p>
+        ) : null}
       </div>
     </div>
   );
