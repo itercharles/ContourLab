@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ViewportOrientation } from '../../core/store/uiStore';
+import type { MaximizableView } from '../../core/store/uiStore';
 
 interface ViewportContextMenuProps {
-  orientation: ViewportOrientation;
+  orientation: MaximizableView;
   isMaximized: boolean;
-  onMaximize: (viewport: ViewportOrientation | null) => void;
+  onMaximize: (viewport: MaximizableView | null) => void;
   x: number;
   y: number;
   onClose: () => void;

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { render, act, fireEvent } from '@testing-library/react';
 import ImageViewer from './ImageViewer';
+import { makeTestGrid } from '../../core/dose/testDoseGrid';
+import { useDoseStore } from '../../core/store/doseStore';
 import { useUIStore } from '../../core/store/uiStore';
 
 vi.mock('../../core/rendering/ViewportManager', () => ({
@@ -41,7 +43,10 @@ describe('ImageViewer maximize layout @links:SRS-019', () => {
       unobserve() {}
       disconnect() {}
     });
-    act(() => useUIStore.getState().resetMaximizeViewport());
+    act(() => {
+      useUIStore.getState().resetMaximizeViewport();
+      useDoseStore.getState().clear();
+    });
   });
 
   it('keeps every panel mounted and only hides the others when maximized, then restores', () => {
@@ -67,17 +72,30 @@ describe('ImageViewer maximize layout @links:SRS-019', () => {
     expect(getByTestId('three-d').closest('.grid > div')?.className).not.toContain('hidden');
   });
 
-  it('fills the work area with the fourth view and restores the four views @testing:T4', () => {
-    const { container, getByTestId, getByRole } = render(<ImageViewer />);
+  it.each(['3d', 'dvh'] as const)('maximizes the fourth view from its right-click menu and restores it, showing %s @testing:T4', (mode) => {
+    act(() => {
+      useDoseStore.getState().setGrid(makeTestGrid({ dose: () => 60 }));
+      useDoseStore.getState().setFourthViewMode(mode);
+    });
+    const { container, getByTestId, getByRole, queryByRole } = render(<ImageViewer />);
     const fourth = getByTestId('three-d').closest('.grid > div');
+    const shown = getByTestId(mode === 'dvh' ? 'dvh-plot' : 'three-d');
+    const expectMaximized = (isMaximized: boolean) => {
+      expect(fourth?.classList.contains('col-span-2')).toBe(isMaximized);
+      planarIds.forEach((id) => expect(panelOf(container, id).classList.contains('hidden')).toBe(isMaximized));
+    };
+    const choose = (name: string) => {
+      fireEvent.contextMenu(shown);
+      fireEvent.click(getByRole('button', { name }));
+    };
 
-    act(() => getByRole('button', { name: 'Enlarge' }).click());
-    expect(fourth?.className).toContain('col-span-2');
-    planarIds.forEach((id) => expect(panelOf(container, id).classList.contains('hidden')).toBe(true));
-
+    expect(queryByRole('button', { name: /enlarge|four views|view$/i })).toBeNull();
+    choose('Maximize View');
+    expectMaximized(true);
+    choose('Restore View');
+    expectMaximized(false);
+    choose('Maximize View');
     act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
-    expect(fourth?.className).not.toContain('col-span-2');
-    planarIds.forEach((id) => expect(panelOf(container, id).classList.contains('hidden')).toBe(false));
-    expect(getByRole('button', { name: 'Enlarge' })).toBeTruthy();
+    expectMaximized(false);
   });
 });

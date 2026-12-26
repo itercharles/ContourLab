@@ -358,6 +358,29 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
   });
 
+  test('@links:SRS-019 @testing:T4 the 3D view and the DVH view are maximized and restored from the right-click menu', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    const axial = page.locator('[data-viewport-id="viewport-axial"]');
+
+    for (const mode of ['3D', 'DVH']) {
+      await page.getByRole('button', { name: mode, exact: true }).click();
+      const view = mode === '3D' ? page.getByLabel('3D viewport') : page.getByTestId('dvh-plot');
+      const smallWidth = (await view.boundingBox())?.width ?? 0;
+      expect(smallWidth).toBeGreaterThan(0);
+
+      await view.click({ button: 'right' });
+      await page.getByRole('button', { name: 'Maximize View' }).click();
+      await expect(axial).toBeHidden();
+      await expect.poll(async () => (await view.boundingBox())?.width ?? 0).toBeGreaterThan(smallWidth * 1.8);
+
+      await view.click({ button: 'right' });
+      await page.getByRole('button', { name: 'Restore View' }).click();
+      for (const id of VIEWPORTS) await expectImage(page, id, 10_000);
+    }
+  });
+
   test('@links:SYS-014 @testing:T5 the 3D view shows the surface of the isodose level chosen', async ({ page }) => {
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);
