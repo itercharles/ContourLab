@@ -2,7 +2,7 @@ id: CR-141
 title: Keep the views free of controls and see the patient from the front in 3D
 description: |-
   The owner finds the structure menu on the axial view a poor design and the 3D and DVH views badly presented, and asks for what the established planning systems do: show what the user needs and can act on, and nothing else on the picture. The menu goes; the active structure is chosen in the structure panel, and the status bar names it. The fourth view gets one title strip with tabs, as in the established systems; the units of the DVH move into its right-click menu. The 3D view opens from the front, with smooth structure surfaces and without status text. A beam's eye view follows in a separate CR.
-status: develop
+status: completed
 affected_items:
 - SYS-014
 - SRS-018
