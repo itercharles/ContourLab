@@ -4,11 +4,13 @@ import RightSidebar from './RightSidebar';
 import Toolbar from '../viewer/Toolbar';
 import ImageViewer from '../viewer/ImageViewer';
 import ToolRail from '../viewer/ToolRail';
+import PlanStagePanel from '../dose/PlanStagePanel';
 import StatusBar from './StatusBar';
 
 export default function WorkspaceLayout() {
   const leftSidebarOpen = useUIStore((s) => s.leftSidebarOpen);
   const rightSidebarOpen = useUIStore((s) => s.rightSidebarOpen);
+  const isPlanStage = useUIStore((s) => s.workflowStage === 'plan');
 
   return (
     <div className="relative flex h-screen flex-col bg-[var(--color-base)] text-white overflow-hidden">
@@ -31,6 +33,7 @@ export default function WorkspaceLayout() {
           <ToolRail />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <ImageViewer />
+            {isPlanStage ? <PlanStagePanel /> : null}
           </div>
         </div>
 

@@ -1547,12 +1547,27 @@ describe('StructurePanel tab navigation driven by uiStore', () => {
     expect(useUIStore.getState().sidePanelTab).toBe('structures');
   });
 
-  it('the Review stage view shows the Approve & Sign button', () => {
-    useUIStore.setState({ workflowStage: 'review' });
+  it('the Plan stage shows the structure list, without what needs Undo or draws contours @links:SRS-037 @testing:T1', () => {
+    act(() => useUIStore.getState().setWorkflowStage('plan'));
     render(<StructurePanel />);
 
-    expect(screen.getByText('Contour Review')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Approve & Sign' })).toBeTruthy();
+    expect(screen.getByText('Targets')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hide PTV' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lock PTV' })).toBeTruthy();
+    for (const name of [/^Add structure/, /^Duplicate/, /^Delete/, 'Margin', 'Interpolate', 'Boolean']) {
+      expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
+    }
+    act(() => useUIStore.getState().setWorkflowStage('edit'));
+    expect(screen.getAllByRole('button', { name: /^Add structure/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Delete PTV' })).toBeTruthy();
+  });
+
+  it('no stage offers to approve or sign @links:SRS-078 @testing:T6', () => {
+    render(<StructurePanel />);
+    for (const stage of ['edit', 'qa', 'plan'] as const) {
+      act(() => useUIStore.getState().setWorkflowStage(stage));
+      expect(screen.queryByRole('button', { name: /approve|sign/i }), stage).toBeNull();
+    }
   });
 
   it('Audit tab shows both the RTSTRUCT history section and DICOM metadata section', () => {

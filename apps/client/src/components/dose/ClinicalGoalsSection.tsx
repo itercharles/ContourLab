@@ -250,21 +250,25 @@ export default function ClinicalGoalsSection() {
         <table className="w-full table-fixed text-[11px]" data-testid="goal-table">
           <thead className="text-[var(--color-text-muted)]">
             <tr>
-              <th className="w-16 text-left font-normal">Structure</th>
-              <th className="text-left font-normal">Goal / achieved</th>
-              <th className="w-10" />
+              <th className="w-[22%] text-left font-normal">Structure</th>
+              <th className="w-[26%] text-left font-normal">Goal</th>
+              <th className="w-[20%] text-left font-normal">Achieved</th>
+              <th className="text-left font-normal">Result</th>
+              <th className="w-12" />
             </tr>
           </thead>
           <tbody>
             {evaluations.map(({ goal, evaluation }) => (
               <tr key={goal.id} className="border-t border-[var(--color-border)] align-top" data-testid="goal-row" data-goal={goalLabel(goal)} data-structure={goal.structureName}>
-                <td className="truncate py-1 pr-1">{goal.structureName}</td>
-                <td className="py-1">
-                  <div className="font-mono">{goalLabel(goal)}</div>
-                  {evaluation.achieved ? <div className="font-mono" data-testid="goal-achieved">{formatAchieved(evaluation.achieved)}{isDoseGoal(goal) && goal.limit.unit === 'percent' && referenceDoseGy !== null ? ` of ${referenceDoseGy.toFixed(2)} Gy` : ''}</div> : null}
-                  <Verdict evaluation={evaluation} />
-                </td>
-                <td className="py-1 text-right">
+                <td className="truncate py-1 pr-1" title={goal.structureName}>{goal.structureName}</td>
+                <td className="py-1 pr-1 font-mono">{goalLabel(goal)}</td>
+                {evaluation.achieved ? (
+                  <td className="py-1 pr-1 font-mono">
+                    <span data-testid="goal-achieved">{formatAchieved(evaluation.achieved)}{isDoseGoal(goal) && goal.limit.unit === 'percent' && referenceDoseGy !== null ? ` of ${referenceDoseGy.toFixed(2)} Gy` : ''}</span>
+                  </td>
+                ) : null}
+                <td colSpan={evaluation.achieved ? 1 : 2} className="py-1 pr-1"><Verdict evaluation={evaluation} /></td>
+                <td className="whitespace-nowrap py-1 text-right">
                   <button type="button" className={BUTTON} aria-label={`Edit goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => setEditing(draftFromGoal(goal))}>✎</button>
                   <button type="button" className={BUTTON} aria-label={`Remove goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => store.removeGoal(goal.id)}>×</button>
                 </td>

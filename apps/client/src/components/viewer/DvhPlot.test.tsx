@@ -7,6 +7,7 @@ import { useUIStore } from '../../core/store/uiStore';
 import { combineDoses } from '../../core/dose/doseCombine';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { linearDvh, seedStructures, setVisible } from '../dose/doseTestState';
+import DvhPlotTable from './DvhPlotTable';
 import FourthViewport from './FourthViewport';
 
 const mocks = vi.hoisted(() => ({ query: vi.fn(), load: vi.fn() }));
@@ -133,14 +134,11 @@ describe('DVH plot', () => {
     expect(ptv.getAttribute('stroke-dasharray')).toBeNull();
     expect(cord.getAttribute('stroke-dasharray')).toBe('5 3');
     expect(screen.getByTestId('dvh-notes').textContent).toMatch(/^Cord: incomplete, [\d.]+% outside the dose$/);
-    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
-    expect(screen.getAllByTestId('dvh-view-row').map((e) => e.querySelector('td')?.textContent)).toEqual(['PTV', 'Cordincomplete']);
   });
 
-  it('in the large view reads the volume of every plotted structure at the dose under the pointer, and at a dose kept by a click @links:SRS-062 @testing:T5', () => {
+  it('reads in the statistics table the volume of every plotted structure at the dose under the pointer, and at a dose kept by a click @links:SRS-062 @testing:T5', () => {
     loadWithCurves();
-    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
-    render(<FourthViewport />);
+    render(<><FourthViewport /><DvhPlotTable /></>);
     const reads = () => screen.getAllByTestId('dvh-read').map((cell) => cell.textContent);
     expect(reads()).toEqual(['–', '–']);
     // 30 Gy. The samples behind linearDvh are its maximum, half of it and 0, a third of the volume each.
@@ -160,7 +158,7 @@ describe('DVH plot', () => {
     expect(reads()).toEqual(['–', '–']);
   });
 
-  it('plots the structures shown in the structure list without listing them, and gives their statistics when the view is large @links:SRS-062 @testing:T6', () => {
+  it('plots the structures shown in the structure list without listing them; the statistics table highlights a curve and follows the unit @links:SRS-062 @testing:T6', () => {
     act(() => {
       useDoseStore.getState().setGrid(makeTestGrid({ dose: () => 60 }));
       useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 20));
@@ -168,18 +166,16 @@ describe('DVH plot', () => {
       setVisible('ptv', false);
       setVisible('cord', false);
     });
-    render(<FourthViewport />);
+    render(<><FourthViewport /><DvhPlotTable /></>);
     expect(screen.queryAllByTestId('dvh-curve')).toHaveLength(0);
     expect(screen.getByTestId('dvh-plot').textContent).toContain('Show a structure in the structure list');
     expect(screen.queryByTestId('dvh-notes')).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     act(() => { setVisible('ptv', true); setVisible('cord', true); });
     expect(screen.getAllByTestId('dvh-curve')).toHaveLength(1);
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByTestId('dvh-plot').querySelector('table')).toBeNull();
     expect(screen.getByTestId('dvh-notes').textContent).toBe('Cord: recomputing…');
 
-    act(() => useUIStore.getState().toggleMaximizeViewport('FOURTH'));
-    expect(screen.queryByTestId('dvh-notes')).toBeNull();
     expect(row('Cord').textContent).toContain('Recomputing');
     fireEvent.mouseEnter(row('PTV'));
     expect(screen.getByTestId('dvh-curve').getAttribute('data-highlighted')).toBe('true');

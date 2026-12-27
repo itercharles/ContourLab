@@ -25,9 +25,9 @@ export const BRUSH_SIZE_MAX_MM = 50;
 
 export type StructureOperationPanel = 'margin' | 'interpolate' | 'boolean' | null;
 export type Theme = 'dark' | 'light';
-export type WorkflowStage = 'edit' | 'qa' | 'review';
+export type WorkflowStage = 'edit' | 'qa' | 'plan';
 export function canEditContours(stage: WorkflowStage): boolean {
-  return stage !== 'qa';
+  return stage === 'edit';
 }
 
 /** The drawing tools that open the structure creation card when there is no structure to draw on. */
@@ -35,7 +35,7 @@ export const QUICK_CREATE_TOOLS: ReadonlySet<ViewerTool> = new Set<ViewerTool>([
 
 const CONTOUR_EDIT_TOOLS: ReadonlySet<ViewerTool> = new Set<ViewerTool>(['edit', 'freehand', 'polygon', 'brush', 'eraser']);
 
-export type SidePanelTab = 'structures' | 'qa' | 'review' | 'audit';
+export type SidePanelTab = 'structures' | 'qa' | 'audit';
 
 export type WLPreset = 'lung' | 'bone' | 'softTissue' | 'brain' | 'mediastinum' | 'abdomen' | 'custom';
 export type ViewportOrientation = 'AXIAL' | 'SAGITTAL' | 'CORONAL';
@@ -194,10 +194,7 @@ export const useUIStore = create<UIState>()(
           state.structureQuickCreateOpen = false;
           state.sliceActionMessage = null;
         }
-        state.sidePanelTab =
-          stage === 'edit' ? 'structures' :
-          stage === 'qa'   ? 'qa' :
-          'review';
+        state.sidePanelTab = stage === 'qa' ? 'qa' : 'structures';
       }),
     setSidePanelTab: (tab) =>
       set((state) => {

@@ -52,6 +52,8 @@ interface DoseState {
   dvh: Record<string, DvhEntry>;
   revisions: Record<string, number>;
   vdQueryGy: number | null;
+  /** The dose under the pointer in the DVH plot and the structure highlighted there or in the statistics table. */
+  dvhCursor: { gy: number | null; structureId: string | null };
   fourthViewMode: FourthViewMode;
   /** The beam and step shown in the beam's eye view; it holds only for the plan it names. */
   beamView: { planUID: string; beam: number; step: number } | null;
@@ -85,6 +87,7 @@ interface DoseState {
   setDvhEntry: (structureId: string, entry: DvhEntry) => void;
   dropDvhEntry: (structureId: string) => void;
   setVdQueryGy: (gy: number | null) => void;
+  setDvhCursor: (gy: number | null, structureId: string | null) => void;
   setFourthViewMode: (mode: FourthViewMode) => void;
   setBeamView: (view: { planUID: string; beam: number; step: number }) => void;
   setVolumeUnit: (unit: 'percent' | 'cc') => void;
@@ -150,6 +153,7 @@ export const useDoseStore = create<DoseState>()(
     dvh: {},
     revisions: {},
     vdQueryGy: null,
+    dvhCursor: { gy: null, structureId: null },
     fourthViewMode: '3d',
     beamView: null,
     volumeUnit: 'percent',
@@ -244,6 +248,7 @@ export const useDoseStore = create<DoseState>()(
     setDvhEntry: (structureId, entry) => set((s) => { s.dvh[structureId] = entry as never; }),
     dropDvhEntry: (structureId) => set((s) => { delete s.dvh[structureId]; }),
     setVdQueryGy: (gy) => set((s) => { s.vdQueryGy = gy !== null && gy >= 0 ? gy : null; }),
+    setDvhCursor: (gy, structureId) => set((s) => { s.dvhCursor = { gy, structureId }; }),
     setBeamView: (beamView) => set((s) => { s.beamView = beamView; }),
     setFourthViewMode: (mode) => set((s) => { s.fourthViewMode = mode; }),
     setVolumeUnit: (unit) => set((s) => { s.volumeUnit = unit; }),

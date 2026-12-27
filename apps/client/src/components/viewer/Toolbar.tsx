@@ -3,6 +3,7 @@ import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore, type ActivityItem } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
+import { useDoseStore } from '../../core/store/doseStore';
 import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
 import { useStructuresLoading } from '../../core/contouring/structureGuard';
 import { exportRtstructObject } from '../../core/structures/rtstructExport';
@@ -50,7 +51,7 @@ async function readProblemDetail(response: Response): Promise<string> {
 const WORKFLOW_STAGES: { id: WorkflowStage; num: string; label: string }[] = [
   { id: 'edit',    num: '01', label: 'Edit' },
   { id: 'qa',      num: '02', label: 'QA' },
-  { id: 'review',  num: '03', label: 'Review' },
+  { id: 'plan',    num: '03', label: 'Plan' },
 ];
 
 function formatActivityTime(value: string): string {
@@ -72,6 +73,12 @@ export default function Toolbar() {
   const [prototypeInfoOpen, setPrototypeInfoOpen] = useState(false);
   const workflowStage = useUIStore((s) => s.workflowStage);
   const setWorkflowStage = useUIStore((s) => s.setWorkflowStage);
+  const chooseStage = (stage: WorkflowStage) => {
+    // Curves, statistics and goals are read together, so the DVH takes the place of the 3D view (SRS-078 T5).
+    const dose = useDoseStore.getState();
+    if (stage === 'plan' && workflowStage !== 'plan' && dose.fourthViewMode === '3d') dose.setFourthViewMode('dvh');
+    setWorkflowStage(stage);
+  };
   const activities = useActivityStore((s) => s.activities);
   const markAllRead = useActivityStore((s) => s.markAllRead);
   const clearActivities = useActivityStore((s) => s.clearActivities);
@@ -280,40 +287,28 @@ export default function Toolbar() {
         <nav className="flex items-center gap-0" role="tablist" aria-label="Case workflow">
           {WORKFLOW_STAGES.map((s, i) => {
             const isActive = workflowStage === s.id;
-            const stageIdx = WORKFLOW_STAGES.findIndex((x) => x.id === workflowStage);
-            const isDone = i < stageIdx;
             return (
               <Fragment key={s.id}>
                 {i > 0 && (
-                  <div
-                    className={`h-px w-4 flex-none transition-colors ${isDone ? 'bg-blue-500/60' : 'bg-[var(--color-border)]'}`}
-                    aria-hidden="true"
-                  />
+                  <div className="h-px w-4 flex-none bg-[var(--color-border)]" aria-hidden="true" />
                 )}
                 <button
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   aria-label={`${s.num} ${s.label}`}
-                  onClick={() => setWorkflowStage(s.id)}
+                  onClick={() => chooseStage(s.id)}
                   className={`flex h-7 items-center gap-1.5 rounded px-2 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     isActive
                       ? 'bg-[var(--color-elevated)] font-semibold text-[var(--color-text-bright)] ring-1 ring-[var(--color-border)]'
-                      : isDone
-                        ? 'text-blue-400 hover:bg-[var(--color-hover)]'
-                        : 'text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-sec)]'
+                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text-sec)]'
                   }`}
                 >
                   <span className={`grid h-4 w-4 place-items-center rounded-full text-[9px] font-bold ${
                     isActive ? 'bg-blue-600 text-white' :
-                    isDone   ? 'bg-blue-500/30 text-blue-300' :
                                'bg-[var(--color-elevated)] text-[var(--color-text-muted)]'
                   }`}>
-                    {isDone ? (
-                      <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <polyline points="2,5 4,7 8,3" />
-                      </svg>
-                    ) : s.num}
+                    {s.num}
                   </span>
                   <span>{s.label}</span>
                 </button>

@@ -228,6 +228,12 @@ test.describe('Orientation markers agree with the image for every patient positi
 
 
 /** Adds a HOT structure inside the 3 Gy sphere and a MID one at the 2 Gy centre, then loads the phantom plan dose. */
+/** The Plan stage: statistics, goals and beams below the views, and the DVH in the fourth view. */
+async function openPlanStage(page: Page) {
+  await page.getByRole('tab', { name: '03 Plan' }).click();
+  return page.getByTestId('plan-stage');
+}
+
 async function loadPhantomPlanDose(page: Page) {
   // Two structures on the loaded phantom: one inside the uniform 3 Gy sphere of the phantom dose
   // (scripts/dev/make_phantom_dose.py), and one at the grid centre, where the dose is 2 Gy.
@@ -286,16 +292,17 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     }
 
     // DVH statistics of each structure.
-    const hot = panel.locator('[data-testid="dvh-row"][data-structure="HOT"]');
-    const mid = panel.locator('[data-testid="dvh-row"][data-structure="MID"]');
-    await expect(hot).toContainText('Mean 3.00 Gy', { timeout: 30_000 });
-    await expect(hot).toContainText('D95 3.00 Gy');
-    await expect(mid).toContainText('cm³', { timeout: 30_000 });
-    const midMean = Number((await mid.textContent())?.match(/Mean (\d+\.\d+) Gy/)?.[1]);
+    const evaluation = await openPlanStage(page);
+    const hot = evaluation.locator('[data-testid="dvh-view-row"][data-structure="HOT"]');
+    const mid = evaluation.locator('[data-testid="dvh-view-row"][data-structure="MID"]');
+    await expect(evaluation.getByTestId('dvh-view-table')).toContainText('Mean (Gy)');
+    await expect(hot.locator('[data-stat="Mean"]')).toHaveText('3.00', { timeout: 30_000 });
+    await expect(hot.locator('[data-stat="D95"]')).toHaveText('3.00');
+    await expect(mid.locator('[data-stat="Mean"]')).toBeVisible({ timeout: 30_000 });
+    const midMean = Number(await mid.locator('[data-stat="Mean"]').textContent());
     expect(Math.abs(midMean - 2)).toBeLessThan(0.05);
 
-    // And the DVH plot in the fourth viewport.
-    await page.getByRole('button', { name: 'DVH', exact: true }).click();
+    // And the DVH plot in the fourth viewport, which the stage turned to it.
     await expect(page.getByTestId('dvh-curve')).toHaveCount(2);
     // The structure list beside it is the only one: the plot has the width of the view.
     await expect(page.getByTestId('dvh-plot').getByRole('table')).toHaveCount(0);
@@ -327,7 +334,7 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     for (const id of VIEWPORTS) await expectImage(page, id);
     await loadPhantomPlanDose(page);
 
-    const goals = page.getByTestId('clinical-goals');
+    const goals = (await openPlanStage(page)).getByTestId('clinical-goals');
     await goals.getByLabel('Protocol', { exact: true }).selectOption('Phantom check');
     await goals.getByRole('button', { name: 'Apply' }).click();
     // No structure is selected for the DVH plot: the goals have their DVHs computed themselves.
@@ -351,9 +358,11 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(plan.getByTestId('plan-status-warning')).toHaveCount(0);
     await expect(plan.getByTestId('plan-target')).toContainText('HOT');
     await expect(plan.getByTestId('plan-target')).toContainText('3.00 Gy');
-    await expect(plan.getByTestId('plan-fraction-group')).toContainText('Fraction group 1: 2 fractions');
-    const beam = (name: string) => plan.locator(`[data-testid="plan-beam"][data-beam="${name}"]`);
-    await expect(plan.getByTestId('plan-beam')).toHaveCount(4);
+    await expect(plan.getByTestId('plan-fractions')).toHaveText('Fraction group 1: 2 fractions');
+    const evaluation = await openPlanStage(page);
+    await evaluation.getByRole('button', { name: 'Beams', exact: true }).click();
+    const beam = (name: string) => evaluation.locator(`[data-testid="plan-beam"][data-beam="${name}"]`);
+    await expect(evaluation.getByTestId('plan-beam')).toHaveCount(4);
     await expect(beam('G0')).toContainText('PHOTON 6 MV');
     await expect(beam('G0')).toContainText('100.0');
     await expect(beam('G90')).toContainText('PHOTON 10 MV');
@@ -367,7 +376,9 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(panel.getByLabel('Reference (Gy)')).toHaveValue('3');
     await expect(panel.getByTestId('reference-source')).toHaveText('from PhantomPlan, HOT');
     // The taken reference drives the readouts like a typed one: HOT sits in the uniform 3 Gy sphere.
-    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 100.0%', { timeout: 30_000 });
+    await evaluation.getByRole('button', { name: 'Evaluation', exact: true }).click();
+    await expect(evaluation.getByTestId('dvh-view-table')).toContainText('Mean (%)');
+    await expect(evaluation.locator('[data-structure="HOT"] [data-stat="Mean"]')).toHaveText('100.0', { timeout: 30_000 });
   });
 
   test('@links:SRS-019 @testing:T4 the 3D view and the DVH view are maximized and restored from the right-click menu', async ({ page }) => {
@@ -427,6 +438,7 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     for (const id of VIEWPORTS) await expectImage(page, id);
     await loadPhantomPlanDose(page);
     await page.getByRole('button', { name: 'BEV', exact: true }).click();
+    await (await openPlanStage(page)).getByRole('button', { name: 'Beams', exact: true }).click();
 
     // Values from scripts/dev/make_phantom_plan.py: G0 has two segments of 40 and 60 MU.
     const view = page.getByTestId('bev');
@@ -458,7 +470,7 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect(view.getByTestId('bev-structure')).toHaveCount(1);
 
     // The arc: five control points, 250 MU, collimator 30.
-    await page.getByTestId('plan-summary').getByRole('button', { name: /^Arc1/ }).click();
+    await page.getByTestId('plan-beams').getByRole('button', { name: /^Arc1/ }).click();
     await expect(text).toContainText('Control point 1 / 5');
     await expect(steps).toHaveText(['1181.0°62.562.5', '2270.0°62.5125.0', '30.0°62.5187.5', '490.0°62.5250.0', '5179.0°0.0250.0']);
     await steps.nth(3).click();
@@ -594,7 +606,8 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await expect(panel.getByTestId('plan-none')).toContainText('no single plan');
     await expect(panel.getByTestId('dose-legend')).toContainText('Isodose (Gy)');
     // The 3 Gy sphere of each dose adds to 6 Gy.
-    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('Mean 6.00 Gy', { timeout: 30_000 });
+    const evaluation = await openPlanStage(page);
+    await expect(evaluation.locator('[data-structure="HOT"] [data-stat="Mean"]')).toHaveText('6.00', { timeout: 30_000 });
   });
 
   test('@links:CRS-017 @testing:T3 doses that cannot be combined are refused, and a dose that covers only part leaves structures marked incomplete', async ({ page }) => {
@@ -614,7 +627,8 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await panel.getByRole('button', { name: 'Sum', exact: true }).click();
     await expect(panel.getByTestId('dose-name')).toHaveText('Sum of Phantom plan dose and Phantom plan dose (partial grid)', { timeout: 60_000 });
     // HOT lies beyond the half the second dose covers; MID straddles its edge.
-    await expect(panel.locator('[data-testid="dvh-row"][data-structure="HOT"]')).toContainText('No part of the structure is inside the dose grid', { timeout: 30_000 });
-    await expect(panel.locator('[data-testid="dvh-row"][data-structure="MID"]')).toContainText('outside the dose grid', { timeout: 30_000 });
+    const evaluation = await openPlanStage(page);
+    await expect(evaluation.locator('[data-testid="dvh-view-row"][data-structure="HOT"]')).toContainText('Outside the dose', { timeout: 30_000 });
+    await expect(evaluation.locator('[data-testid="dvh-view-row"][data-structure="MID"]')).toContainText('% outside the dose', { timeout: 30_000 });
   });
 });

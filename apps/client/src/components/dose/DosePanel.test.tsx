@@ -4,7 +4,7 @@ import { useDoseStore } from '../../core/store/doseStore';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { combineDoses } from '../../core/dose/doseCombine';
 import DosePanel from './DosePanel';
-import { linearDvh, seedStructures, setVisible } from './doseTestState';
+import { seedStructures } from './doseTestState';
 
 beforeEach(() => {
   seedStructures();
@@ -31,58 +31,15 @@ describe('DosePanel', () => {
     expect(screen.getByTestId('dose-load-error').textContent).toContain('different frame of reference');
   });
 
-  it('lists statistics per structure shown in Gy, or in percent of the reference dose, with the volume', () => {
-    act(() => {
-      useDoseStore.getState().setGrid(makeTestGrid());
-      setVisible('cord', false);
-      useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 12.5));
-    });
-    render(<DosePanel />);
-    const row = () => screen.getByTestId('dvh-row').textContent ?? '';
-    expect(row()).toContain('12.50 cm³');
-    expect(row()).toContain('Max 60.00 Gy');
-    expect(row()).toContain('D95 3.00 Gy');
-    act(() => useDoseStore.getState().setReferenceDoseGy(50));
-    expect(row()).toContain('Max 120.0% (60.00 Gy)');
-    fireEvent.blur(screen.getByLabelText('V at (Gy)'), { target: { value: '30' } });
-    expect(screen.getByTestId('dvh-vd').textContent).toContain('V30Gy');
-  });
-
-  it('marks a structure partly outside the grid as incomplete with the share outside @links:SYS-025 @testing:T3', () => {
-    act(() => {
-      useDoseStore.getState().setGrid(makeTestGrid());
-      setVisible('ptv', false);
-      useDoseStore.getState().setDvhEntry('cord', linearDvh('cord', 40, 8, false));
-    });
-    render(<DosePanel />);
-    expect(screen.getByTestId('dvh-incomplete').textContent).toContain('25.0% of the structure is outside the dose grid');
-  });
-
-  it('marks a row as recomputing while its result is recomputed @links:SRS-061 @testing:T4', () => {
-    act(() => {
-      useDoseStore.getState().setGrid(makeTestGrid());
-      setVisible('cord', false);
-      useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 12.5));
-    });
-    render(<DosePanel />);
-    expect(screen.queryByTestId('dvh-recomputing')).toBeNull();
-    act(() => useDoseStore.getState().setDvhEntry('ptv', { status: 'recomputing' }));
-    expect(screen.getByTestId('dvh-recomputing').textContent).toContain('Recomputing');
-  });
-
-  it('lists the structures shown in the structure list, with no choice of its own, and sets the reference dose @links:SRS-061 @testing:T5', () => {
+  it('sets the reference dose and the isodose levels, and holds no statistics, goals or beams @links:SRS-078 @testing:T1', () => {
     act(() => useDoseStore.getState().setGrid(makeTestGrid()));
     render(<DosePanel />);
-    const listed = () => screen.queryAllByTestId('dvh-row').map((row) => row.getAttribute('data-structure'));
-    expect(listed()).toEqual(['PTV', 'Cord']);
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    act(() => setVisible('ptv', false));
-    expect(listed()).toEqual(['Cord']);
     fireEvent.blur(screen.getByLabelText('Reference (Gy)'), { target: { value: '60' } });
     expect(useDoseStore.getState().referenceDoseGy).toBe(60);
     fireEvent.change(screen.getByLabelText('Isodose levels (%)'), { target: { value: '100, 50' } });
     fireEvent.blur(screen.getByLabelText('Isodose levels (%)'));
     expect(useDoseStore.getState().isodoseLevels).toEqual([100, 50]);
+    for (const id of ['dvh-view-table', 'clinical-goals', 'plan-beam']) expect(screen.queryByTestId(id), id).toBeNull();
   });
 
   it('renders nothing with no dose', () => {
@@ -153,8 +110,6 @@ describe('DosePanel, two doses', () => {
     expect(screen.getByTestId('difference-not-available').textContent).toContain('not available');
     expect(screen.queryByLabelText('Reference (Gy)')).toBeNull();
     expect(screen.queryByLabelText('Isodose levels (%)')).toBeNull();
-    expect(screen.queryByTestId('dvh-table')).toBeNull();
-    expect(screen.queryByTestId('dvh-row')).toBeNull();
     expect(screen.getByLabelText('Threshold (% of largest)')).toBeTruthy();
   });
 

@@ -261,3 +261,8 @@ export function referenceWithheldReason(summationType: string): string | null {
   const covers = summationType === '' ? 'not stated' : summationType;
   return `This dose does not cover the whole plan (${covers}), so the plan's prescription cannot be its reference.`;
 }
+
+/** The fractions of a group in words; absent values stay absent. */
+export function fractionGroupLabel(group: RtPlanSummary['fractionGroups'][number]): string {
+  return `Fraction group ${group.number ?? ABSENT}: ${group.fractionsPlanned ?? ABSENT} fractions`;
+}

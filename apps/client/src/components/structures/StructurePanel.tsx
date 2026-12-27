@@ -299,13 +299,13 @@ interface StructureSetQualityIssue {
   issue: RtssQualityIssue;
 }
 
-type PanelTab = 'structures' | 'qa' | 'review' | 'audit';
+type PanelTab = 'structures' | 'qa' | 'audit';
 
 /** The panel follows the workflow stage; only the toolbar stepper changes the stage. */
 const STAGE_PANEL: Record<WorkflowStage, { tab: PanelTab; label: string }> = {
   edit: { tab: 'structures', label: 'Structures' },
   qa: { tab: 'qa', label: 'QA' },
-  review: { tab: 'review', label: 'Review' },
+  plan: { tab: 'structures', label: 'Structures' },
 };
 type QaChecklistEntry = {
   id: string;
@@ -320,6 +320,7 @@ interface StructureRowProps {
   setId: string;
   isActive: boolean;
   canEdit: boolean;
+  isEditStage: boolean;
   onSelect: () => void;
   onStatus: (message: string) => void;
 }
@@ -329,6 +330,7 @@ function StructureRow({
   setId,
   isActive,
   canEdit,
+  isEditStage,
   onSelect,
   onStatus,
 }: StructureRowProps) {
@@ -548,7 +550,7 @@ function StructureRow({
         )}
       </button>
 
-      {/* Duplicate — hover only; withheld in QA with the contour editing controls (SRS-037) */}
+      {/* Duplicate — hover only; withheld outside the Edit stage with the contour editing controls (SRS-037) */}
       {canEdit && (
         <button
           onClick={handleDuplicate}
@@ -563,21 +565,23 @@ function StructureRow({
         </button>
       )}
 
-      {/* Delete — hover only */}
-      <button
-        onClick={handleDelete}
-        aria-label={`Delete ${structure.name}`}
-        aria-disabled={structure.isLocked ?? false}
-        title={structure.isLocked ?? false ? 'Locked: unlock to delete' : 'Delete structure'}
-        className="flex-none flex h-6 w-6 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
-      >
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="3 6 5 6 21 6" />
-          <path d="M19 6l-1 14H6L5 6" />
-          <path d="M10 11v6M14 11v6" />
-          <path d="M9 6V4h6v2" />
-        </svg>
-      </button>
+      {/* Delete — hover only; withheld outside the Edit stage, where there is no Undo (SRS-037) */}
+      {isEditStage && (
+        <button
+          onClick={handleDelete}
+          aria-label={`Delete ${structure.name}`}
+          aria-disabled={structure.isLocked ?? false}
+          title={structure.isLocked ?? false ? 'Locked: unlock to delete' : 'Delete structure'}
+          className="flex-none flex h-6 w-6 items-center justify-center text-[var(--color-text-dim)] opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 group-hover:opacity-100"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6M14 11v6" />
+            <path d="M9 6V4h6v2" />
+          </svg>
+        </button>
+      )}
     </li>
   );
 }
@@ -670,7 +674,8 @@ export default function StructurePanel() {
   const repositoryLoading = useStructureStore((s) =>
     s.structureLoads.some((load) => load.seriesUID === activeSeriesUID && load.kind === 'repository')
   );
-  const canEdit = canEditContours(workflowStage) && !structuresLoading;
+  const isEditStage = canEditContours(workflowStage);
+  const canEdit = isEditStage && !structuresLoading;
   const activePop = canEdit ? activeStructureOperationPanel : null;
   const qaRuleConfig = getQaRuleConfig();
   const activeStructureQa = activeStructure
@@ -1420,7 +1425,7 @@ export default function StructurePanel() {
                 {repositoryLoading ? 'Loading structure set from the repository…' : 'Looking for a local draft…'}
               </p>
             )}
-            {isAdding && (
+            {isAdding && isEditStage && (
               <div className="border-b border-[var(--color-border)] bg-[var(--color-elevated)] px-2 py-1.5 flex-none">
                 <input
                   ref={inputRef}
@@ -1452,18 +1457,20 @@ export default function StructurePanel() {
                 <p className="text-center text-[12px] text-[var(--color-text-muted)]">
                   No structures for this series yet.
                 </p>
-                <div className="flex gap-2">
-                  {(['PTV', 'OAR', 'EXTERNAL'] as const).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => handleAddClick(type)}
-                      className="rounded border border-[var(--color-border)] bg-[var(--color-elevated)] px-3 py-1 text-[12px] text-[var(--color-text-sec)] hover:border-blue-500 hover:bg-blue-900/30 hover:text-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
-                    >
-                      + {type}
-                    </button>
-                  ))}
-                </div>
+                {isEditStage ? (
+                  <div className="flex gap-2">
+                    {(['PTV', 'OAR', 'EXTERNAL'] as const).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => handleAddClick(type)}
+                        className="rounded border border-[var(--color-border)] bg-[var(--color-elevated)] px-3 py-1 text-[12px] text-[var(--color-text-sec)] hover:border-blue-500 hover:bg-blue-900/30 hover:text-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
+                      >
+                        + {type}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               )
             ) : (
@@ -1472,16 +1479,18 @@ export default function StructurePanel() {
                   <div className="flex h-6 items-center border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[11px] font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">
                     <span className="min-w-0 flex-1 truncate">{group.label}</span>
                     <span>{group.structures.length}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleAddClick(group.defaultType)}
-                      aria-label={`Add structure to ${group.label}`}
-                      title={activeSeriesUID ? `Add ${group.defaultType} structure to ${group.label}` : 'Load a series first'}
-                      disabled={!activeSeriesUID || structuresLoading}
-                      className="ml-2 flex h-5 w-5 items-center justify-center bg-[var(--color-hover)] text-[13px] font-semibold leading-none text-[var(--color-text-sec)] transition-colors hover:bg-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-hover)] disabled:hover:text-[var(--color-text-sec)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-                    >
-                      +
-                    </button>
+                    {isEditStage ? (
+                      <button
+                        type="button"
+                        onClick={() => handleAddClick(group.defaultType)}
+                        aria-label={`Add structure to ${group.label}`}
+                        title={activeSeriesUID ? `Add ${group.defaultType} structure to ${group.label}` : 'Load a series first'}
+                        disabled={!activeSeriesUID || structuresLoading}
+                        className="ml-2 flex h-5 w-5 items-center justify-center bg-[var(--color-hover)] text-[13px] font-semibold leading-none text-[var(--color-text-sec)] transition-colors hover:bg-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-hover)] disabled:hover:text-[var(--color-text-sec)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                      >
+                        +
+                      </button>
+                    ) : null}
                   </div>
                   <ul role="list">
                     {group.structures.map((structure) => (
@@ -1491,6 +1500,7 @@ export default function StructurePanel() {
                         setId={activeSeriesStructureSet.id}
                         isActive={structure.id === activeStructureId}
                         canEdit={canEdit}
+                        isEditStage={isEditStage}
                         onSelect={() => {
                           setActiveStructureSet(activeSeriesStructureSet.id);
                           setActiveStructure(structure.id);
@@ -2001,31 +2011,6 @@ export default function StructurePanel() {
                 {activeStructure ? 'No contour QA issues for this structure.' : 'No active structure.'}
               </p>
             ) : null}
-          </section>
-        </div>
-      )}
-
-      {panelTab === 'review' && (
-        <div className="flex-1 overflow-y-auto px-3 py-2 text-[11px]">
-          <section className="mb-3 border border-[var(--color-border)] bg-[var(--color-surface)]">
-            <div className="border-b border-[var(--color-border)] bg-[var(--color-elevated)] px-2 py-1.5">
-              <p className="font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">Contour Review</p>
-            </div>
-            <div className="px-3 py-3 leading-relaxed text-[var(--color-text-sec)]">
-              Complete QA before signing off on this structure set.
-            </div>
-            <div className="border-t border-[var(--color-border)] px-3 py-2">
-              <button
-                type="button"
-                disabled
-                className="flex h-7 w-full items-center justify-center gap-1.5 rounded bg-[var(--color-elevated)] text-[11px] font-semibold text-[var(--color-text-muted)] opacity-60"
-              >
-                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Approve &amp; Sign
-              </button>
-            </div>
           </section>
         </div>
       )}

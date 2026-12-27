@@ -2,12 +2,9 @@ import { useState } from 'react';
 import { partialSummationWarning } from '../../core/dose/rtdoseImport';
 import { doseLabel, doubleCountingWarning } from '../../core/dose/doseCombine';
 import { chooseView, removeSecondDose, unloadDose } from '../../core/dose/doseReview';
-import { isPlotted, volumeAtLeast } from '../../core/dose/dvh';
-import { formatDifference, formatDose, isDvhResult, useDoseStore, type DoseView } from '../../core/store/doseStore';
-import ClinicalGoalsSection from './ClinicalGoalsSection';
+import { formatDifference, useDoseStore, type DoseView } from '../../core/store/doseStore';
 import DoseLegend from './DoseLegend';
 import PlanSummary from './PlanSummary';
-import { useDoseStructures } from './useDoseStructures';
 
 const INPUT =
   'w-16 border border-[var(--color-border)] bg-[var(--color-elevated)] px-1 py-0.5 text-xs text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
@@ -27,7 +24,7 @@ function parseOptional(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Settings of the loaded dose, the DVH statistics of the structures shown and the clinical goals (SRS-060, SRS-061, SRS-063). */
+/** The loaded dose with its settings, and the plan it was calculated for (SRS-060, SRS-065); what is judged on it is in the Plan stage (SRS-078). */
 export default function DosePanel() {
   const grid = useDoseStore((s) => s.grid);
   const first = useDoseStore((s) => s.first);
@@ -43,11 +40,8 @@ export default function DosePanel() {
   const opacity = useDoseStore((s) => s.opacity);
   const thresholdFraction = useDoseStore((s) => s.thresholdFraction);
   const isodoseLevels = useDoseStore((s) => s.isodoseLevels);
-  const dvh = useDoseStore((s) => s.dvh);
-  const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
   const hasPlan = useDoseStore((s) => s.plan !== null);
   const store = useDoseStore.getState();
-  const plotted = useDoseStructures().filter(isPlotted);
   const [levelsText, setLevelsText] = useState<string | null>(null);
 
   if (!grid && !loading && !loadError && !hasPlan) return null;
@@ -63,7 +57,6 @@ export default function DosePanel() {
     const gy = parseOptional(value);
     if (gy !== referenceDoseGy) store.setReferenceDoseGy(gy);
   };
-  const show = (gy: number) => formatDose(gy, referenceDoseGy);
 
   return (
     <section className="max-h-[55%] shrink-0 overflow-y-auto border-t border-[var(--color-border)] text-xs" aria-label="Dose" data-testid="dose-panel">
@@ -180,62 +173,7 @@ export default function DosePanel() {
             <p className="text-[var(--color-text-muted)]" data-testid="difference-not-available">
               DVH, dose statistics and clinical goals are not available for a difference: it is not a dose.
             </p>
-          ) : (<>
-
-          <ClinicalGoalsSection />
-
-          {plotted.length > 0 ? (
-            <div>
-              <div className="mb-1 flex items-center gap-2">
-                <label htmlFor="dose-vd" className="text-[var(--color-text-sec)]">V at (Gy)</label>
-                <input id="dose-vd" className={INPUT} inputMode="decimal" placeholder="dose" defaultValue={vdQueryGy ?? ''} onBlur={(e) => store.setVdQueryGy(parseOptional(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') store.setVdQueryGy(parseOptional(e.currentTarget.value)); }} />
-              </div>
-              <table className="w-full table-fixed text-[11px]" data-testid="dvh-table">
-                <thead className="text-[var(--color-text-muted)]">
-                  <tr><th className="w-20 text-left font-normal">Structure</th><th className="text-left font-normal">Statistics</th></tr>
-                </thead>
-                <tbody>
-                  {plotted.map(({ id, name }) => {
-                    const entry = dvh[id];
-                    return (
-                      <tr key={id} className="border-t border-[var(--color-border)] align-top" data-testid="dvh-row" data-structure={name}>
-                        <td className="truncate py-1 pr-1">{name}</td>
-                        <td className="py-1">
-                          {!entry || ('status' in entry && entry.status === 'recomputing') ? (
-                            <span className="text-blue-400" data-testid="dvh-recomputing">Recomputing…</span>
-                          ) : 'status' in entry ? (
-                            <span className="text-red-400">{entry.message}</span>
-                          ) : isDvhResult(entry) && entry.stats ? (
-                            <div className="space-y-0.5 font-mono">
-                              <div>{entry.insideVolumeCc.toFixed(2)} cm³</div>
-                              <div>Min {show(entry.stats.min)}</div>
-                              <div>Max {show(entry.stats.max)}</div>
-                              <div>Mean {show(entry.stats.mean)}</div>
-                              <div>D98 {show(entry.stats.d98)}</div>
-                              <div>D95 {show(entry.stats.d95)}</div>
-                              <div>D50 {show(entry.stats.d50)}</div>
-                              <div>D2 {show(entry.stats.d2)}</div>
-                              {vdQueryGy !== null ? (
-                                <div data-testid="dvh-vd">V{vdQueryGy}Gy {volumeAtLeast(entry, vdQueryGy).toFixed(2)} cm³ ({((volumeAtLeast(entry, vdQueryGy) / entry.insideVolumeCc) * 100).toFixed(1)}%)</div>
-                              ) : null}
-                              {!entry.complete ? (
-                                <div className="font-sans text-yellow-400" data-testid="dvh-incomplete">
-                                  Incomplete: {(entry.outsideFraction * 100).toFixed(1)}% of the structure is outside the dose grid and left out.
-                                </div>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <span className="text-yellow-400" data-testid="dvh-incomplete">No part of the structure is inside the dose grid.</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
           ) : null}
-          </>)}
         </div>
       ) : null}
     </section>
