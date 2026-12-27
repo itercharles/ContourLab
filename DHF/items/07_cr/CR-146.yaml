@@ -1,7 +1,7 @@
 id: CR-146
 title: Evaluate the clinical goals for both doses that are compared
 description: While two doses are compared the plot and the statistics show both, but the clinical goals are evaluated for the dose on the images only. To see which plan meets which goal the user has to switch the dose and remember the verdicts, and switching clears the reference dose. The owner asked on 2026-12-27 to give the goals for both doses at the same time.
-status: develop
+status: completed
 affected_items:
 - CRS-017
 - SYS-029
