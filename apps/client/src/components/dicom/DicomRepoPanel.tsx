@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import RepoPatientTree from './RepoPatientTree';
 import type { RtstructComparisonState } from './RtstructCompareSummary';
 import {
@@ -541,7 +541,9 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
     return () => window.removeEventListener('contourlab:open-patient-selector', openPatientSelector);
   }, []);
 
-  useEffect(() => {
+  // A layout effect, because the browser opens from a window event: React would run a passive effect
+  // only after paint, and Escape would do nothing while the browser is already visible.
+  useLayoutEffect(() => {
     if (!isPatientSelectorOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsPatientSelectorOpen(false);

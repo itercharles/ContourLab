@@ -1,0 +1,112 @@
+id: CR-145
+title: Close the patient browser with Escape from the moment it is shown
+description: |-
+  The patient browser is opened by a window event (contourlab:open-patient-selector). Its Escape listener is registered in a passive effect, which React runs after the browser is painted, so for a short time the dialog is visible but Escape does nothing. The system test of SYS-011 T2 failed on its first attempt in CI for this reason (PR 494, run 52111340195, 2026-12-27) and passed on retry. Register the listener before the dialog is painted, so that Escape closes it as soon as it can be seen, and add a unit test that presses Escape immediately after the dialog is committed. The system test is not changed: it must not hide the gap by pressing the key again.
+status: develop
+affected_items: []
+affected_risk_items: []
+reviewed_items:
+- SYS-011
+- SRS-048
+- SWDD-006
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-047
+- SRS-049
+- SRS-073
+- SRS-074
+- SRS-075
+- MODULE-002
+- SWDD-002
+- SRS-001
+- SRS-002
+- SRS-070
+- SWDD-015
+- SRS-033
+- SRS-043
+- SWDD-022
+implementation_notes: The patient browser is opened by a window event, and its Escape listener was registered in a passive effect that React runs after paint, so the browser could be visible while Escape did nothing. The listener is now registered in a layout effect, in the same commit that shows the browser. A unit test presses Escape immediately after that commit. The change is in MODULE-002 (DicomLoader); no requirement or design item changes, because SYS-011 already requires that Escape closes the open browser.
+impact_analysis:
+  assumptions:
+  - |-
+    Category: defect. Behaviour delta: Escape closes the patient browser only once a passive effect has run after paint; after the change it does so from the commit that shows the browser.
+  - The system test is left as it is, because it found a real gap; repeating the key press there would hide it.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SYS-011
+    evidence: e2e/sys/workspace.spec.ts, 'patient browser can be closed with Escape @links:SYS-011 @testing:T2', failed on its first attempt in CI run 52111340195
+  - id: SWDD-006
+    evidence: its paths list DicomRepoPanel.tsx and its content names Escape-key dismissal of the patient browser
+  unchanged:
+  - id: SYS-011
+    reason: T2 already requires that Escape closes the open browser; the code now meets it without a gap.
+  - id: SRS-048
+    reason: It requires the tabs, the columns and the close control, none of which changes.
+  - id: SWDD-006
+    reason: Only the moment at which the Escape listener of the patient browser is registered changes; drafts, push, import, lists, comparison and the loading of structure sets are untouched, and Escape still dismisses the browser.
+    covers:
+    - SRS-009
+    - SRS-010
+    - SRS-013
+    - SRS-015
+    - SRS-047
+    - SRS-049
+    - SRS-073
+    - SRS-074
+    - SRS-075
+  - id: MODULE-002
+    reason: The purpose, interfaces and files of the module stay the same.
+  - id: SWDD-002
+    reason: Querying the repository and loading a series do not involve the Escape listener and do not change.
+    covers:
+    - SRS-001
+    - SRS-002
+    - SRS-070
+  - id: SWDD-015
+    reason: How versions are grouped, shown, loaded and compared does not change.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SWDD-022
+    reason: It names DicomRepoPanel.tsx for the list of doses, which does not change.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: No workflow or user need changes; a defect is fixed.
+    items: []
+  - dimension: requirements
+    verdict: not_required
+    reason: SYS-011 already states the behaviour and keeps its meaning.
+    items: []
+  - dimension: architecture
+    verdict: not_required
+    reason: The change is local to one component of MODULE-002.
+    items: []
+  - dimension: risk
+    verdict: not_required
+    reason: No hazard, control or data path is affected; closing the browser changes no patient data.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: React is used as before, with another of its own hooks.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: A unit test of SYS-011 T2 presses Escape immediately after the browser is committed; the test point itself does not change.
+    items:
+    - SYS-011
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use, labelling and device identification are not touched.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No access, network, input parsing or personal data handling changes.
+    items: []
+  - dimension: usability
+    verdict: not_required
+    reason: The interaction is the same; it now works without a delay.
+    items: []

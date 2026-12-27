@@ -481,6 +481,36 @@ describe('DicomRepoPanel', () => {
     expect(screen.queryByText('Patient browser')).toBeNull();
   });
 
+  it('closes the patient browser when Escape is pressed as soon as it is shown @links:SYS-011 @testing:T2', async () => {
+    render(<DicomRepoPanel />);
+    await screen.findByRole('tree', { name: 'Repository objects' });
+
+    // act() runs passive effects before it returns, so the browser is opened outside it. The clock
+    // jumps on every reading, so React's scheduler ends its task after the commit, as it does when
+    // rendering takes long: effects that wait for a later task have not run when Escape is pressed.
+    // A click in an earlier test can stay in window.event, and React would then run them at once too.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    vi.stubGlobal('event', undefined);
+    let now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 10));
+    try {
+      await new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (!screen.queryByText('Patient browser')) return;
+          observer.disconnect();
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+          resolve();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        window.dispatchEvent(new CustomEvent('contourlab:open-patient-selector'));
+      });
+      await waitFor(() => expect(screen.queryByText('Patient browser')).toBeNull());
+    } finally {
+      clock.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('loads a series into the volume store when clicked', async () => {
     mocks.loadSeriesFromDicomWeb.mockResolvedValue(makeLoadedSeries());
 
