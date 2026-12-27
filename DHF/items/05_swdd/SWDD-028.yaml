@@ -1,0 +1,22 @@
+id: SWDD-028
+title: |-
+  Beam's eye view: steps, aperture, radiograph and outlines
+implements:
+- SRS-076
+- SRS-077
+module:
+- MODULE-011
+paths:
+- apps/client/src/core/dose/beamsEyeView*
+- apps/client/src/core/dose/beamAnatomy*
+- apps/client/src/core/dose/testBeam*
+- apps/client/src/components/dose/useBeamView*
+- apps/client/src/components/viewer/BevViewport*
+content: |-
+  Model (packages/shared-types): RtPlanBeam gains sourceAxisDistance, limitingDevices { type, pairs, boundaries }[], controlPoints { metersetWeight, gantry, collimator, couch, isocenter, positions by device type }[], finalMetersetWeight and accessories. rtplanSummary.ts carries each attribute a control point leaves out on from the one before; nothing is defaulted.
+
+  core/dose/beamsEyeView.ts (pure): beamSteps gives the segments or control points with their MU. apertureAt turns jaws and leaves into strips across the leaf direction, intersects the layers and the jaws, and outlines what is open; positions that are missing or do not fit give no outline and a problem text. beamFrame gives the axes of the IEC 61217 gantry system in patient coordinates through beamGeometry.fixedToPatient, the chain SWDD-026 uses, from the angles and the isocenter of the control point. projectPoint is the central projection from the source onto the isocenter plane.
+
+  core/dose/beamAnatomy.ts (pure): radiograph sums HU + 1000 along each ray in steps of 2.5 mm, clipped to the volume, and scales the sums to grey by their 2nd and 99.5th percentile; it is a picture to orient by and not a measurement. silhouette fills both faces and the sides of each contour's slab (slabThickness, as for volumes) onto a raster and traces its edge with isolineSegments; holes are not shown. On a CT of 512 x 512 x 200 with 21 structures a step takes about 0.15 s.
+
+  Sharing: doseStore.beamView { planUID, beam, step } holds the choice; components/dose/useBeamView.ts gives the beam, its steps and the step to BevViewport, PlanSummary and ThreeDBeams, and ignores a choice made for another plan. components/viewer/BevViewport.tsx draws the radiograph on a canvas and the rest as SVG in one synchronous pass, so field and anatomy always belong to the same step.

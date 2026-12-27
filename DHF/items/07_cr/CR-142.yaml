@@ -1,0 +1,248 @@
+id: CR-142
+title: Show the beam's eye view with segments and control points
+description: |-
+  The owner asks for a beam's eye view and for the segments and control points of a beam. A plan loaded today shows only the first control point of each beam as text and the central axes on the views, so its field shapes cannot be reviewed. The view follows what the established planning systems show: radiograph, structures, jaws, leaves and graticule, with a beam table and a control point table.
+status: develop
+affected_items:
+- SYS-030
+- SRS-076
+- SRS-077
+- SWDD-028
+- RCM-034
+- SYS-028
+- SRS-018
+- SRS-066
+- RISK-012
+- SWDD-010
+- SWDD-011
+- SWDD-023
+- SWDD-025
+- MODULE-004
+- MODULE-011
+- SYSARCH-001
+reviewed_items:
+- CRS-016
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-026
+- SRS-005
+- SRS-006
+- SRS-007
+- SRS-008
+- SRS-012
+- SRS-028
+- SRS-029
+- SRS-039
+- SRS-040
+- SRS-044
+- SRS-045
+- SRS-046
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SWDD-001
+- SWDD-003
+- SWDD-004
+- SWDD-008
+- SWDD-009
+- SWDD-016
+- SWDD-021
+- SWDD-022
+- SWDD-024
+- SWDD-026
+- SWDD-027
+- SYS-002
+affected_risk_items:
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-026
+- RCM-034
+- RISK-005
+- RISK-012
+implementation_notes: A BEV tab with radiograph, structures, jaws, leaves, open area and graticule; segments or control points by wheel, arrow keys and a table in the plan section; the chosen beam as a field in 3D.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the fourth view has a third tab, the rows of the beam table can be chosen, a table of segments or control points stands below, and the 3D view draws the chosen beam as a field.
+  - Reading of the plan is extended; the values shown before do not change. Dose, DVH, goals and contours are not touched.
+  - The radiograph and outlines are for orientation; no value is measured on them.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SYS-028
+    evidence: ThreeDBeams.tsx drew every beam as a line
+  - id: SWDD-025
+    evidence: rtplanSummary.ts read only the first control point
+  unchanged:
+  - id: CRS-016
+    reason: |-
+      The need stays: the plan's beams are reviewed beside the dose; the new view shows more of them.
+  - id: RCM-020
+    reason: The identity, unit and frame-of-reference checks of a dose do not change.
+  - id: RCM-022
+    reason: DVH marks and the message of a failed dose layer do not change.
+  - id: RCM-023
+    reason: Goal evaluation does not change.
+  - id: RCM-024
+    reason: The plan is still matched to the dose in the same way and its stored values are shown unchanged; more of them are read.
+  - id: RCM-025
+    reason: |-
+      The control stays: the axes still come from the same chain and the same refusals, and the new view uses that chain too.
+  - id: RCM-026
+    reason: Combining doses does not change.
+  - id: SRS-005
+    reason: Type inference does not change.
+  - id: SRS-006
+    reason: The volume formula does not change; the image positions it uses are read by the same code, now a function of its own.
+  - id: SRS-039
+    reason: Duplicating does not change.
+  - id: SRS-040
+    reason: Renaming does not change.
+  - id: SRS-044
+    reason: The extent does not change.
+  - id: SRS-028
+    reason: Images, structures, camera and menu of the 3D view do not change; the beams drawn over it are in SRS-066 and SRS-077.
+  - id: SRS-062
+    reason: The 3D and DVH tabs and the plot do not change; the third tab is in SRS-076.
+  - id: SWDD-001
+    reason: The stores keep their pattern; the plan model gains fields only.
+    covers:
+    - SRS-007
+    - SRS-008
+  - id: SWDD-004
+    reason: Undo and the contour engine do not change; only a path of a deleted file leaves the module.
+    covers:
+    - SRS-012
+  - id: SWDD-008
+    reason: Type inference does not change.
+  - id: SWDD-009
+    reason: The volume computation does not change.
+  - id: SWDD-021
+    reason: The rail and the status bar do not change; only a path of a deleted file leaves the module.
+  - id: SRS-029
+    reason: The surfaces are still rebuilt after each change.
+  - id: SRS-045
+    reason: The markers are placed from the camera as before.
+  - id: SWDD-003
+    reason: The viewport management does not change.
+  - id: SWDD-016
+    reason: Mask geometry does not change.
+  - id: SWDD-022
+    reason: The dose layer does not change.
+  - id: SWDD-024
+    reason: Goal evaluation does not change.
+  - id: SWDD-027
+    reason: Combining does not change.
+  - id: SYS-002
+    reason: The three planar views stay as they are.
+  - id: RCM-021
+    reason: Dose sampling, isodoses and the DVH computation do not change.
+  - id: SRS-059
+    reason: Loading and naming the dose do not change.
+  - id: SRS-060
+    reason: The legend and the lines do not change.
+  - id: SRS-061
+    reason: The statistics and their computation do not change.
+  - id: SRS-063
+    reason: Goals and their marks do not change.
+  - id: SRS-064
+    reason: Protocols do not change.
+  - id: SRS-067
+    reason: Holding a second dose does not change.
+  - id: SRS-068
+    reason: Combining does not change.
+  - id: SRS-069
+    reason: A difference still has no DVH and its menu offers no DVH units.
+  - id: SRS-071
+    reason: Loading a plan alone does not change.
+  - id: SRS-046
+    reason: The camera directions do not change.
+  - id: SRS-065
+    reason: What the plan section shows of the plan does not change; its rows can now be chosen, as SRS-077 says.
+  - id: SWDD-026
+    reason: The coordinate chain and the refusals do not change; parts of beamGeometry.ts are exported so that the new view uses the same code.
+  created:
+  - id: SYS-030
+    reason: No requirement covered field shapes and segments.
+  - id: SRS-076
+    reason: Holds the drawing of the view.
+  - id: SRS-077
+    reason: Holds the steps and the choice shared between the views.
+  - id: SWDD-028
+    reason: Design of the new modules.
+  - id: RCM-034
+    reason: Controls a misread beam view.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Field shapes and segments of a plan can be reviewed.
+    items:
+    - SYS-030
+  - dimension: requirements
+    verdict: required
+    reason: New requirements for the view and the steps; the 3D beams change.
+    items:
+    - SYS-030
+    - SRS-076
+    - SRS-077
+    - SYS-028
+    - SRS-018
+    - SRS-066
+  - dimension: architecture
+    verdict: required
+    reason: New pure geometry modules and a shared choice of beam and step.
+    items:
+    - SWDD-028
+    - SWDD-010
+    - SWDD-011
+    - SWDD-023
+    - SWDD-025
+    - MODULE-004
+    - MODULE-011
+    - SYSARCH-001
+  - dimension: risk
+    verdict: required
+    reason: A mirrored or mismatched beam view could mislead the reviewer.
+    items:
+    - RISK-012
+    - RCM-034
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points and an end-to-end test on the phantom plan.
+    items:
+    - SYS-030
+    - SRS-076
+    - SRS-077
+  - dimension: regulatory
+    verdict: not_required
+    reason: Plan review is within the intended use; nothing is planned or delivered.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The layout follows the established planning systems.
+    items:
+    - SRS-076
+    - SRS-077

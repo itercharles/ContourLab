@@ -35,4 +35,3 @@ paths:
 - apps/client/src/components/viewer/ToolOptions*
 - apps/client/src/components/viewer/useBrushStroke*
 - apps/client/src/components/viewer/usePlaneEdit*
-- apps/client/src/components/viewer/ActiveStructureLabel*

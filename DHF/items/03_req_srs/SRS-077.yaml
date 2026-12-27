@@ -1,0 +1,18 @@
+id: SRS-077
+title: Software shall list the segments or control points of a beam and share the one chosen between the views
+derives_from:
+- SYS-030
+verification_method:
+- Test
+content: |-
+  A beam during which nothing moves while it delivers shall be shown by its segments, the intervals between control points that deliver dose; the intervals in which only the leaves travel shall be left out. A beam during which something moves, or one whose meterset weights are missing, shall be shown by its control points. An attribute that a later control point leaves out has the value of the control point before it, as DICOM defines.
+  The plan section shall let the user choose a beam in the beam table and shall list the segments or control points of that beam with number, gantry angle, monitor units until the next one and monitor units in all, computed from the beam's monitor units and the cumulative weights, or shown as absent. Choosing a row shall show it. In the beam's eye view the mouse wheel and the arrow keys shall step through them and stop at the first and the last. The beam's eye view, the 3D view and the tables shall show the same beam and step: the first treatment beam and its first step until the user chooses. The choice shall not be carried to another plan. The 3D view shall draw the chosen beam, if the views draw it, as its field at the step chosen: a frame around the open area at the isocenter, one on the side the beam enters, and the edges between them.
+testing: |-
+  T1: A step-and-shoot beam has one step for each segment and an open field one, with monitor units from the weights and the final weight.
+  T2: An arc and a sliding window have every control point.
+  T3: Without monitor units or weights the monitor units are absent; with a weight missing every control point is listed.
+  T4: The wheel and the arrow keys step and stop at both ends.
+  T5: The first treatment beam is shown at first; choosing a beam or a row shows it in the view and marks it in the tables; another plan starts at its own first beam.
+  T6: Leaf edges and positions, weights and angles are read for each control point, and what a later one leaves out is carried on.
+  T7: The 3D view draws the chosen beam's field from the entry side to the isocenter at the step chosen, and only the axes of the others.
+verification_criteria: Each test point passes against the plan reader, the step computation and the components.

@@ -83,6 +83,7 @@ content: |
   Beams (CR-136): ThreeDBeams takes the axes from beamAxes (SWDD-026) and draws them as an SVG over the picture, from the isocenter toward the source over half the diagonal of the images. threeDScene.projectSegment projects them with the scene's own camera and first cuts off what lies less than 1 mm in front of the viewer. Being on top, they are not hidden by anatomy.
   Controls (CR-139): nothing stands on or above the picture. ThreeDMenu holds the settings as children of ViewportContextMenu; ThreeDOrientationMarkers calls onView with the letter clicked; the container takes the focus and turns the camera on the arrow keys, 15 degrees sideways and 10 up or down. The first framing needs an extent: renderSnapshot counts the scene as framed only when the visible props have bounds.
   Smooth surfaces (CR-141): core/rendering/smoothSurface.ts passes the marching cubes of a structure through vtkWindowedSincPolyDataFilter (20 iterations, pass band 0.05, normalized coordinates), which does not shrink it, and computes the normals after. The mask, the volume and the DVH do not use the result. The status of the scene is a visually hidden paragraph.
+  Field of the chosen beam: ThreeDBeams draws the beam of useBeamView at its step as two frames around the open area, joined by their edges, instead of its axes (SWDD-028).
 implements:
 - SRS-028
 - SRS-029

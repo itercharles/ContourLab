@@ -12,3 +12,4 @@ paths:
 - apps/client/src/components/viewer/DvhPlot*
 - apps/client/src/components/viewer/BeamLayer*
 - apps/client/src/components/viewer/DvhMenu*
+- apps/client/src/components/viewer/BevViewport*

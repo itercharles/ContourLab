@@ -1,0 +1,18 @@
+id: SRS-076
+title: Software shall draw the beam's eye view from the plan's geometry
+derives_from:
+- SYS-030
+verification_method:
+- Test
+content: |-
+  The fourth viewport shall offer the beam's eye view as a tab. The view shall look from the source along the beam axis, with the X axis of the IEC 61217 gantry system to the right and its Y axis up, so that the collimator turns the field and not the patient. It shall show the jaws with their names X1, X2, Y1 and Y2, the leaves that lie between the jaws, the open area that jaws and leaves leave together, a graticule with a mark each centimetre, the outlines of the structures shown in the structure list in their colours, the letters of the patient directions at the edges, and the name of the beam, its gantry, collimator and couch angles and the number of the segment or control point. The scale shall not change while the user steps through a beam. The view shall hold no control.
+  The anatomy shall be projected from the source at the source-axis distance of the plan onto the plane of the isocenter, each contour standing for the thickness of its slice. Without a source-axis distance, or when the beam cannot be placed in the patient for a reason of SYS-028 other than a moving couch, the anatomy and the letters shall be left out and the reason shown. When the positions of a jaw or leaf are missing or do not fit the device, no open area shall be drawn and the view shall say so. Wedges, blocks, compensators, boluses and applicators are not drawn; the view shall name those the beam has.
+testing: |-
+  T1: The open area is the jaw rectangle without leaves, and otherwise what both leaves and jaws leave open, with closed pairs left out, for leaves along X and along Y; the leaves drawn are those between the jaws, and the scale is one for all steps.
+  T2: With positions missing or not fitting the leaves, or no device at all, no open area is drawn and the reason is given.
+  T3: For head-first and feet-first, supine and prone patients the letters are those of the side the source sees; a point lies where the ray through it meets the isocenter plane, magnified by its distance to the source; the collimator turns the field counter-clockwise as seen from the source.
+  T4: Without a source-axis distance, for a decubitus or different patient position or a rotated table top the field is drawn without anatomy and the reason is given; the accessories of the beam are named.
+  T5: A dense ball in the images appears in the radiograph within 1.5 mm of its projection, for images stored in either direction.
+  T6: The outline of a ball agrees with its projection within 1.6 mm on a 1 mm raster, for several gantry angles and patient positions.
+  T7: The view names the beam, angles and segment, shows jaws, leaves, open area, letters and only the structures shown, turns the field with the collimator, holds no button, and without a plan says what to load.
+verification_criteria: Each test point passes against computed geometry and the component.
