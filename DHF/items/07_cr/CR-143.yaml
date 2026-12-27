@@ -2,7 +2,7 @@ id: CR-143
 title: Replace the Review stage by a Plan stage for evaluating a plan
 description: |-
   The Review stage holds one button that can never be pressed. Evaluating a plan has no stage: statistics, goals, beams and control points share a narrow column with the structures and the dose settings, and must be scrolled. The established planning systems evaluate a plan in a workspace of its own. The owner asked on 2026-12-27 to compare the workflow with them and to replace the Review stage by a Plan stage.
-status: develop
+status: completed
 affected_items:
 - SRS-078
 - SWDD-029
