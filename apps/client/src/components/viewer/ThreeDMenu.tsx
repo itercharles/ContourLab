@@ -4,8 +4,8 @@ import type { CTSurface } from '../../core/rendering/threeDScene';
 import { VIEW_DIRECTIONS, type ViewDirection } from '../../core/rendering/viewDirections';
 import { MENU_ITEM } from './ViewportContextMenu';
 
-const CHOICE = 'h-6 min-w-6 flex-1 border border-gray-600 px-1.5 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
-const CHOSEN = 'bg-blue-600 text-white hover:bg-blue-600';
+export const CHOICE = 'h-6 min-w-6 flex-1 whitespace-nowrap border border-gray-600 px-1.5 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+export const CHOSEN = 'bg-blue-600 text-white hover:bg-blue-600';
 
 const SURFACES: { value: CTSurface; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -34,7 +34,7 @@ interface ThreeDMenuProps {
   onRefresh: () => void;
 }
 
-function Row({ name, children }: { name: string; children: ReactNode }) {
+export function MenuRow({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="border-t border-gray-700 px-3 py-1.5">
       <div className="mb-1 text-[11px] text-gray-400">{name}</div>
@@ -53,20 +53,20 @@ export default function ThreeDMenu({
 }: ThreeDMenuProps) {
   return (
     <>
-      <Row name="View from">
+      <MenuRow name="View from">
         {VIEW_DIRECTIONS.map(({ direction, name }) => (
           <button key={direction} type="button" disabled={hasFailed || !hasSeries} onClick={() => onView(direction)} className={`${CHOICE} font-mono`} aria-label={`View from ${name}`} title={`View from ${name}`}>
             {direction}
           </button>
         ))}
-      </Row>
-      <Row name="CT surface">
+      </MenuRow>
+      <MenuRow name="CT surface">
         {SURFACES.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={ctSurface === value} disabled={hasFailed || !ctReady} onClick={() => onCTSurface(value)} className={`${CHOICE} ${ctSurface === value ? CHOSEN : ''}`}>
             {label}
           </button>
         ))}
-      </Row>
+      </MenuRow>
       {isodoses.length > 0 ? (
         <div role="group" aria-label="Isodose surface" className="border-t border-gray-700 py-1">
           <div className="px-3 text-[11px] text-gray-400">Isodose surface</div>
@@ -83,7 +83,7 @@ export default function ThreeDMenu({
         </div>
       ) : null}
       <div className="border-t border-gray-700 py-1">
-        <button type="button" disabled={hasFailed} onClick={onReset} className={MENU_ITEM} title="Frame the patient, seen from above the head">Reset view</button>
+        <button type="button" disabled={hasFailed} onClick={onReset} className={MENU_ITEM} title="Frame the patient, seen from the front">Reset view</button>
         <button type="button" onClick={onRefresh} className={MENU_ITEM} title="Build the 3D view again from the images and contours">Refresh 3D</button>
       </div>
     </>

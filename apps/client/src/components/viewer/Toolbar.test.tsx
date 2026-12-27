@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import Toolbar from './Toolbar';
 import ToolRail from './ToolRail';
-import ActiveStructureLabel from './ActiveStructureLabel';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
@@ -669,7 +668,6 @@ describe('QA stage contour gating', () => {
       <MemoryRouter>
         <Toolbar />
         <ToolRail />
-        <ActiveStructureLabel />
       </MemoryRouter>
     );
   }
@@ -690,7 +688,6 @@ describe('QA stage contour gating', () => {
         <MemoryRouter>
           <Toolbar />
           <ToolRail />
-          <ActiveStructureLabel />
         </MemoryRouter>
       );
       for (const name of editControls) {

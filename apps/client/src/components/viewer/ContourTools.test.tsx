@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
 import ToolRail from './ToolRail';
-import ActiveStructureLabel from './ActiveStructureLabel';
+import StatusBar from '../layout/StatusBar';
 import ContourToolOptions from './ContourToolOptions';
 import StructureQuickCreate from './StructureQuickCreate';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
@@ -80,26 +80,16 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     expect(screen.queryByRole('toolbar', { name: 'Contour tools' })).toBeNull();
   });
 
-  it('@testing:T2 the axial view names the active structure, switches it from its menu, and New structure opens the card', () => {
-    loadSeries([structure('s1', 'PTV'), structure('s2', 'Heart')], 's1');
-    render(<ActiveStructureLabel />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Active structure PTV, change' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Heart' }));
-    expect(useStructureStore.getState().activeStructureId).toBe('s2');
-    expect(screen.getByRole('button', { name: 'Active structure Heart, change' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Active structure Heart, change' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /New structure/ }));
-    expect(useUIStore.getState().structureQuickCreateOpen).toBe(true);
-  });
-
-  it('@testing:T2 says when no structure is active and still offers New structure', () => {
-    loadSeries([structure('s1', 'PTV')], null);
-    render(<ActiveStructureLabel />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'No active structure, choose one' }));
-    expect(screen.getByRole('menuitem', { name: /New structure/ })).toBeTruthy();
+  it('@testing:T2 the status bar names the active structure and says when there is none or it is locked', () => {
+    loadSeries([structure('s1', 'PTV'), structure('s2', 'Heart', [], true)], 's1');
+    render(<StatusBar />);
+    const shown = () => screen.getByTestId('status-structure').textContent;
+    expect(shown()).toBe('structurePTV');
+    act(() => useStructureStore.getState().setActiveStructure('s2'));
+    expect(shown()).toBe('structureHeart (locked)');
+    act(() => useStructureStore.getState().setActiveStructure(null));
+    expect(shown()).toBe('structurenone');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('@testing:T3 the brush and eraser size is on every shown view, in mm, before any stroke', () => {
@@ -164,24 +154,16 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     await vi.waitFor(() => expect(useUIStore.getState().activeTool).toBe('polygon'));
   });
 
-  it('@testing:T6 clicks on the label, its menu and the size control reach nothing beneath and edit no contour', () => {
+  it('@testing:T6 clicks on the size control reach nothing beneath and edit no contour', () => {
     loadSeries([structure('s1', 'PTV', [piece(2)]), structure('s2', 'Heart')], 's1');
     useUIStore.setState({ activeTool: 'brush' });
     const beneath = vi.fn();
     render(
       <div onPointerDown={beneath} onMouseDown={beneath} onClick={beneath} onDoubleClick={beneath}>
-        <ActiveStructureLabel />
         <ContourToolOptions orientation="AXIAL" />
       </div>
     );
 
-    const label = screen.getByRole('button', { name: 'Active structure PTV, change' });
-    fireEvent.pointerDown(label);
-    fireEvent.mouseDown(label);
-    fireEvent.click(label);
-    const item = screen.getByRole('menuitemradio', { name: 'PTV' });
-    fireEvent.pointerDown(item);
-    fireEvent.click(item);
     const slider = screen.getByLabelText('Brush size');
     fireEvent.pointerDown(slider);
     fireEvent.mouseDown(slider);
@@ -192,19 +174,17 @@ describe('Contour tools in the tool rail @links:SRS-053', () => {
     expect(contoursNow().map((c) => c.slicePosition)).toEqual([2]);
   });
 
-  it('@links:SRS-037 @testing:T1 shows no contour tools, label or size control in the QA stage', () => {
+  it('@links:SRS-037 @testing:T1 shows no contour tools or size control in the QA stage', () => {
     loadSeries([structure('s1', 'PTV')], 's1');
     useUIStore.setState({ workflowStage: 'qa', activeTool: 'brush' });
     const { container } = render(
       <>
         <ToolRail />
-        <ActiveStructureLabel />
         <Views />
       </>
     );
     expect(screen.queryByRole('button', { name: 'Freehand (F)' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear slice' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Active structure/ })).toBeNull();
     expect(container.querySelector('input[type="range"]')).toBeNull();
   });
 });
@@ -344,7 +324,7 @@ describe('Creation on the image @links:SYS-004', () => {
     useUIStore.setState({ activeTool: 'freehand', structureQuickCreateOpen: true });
     render(
       <>
-        <ActiveStructureLabel />
+        <StatusBar />
         <StructureQuickCreate />
       </>
     );
@@ -352,7 +332,7 @@ describe('Creation on the image @links:SYS-004', () => {
     fireEvent.change(screen.getByPlaceholderText(/PTV/), { target: { value: 'Brain' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create and draw' }));
 
-    expect(screen.getByRole('button', { name: 'Active structure Brain, change' })).toBeTruthy();
+    expect(screen.getByTestId('status-structure').textContent).toBe('structureBrain');
     expect(useUIStore.getState().activeTool).toBe('freehand');
   });
 });

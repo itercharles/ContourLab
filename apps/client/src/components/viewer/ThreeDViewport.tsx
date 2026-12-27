@@ -399,9 +399,11 @@ export default function ThreeDViewport() {
         sizeRevision={sizeRevision}
       />
       <ThreeDOrientationMarkers scene={shownScene} onView={viewFrom} />
+      {/* What the picture shows by itself is told to screen readers only. */}
+      <p className="sr-only">{renderError ? null : status}</p>
       <div className={`pointer-events-none absolute bottom-1 left-2 right-2 truncate font-mono text-[11px] ${renderError ? 'text-red-400' : 'text-orange-200 opacity-75'}`}>
-        {renderError ?? status}
-        {isodose && !renderError ? <> · <IsodoseSwatch index={isodose.index} /> {`${isodose.level}% · ${isodose.gy.toFixed(2)} Gy`}</> : null}
+        {renderError}
+        {isodose && !renderError ? <><IsodoseSwatch index={isodose.index} /> {`${isodose.level}% · ${isodose.gy.toFixed(2)} Gy`}</> : null}
         {isIsodoseEmpty ? ' · No dose at the chosen isodose level' : ''}
       </div>
       {menu ? (

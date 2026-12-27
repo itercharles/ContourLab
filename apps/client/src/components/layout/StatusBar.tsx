@@ -1,4 +1,7 @@
 import { useUIStore, type ViewerTool } from '../../core/store/uiStore';
+import { useStructureStore } from '../../core/store/structureStore';
+import { useVolumeStore } from '../../core/store/volumeStore';
+import { rgb } from '../dose/useDoseStructures';
 import { useAxialSliceStore, type AxialSlice } from '../../core/store/axialSliceStore';
 import type { SeriesFrame } from '../../core/contouring/previousContourSlice';
 
@@ -41,6 +44,22 @@ function StatusItem({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The structure the contour tools act on: named here, chosen in the structure panel (SRS-053). */
+function ActiveStructure() {
+  const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
+  const structure = useStructureStore((s) => {
+    const set = s.structureSets.find((candidate) => candidate.id === s.activeStructureSetId && candidate.referencedSeriesUID === activeSeriesUID);
+    return set?.structures.find((candidate) => candidate.id === s.activeStructureId);
+  });
+  return (
+    <div className="flex min-w-0 items-center gap-1.5 border-r border-[var(--color-border)] px-2" data-testid="status-structure">
+      <span className="font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">structure</span>
+      {structure ? <svg width={10} height={10} aria-hidden="true" className="shrink-0"><rect width={10} height={10} fill={rgb(structure.color)} /></svg> : null}
+      <span className="max-w-[200px] truncate text-[var(--color-text-sec)]">{structure ? `${structure.name}${structure.isLocked ? ' (locked)' : ''}` : 'none'}</span>
+    </div>
+  );
+}
+
 export default function StatusBar() {
   const activeTool = useUIStore((s) => s.activeTool);
   const brushSizeMm = useUIStore((s) => s.brushSizeMm);
@@ -53,6 +72,7 @@ export default function StatusBar() {
       <StatusItem label="tool" value={TOOL_LABELS[activeTool]} />
       <StatusItem label="view" value={activeViewport ?? 'n/a'} />
       <StatusItem label="slice" value={formatAxialSlice(axialSlice, axialFrames)} />
+      <ActiveStructure />
       {(activeTool === 'brush' || activeTool === 'eraser') && (
         <StatusItem label="brush" value={`${brushSizeMm} mm`} />
       )}
