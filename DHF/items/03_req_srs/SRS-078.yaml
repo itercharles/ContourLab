@@ -1,0 +1,19 @@
+id: SRS-078
+title: Software shall offer a Plan stage that shows the evaluation of the plan below the views
+derives_from:
+- SYS-025
+- SYS-026
+- SYS-027
+- SYS-030
+verification_method:
+- Test
+content: |-
+  The stages of the workspace shall be Edit, QA and Plan; a stage shall not be marked as done, since the software cannot know it. In the Plan stage a panel below the views, as wide as the views, shall have two tabs: Evaluation, with the dose statistics and the clinical goals side by side, and Beams, with the beams of the plan and the segments or control points of the beam chosen side by side. The panel shall open on Beams when a plan is loaded without a dose, and on Evaluation otherwise, until the user chooses. Without a dose, for a difference of two doses, and without a plan, the tab concerned shall say what is missing. Entering the stage shall show the DVH in the fourth view when that view showed the 3D view, so that curves, statistics and goals are seen together; another view chosen stays. The structure list and the settings of the dose stay beside the views in this stage, and the other stages shall not show the statistics, the goals or the beam table. The software shall offer no action it cannot perform: there is no button to approve or sign.
+testing: |-
+  T1: The stages are Edit, QA and Plan and none is marked as done; in the Plan stage the evaluation panel is below the views and the structure list and dose settings are beside them, and in the other stages there is no evaluation panel.
+  T2: The Evaluation tab shows the statistics and the goals together, and the Beams tab the beams and the steps of the chosen beam together.
+  T3: The panel opens on Beams for a plan without a dose and on Evaluation with a dose, and keeps the tab the user chose.
+  T4: Without a dose, without a plan and for a difference the panel says what is missing.
+  T5: Entering the stage turns the fourth view from 3D to the DVH, and leaves the DVH or the beam's eye view.
+  T6: No stage has a button to approve or sign.
+verification_criteria: Each test point passes against the workspace components, and the statistics, goals and beams are read in the stage end to end on the phantom.

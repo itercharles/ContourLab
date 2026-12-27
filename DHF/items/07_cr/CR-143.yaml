@@ -1,0 +1,293 @@
+id: CR-143
+title: Replace the Review stage by a Plan stage for evaluating a plan
+description: |-
+  The Review stage holds one button that can never be pressed. Evaluating a plan has no stage: statistics, goals, beams and control points share a narrow column with the structures and the dose settings, and must be scrolled. The established planning systems evaluate a plan in a workspace of its own. The owner asked on 2026-12-27 to compare the workflow with them and to replace the Review stage by a Plan stage.
+status: develop
+affected_items:
+- SRS-078
+- SWDD-029
+- SYS-004
+- SRS-037
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-077
+- SWDD-004
+- SWDD-006
+- SWDD-021
+- SWDD-023
+- SWDD-024
+- SWDD-025
+reviewed_items:
+- CRS-002
+- RCM-001
+- RCM-005
+- RCM-006
+- RCM-008
+- RCM-018
+- RCM-019
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-034
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-018
+- SRS-019
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-038
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-059
+- SRS-060
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SRS-076
+- SWDD-001
+- SWDD-010
+- SWDD-012
+- SWDD-014
+- SWDD-016
+- SWDD-017
+- SWDD-019
+- SWDD-022
+- SWDD-026
+- SWDD-027
+- SWDD-028
+- SYS-025
+- SYS-026
+- SYS-027
+- SYS-028
+- SYS-030
+- SYSARCH-001
+affected_risk_items:
+- RCM-001
+- RCM-005
+- RCM-006
+- RCM-008
+- RCM-018
+- RCM-019
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-025
+- RCM-034
+- RISK-001
+- RISK-005
+- RISK-006
+- RISK-007
+- RISK-012
+implementation_notes: |-
+  A Plan stage replaces Review: a panel below the views with statistics beside goals, or beams beside control points; the DVH in the fourth view; contour editing in the Edit stage only.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: Review and its disabled button are gone; statistics, goals and the beam table move from the dose panel to the Plan stage; contours cannot be edited there; stages passed carry no tick.
+  - |-
+    What is computed does not change: dose, DVH, goals, beams and steps are the same code and values.
+  - |-
+    No approval is offered: the product has no users, roles or signatures to base one on.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-037
+    evidence: uiStore.ts canEditContours let the Review stage edit contours
+  - id: SRS-061
+    evidence: DosePanel.tsx held the statistics table
+  unchanged:
+  - id: CRS-002
+    reason: The user still reviews and edits contours; only the stage that held nothing goes.
+  - id: RCM-001
+    reason: Undo is kept wherever contours can be edited; the Plan stage withholds both.
+  - id: RCM-005
+    reason: The control on contour editing does not change; editing is now possible in fewer stages.
+  - id: RCM-006
+    reason: The control on contour editing does not change; editing is now possible in fewer stages.
+  - id: RCM-008
+    reason: The control on contour editing does not change; editing is now possible in fewer stages.
+  - id: RCM-018
+    reason: The control on contour editing does not change; editing is now possible in fewer stages.
+  - id: RCM-019
+    reason: The control on contour editing does not change; editing is now possible in fewer stages.
+  - id: RCM-021
+    reason: Dose sampling, isodoses and the DVH computation do not change.
+  - id: RCM-022
+    reason: The incomplete mark with its share and the recomputing mark stay beside the values in the table that moved.
+  - id: RCM-023
+    reason: Goal evaluation does not change; the result still stands in words beside the goal.
+  - id: RCM-024
+    reason: The plan is matched to the dose as before; identity and prescription stay in the dose panel.
+  - id: RCM-025
+    reason: The axes and the refusals do not change; the reason a beam is not drawn moves with its row.
+  - id: RCM-034
+    reason: The BEV and its refusals do not change; only the table that chooses the beam moves.
+  - id: SRS-007
+    reason: Undo and redo do not change.
+  - id: SRS-008
+    reason: Adding contours does not change.
+  - id: SRS-011
+    reason: Navigation in the QA stage does not change.
+  - id: SRS-012
+    reason: The overlays do not change.
+  - id: SRS-014
+    reason: Editing does not change; only a control on the view goes.
+  - id: SRS-018
+    reason: The views and their layout do not change; the panel takes height below them.
+  - id: SRS-019
+    reason: Maximize and restore do not change.
+  - id: SRS-030
+    reason: The patient name does not change.
+  - id: SRS-032
+    reason: No colour token changes.
+  - id: SRS-034
+    reason: The markers of the views do not change.
+  - id: SRS-038
+    reason: Picking does not change.
+  - id: SRS-050
+    reason: Editing on the other planes does not change.
+  - id: SRS-051
+    reason: The tools do not change.
+  - id: SRS-052
+    reason: Vertex editing does not change.
+  - id: SRS-053
+    reason: The tools do not change; they are withheld by the same stage test.
+  - id: SRS-054
+    reason: The creation card is offered in the Edit stage as before.
+  - id: SRS-055
+    reason: Clear slice does not change.
+  - id: SRS-056
+    reason: Copy previous slice does not change.
+  - id: SRS-057
+    reason: The slice field does not change; the name of the active structure is read from the store and not a fixed text.
+  - id: SRS-058
+    reason: Painting does not change.
+  - id: SRS-059
+    reason: Loading and naming the dose do not change.
+  - id: SRS-060
+    reason: Reference, levels, opacity and legend stay in the dose panel.
+  - id: SRS-067
+    reason: Holding a second dose does not change.
+  - id: SRS-068
+    reason: Combining does not change.
+  - id: SRS-069
+    reason: A difference still has no statistics or goals; the Plan stage says so too.
+  - id: SRS-071
+    reason: Loading a plan alone does not change; its beams are listed in the Plan stage.
+  - id: SRS-076
+    reason: The BEV does not change.
+  - id: SWDD-001
+    reason: The stores keep their pattern; one field for the DVH pointer is added.
+  - id: SWDD-010
+    reason: The menu and the overlays of the views do not change.
+  - id: SWDD-012
+    reason: The context bar does not change.
+  - id: SWDD-014
+    reason: No colour token changes.
+  - id: SWDD-016
+    reason: Mask geometry does not change.
+  - id: SWDD-017
+    reason: The markers do not change.
+  - id: SWDD-019
+    reason: Picking does not change.
+  - id: SWDD-022
+    reason: The dose layer does not change.
+  - id: SWDD-026
+    reason: The coordinate chain and the refusals do not change.
+  - id: SWDD-027
+    reason: Combining does not change.
+  - id: SWDD-028
+    reason: The BEV reads the same beam and step from the store.
+  - id: SYS-025
+    reason: Statistics and the incomplete mark are still shown, in the Plan stage.
+  - id: SYS-026
+    reason: Goals are still kept and evaluated, in the Plan stage.
+  - id: SYS-027
+    reason: The plan values are still shown, divided between the dose panel and the Plan stage.
+  - id: SYS-028
+    reason: Beams are still drawn or refused with a reason.
+  - id: SYS-030
+    reason: The BEV and the choice of beam and step stay.
+  - id: SYSARCH-001
+    reason: The client keeps its parts and interfaces.
+  created:
+  - id: SRS-078
+    reason: No requirement gave the evaluation of a plan a stage.
+  - id: SWDD-029
+    reason: Design of the panel.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: A plan is evaluated in a stage of its own.
+    items:
+    - SRS-078
+  - dimension: requirements
+    verdict: required
+    reason: Where statistics, goals and beams stand, and in which stage contours can be edited.
+    items:
+    - SRS-078
+    - SYS-004
+    - SRS-037
+    - SRS-061
+    - SRS-062
+    - SRS-063
+    - SRS-064
+    - SRS-065
+    - SRS-066
+    - SRS-077
+  - dimension: architecture
+    verdict: required
+    reason: One new panel; components move.
+    items:
+    - SWDD-029
+    - SWDD-004
+    - SWDD-006
+    - SWDD-021
+    - SWDD-023
+    - SWDD-024
+    - SWDD-025
+  - dimension: risk
+    verdict: not_required
+    reason: The marks for incomplete, recomputing and not evaluated results stay with the values, and the controls keep their test points.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points; the tests of the moved parts follow them.
+    items:
+    - SRS-078
+    - SRS-037
+  - dimension: regulatory
+    verdict: not_required
+    reason: Plan review is within the intended use; nothing is approved or delivered.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The layout follows the established planning systems.
+    items:
+    - SRS-078
