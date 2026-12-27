@@ -1,7 +1,7 @@
 id: CR-144
 title: Plot the DVHs of two doses together
 description: Two doses can be loaded, but the DVH and the statistics show one at a time, so two plans can only be compared by switching and remembering. The usual way to compare two plans is one plot with both sets of curves and their statistics side by side. The owner asked for it on 2026-12-27.
-status: develop
+status: completed
 affected_items:
 - SRS-079
 - CRS-017
