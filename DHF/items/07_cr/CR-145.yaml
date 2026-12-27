@@ -2,7 +2,7 @@ id: CR-145
 title: Close the patient browser with Escape from the moment it is shown
 description: |-
   The patient browser is opened by a window event (contourlab:open-patient-selector). Its Escape listener is registered in a passive effect, which React runs after the browser is painted, so for a short time the dialog is visible but Escape does nothing. The system test of SYS-011 T2 failed on its first attempt in CI for this reason (PR 494, run 52111340195, 2026-12-27) and passed on retry. Register the listener before the dialog is painted, so that Escape closes it as soon as it can be seen, and add a unit test that presses Escape immediately after the dialog is committed. The system test is not changed: it must not hide the gap by pressing the key again.
-status: develop
+status: completed
 affected_items: []
 affected_risk_items: []
 reviewed_items:
