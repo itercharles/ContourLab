@@ -1,0 +1,20 @@
+id: SRS-079
+title: Software shall plot and list the DVHs of the first and the second dose together
+derives_from:
+- SYS-029
+verification_method:
+- Test
+content: |-
+  While a second dose is loaded and the first or the second dose is shown, the DVH view shall draw for each structure shown the curve of both doses in the structure's colour: the first dose as a solid line and the second as a dotted one, whichever is shown on the images, with a dash added where the structure is incomplete in that dose. A line under the plot shall name the first and the second dose with their line style, and the notes and the value at the pointer shall say which dose they concern. The statistics table shall give each structure a row for each dose, named First and Second. There shall be no switch for this: loading a second dose starts the comparison and removing it ends it. For a sum only the curves of the sum shall be drawn, and for a difference none.
+  Both doses shall be read in one unit: in Gy, or in percent of the one reference dose set, which the plot and the statistics name. Clinical goals shall be evaluated and marked for the dose shown only, and the goal list shall name that dose.
+  Doses that are not alike (SYS-029: the same dose, another dose type, another or unstated summation type, another frame of reference) shall not be plotted together; the view shall give the reason and show the dose shown alone.
+  The DVH of the second dose shall be computed from its own grid as the first is (SRS-061), marked as recomputing until it is ready and after each change of the contours, and be dropped when either dose changes.
+testing: |-
+  T1: With two doses each structure shown has a solid curve of the first and a dotted curve of the second dose in its colour, which stay so when the second dose is the one shown on the images; the doses are named under the plot, and pointing at a curve says which dose it is.
+  T2: The statistics table gives each structure a row for each dose with the values of that dose, and the volume at the dose read for both.
+  T3: The values of each dose equal those computed from its own grid, also after the dose shown is changed.
+  T4: After a contour edit both results are marked as recomputing and then replaced; hiding a structure takes both curves off.
+  T5: Doses that are not alike are not plotted together and the reason is given; a sum shows its own curves only, and removing the second dose leaves the curves of the first.
+  T6: A structure incomplete in one dose only is marked incomplete for that dose, with its share outside, and not for the other.
+  T7: Goals are evaluated and marked for the dose shown, which the goal list names; in percent both doses refer to the one reference dose, which is named.
+verification_criteria: Each test point passes against the DVH view, the statistics table and the dose store with doses of known values, and both doses are read end to end on the phantom.
