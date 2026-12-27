@@ -2,7 +2,7 @@ id: SRS-018
 derives_from:
 - SYS-002
 title: Software shall render a context menu on viewport right-click with Maximize View option
-content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view or the DVH), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside, when an option is selected, or on Escape, which then does nothing else. The menu shall be positioned near the cursor location and lie inside the window. On the 3D view the menu shall also hold the settings of that view (SRS-028).
+content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view or the DVH), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside, when an option is selected, or on Escape, which then does nothing else. The menu shall be positioned near the cursor location and lie inside the window. On the 3D view the menu shall also hold the settings of that view (SRS-028), and on the DVH view the units of its axes and the removal of a kept dose line (SRS-062).
 verification_method:
 - Test
 testing: |

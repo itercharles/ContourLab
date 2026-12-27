@@ -46,10 +46,8 @@ content: |
   - threeDScene.ts setViewDirection(direction) sets the camera position, focal point and view
     up from it and then renderer.resetCamera() frames the scene (with an empty scene there are
     no bounds and only the direction is restored), so the result does not depend on the
-    current camera. The default view is the superior view (looking down from above the head,
-    posterior at the top): resetCamera() is setViewDirection('S'), so the S button and Reset
-    do the same on purpose. The first-render framing is unchanged and keeps the current
-    direction.
+    current camera. The default view is the anterior view (CR-141): resetCamera() is setViewDirection('A'), so the A button and Reset
+    do the same on purpose. The first content is framed from the same direction.
   - ThreeDMenu draws the six buttons (letters A, P, L, R, S, I, accessible names 'View
     from anterior' and so on), disabled after a render error and while no series is active.
   - threeDScene.ts draws no vtk axes actor: its unlabelled arrows were large enough to hide
@@ -84,6 +82,7 @@ content: |
   Isodose surface (CR-136): threeDDose.isodoseSurface crops the dose grid to the voxels at or above the level and one around them, runs marching cubes on voxel indices, and places every point with the grid's row and column directions, spacing and frame offsets. No border is added, so the surface is open at the edge of the grid. ThreeDViewport takes levels, base dose and colours from doseStore and ISODOSE_COLOURS, as DoseLayer does.
   Beams (CR-136): ThreeDBeams takes the axes from beamAxes (SWDD-026) and draws them as an SVG over the picture, from the isocenter toward the source over half the diagonal of the images. threeDScene.projectSegment projects them with the scene's own camera and first cuts off what lies less than 1 mm in front of the viewer. Being on top, they are not hidden by anatomy.
   Controls (CR-139): nothing stands on or above the picture. ThreeDMenu holds the settings as children of ViewportContextMenu; ThreeDOrientationMarkers calls onView with the letter clicked; the container takes the focus and turns the camera on the arrow keys, 15 degrees sideways and 10 up or down. The first framing needs an extent: renderSnapshot counts the scene as framed only when the visible props have bounds.
+  Smooth surfaces (CR-141): core/rendering/smoothSurface.ts passes the marching cubes of a structure through vtkWindowedSincPolyDataFilter (20 iterations, pass band 0.05, normalized coordinates), which does not shrink it, and computes the normals after. The mask, the volume and the DVH do not use the result. The status of the scene is a visually hidden paragraph.
 implements:
 - SRS-028
 - SRS-029

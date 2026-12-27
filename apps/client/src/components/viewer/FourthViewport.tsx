@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useUIStore } from '../../core/store/uiStore';
+import DvhMenu from './DvhMenu';
 import DvhPlot from './DvhPlot';
 import DvhPlotNoDose from './DvhPlotNoDose';
 import ThreeDViewport from './ThreeDViewport';
 import ViewportContextMenu from './ViewportContextMenu';
 
-const BUTTON = 'border border-[var(--color-border)] px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
-
-/** The fourth viewport: the 3D view or the DVH (SRS-062 T1). The right-click menu maximizes it (SRS-018). */
+/** The fourth viewport: tabs in its title strip choose the 3D view or the DVH (SRS-062 T1); the right-click menu holds the rest (SRS-018). */
 export default function FourthViewport({ className = '' }: { className?: string }) {
   const hasDose = useDoseStore((s) => s.grid !== null);
+  const hasPlot = useDoseStore((s) => s.fourthViewMode === 'dvh' && s.grid !== null && s.grid.derived?.operation !== 'difference');
   const mode = useDoseStore((s) => s.fourthViewMode);
   const isMaximized = useUIStore((s) => s.maximizedViewport === 'FOURTH');
   const toggleMaximizeViewport = useUIStore((s) => s.toggleMaximizeViewport);
@@ -23,21 +23,18 @@ export default function FourthViewport({ className = '' }: { className?: string 
         setContextMenu({ x: event.clientX, y: event.clientY });
       }}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-header)] px-1 py-0.5 text-[11px] text-[var(--color-text-sec)]">
-        <div className="flex" role="group" aria-label="Fourth view">
-          {(['3d', 'dvh'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => useDoseStore.getState().setFourthViewMode(value)}
-              className={`${BUTTON} ${mode === value ? 'bg-blue-600 text-white' : 'hover:bg-[var(--color-hover)]'}`}
-            >
-              {value === '3d' ? '3D' : 'DVH'}
-            </button>
-          ))}
-        </div>
-        {mode === '3d' ? <span className="ml-auto truncate pr-1 text-[var(--color-text-muted)]">Drag to turn · right-click for options</span> : null}
+      <div className="flex h-[22px] shrink-0 border-b border-[var(--color-border)] bg-[var(--color-header)] text-[11px]" role="group" aria-label="Fourth view">
+        {(['3d', 'dvh'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => useDoseStore.getState().setFourthViewMode(value)}
+            className={`px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${mode === value ? 'bg-[var(--color-hover)] text-[var(--color-text)]' : 'text-[var(--color-text-sec)] hover:text-[var(--color-text)]'}`}
+          >
+            {value === '3d' ? '3D' : 'DVH'}
+          </button>
+        ))}
       </div>
       <div className="relative min-h-0 flex-1">
         {/* The 3D view stays mounted under the DVH so switching back does not rebuild its scene. */}
@@ -52,7 +49,9 @@ export default function FourthViewport({ className = '' }: { className?: string 
           x={contextMenu.x}
           y={contextMenu.y}
           onClose={() => setContextMenu(null)}
-        />
+        >
+          {hasPlot ? <DvhMenu /> : null}
+        </ViewportContextMenu>
       )}
     </div>
   );

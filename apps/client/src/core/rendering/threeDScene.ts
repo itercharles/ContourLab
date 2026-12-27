@@ -23,6 +23,7 @@ import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarching
 import type { DoseGrid, Structure, Volume } from '@contourlab/shared-types';
 import { isVec3, type ViewportCamera } from './orientationMarkers';
 import { isodoseSurface } from './threeDDose';
+import { smoothSurface } from './smoothSurface';
 import { viewDirectionCamera, type ViewDirection } from './viewDirections';
 import {
   buildStructureMaskVolume,
@@ -148,6 +149,9 @@ function tryInitStep<T>(step: string, fn: () => T): T {
   }
 }
 
+/** The scene is first seen, and reset to be seen, from the front with the head at the top. */
+const DEFAULT_DIRECTION: ViewDirection = 'A';
+
 let nextSceneId = 1;
 interface ScenePropHandle {
   actor: ReturnType<typeof vtkActor.newInstance>;
@@ -212,7 +216,7 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
   const cameraSubscriptions = new Set<{ unsubscribe: () => void }>();
 
   // renderer.resetCamera() keeps the view direction and only frames the scene.
-  const setViewDirection = (direction: ViewDirection) => {
+  const frameFrom = (direction: ViewDirection) => {
     const camera = renderer.getActiveCamera();
     const view = viewDirectionCamera(direction);
     camera.setPosition(...view.position);
@@ -220,6 +224,9 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
     camera.setViewUp(...view.viewUp);
     renderer.resetCamera();
     hasFramedContent = true;
+  };
+  const setViewDirection = (direction: ViewDirection) => {
+    frameFrom(direction);
     renderWindow.render();
   };
 
@@ -360,7 +367,7 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
       const [xMin, xMax] = renderer.computeVisiblePropBounds();
       const hasSceneContent = (structureCount > 0 || ctProps.size > 0) && xMin <= xMax;
       if (hasSceneContent && !hasFramedContent) {
-        renderer.resetCamera();
+        frameFrom(DEFAULT_DIRECTION);
         pushDebug('camera reset for initial framing');
       }
       hasFramedContent = hasSceneContent;
@@ -378,9 +385,8 @@ export function createThreeDScene(container: HTMLDivElement): ThreeDScene {
         renderWindow.render();
       }
     },
-    // The default view is the superior view: looking down from above the head, posterior at the top.
     resetCamera() {
-      setViewDirection('S');
+      setViewDirection(DEFAULT_DIRECTION);
       pushDebug('camera reset manual');
     },
     setViewDirection(direction) {
@@ -718,13 +724,14 @@ function createStructureActor(
 
   const marchingCubes = vtkImageMarchingCubes.newInstance({
     contourValue: 0.5,
-    computeNormals: true,
+    computeNormals: false,
     mergePoints: true,
   });
   marchingCubes.setInputData(imageData);
 
   const mapper = vtkMapper.newInstance();
-  mapper.setInputConnection(marchingCubes.getOutputPort());
+  const surface = smoothSurface(marchingCubes.getOutputData());
+  mapper.setInputData(surface);
 
   const actor = vtkActor.newInstance();
   actor.setMapper(mapper);
@@ -748,6 +755,7 @@ function createStructureActor(
     dispose: () => {
       actor.delete();
       mapper.delete();
+      surface.delete();
       marchingCubes.delete();
       imageData.delete();
     },

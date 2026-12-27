@@ -65,6 +65,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock('./smoothSurface', () => ({ smoothSurface: vi.fn((surface) => ({ ...surface, delete: vi.fn() })) }));
+
 vi.mock('@kitware/vtk.js/Rendering/Core/Actor', () => ({
   default: {
     newInstance: vi.fn(() => {
@@ -159,6 +161,7 @@ vi.mock('@kitware/vtk.js/Filters/General/ImageMarchingCubes', () => ({
       const instance = {
         setInputData: vi.fn(),
         getOutputPort: vi.fn(() => ({})),
+        getOutputData: vi.fn(() => ({})),
         delete: vi.fn(),
       };
       mocks.tracked.marching.push(instance);
@@ -247,9 +250,9 @@ describe('threeDScene lifecycle', () => {
     scene.resetCamera();
 
     const { camera, renderer } = mocks;
-    expect(camera.setPosition).toHaveBeenCalledWith(0, 0, 1);
+    expect(camera.setPosition).toHaveBeenCalledWith(0, -1, 0);
     expect(camera.setFocalPoint).toHaveBeenCalledWith(0, 0, 0);
-    expect(camera.setViewUp).toHaveBeenCalledWith(0, 1, 0);
+    expect(camera.setViewUp).toHaveBeenCalledWith(0, 0, 1);
     const order = [camera.setPosition, camera.setFocalPoint, camera.setViewUp, renderer.resetCamera].map(
       (fn) => fn.mock.invocationCallOrder[0]
     );

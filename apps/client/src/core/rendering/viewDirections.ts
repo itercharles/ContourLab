@@ -22,7 +22,7 @@ const HEAD_UP: Vec3 = [0, 0, 1];
 const POSTERIOR_UP: Vec3 = [0, 1, 0];
 
 // LPS: x grows to the patient's left, y to posterior, z to superior. The camera sits on the named
-// side of the patient. The superior and inferior views keep posterior at the top, as the default view does.
+// side of the patient. The superior and inferior views keep posterior at the top.
 const CAMERAS: Record<ViewDirection, { position: Vec3; viewUp: Vec3 }> = {
   A: { position: [0, -1, 0], viewUp: HEAD_UP },
   P: { position: [0, 1, 0], viewUp: HEAD_UP },

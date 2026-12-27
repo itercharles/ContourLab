@@ -1,0 +1,252 @@
+id: CR-141
+title: Keep the views free of controls and see the patient from the front in 3D
+description: |-
+  The owner finds the structure menu on the axial view a poor design and the 3D and DVH views badly presented, and asks for what the established planning systems do: show what the user needs and can act on, and nothing else on the picture. The menu goes; the active structure is chosen in the structure panel, and the status bar names it. The fourth view gets one title strip with tabs, as in the established systems; the units of the DVH move into its right-click menu. The 3D view opens from the front, with smooth structure surfaces and without status text. A beam's eye view follows in a separate CR.
+status: develop
+affected_items:
+- SYS-014
+- SRS-018
+- SRS-028
+- SRS-037
+- SRS-053
+- SRS-062
+- SWDD-004
+- SWDD-010
+- SWDD-011
+- SWDD-021
+- SWDD-023
+- MODULE-003
+- MODULE-004
+- MODULE-011
+- RCM-022
+reviewed_items:
+- CRS-012
+- RCM-017
+- SRS-007
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-019
+- SRS-029
+- SRS-030
+- SRS-032
+- SRS-034
+- SRS-038
+- SRS-045
+- SRS-046
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SWDD-003
+- SWDD-012
+- SWDD-014
+- SWDD-016
+- SWDD-017
+- SWDD-019
+- SWDD-022
+- SWDD-024
+- SWDD-025
+- SWDD-026
+- SWDD-027
+- SYS-002
+- SYS-004
+- SYS-025
+- SYSARCH-001
+affected_risk_items:
+- RCM-017
+- RCM-022
+- RISK-005
+- RISK-012
+implementation_notes: No structure menu on the axial view; the status bar names the active structure. Tabs in the title strip of the fourth view, DVH units in the right-click menu. 3D opens from the front with smoothed surfaces.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the active structure is chosen only in the structure panel; the units of the DVH only in its menu; the 3D view opens and resets to the front.
+  - |-
+    Contours, volumes, DVHs and the isodose surface do not change: only the 3D surfaces of the structures are smoothed.
+  - With the structure panel closed the user must open it to change the active structure; the status bar still tells which one is active.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-053
+    evidence: ActiveStructureLabel.tsx drew the menu on the axial view
+  - id: SRS-062
+    evidence: DvhPlot.tsx drew a row of unit buttons
+  - id: SRS-028
+    evidence: threeDScene.ts drew the marching cubes of the mask as they are
+  unchanged:
+  - id: SRS-019
+    reason: Maximize and restore do not change.
+  - id: SRS-030
+    reason: The patient name does not change.
+  - id: SRS-032
+    reason: No colour token changes.
+  - id: SRS-034
+    reason: The markers of the views do not change.
+  - id: SRS-038
+    reason: Picking does not change.
+  - id: SRS-059
+    reason: Loading and naming the dose do not change.
+  - id: SRS-061
+    reason: The statistics and their computation do not change.
+  - id: SRS-063
+    reason: Goals and their marks do not change.
+  - id: SRS-064
+    reason: Protocols do not change.
+  - id: SRS-065
+    reason: Reading the plan does not change.
+  - id: SRS-066
+    reason: Beams do not change.
+  - id: SRS-067
+    reason: Holding a second dose does not change.
+  - id: SRS-068
+    reason: Combining does not change.
+  - id: SRS-069
+    reason: A difference still has no DVH and its menu offers no DVH units.
+  - id: SRS-071
+    reason: Loading a plan alone does not change.
+  - id: SWDD-012
+    reason: The context bar does not change.
+  - id: SWDD-014
+    reason: No colour token changes.
+  - id: SWDD-017
+    reason: The markers do not change.
+  - id: SWDD-019
+    reason: Picking does not change.
+  - id: SWDD-024
+    reason: Goal evaluation does not change.
+  - id: SWDD-025
+    reason: Reading the plan does not change.
+  - id: SWDD-026
+    reason: Beam axes do not change.
+  - id: SYS-025
+    reason: Curves, statistics and the incomplete mark are still shown.
+  - id: CRS-012
+    reason: The 3D review keeps its content; it opens from the front.
+  - id: RCM-017
+    reason: |-
+      The control stays: the letters are placed from the camera, so they follow the new first direction too.
+  - id: SRS-007
+    reason: Undo and redo do not change.
+  - id: SRS-008
+    reason: Adding contours does not change.
+  - id: SRS-011
+    reason: Review navigation does not change.
+  - id: SRS-012
+    reason: The overlays do not change.
+  - id: SRS-014
+    reason: Editing does not change; only a control on the view goes.
+  - id: SRS-029
+    reason: The surfaces are still rebuilt after each change; smoothing is part of the build.
+  - id: SRS-045
+    reason: The markers are placed from the camera as before.
+  - id: SRS-046
+    reason: The six directions and the buttons do not change; Reset now equals A and not S.
+  - id: SRS-050
+    reason: Editing on the other planes does not change.
+  - id: SRS-051
+    reason: The tools do not change.
+  - id: SRS-052
+    reason: Vertex editing does not change.
+  - id: SRS-054
+    reason: The creation card opens from the drawing tools as before; it did not depend on the menu.
+  - id: SRS-055
+    reason: Clear slice does not change.
+  - id: SRS-056
+    reason: Copy previous slice does not change.
+  - id: SRS-057
+    reason: The slice field does not change; the name of the active structure is read from the store and not a fixed text.
+  - id: SRS-058
+    reason: Painting does not change.
+  - id: SRS-060
+    reason: The legend and the lines do not change.
+  - id: SWDD-003
+    reason: The viewport management does not change.
+  - id: SWDD-016
+    reason: Mask geometry does not change.
+  - id: SWDD-022
+    reason: The dose layer does not change.
+  - id: SWDD-027
+    reason: Combining does not change.
+  - id: SYS-002
+    reason: The three planar views stay as they are.
+  - id: SYS-004
+    reason: The tools and their gating do not change.
+  - id: SYSARCH-001
+    reason: The client keeps its parts and interfaces.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: not_required
+    reason: The same information and actions, in other places.
+    items: []
+  - dimension: requirements
+    verdict: required
+    reason: Where controls stand, the default 3D direction and the smoothing.
+    items:
+    - SYS-014
+    - SRS-018
+    - SRS-028
+    - SRS-037
+    - SRS-053
+    - SRS-062
+  - dimension: architecture
+    verdict: required
+    reason: Two new files, one removed.
+    items:
+    - SWDD-004
+    - SWDD-010
+    - SWDD-011
+    - SWDD-021
+    - SWDD-023
+    - MODULE-003
+    - MODULE-004
+    - MODULE-011
+  - dimension: risk
+    verdict: required
+    reason: The active structure must stay visible while drawing, and a smoothed surface must not hide a thin structure; the 3D direction stays marked by the letters.
+    items:
+    - SRS-053
+    - SRS-028
+    - RCM-022
+  - dimension: soup
+    verdict: not_required
+    reason: Two more modules of vtk.js, which is in use already; no version changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New and changed test points.
+    items:
+    - SRS-028
+    - SRS-053
+    - SRS-062
+  - dimension: regulatory
+    verdict: not_required
+    reason: Intended use and labelling do not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The pictures have the space; the layout follows the established planning systems.
+    items:
+    - SRS-053
+    - SRS-062

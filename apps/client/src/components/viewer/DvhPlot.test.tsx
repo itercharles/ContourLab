@@ -46,6 +46,12 @@ beforeEach(() => {
 
 afterEach(() => act(() => useDoseStore.getState().clear()));
 
+/** Opens the right-click menu of the DVH view and presses a button in it. */
+function choose(name: string | RegExp) {
+  fireEvent.contextMenu(screen.getByTestId('dvh-plot'));
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
 describe('DVH plot', () => {
   it('always offers 3D and DVH, and keeps the choice when the dose goes @links:SRS-062 @testing:T1', () => {
     render(<FourthViewport />);
@@ -108,7 +114,7 @@ describe('DVH plot', () => {
     expect(screen.getByTestId('dvh-volume-axis').textContent).toContain('Volume (%)');
     act(() => useDoseStore.getState().setReferenceDoseGy(50));
     expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (% of 50.00 Gy)');
-    fireEvent.click(screen.getByRole('button', { name: 'cm³' }));
+    choose('cm³');
     expect(screen.getByTestId('dvh-volume-axis').textContent).toContain('Volume (cm³)');
   });
 
@@ -147,7 +153,7 @@ describe('DVH plot', () => {
     expect(screen.getByTestId('dvh-fixed-dose')).toBeTruthy();
     expect(useDoseStore.getState().vdQueryGy).toBe(30);
     expect(reads()).toEqual(['66.7%', '33.3%']);
-    fireEvent.click(screen.getByRole('button', { name: /Clear 30.00 Gy line/ }));
+    choose(/Clear 30.00 Gy line/);
     expect(reads()).toEqual(['–', '–']);
     // Outside the axes nothing is read.
     pointAt('pointerMove', 10, 140);
@@ -184,16 +190,25 @@ describe('DVH plot', () => {
     expect(screen.getByTestId('dvh-view-table').textContent).toContain('Mean (%)');
   });
 
+  it('has no control over the plot but the tabs of the view; the menu holds the units @links:SRS-062 @testing:T11', () => {
+    loadWithCurves();
+    render(<FourthViewport />);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH']);
+    fireEvent.contextMenu(screen.getByTestId('dvh-plot'));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH', 'Maximize View', 'Gy', '% ref', '%', 'cm³']);
+  });
+
   it('shows doses in Gy or percent as chosen, percent only with a reference dose @links:SRS-062 @testing:T7', () => {
     loadWithCurves();
     render(<FourthViewport />);
-    const percent = screen.getByRole('button', { name: '% ref' }) as HTMLButtonElement;
-    expect(percent.disabled).toBe(true);
+    fireEvent.contextMenu(screen.getByTestId('dvh-plot'));
+    expect((screen.getByRole('button', { name: '% ref' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.mouseDown(document.body);
     act(() => useDoseStore.getState().setReferenceDoseGy(50));
     expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (% of 50.00 Gy)');
-    fireEvent.click(screen.getByRole('button', { name: 'Gy' }));
+    choose('Gy');
     expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (Gy)');
-    fireEvent.click(percent);
+    choose('% ref');
     act(() => useDoseStore.getState().setReferenceDoseGy(null));
     expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (Gy)');
   });

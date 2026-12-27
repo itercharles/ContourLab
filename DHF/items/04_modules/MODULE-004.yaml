@@ -26,7 +26,6 @@ paths:
 - apps/client/src/core/measurement/measurementUtils*
 - apps/client/src/core/structures/*createStructureForSeries*
 - apps/client/src/components/structures/
-- apps/client/src/components/viewer/ActiveStructureLabel*
 - apps/client/src/components/viewer/ContourTools*
 - apps/client/src/components/viewer/BrushStrokeLayer*
 - apps/client/src/components/viewer/ContourErrorBoundary*
@@ -36,3 +35,4 @@ paths:
 - apps/client/src/components/viewer/ToolOptions*
 - apps/client/src/components/viewer/useBrushStroke*
 - apps/client/src/components/viewer/usePlaneEdit*
+- apps/client/src/components/viewer/ActiveStructureLabel*

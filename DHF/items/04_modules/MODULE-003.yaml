@@ -22,3 +22,4 @@ paths:
 - apps/client/src/components/viewer/ThreeD*
 - apps/client/src/components/viewer/FourthViewport*
 - apps/client/src/core/rendering/ctSurface*
+- apps/client/src/core/rendering/smoothSurface*

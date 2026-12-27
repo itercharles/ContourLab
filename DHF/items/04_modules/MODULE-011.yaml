@@ -11,3 +11,4 @@ paths:
 - apps/client/src/components/viewer/DoseLayer*
 - apps/client/src/components/viewer/DvhPlot*
 - apps/client/src/components/viewer/BeamLayer*
+- apps/client/src/components/viewer/DvhMenu*
