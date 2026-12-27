@@ -21,22 +21,26 @@ function voxelPosition(grid: DoseGrid, i: number, j: number, k: number): Vec3 {
   return [0, 1, 2].map((a) => grid.origin[a] + r[a] * i * grid.pixelSpacing[1] + c[a] * j * grid.pixelSpacing[0] + n[a] * w) as Vec3;
 }
 
-/** Why two doses cannot be combined, or null when they are alike enough (SYS-029 T4). */
-export function combinationRefusal(first: DoseGrid, second: DoseGrid): string | null {
+/** Why two doses cannot be combined, or compared on one DVH, or null when they are alike enough (SYS-029 T4, T8). */
+export function alikeRefusal(first: DoseGrid, second: DoseGrid, purpose: 'combined' | 'compared'): string | null {
   if (first.sopInstanceUID === second.sopInstanceUID) return 'The second dose is the first dose; choose a different dose.';
   if (first.frameOfReferenceUID !== second.frameOfReferenceUID) {
-    return 'The two doses have different frames of reference, so they cannot be combined.';
+    return `The two doses have different frames of reference, so they cannot be ${purpose}.`;
   }
   if (first.doseType !== second.doseType) {
-    return `The doses are of different types (${first.doseType} and ${second.doseType}), so they cannot be combined.`;
+    return `The doses are of different types (${first.doseType} and ${second.doseType}), so they cannot be ${purpose}.`;
   }
   if (!first.summationType || !second.summationType) {
-    return 'A dose does not state what it covers (summation type), so it cannot be combined.';
+    return `A dose does not state what it covers (summation type), so it cannot be ${purpose}.`;
   }
   if (first.summationType !== second.summationType) {
-    return `The doses cover different things (${first.summationType} and ${second.summationType}), so they cannot be combined.`;
+    return `The doses cover different things (${first.summationType} and ${second.summationType}), so they cannot be ${purpose}.`;
   }
   return null;
+}
+
+export function combinationRefusal(first: DoseGrid, second: DoseGrid): string | null {
+  return alikeRefusal(first, second, 'combined');
 }
 
 /** A sum of two doses that name the same RT Plan counts that plan twice (SYS-029 T7). */

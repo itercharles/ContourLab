@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ClinicalGoal, ClinicalGoalKind, GoalEvaluation } from '@contourlab/shared-types';
 import { evaluateGoal, formatAchieved, goalLabel, isDoseGoal, validateGoal } from '../../core/dose/clinicalGoals';
 import { deleteProtocol, protocolExists, readProtocols, saveProtocol } from '../../core/dose/protocolStorage';
+import { useDvhDoses } from '../../core/dose/dvhComparison';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useDoseStructures } from './useDoseStructures';
 
@@ -152,6 +153,7 @@ export default function ClinicalGoalsSection() {
   const dvh = useDoseStore((s) => s.dvh);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
   const structures = useDoseStructures();
+  const shownName = useDvhDoses().find((dose) => dose.isShown)?.name;
   const [editing, setEditing] = useState<Draft | null>(null);
   const [protocols, setProtocols] = useState(() => readProtocols());
   const [chosen, setChosen] = useState('');
@@ -215,7 +217,7 @@ export default function ClinicalGoalsSection() {
 
   return (
     <div data-testid="clinical-goals">
-      <div className={`mb-1 ${HEADING}`}>Clinical goals</div>
+      <div className={`mb-1 ${HEADING}`} data-testid="goals-heading">Clinical goals{shownName ? ` · ${shownName} dose` : ''}</div>
 
       <div className="mb-1 flex flex-wrap items-center gap-1">
         <select className={`${FIELD} min-w-0 flex-1`} aria-label="Protocol" value={chosen} onChange={(e) => setChosen(e.target.value)}>

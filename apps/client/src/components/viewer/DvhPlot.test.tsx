@@ -7,6 +7,7 @@ import { useUIStore } from '../../core/store/uiStore';
 import { combineDoses } from '../../core/dose/doseCombine';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
 import { linearDvh, seedStructures, setVisible } from '../dose/doseTestState';
+import PlanStagePanel from '../dose/PlanStagePanel';
 import DvhPlotTable from './DvhPlotTable';
 import FourthViewport from './FourthViewport';
 
@@ -247,5 +248,98 @@ describe('DVH plot, a difference', () => {
     render(<FourthViewport />);
     expect(screen.getByTestId('dvh-not-available').textContent).toContain('not available for a difference');
     expect(screen.queryByTestId('dvh-plot')).toBeNull();
+  });
+});
+
+describe('the DVHs of two doses in the view @links:SRS-079', () => {
+  /** 60 Gy to the PTV in the first dose and 50 Gy in the second, in which the PTV is incomplete. */
+  function loadTwo(second = {}) {
+    loadWithCurves();
+    act(() => {
+      const store = useDoseStore.getState();
+      store.setGrid(makeTestGrid({ dose: () => 60, sopInstanceUID: 'a', description: 'Plan A' }));
+      store.setSecond(makeTestGrid({ dose: () => 70, sopInstanceUID: 'b', description: 'Plan B', ...second }), 's');
+      setVisible('cord', false);
+      store.setDvhEntry('ptv', linearDvh('ptv', 60, 20));
+      store.setDvhEntry('ptv', linearDvh('ptv', 50, 15, false), 'comparedDvh');
+    });
+  }
+  const curves = () => screen.queryAllByTestId('dvh-curve').map((e) => [e.getAttribute('data-dose'), e.getAttribute('stroke'), e.getAttribute('stroke-dasharray')]);
+  const cells = (stat: string) => screen.getAllByTestId('dvh-view-row').map((e) => [e.getAttribute('data-dose'), e.querySelector(`[data-stat="${stat}"]`)?.textContent]);
+
+  it('@testing:T1 draws the first dose solid and the second dotted in the colour of the structure, and names them', () => {
+    loadTwo();
+    act(() => useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 50, 20), 'comparedDvh'));
+    render(<FourthViewport />);
+    const both = [['First', 'rgb(255, 0, 0)', null], ['Second', 'rgb(255, 0, 0)', '1.5 3']];
+    expect(curves()).toEqual(both);
+    expect(screen.getByTestId('dvh-doses').textContent).toBe('First: Plan ASecond: Plan B');
+    pointAt('pointerMove', 44 + (344 * 25) / 70, 12 + 256 * 0.5);
+    expect(screen.getByTestId('dvh-hover').textContent).toContain('PTV (second): ');
+    act(() => {
+      const store = useDoseStore.getState();
+      store.showDose('second', store.second!);
+      store.setDvhEntry('ptv', linearDvh('ptv', 50, 20));
+      store.setDvhEntry('ptv', linearDvh('ptv', 60, 20), 'comparedDvh');
+    });
+    expect(curves()).toEqual(both);
+  });
+
+  it('@testing:T2 @testing:T6 lists a row for each dose with its own values and its own incomplete mark', () => {
+    loadTwo();
+    render(<><FourthViewport /><DvhPlotTable /></>);
+    expect(cells('Max')).toEqual([['First', '60.00'], ['Second', '50.00']]);
+    act(() => useDoseStore.getState().setVdQueryGy(30));
+    expect(screen.getAllByTestId('dvh-read').map((e) => e.textContent)).toHaveLength(2);
+    const [first, second] = screen.getAllByTestId('dvh-view-row');
+    expect(first.textContent).not.toContain('incomplete');
+    expect(second.textContent).toContain('incomplete, 25.0% outside the dose');
+    expect(screen.getByTestId('dvh-notes').textContent).toBe('PTV (second): incomplete, 25.0% outside the dose');
+    expect(curves()[1][2]).toBe('5 3 1.5 3');
+  });
+
+  it('@testing:T4 takes both curves off with the structure, and says when a result of the second dose is recomputed', () => {
+    loadTwo();
+    render(<FourthViewport />);
+    act(() => useDoseStore.getState().setDvhEntry('ptv', { status: 'recomputing' }, 'comparedDvh'));
+    expect(curves().map(([dose]) => dose)).toEqual(['First']);
+    expect(screen.getByTestId('dvh-notes').textContent).toBe('PTV (second): recomputing…');
+    act(() => useDoseStore.getState().setDvhEntry('ptv', { status: 'recomputing' }));
+    expect(screen.getByTestId('dvh-notes').textContent).toBe('PTV (both): recomputing…');
+    act(() => setVisible('ptv', false));
+    expect(curves()).toEqual([]);
+  });
+
+  it('@testing:T5 shows the dose shown alone for doses that are not alike, with the reason, and after the second dose is removed', () => {
+    loadTwo({ doseType: 'EFFECTIVE' });
+    act(() => useDoseStore.setState({ comparedDvh: {} }));
+    render(<><FourthViewport /><DvhPlotTable /></>);
+    expect(curves()).toEqual([[null, 'rgb(255, 0, 0)', null]]);
+    expect(screen.queryByTestId('dvh-doses')).toBeNull();
+    expect(screen.getByTestId('dvh-notes').textContent).toContain('Second dose not plotted: The doses are of different types (PHYSICAL and EFFECTIVE), so they cannot be compared.');
+    act(() => useDoseStore.getState().removeSecond());
+    expect(screen.queryByTestId('dvh-notes')).toBeNull();
+    expect(cells('Max')).toEqual([[null, '60.00']]);
+  });
+
+  it('@testing:T7 evaluates goals on the dose shown and names it, and reads both doses against the one reference', () => {
+    loadTwo();
+    act(() => {
+      useDoseStore.getState().addGoal({ id: 'g', structureName: 'PTV', kind: 'max', comparison: 'at-most', limit: { value: 55, unit: 'Gy' } } as ClinicalGoal);
+      useDoseStore.getState().setReferenceDoseGy(50);
+    });
+    render(<><FourthViewport /><PlanStagePanel /></>);
+    const verdict = () => [screen.getByTestId('goals-heading').textContent, screen.getByTestId('goal-table').textContent?.match(/Pass|Fail/)?.[0], screen.getAllByTestId('dvh-goal').map((e) => e.getAttribute('data-status'))];
+    expect(verdict()).toEqual(['Clinical goals · First dose', 'Fail', ['fail']]);
+    expect(cells('Max')).toEqual([['First', '120.0'], ['Second', '100.0']]);
+    expect(screen.getByTestId('statistics-base').textContent).toBe('Doses in % of 50.00 Gy');
+    expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (% of 50.00 Gy)');
+    act(() => {
+      const store = useDoseStore.getState();
+      store.showDose('second', store.second!);
+      store.setDvhEntry('ptv', linearDvh('ptv', 50, 15));
+      store.setDvhEntry('ptv', linearDvh('ptv', 60, 20), 'comparedDvh');
+    });
+    expect(verdict()).toEqual(['Clinical goals · Second dose', 'Pass', ['pass']]);
   });
 });

@@ -1,15 +1,16 @@
-import type { Structure } from '@contourlab/shared-types';
 import { isPlotted, volumeAtLeast } from '../../core/dose/dvh';
-import { isDvhResult, useDoseStore } from '../../core/store/doseStore';
+import { curveDash, useDvhDoses } from '../../core/dose/dvhComparison';
+import { isDvhResult, useDoseStore, type DvhEntry } from '../../core/store/doseStore';
 import { rgb, useDoseStructures } from '../dose/useDoseStructures';
 
 const COLUMNS = [
   ['Min', 'min'], ['Max', 'max'], ['Mean', 'mean'], ['D98', 'd98'], ['D95', 'd95'], ['D50', 'd50'], ['D2', 'd2'],
 ] as const;
 
-/** The dose statistics of the structures shown, with the volume at the dose read in the DVH plot or entered (SRS-061, SRS-062). */
+/** The dose statistics of the structures shown, with the volume at the dose read in the DVH plot or entered (SRS-061, SRS-062); a row for each dose while two are compared (SRS-079). */
 export default function DvhPlotTable() {
-  const dvh = useDoseStore((s) => s.dvh);
+  const doses = useDvhDoses();
+  const isComparison = doses.length > 1;
   const volumeUnit = useDoseStore((s) => s.volumeUnit);
   const percentOfGy = useDoseStore((s) => (s.dvhDoseUnit === 'percent' ? s.referenceDoseGy : null));
   const readGy = useDoseStore((s) => s.dvhCursor.gy ?? s.vdQueryGy);
@@ -21,9 +22,8 @@ export default function DvhPlotTable() {
   const doseUnit = percentOfGy === null ? 'Gy' : '%';
   const readLabel = readGy === null ? 'V' : `V ${dose(readGy)} ${doseUnit}`;
 
-  const cells = (structure: Structure) => {
+  const cells = (entry: DvhEntry | undefined) => {
     const span = COLUMNS.length + 2;
-    const entry = dvh[structure.id];
     if (!entry || ('status' in entry && entry.status === 'recomputing')) {
       return <td colSpan={span} className="px-1 text-right text-blue-400" data-testid="dvh-recomputing">Recomputing…</td>;
     }
@@ -48,37 +48,53 @@ export default function DvhPlotTable() {
       <thead className="sticky top-0 bg-[var(--color-header)] text-[var(--color-text-muted)]">
         <tr>
           <th className="px-2 py-1 text-left font-normal">Structure</th>
+          {isComparison ? <th className="px-1 text-left font-normal">Dose</th> : null}
           <th className="whitespace-nowrap px-1 text-right font-normal">{readLabel}</th>
           <th className="whitespace-nowrap px-1 text-right font-normal">Volume (cm³)</th>
           {COLUMNS.map(([name]) => <th key={name} className="whitespace-nowrap px-1 text-right font-normal">{name} ({doseUnit})</th>)}
         </tr>
       </thead>
       <tbody>
-        {structures.map((structure) => {
-          const entry = dvh[structure.id];
-          const incomplete = isDvhResult(entry) && !entry.complete;
-          return (
-            <tr
-              key={structure.id}
-              data-testid="dvh-view-row"
-              data-structure={structure.name}
-              className={`h-6 border-t border-[var(--color-border)] font-mono ${highlightedId === structure.id ? 'bg-[var(--color-hover)]' : ''}`}
-              onMouseEnter={() => highlight(structure.id)}
-              onMouseLeave={() => highlight(null)}
-            >
-              <td className="whitespace-nowrap px-2 font-sans">
-                <span className="flex items-center gap-1.5">
-                  <svg width={12} height={6} aria-hidden="true" className="shrink-0">
-                    <line x1={0} x2={12} y1={3} y2={3} stroke={rgb(structure.color)} strokeWidth={3} strokeDasharray={incomplete ? '4 2' : undefined} />
-                  </svg>
-                  <span className="max-w-48 truncate" title={structure.name}>{structure.name}</span>
-                </span>
-                {incomplete ? <span className="block text-yellow-400" data-testid="dvh-incomplete">incomplete, {(entry.outsideFraction * 100).toFixed(1)}% outside the dose</span> : null}
-              </td>
-              {cells(structure)}
-            </tr>
-          );
-        })}
+        {structures.flatMap((structure) =>
+          doses.map((dose, index) => {
+            const entry = dose.dvh[structure.id];
+            const incomplete = isDvhResult(entry) && !entry.complete;
+            const line = (
+              <svg width={12} height={6} aria-hidden="true" className="shrink-0">
+                <line x1={0} x2={12} y1={3} y2={3} stroke={rgb(structure.color)} strokeWidth={3} strokeDasharray={curveDash(dose.name === 'Second', incomplete)} />
+              </svg>
+            );
+            const note = incomplete ? <span className="block text-yellow-400" data-testid="dvh-incomplete">incomplete, {(entry.outsideFraction * 100).toFixed(1)}% outside the dose</span> : null;
+            return (
+              <tr
+                key={`${structure.id}-${dose.name}`}
+                data-testid="dvh-view-row"
+                data-structure={structure.name}
+                data-dose={dose.name ?? undefined}
+                className={`h-6 font-mono ${index === 0 ? 'border-t border-[var(--color-border)]' : ''} ${highlightedId === structure.id ? 'bg-[var(--color-hover)]' : ''}`}
+                onMouseEnter={() => highlight(structure.id)}
+                onMouseLeave={() => highlight(null)}
+              >
+                {index === 0 ? (
+                  <td rowSpan={doses.length} className="whitespace-nowrap px-2 font-sans">
+                    <span className="flex items-center gap-1.5">
+                      {isComparison ? null : line}
+                      <span className="max-w-48 truncate" title={structure.name}>{structure.name}</span>
+                    </span>
+                    {isComparison ? null : note}
+                  </td>
+                ) : null}
+                {isComparison ? (
+                  <td className="whitespace-nowrap px-1 font-sans">
+                    <span className="flex items-center gap-1.5">{line}{dose.name}</span>
+                    {note}
+                  </td>
+                ) : null}
+                {cells(entry)}
+              </tr>
+            );
+          })
+        )}
       </tbody>
     </table>
   );

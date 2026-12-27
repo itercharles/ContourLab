@@ -16,6 +16,7 @@ function Missing({ children }: { children: ReactNode }) {
 
 function Evaluation() {
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
+  const percentOfGy = useDoseStore((s) => (s.dvhDoseUnit === 'percent' ? s.referenceDoseGy : null));
   const commit = (value: string) => {
     const gy = Number(value);
     useDoseStore.getState().setVdQueryGy(value.trim() !== '' && Number.isFinite(gy) ? gy : null);
@@ -35,6 +36,7 @@ function Evaluation() {
             onBlur={(e) => commit(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') commit(e.currentTarget.value); }}
           />
+          {percentOfGy !== null ? <span className="text-[var(--color-text-muted)]" data-testid="statistics-base">Doses in % of {percentOfGy.toFixed(2)} Gy</span> : null}
         </div>
         <DvhPlotTable />
       </div>
