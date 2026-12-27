@@ -9,6 +9,7 @@ import { matchStructure } from './clinicalGoals';
 import { createDoseCombineWorker, DoseCombineClient, type CombineWorkerLike } from './doseCombineClient';
 import { isPlotted } from './dvh';
 import { createDvhWorker, DvhClient, type WorkerLike } from './dvhClient';
+import { comparedGrid } from './dvhComparison';
 import { importRtdoseArrayBuffer } from './rtdoseImport';
 import { parseRtplanMetadata } from './rtplanSummary';
 
@@ -250,39 +251,46 @@ export function dvhTargetIds(): string[] {
   return targets.sort((a, b) => isOutline(a) - isOutline(b)).map((structure) => structure.id);
 }
 
-/**
- * Keeps the dose and its DVHs in step with the workspace: clears the dose when the image set
- * changes, posts the grid to the worker, and recomputes a target structure's DVH when its
- * contours change (SWDD-023, SWDD-024). Call once at startup; returns the uninstaller.
- */
-export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker, makeCombineWorker: () => CombineWorkerLike = createDoseCombineWorker): () => void {
+/** The structures whose DVH of the compared dose is needed: those shown, as goals are evaluated on the dose shown (SRS-079). */
+function comparedTargetIds(): string[] {
+  const shown = new Set(activeStructures().filter(isPlotted).map((structure) => structure.id));
+  return dvhTargetIds().filter((id) => shown.has(id));
+}
+
+/** One dose grid whose DVHs are kept up to date in its own worker (SWDD-027). */
+interface DvhLane {
+  gridChanged: () => void;
+  schedule: (structureId: string, delay: number) => void;
+  scheduleMissing: () => void;
+  forget: (structureId: string) => void;
+  targets: () => string[];
+  dispose: () => void;
+}
+
+function createDvhLane(workerFactory: () => WorkerLike, of: 'dvh' | 'comparedDvh', gridNow: () => DoseGrid | null, targets: () => string[]): DvhLane {
   let client: DvhClient | null = null;
-  combineWorkerFactory = makeCombineWorker;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const ensureClient = () => {
-    if (!client) {
-      client = new DvhClient(workerFactory(), {
-        onResult: (result) => useDoseStore.getState().setDvhEntry(result.structureId, result),
-        onError: (structureId, _revision, message) => useDoseStore.getState().setDvhEntry(structureId, { status: 'error', message }),
-      });
-    }
+    client ??= new DvhClient(workerFactory(), {
+      onResult: (result) => useDoseStore.getState().setDvhEntry(result.structureId, result, of),
+      onError: (structureId, _revision, message) => useDoseStore.getState().setDvhEntry(structureId, { status: 'error', message }, of),
+    });
     return client;
   };
 
   const schedule = (structureId: string, delay: number) => {
+    if (!gridNow()) return;
     const dose = useDoseStore.getState();
-    if (!dose.grid || dose.grid.derived?.operation === 'difference') return;
     const revision = dose.bumpRevision(structureId);
-    dose.setDvhEntry(structureId, { status: 'recomputing' });
+    dose.setDvhEntry(structureId, { status: 'recomputing' }, of);
     const pending = timers.get(structureId);
     if (pending) clearTimeout(pending);
     timers.set(structureId, setTimeout(() => {
       timers.delete(structureId);
       const structure = activeStructures().find((candidate) => candidate.id === structureId);
       const series = useVolumeStore.getState().loadedSeries.find((s) => s.seriesUID === useVolumeStore.getState().activeSeriesUID);
-      const shown = useDoseStore.getState().grid;
-      if (!structure || !series || !shown || shown.derived?.operation === 'difference') return;
+      if (!structure || !series || !gridNow()) return;
       const { dimensions, spacing, origin, directionCosines } = series.volume;
       ensureClient().compute({
         structureId,
@@ -297,13 +305,52 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     }, delay));
   };
 
-  // A structure edited or removed while its DVH is not needed: the old result must not come back with it.
-  const forget = (structureId: string) => {
-    clearTimeout(timers.get(structureId));
-    timers.delete(structureId);
-    client?.forget(structureId);
-    useDoseStore.getState().dropDvhEntry(structureId);
+  return {
+    targets,
+    schedule,
+    gridChanged: () => {
+      const grid = gridNow();
+      // No worker is started to be told that there is no dose.
+      if (grid || client) ensureClient().setGrid(grid);
+      if (grid) targets().forEach((id) => schedule(id, 0));
+    },
+    // A target with no DVH entry yet (newly shown, newly matched by a goal after a rename, an added
+    // structure, another RTSTRUCT or structure set) is computed now, so no goal is left evaluating.
+    scheduleMissing: () => {
+      if (!gridNow()) return;
+      const entries = useDoseStore.getState()[of];
+      targets().filter((id) => !entries[id]).forEach((id) => schedule(id, 0));
+    },
+    // A structure edited or removed while its DVH is not needed: the old result must not come back with it.
+    forget: (structureId) => {
+      clearTimeout(timers.get(structureId));
+      timers.delete(structureId);
+      client?.forget(structureId);
+      useDoseStore.getState().dropDvhEntry(structureId, of);
+    },
+    dispose: () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      client?.dispose();
+      client = null;
+    },
   };
+}
+
+/** The grid whose DVHs belong to the dose shown; a difference is not a dose and is never given to the DVH worker (SWDD-027). */
+function shownDvhGrid(state = useDoseStore.getState()): DoseGrid | null {
+  return state.grid?.derived?.operation === 'difference' ? null : state.grid;
+}
+
+/**
+ * Keeps the doses and their DVHs in step with the workspace: clears the dose when the image set
+ * changes, posts each grid to its worker, and recomputes a target structure's DVH when its
+ * contours change (SWDD-023, SWDD-024). Call once at startup; returns the uninstaller.
+ */
+export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker, makeCombineWorker: () => CombineWorkerLike = createDoseCombineWorker): () => void {
+  combineWorkerFactory = makeCombineWorker;
+  const shown = createDvhLane(workerFactory, 'dvh', shownDvhGrid, dvhTargetIds);
+  const compared = createDvhLane(workerFactory, 'comparedDvh', () => comparedGrid(useDoseStore.getState()), comparedTargetIds);
+  const lanes = [shown, compared];
 
   const unsubscribeVolume = useVolumeStore.subscribe((state, previous) => {
     if (state.activeSeriesUID !== previous.activeSeriesUID) {
@@ -312,45 +359,35 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     }
   });
 
-  // A target with no DVH entry yet (newly shown, newly matched by a goal after a rename, an added
-  // structure, another RTSTRUCT or structure set) is computed now, so no goal is left evaluating.
-  const scheduleMissing = () => {
-    const { grid, dvh } = useDoseStore.getState();
-    if (!grid) return;
-    dvhTargetIds().filter((id) => !dvh[id]).forEach((id) => schedule(id, 0));
-  };
-
   const unsubscribeDose = useDoseStore.subscribe((state, previous) => {
-    if (state.grid !== previous.grid) {
-      // A difference is never given to the DVH worker (SWDD-027).
-      ensureClient().setGrid(state.grid?.derived?.operation === 'difference' ? null : state.grid);
-      if (state.grid) dvhTargetIds().forEach((id) => schedule(id, 0));
-    } else if (state.goals !== previous.goals) {
-      scheduleMissing();
+    if (state.grid !== previous.grid) shown.gridChanged();
+    else if (state.goals !== previous.goals) shown.scheduleMissing();
+    if (state.first !== previous.first || state.second !== previous.second || state.view !== previous.view) {
+      if (comparedGrid(state) !== comparedGrid(previous)) compared.gridChanged();
     }
   });
 
   const unsubscribeStructures = useStructureStore.subscribe((state, previous) => {
     if (state.structureSets === previous.structureSets && state.activeStructureSetId === previous.activeStructureSetId) return;
     if (!useDoseStore.getState().grid) return;
-    const targets = new Set(dvhTargetIds());
     // Ids come from ROI numbers, so another structure set can have the same id for another structure.
     const now = new Map(activeStructures(state).map((structure) => [structure.id, structure]));
-    for (const before of activeStructures(previous)) {
-      if (now.get(before.id)?.contours === before.contours) continue;
-      if (targets.has(before.id)) schedule(before.id, RECOMPUTE_DEBOUNCE_MS);
-      else forget(before.id);
+    const changed = activeStructures(previous).filter((before) => now.get(before.id)?.contours !== before.contours);
+    for (const lane of lanes) {
+      const targets = new Set(lane.targets());
+      for (const { id } of changed) {
+        if (targets.has(id)) lane.schedule(id, RECOMPUTE_DEBOUNCE_MS);
+        else lane.forget(id);
+      }
+      lane.scheduleMissing();
     }
-    scheduleMissing();
   });
 
   return () => {
     unsubscribeVolume();
     unsubscribeDose();
     unsubscribeStructures();
-    timers.forEach((timer) => clearTimeout(timer));
-    client?.dispose();
-    client = null;
+    lanes.forEach((lane) => lane.dispose());
     combiner?.dispose();
     combiner = null;
     combineWorkerFactory = null;

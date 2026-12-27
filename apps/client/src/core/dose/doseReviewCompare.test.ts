@@ -7,6 +7,7 @@ import { combineDoses } from './doseCombine';
 import type { CombineWorkerLike } from './doseCombineClient';
 import type { DoseCombineRequest } from './doseCombineWorker';
 import { computeDvh } from './dvh';
+import { comparisonRefusal } from './dvhComparison';
 import type { WorkerLike } from './dvhClient';
 import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
 import { chooseView, installDoseReview, loadRtdose, loadSecondRtdose, removeSecondDose, unloadDose } from './doseReview';
@@ -76,6 +77,8 @@ const ref = (sop: string) => ({ studyInstanceUID: 'study', seriesInstanceUID: 's
 
 let uninstall: () => void = () => {};
 let dvhWorker: FakeDvhWorker;
+/** Every DVH worker started: the first for the dose shown, the next for the dose compared with it. */
+let dvhWorkers: FakeDvhWorker[];
 let combineWorker: FakeCombineWorker;
 
 beforeEach(() => {
@@ -88,8 +91,12 @@ beforeEach(() => {
   useDoseStore.setState({ revisions: {}, goals: [] });
   setupWorkspace();
   dvhWorker = new FakeDvhWorker();
+  dvhWorkers = [];
   combineWorker = new FakeCombineWorker();
-  uninstall = installDoseReview(() => dvhWorker, () => combineWorker);
+  uninstall = installDoseReview(() => {
+    dvhWorkers.push(dvhWorkers.length === 0 ? dvhWorker : new FakeDvhWorker());
+    return dvhWorkers[dvhWorkers.length - 1];
+  }, () => combineWorker);
 });
 
 afterEach(() => {
@@ -314,5 +321,104 @@ describe('the dose shown', () => {
     await chooseView('first');
     await vi.advanceTimersByTimeAsync(0);
     expect(findPlan).toHaveBeenLastCalledWith('study', 'plan-a');
+  });
+});
+
+describe('the DVHs of two doses together', () => {
+  const settle = () => vi.advanceTimersByTimeAsync(400);
+  const mean = (of: 'dvh' | 'comparedDvh') => {
+    const entry = useDoseStore.getState()[of].ptv;
+    return isDvhResult(entry) ? entry.stats?.mean : entry?.status;
+  };
+  const setPtv = (change: Partial<Structure>) =>
+    useStructureStore.setState((s) => ({ structureSets: s.structureSets.map((set) => ({ ...set, structures: set.structures.map((structure) => ({ ...structure, ...change })) })) }));
+
+  it('@links:SRS-079 @testing:T3 each dose has the values of its own grid, whichever is shown', async () => {
+    await loadBoth();
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([2, 3]);
+    // One worker holds one grid.
+    expect(dvhWorkers.map((worker) => worker.grid?.sopInstanceUID)).toEqual(['first', 'second']);
+    await chooseView('second');
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual(['recomputing', 'recomputing']);
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([3, 2]);
+  });
+
+  it('@links:SYS-029 @testing:T8 the DVHs of two doses equal those worked out by hand from each dose, and a dose of another type is not compared', async () => {
+    // Slices 1 and 2 of equal thickness: half the volume gets one value, half the other.
+    const layered = (sop: string, low: number, high: number, extra = {}) => grid(sop, 0, { dose: ([, , z]: number[]) => (z < 1.5 ? low : high), ...extra });
+    const load = async (second: ReturnType<typeof grid>) => {
+      importDose.mockResolvedValueOnce({ ok: true, grid: layered('first', 2, 6) });
+      await loadRtdose(ref('first'));
+      importDose.mockResolvedValueOnce({ ok: true, grid: second });
+      await loadSecondRtdose(ref('second'));
+      await settle();
+    };
+    await load(layered('second', 1, 9));
+    for (const [of, low, high] of [['dvh', 2, 6], ['comparedDvh', 1, 9]] as const) {
+      const entry = useDoseStore.getState()[of].ptv;
+      if (!isDvhResult(entry) || !entry.stats) throw new Error(`no ${of}`);
+      expect([entry.stats.min, entry.stats.max, entry.stats.d98, entry.stats.d2]).toEqual([low, high, low, high]);
+      expect(entry.stats.mean).toBeCloseTo((low + high) / 2, 5);
+      const at = (gy: number) => entry.curveVolumeFraction[Math.round(gy / 0.01)];
+      expect(at(low / 2)).toBeCloseTo(1, 5);
+      expect(at((low + high) / 2)).toBeCloseTo(0.5, 5);
+    }
+    await load(layered('second', 1, 9, { doseType: 'EFFECTIVE' }));
+    expect(useDoseStore.getState().comparedDvh).toEqual({});
+    expect(comparisonRefusal(useDoseStore.getState())).toContain('different types (PHYSICAL and EFFECTIVE)');
+  });
+
+  it('@links:SRS-079 @testing:T4 an edit marks both as recomputing and replaces both; a structure hidden and edited has no old result', async () => {
+    await loadBoth();
+    await settle();
+    const volume = (of: 'dvh' | 'comparedDvh') => { const entry = useDoseStore.getState()[of].ptv; return isDvhResult(entry) ? entry.insideVolumeCc : null; };
+    const before = volume('dvh');
+    expect(volume('comparedDvh')).toBe(before);
+    setPtv({ contours: [1, 2].map((z) => square(z, 4)) });
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual(['recomputing', 'recomputing']);
+    await settle();
+    expect(volume('dvh')).toBeGreaterThan(before ?? 0);
+    expect(volume('comparedDvh')).toBe(volume('dvh'));
+    setPtv({ isVisible: false });
+    setPtv({ contours: [square(1, 2)] });
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([undefined, undefined]);
+    setPtv({ isVisible: true });
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([2, 3]);
+  });
+
+  it('@links:SRS-079 @testing:T5 doses that are not alike, a sum and a removed second dose have no compared DVH', async () => {
+    await loadBoth();
+    await settle();
+    const pending = chooseView('sum');
+    combineWorker.answer();
+    await pending;
+    await settle();
+    expect(mean('dvh')).toBe(5);
+    expect(useDoseStore.getState().comparedDvh).toEqual({});
+    await chooseView('first');
+    await settle();
+    expect(mean('comparedDvh')).toBe(3);
+    removeSecondDose();
+    await settle();
+    expect(useDoseStore.getState().comparedDvh).toEqual({});
+    expect(mean('dvh')).toBe(2);
+    importDose.mockResolvedValueOnce({ ok: true, grid: grid('beam', 1, { summationType: 'BEAM' }) });
+    await loadSecondRtdose(ref('beam'));
+    await settle();
+    expect(useDoseStore.getState().comparedDvh).toEqual({});
+    expect(comparisonRefusal(useDoseStore.getState())).toContain('cover different things');
+  });
+
+  it('@links:SRS-079 @testing:T6 a structure outside one dose only is incomplete for that dose only', async () => {
+    importDose.mockResolvedValueOnce({ ok: true, grid: grid('first', 2) });
+    await loadRtdose(ref('first'));
+    importDose.mockResolvedValueOnce({ ok: true, grid: makeTestGrid({ dimensions: [6, 8, 4], origin: [2, 0, 0], dose: () => 3, sopInstanceUID: 'second', description: 'second' }) });
+    await loadSecondRtdose(ref('second'));
+    await settle();
+    const complete = (['dvh', 'comparedDvh'] as const).map((of) => { const entry = useDoseStore.getState()[of].ptv; return isDvhResult(entry) && entry.complete; });
+    expect(complete).toEqual([true, false]);
   });
 });

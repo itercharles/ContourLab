@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DvhResult } from '@contourlab/shared-types';
+import { curveDash } from '../../core/dose/dvhComparison';
 import type { DvhGoalMarker } from '../../core/dose/dvhGoalMarkers';
 
 const PAD = { left: 44, right: 12, top: 12, bottom: 32 };
@@ -7,8 +8,13 @@ const DEFAULT_SIZE = { width: 400, height: 300 };
 const REACH_PX = 20;
 
 export interface DvhCurve {
+  /** The structure. */
   id: string;
   name: string;
+  /** The dose when two are compared; the second is drawn dotted (SRS-079). */
+  dose: 'First' | 'Second' | null;
+  /** Whether it belongs to the dose shown, on which the goals are evaluated. */
+  isShown: boolean;
   colour: string;
   result: DvhResult;
 }
@@ -80,7 +86,7 @@ export default function DvhPlotChart({
   // One point per pixel column is all that can be seen of a curve that has one per 0.01 Gy.
   const lines = useMemo(
     () =>
-      curves.map(({ id, result }) => {
+      curves.map(({ result }) => {
         const scale = volumeUnit === 'percent' ? 100 : result.insideVolumeCc;
         const points: string[] = [];
         for (let column = 0; column <= plotW; column += 1) {
@@ -88,7 +94,7 @@ export default function DvhPlotChart({
           points.push(`${PAD.left + column},${(PAD.top + plotH - ((fraction * scale) / maxVolume) * plotH).toFixed(1)}`);
           if (fraction === 0) break;
         }
-        return { id, points: points.join(' ') };
+        return points.join(' ');
       }),
     [curves, volumeUnit, plotW, plotH, maxGy, maxVolume]
   );
@@ -122,7 +128,7 @@ export default function DvhPlotChart({
         if (distance > REACH_PX || (best && distance >= best.distance)) continue;
         const dose = percentOfGy === null ? `${gy.toFixed(2)} Gy` : `${shownDose(gy).toFixed(1)}%`;
         const volume = volumeUnit === 'percent' ? `${(fraction * 100).toFixed(1)}%` : `${volumeOf(curve.result, fraction).toFixed(2)} cm³`;
-        best = { distance, id: curve.id, x, y, text: `${curve.name}: ${dose}, ${volume}` };
+        best = { distance, id: curve.id, x, y, text: `${curve.name}${curve.dose ? ` (${curve.dose.toLowerCase()})` : ''}: ${dose}, ${volume}` };
       }
     }
     setHover(best);
@@ -177,21 +183,22 @@ export default function DvhPlotChart({
         ) : null}
         {curves.map((curve, index) => (
           <polyline
-            key={curve.id}
+            key={`${curve.id}-${curve.dose}`}
             data-testid="dvh-curve"
             data-structure={curve.name}
+            data-dose={curve.dose ?? undefined}
             data-incomplete={curve.result.complete ? 'false' : 'true'}
             data-highlighted={highlightedId === curve.id ? 'true' : 'false'}
             fill="none"
             stroke={curve.colour}
             strokeWidth={highlightedId === curve.id ? 3 : 1.5}
             opacity={highlightedId === null || highlightedId === curve.id ? 1 : 0.35}
-            strokeDasharray={curve.result.complete ? undefined : '5 3'}
-            points={lines[index].points}
+            strokeDasharray={curveDash(curve.dose === 'Second', !curve.result.complete)}
+            points={lines[index]}
           />
         ))}
         {markers.map((marker) => {
-          const curve = curves.find((c) => c.id === marker.structureId);
+          const curve = curves.find((c) => c.isShown && c.id === marker.structureId);
           if (!curve) return null;
           const x = xOf(marker.doseGy);
           const y = yOf(volumeOf(curve.result, marker.volumeFraction));

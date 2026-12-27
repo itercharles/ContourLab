@@ -610,6 +610,33 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await expect(evaluation.locator('[data-structure="HOT"] [data-stat="Mean"]')).toHaveText('6.00', { timeout: 30_000 });
   });
 
+  test('@links:CRS-017 @testing:T4 the DVHs and statistics of both doses are read together, each with its name', async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    const evaluation = await openPlanStage(page);
+    const row = (structure: string, dose: string) => evaluation.locator(`[data-testid="dvh-view-row"][data-structure="${structure}"][data-dose="${dose}"]`);
+    const curve = (structure: string) => page.locator(`[data-testid="dvh-curve"][data-structure="${structure}"]`);
+
+    // The same dose on another grid: both give 3 Gy to HOT, in two rows and two curves.
+    await useSecondDose(page, REVERSED);
+    for (const dose of ['First', 'Second']) await expect(row('HOT', dose).locator('[data-stat="Mean"]')).toHaveText('3.00', { timeout: 30_000 });
+    await expect(curve('HOT')).toHaveCount(2);
+    await expect(page.getByTestId('dvh-doses')).toContainText(`Second: ${REVERSED}`);
+
+    // A dose of half the grid does not reach HOT: only its own row says so.
+    await useSecondDose(page, 'Phantom plan dose (partial grid)');
+    await expect(row('HOT', 'Second')).toContainText('Outside the dose', { timeout: 30_000 });
+    await expect(row('HOT', 'First').locator('[data-stat="Mean"]')).toHaveText('3.00');
+    await expect(row('MID', 'Second')).toContainText('% outside the dose', { timeout: 30_000 });
+    await expect(row('MID', 'First')).not.toContainText('outside the dose');
+
+    // The dose of one beam is not comparable with that of a plan.
+    await useSecondDose(page, 'Phantom beam 1 dose');
+    await expect(page.getByTestId('dvh-notes')).toContainText('Second dose not plotted: The doses cover different things');
+    await expect(curve('HOT')).toHaveCount(1);
+  });
+
   test('@links:CRS-017 @testing:T3 doses that cannot be combined are refused, and a dose that covers only part leaves structures marked incomplete', async ({ page }) => {
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);
