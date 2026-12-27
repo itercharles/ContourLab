@@ -2,7 +2,7 @@ id: CR-142
 title: Show the beam's eye view with segments and control points
 description: |-
   The owner asks for a beam's eye view and for the segments and control points of a beam. A plan loaded today shows only the first control point of each beam as text and the central axes on the views, so its field shapes cannot be reviewed. The view follows what the established planning systems show: radiograph, structures, jaws, leaves and graticule, with a beam table and a control point table.
-status: develop
+status: completed
 affected_items:
 - SYS-030
 - SRS-076
