@@ -25,7 +25,7 @@ export interface DvhDose {
   /** Null when only one dose is plotted, which then needs no name. */
   name: 'First' | 'Second' | null;
   label: string;
-  /** Whether it is the dose shown on the images, on which the goals are evaluated. */
+  /** Whether it is the dose shown on the images, whose verdicts the goal marks on the plot carry. */
   isShown: boolean;
   dvh: Record<string, DvhEntry>;
 }

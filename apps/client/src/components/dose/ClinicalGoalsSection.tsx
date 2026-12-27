@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { ClinicalGoal, ClinicalGoalKind, GoalEvaluation } from '@contourlab/shared-types';
 import { evaluateGoal, formatAchieved, goalLabel, isDoseGoal, validateGoal } from '../../core/dose/clinicalGoals';
 import { deleteProtocol, protocolExists, readProtocols, saveProtocol } from '../../core/dose/protocolStorage';
@@ -147,13 +147,13 @@ function GoalForm({ initial, names, onSave, onCancel }: { initial: Draft; names:
 
 type Confirm = { action: 'replace' | 'delete'; name: string } | null;
 
-/** Clinical goals of the loaded dose and their protocols (SRS-063, SRS-064). */
+/** Clinical goals of the loaded dose and their protocols (SRS-063, SRS-064), with a row for each dose while two are compared (SRS-079). */
 export default function ClinicalGoalsSection() {
   const goals = useDoseStore((s) => s.goals);
-  const dvh = useDoseStore((s) => s.dvh);
+  const doses = useDvhDoses();
+  const isComparison = doses.length > 1;
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
   const structures = useDoseStructures();
-  const shownName = useDvhDoses().find((dose) => dose.isShown)?.name;
   const [editing, setEditing] = useState<Draft | null>(null);
   const [protocols, setProtocols] = useState(() => readProtocols());
   const [chosen, setChosen] = useState('');
@@ -162,8 +162,8 @@ export default function ClinicalGoalsSection() {
   const [message, setMessage] = useState<string | null>(null);
 
   const evaluations = useMemo(
-    () => goals.map((goal) => ({ goal, evaluation: evaluateGoal(goal, structures, dvh, referenceDoseGy) })),
-    [goals, structures, dvh, referenceDoseGy]
+    () => goals.map((goal) => ({ goal, results: doses.map(({ name, dvh }) => ({ name, evaluation: evaluateGoal(goal, structures, dvh, referenceDoseGy) })) })),
+    [goals, structures, doses, referenceDoseGy]
   );
   const names = useMemo(() => structures.map((s) => s.name), [structures]);
   const store = useDoseStore.getState();
@@ -217,7 +217,7 @@ export default function ClinicalGoalsSection() {
 
   return (
     <div data-testid="clinical-goals">
-      <div className={`mb-1 ${HEADING}`} data-testid="goals-heading">Clinical goals{shownName ? ` · ${shownName} dose` : ''}</div>
+      <div className={`mb-1 ${HEADING}`}>Clinical goals</div>
 
       <div className="mb-1 flex flex-wrap items-center gap-1">
         <select className={`${FIELD} min-w-0 flex-1`} aria-label="Protocol" value={chosen} onChange={(e) => setChosen(e.target.value)}>
@@ -252,29 +252,48 @@ export default function ClinicalGoalsSection() {
         <table className="w-full table-fixed text-[11px]" data-testid="goal-table">
           <thead className="text-[var(--color-text-muted)]">
             <tr>
-              <th className="w-[22%] text-left font-normal">Structure</th>
-              <th className="w-[26%] text-left font-normal">Goal</th>
+              <th className={`${isComparison ? 'w-[18%]' : 'w-[22%]'} text-left font-normal`}>Structure</th>
+              <th className={`${isComparison ? 'w-[23%]' : 'w-[26%]'} text-left font-normal`}>Goal</th>
+              {isComparison ? <th className="w-12 text-left font-normal">Dose</th> : null}
               <th className="w-[20%] text-left font-normal">Achieved</th>
               <th className="text-left font-normal">Result</th>
               <th className="w-12" />
             </tr>
           </thead>
           <tbody>
-            {evaluations.map(({ goal, evaluation }) => (
-              <tr key={goal.id} className="border-t border-[var(--color-border)] align-top" data-testid="goal-row" data-goal={goalLabel(goal)} data-structure={goal.structureName}>
-                <td className="truncate py-1 pr-1" title={goal.structureName}>{goal.structureName}</td>
-                <td className="py-1 pr-1 font-mono">{goalLabel(goal)}</td>
-                {evaluation.achieved ? (
-                  <td className="py-1 pr-1 font-mono">
-                    <span data-testid="goal-achieved">{formatAchieved(evaluation.achieved)}{isDoseGoal(goal) && goal.limit.unit === 'percent' && referenceDoseGy !== null ? ` of ${referenceDoseGy.toFixed(2)} Gy` : ''}</span>
-                  </td>
-                ) : null}
-                <td colSpan={evaluation.achieved ? 1 : 2} className="py-1 pr-1"><Verdict evaluation={evaluation} /></td>
-                <td className="whitespace-nowrap py-1 text-right">
-                  <button type="button" className={BUTTON} aria-label={`Edit goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => setEditing(draftFromGoal(goal))}>✎</button>
-                  <button type="button" className={BUTTON} aria-label={`Remove goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => store.removeGoal(goal.id)}>×</button>
-                </td>
-              </tr>
+            {evaluations.map(({ goal, results }) => (
+              <Fragment key={goal.id}>
+                {results.map(({ name, evaluation }, index) => (
+                  <tr
+                    key={name}
+                    className={`align-top ${index === 0 ? 'border-t border-[var(--color-border)]' : ''}`}
+                    data-testid="goal-row"
+                    data-goal={goalLabel(goal)}
+                    data-structure={goal.structureName}
+                    data-dose={name ?? undefined}
+                  >
+                    {index === 0 ? (
+                      <>
+                        <td rowSpan={results.length} className="truncate py-1 pr-1" title={goal.structureName}>{goal.structureName}</td>
+                        <td rowSpan={results.length} className="py-1 pr-1 font-mono">{goalLabel(goal)}</td>
+                      </>
+                    ) : null}
+                    {name ? <td className="py-1 pr-1">{name}</td> : null}
+                    {evaluation.achieved ? (
+                      <td className="py-1 pr-1 font-mono">
+                        <span data-testid="goal-achieved">{formatAchieved(evaluation.achieved)}{isDoseGoal(goal) && goal.limit.unit === 'percent' && referenceDoseGy !== null ? ` of ${referenceDoseGy.toFixed(2)} Gy` : ''}</span>
+                      </td>
+                    ) : null}
+                    <td colSpan={evaluation.achieved ? 1 : 2} className="py-1 pr-1"><Verdict evaluation={evaluation} /></td>
+                    {index === 0 ? (
+                      <td rowSpan={results.length} className="whitespace-nowrap py-1 text-right">
+                        <button type="button" className={BUTTON} aria-label={`Edit goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => setEditing(draftFromGoal(goal))}>✎</button>
+                        <button type="button" className={BUTTON} aria-label={`Remove goal ${goalLabel(goal)} for ${goal.structureName}`} onClick={() => store.removeGoal(goal.id)}>×</button>
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>

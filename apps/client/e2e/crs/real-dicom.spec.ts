@@ -228,6 +228,18 @@ test.describe('Orientation markers agree with the image for every patient positi
 
 
 /** Adds a HOT structure inside the 3 Gy sphere and a MID one at the 2 Gy centre, then loads the phantom plan dose. */
+/** Saves the protocol 'Phantom check': HOT gets at least 2.9 Gy on average (3 Gy given), MID at most 1.5 Gy (exceeded). */
+async function seedPhantomProtocol(page: Page) {
+  await page.addInitScript(() => {
+    const goal = (id: string, structureName: string, kind: string, comparison: string, value: number) =>
+      ({ id, structureName, kind, comparison, limit: { value, unit: 'Gy' } });
+    localStorage.setItem('contourlab.dose.protocols', JSON.stringify({
+      version: 1,
+      protocols: [{ name: 'Phantom check', savedAt: '2026-12-12T00:00:00Z', goals: [goal('a', 'hot', 'mean', 'at-least', 2.9), goal('b', 'MID', 'max', 'at-most', 1.5)] }],
+    }));
+  });
+}
+
 /** The Plan stage: statistics, goals and beams below the views, and the DVH in the fourth view. */
 async function openPlanStage(page: Page) {
   await page.getByRole('tab', { name: '03 Plan' }).click();
@@ -322,14 +334,7 @@ test.describe('Dose review on the phantom (CR-064)', () => {
   });
 
   test('@links:CRS-016 @testing:T2 a saved protocol applied to the plan dose shows which goals pass and which fail', async ({ page }) => {
-    await page.addInitScript(() => {
-      const goal = (id: string, structureName: string, kind: string, comparison: string, value: number) =>
-        ({ id, structureName, kind, comparison, limit: { value, unit: 'Gy' } });
-      localStorage.setItem('contourlab.dose.protocols', JSON.stringify({
-        version: 1,
-        protocols: [{ name: 'Phantom check', savedAt: '2026-12-12T00:00:00Z', goals: [goal('a', 'hot', 'mean', 'at-least', 2.9), goal('b', 'MID', 'max', 'at-most', 1.5)] }],
-      }));
-    });
+    await seedPhantomProtocol(page);
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);
     await loadPhantomPlanDose(page);
@@ -635,6 +640,28 @@ test.describe('Two doses on the phantom (CR-071)', () => {
     await useSecondDose(page, 'Phantom beam 1 dose');
     await expect(page.getByTestId('dvh-notes')).toContainText('Second dose not plotted: The doses cover different things');
     await expect(curve('HOT')).toHaveCount(1);
+  });
+
+  test('@links:CRS-017 @testing:T5 each clinical goal gives a verdict for both doses', async ({ page }) => {
+    await seedPhantomProtocol(page);
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    await useSecondDose(page, REVERSED);
+    const goals = (await openPlanStage(page)).getByTestId('clinical-goals');
+    await goals.getByLabel('Protocol', { exact: true }).selectOption('Phantom check');
+    await goals.getByRole('button', { name: 'Apply' }).click();
+    const row = (structure: string, dose: string) => goals.locator(`[data-testid="goal-row"][data-structure="${structure}"][data-dose="${dose}"]`);
+    for (const dose of ['First', 'Second']) {
+      await expect(row('hot', dose)).toContainText('3.00 Gy', { timeout: 30_000 });
+      await expect(row('hot', dose).getByTestId('goal-verdict')).toHaveText('Pass');
+      await expect(row('MID', dose).getByTestId('goal-verdict')).toHaveText('Fail', { timeout: 30_000 });
+    }
+
+    // A dose of half the grid does not reach HOT: no verdict for it, and that of the first dose stays.
+    await useSecondDose(page, 'Phantom plan dose (partial grid)');
+    await expect(row('hot', 'Second')).toContainText('Not evaluated', { timeout: 30_000 });
+    await expect(row('hot', 'First').getByTestId('goal-verdict')).toHaveText('Pass');
   });
 
   test('@links:CRS-017 @testing:T3 doses that cannot be combined are refused, and a dose that covers only part leaves structures marked incomplete', async ({ page }) => {
