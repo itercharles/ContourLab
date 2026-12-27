@@ -1,0 +1,126 @@
+id: CR-146
+title: Evaluate the clinical goals for both doses that are compared
+description: While two doses are compared the plot and the statistics show both, but the clinical goals are evaluated for the dose on the images only. To see which plan meets which goal the user has to switch the dose and remember the verdicts, and switching clears the reference dose. The owner asked on 2026-12-27 to give the goals for both doses at the same time.
+status: develop
+affected_items:
+- CRS-017
+- SYS-029
+- SRS-079
+- SWDD-024
+- SWDD-027
+- RCM-026
+reviewed_items:
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SWDD-022
+- SWDD-023
+- SWDD-025
+- SYSARCH-001
+- UC-007
+affected_risk_items:
+- RCM-026
+- RISK-012
+implementation_notes: While two doses are compared the goal list has a row for each dose with its own value and verdict; goals on structures not shown are computed for both.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: with two doses compared each goal has two rows instead of one for the dose shown; nothing changes with one dose, a sum or a difference.
+  - |-
+    How a goal is evaluated does not change: the same function reads the results of each dose.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-024
+    evidence: ClinicalGoalsSection.tsx evaluated goals with doseStore.dvh only
+  - id: SWDD-027
+    evidence: doseReview.ts computed the compared dose for the structures shown only
+  unchanged:
+  - id: SRS-059
+    reason: Loading and naming the dose do not change.
+  - id: SRS-060
+    reason: The dose layer, legend and settings of the dose shown do not change.
+  - id: SRS-061
+    reason: The statistics and their computation do not change.
+  - id: SRS-062
+    reason: The marks keep the verdict of the dose shown; the plot does not change otherwise.
+  - id: SRS-063
+    reason: How a goal is evaluated does not change; it is done for each dose.
+  - id: SRS-064
+    reason: Protocols do not change.
+  - id: SRS-065
+    reason: The plan section does not change.
+  - id: SRS-067
+    reason: Holding a second dose does not change.
+  - id: SRS-068
+    reason: Combining does not change; its rule for doses that are alike is shared.
+  - id: SRS-069
+    reason: The dose shown is named and switched as before; a difference still has no DVH.
+  - id: SRS-071
+    reason: Loading a plan alone does not change.
+  - id: SWDD-022
+    reason: The dose layer does not change.
+  - id: SWDD-023
+    reason: The DVH computation does not change.
+  - id: SWDD-025
+    reason: Reading the plan does not change.
+  - id: SYSARCH-001
+    reason: The client keeps its parts and interfaces.
+  - id: UC-007
+    reason: Comparing two plans is already part of reviewing a plan.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Two plans are judged against the goals together.
+    items:
+    - CRS-017
+  - dimension: requirements
+    verdict: required
+    reason: What the goal list gives for two doses.
+    items:
+    - CRS-017
+    - SYS-029
+    - SRS-079
+  - dimension: architecture
+    verdict: required
+    reason: Both doses are computed for the same structures.
+    items:
+    - SWDD-024
+    - SWDD-027
+  - dimension: risk
+    verdict: required
+    reason: A verdict can be taken for that of the other dose; each names its dose.
+    items:
+    - RCM-026
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points, from the store to the phantom end to end.
+    items:
+    - SRS-079
+    - SYS-029
+    - CRS-017
+  - dimension: regulatory
+    verdict: not_required
+    reason: Comparing plans is within the intended use; no plan is ranked or recommended.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The list follows the statistics beside it.
+    items:
+    - SRS-079

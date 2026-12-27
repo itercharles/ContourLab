@@ -1,12 +1,12 @@
 id: SRS-079
-title: Software shall plot and list the DVHs of the first and the second dose together
+title: Software shall show the DVHs, statistics and clinical goals of the first and the second dose together
 derives_from:
 - SYS-029
 verification_method:
 - Test
 content: |-
   While a second dose is loaded and the first or the second dose is shown, the DVH view shall draw for each structure shown the curve of both doses in the structure's colour: the first dose as a solid line and the second as a dotted one, whichever is shown on the images, with a dash added where the structure is incomplete in that dose. A line under the plot shall name the first and the second dose with their line style, and the notes and the value at the pointer shall say which dose they concern. The statistics table shall give each structure a row for each dose, named First and Second. There shall be no switch for this: loading a second dose starts the comparison and removing it ends it. For a sum only the curves of the sum shall be drawn, and for a difference none.
-  Both doses shall be read in one unit: in Gy, or in percent of the one reference dose set, which the plot and the statistics name. Clinical goals shall be evaluated and marked for the dose shown only, and the goal list shall name that dose.
+  Both doses shall be read in one unit: in Gy, or in percent of the one reference dose set, which the plot and the statistics name. The goal list shall give each goal a row for each dose, named First and Second, with the value achieved and the verdict of that dose, evaluated as for one dose (SRS-063), also for a goal on a structure that is not shown; a goal that cannot be evaluated for one dose shall say so for that dose and keep the verdict of the other. The plot shall mark the goals with the verdict of the dose shown on the images and name that dose with it.
   Doses that are not alike (SYS-029: the same dose, another dose type, another or unstated summation type, another frame of reference) shall not be plotted together; the view shall give the reason and show the dose shown alone.
   The DVH of the second dose shall be computed from its own grid as the first is (SRS-061), marked as recomputing until it is ready and after each change of the contours, and be dropped when either dose changes.
 testing: |-
@@ -16,5 +16,7 @@ testing: |-
   T4: After a contour edit both results are marked as recomputing and then replaced; hiding a structure takes both curves off.
   T5: Doses that are not alike are not plotted together and the reason is given; a sum shows its own curves only, and removing the second dose leaves the curves of the first.
   T6: A structure incomplete in one dose only is marked incomplete for that dose, with its share outside, and not for the other.
-  T7: Goals are evaluated and marked for the dose shown, which the goal list names; in percent both doses refer to the one reference dose, which is named.
+  T7: The mark of a goal on the plot has the verdict of the dose shown and names it; in percent both doses refer to the one reference dose, which is named.
+  T8: The goal list gives each goal a row for each dose with the value and verdict of that dose, which stay with their dose when the other one is shown; with one dose, a sum or doses that are not alike there is one row.
+  T9: A goal on a structure that is not shown is evaluated for both doses, also one added while they are compared, and a goal not evaluated for one dose, with the reason, keeps its verdict for the other.
 verification_criteria: Each test point passes against the DVH view, the statistics table and the dose store with doses of known values, and both doses are read end to end on the phantom.
