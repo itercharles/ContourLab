@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { isPlotted } from '../../core/dose/dvh';
+import { comparisonRefusal, curveDash, useDvhDoses } from '../../core/dose/dvhComparison';
 import { goalMarkers } from '../../core/dose/dvhGoalMarkers';
 import { isDvhResult, useDoseStore, type DvhEntry } from '../../core/store/doseStore';
 import { rgb, useDoseStructures } from '../dose/useDoseStructures';
@@ -22,6 +23,9 @@ export default function DvhPlot() {
   const volumeUnit = useDoseStore((s) => s.volumeUnit);
   const dvhDoseUnit = useDoseStore((s) => s.dvhDoseUnit);
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
+  const doses = useDvhDoses();
+  const refusal = useDoseStore(comparisonRefusal);
+  const comparedMaxGy = useDoseStore((s) => (doses.length > 1 ? Math.max(s.first?.maxDoseGy ?? 0, s.second?.maxDoseGy ?? 0) : 0));
   const { gy: cursorGy, structureId: highlightedId } = useDoseStore((s) => s.dvhCursor);
   const structures = useDoseStructures();
   const plotted = useMemo(() => structures.filter(isPlotted), [structures]);
@@ -30,22 +34,29 @@ export default function DvhPlot() {
 
   const curves: DvhCurve[] = useMemo(
     () =>
-      plotted.flatMap(({ id, name, color }) => {
-        const entry = dvh[id];
-        if (!isDvhResult(entry) || !entry.stats) return [];
-        return [{ id, name, colour: rgb(color), result: entry }];
-      }),
-    [dvh, plotted]
+      plotted.flatMap(({ id, name, color }) =>
+        doses.flatMap((dose) => {
+          const entry = dose.dvh[id];
+          if (!isDvhResult(entry) || !entry.stats) return [];
+          return [{ id, name, dose: dose.name, isShown: dose.isShown, colour: rgb(color), result: entry }];
+        })
+      ),
+    [doses, plotted]
   );
   const markers = useMemo(
-    () => goalMarkers(goals, structures, curves.map((c) => c.id), dvh, referenceDoseGy),
+    () => goalMarkers(goals, structures, curves.filter((c) => c.isShown).map((c) => c.id), dvh, referenceDoseGy),
     [goals, structures, curves, dvh, referenceDoseGy]
   );
 
   const notes = plotted.flatMap(({ id, name }) => {
-    const note = noteOf(dvh[id]);
-    return note === null ? [] : [`${name}: ${note}`];
+    const [first, ...others] = doses.map((dose) => noteOf(dose.dvh[id]));
+    if (others.length > 0 && first !== null && others.every((note) => note === first)) return [`${name} (both): ${first}`];
+    return [first, ...others].flatMap((note, index) => {
+      const dose = doses[index].name;
+      return note === null ? [] : [`${name}${dose ? ` (${dose.toLowerCase()})` : ''}: ${note}`];
+    });
   });
+  if (refusal) notes.unshift(`Second dose not plotted: ${refusal}`);
 
   if (!grid) return null;
   if (grid.derived?.operation === 'difference') {
@@ -58,7 +69,7 @@ export default function DvhPlot() {
 
   const store = useDoseStore.getState();
   const percentOfGy = dvhDoseUnit === 'percent' ? referenceDoseGy : null;
-  const maxGy = Math.max(grid.maxDoseGy, ...curves.map((c) => c.result.curveDoseGy.at(-1) ?? 0), ...markers.map((m) => m.doseGy)) || 1;
+  const maxGy = Math.max(grid.maxDoseGy, comparedMaxGy, ...curves.map((c) => c.result.curveDoseGy.at(-1) ?? 0), ...markers.map((m) => m.doseGy)) || 1;
 
   return (
     <div className="absolute inset-0 z-20 flex flex-col bg-[var(--color-surface)] text-xs text-[var(--color-text)]" data-testid="dvh-plot">
@@ -82,6 +93,18 @@ export default function DvhPlot() {
             </p>
           ) : null}
         </div>
+        {doses.length > 1 ? (
+          <div className="flex shrink-0 gap-4 border-t border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text-sec)]" data-testid="dvh-doses">
+            {doses.map(({ name, label }) => (
+              <span key={name} className="flex min-w-0 items-center gap-1.5" title={label}>
+                <svg width={24} height={6} aria-hidden="true" className="shrink-0">
+                  <line x1={0} x2={24} y1={3} y2={3} stroke="#e5e5e5" strokeWidth={1.5} strokeDasharray={curveDash(name === 'Second', false)} />
+                </svg>
+                <span className="truncate">{name}: {label}</span>
+              </span>
+            ))}
+          </div>
+        ) : null}
         {notes.length > 0 ? (
           <p className="shrink-0 truncate border-t border-[var(--color-border)] px-2 py-0.5 text-[11px] text-yellow-400" title={notes.join('\n')} data-testid="dvh-notes">
             {notes.join(' · ')}

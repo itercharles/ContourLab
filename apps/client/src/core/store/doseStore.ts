@@ -50,6 +50,8 @@ interface DoseState {
   thresholdFraction: number;
   isodoseLevels: number[];          // percent of the reference dose, or of the maximum when none
   dvh: Record<string, DvhEntry>;
+  /** The DVHs of the other loaded dose while two doses are compared (SRS-079). */
+  comparedDvh: Record<string, DvhEntry>;
   revisions: Record<string, number>;
   vdQueryGy: number | null;
   /** The dose under the pointer in the DVH plot and the structure highlighted there or in the statistics table. */
@@ -84,8 +86,8 @@ interface DoseState {
   setThresholdFraction: (fraction: number) => void;
   setIsodoseLevels: (levels: number[]) => void;
   bumpRevision: (structureId: string) => number;
-  setDvhEntry: (structureId: string, entry: DvhEntry) => void;
-  dropDvhEntry: (structureId: string) => void;
+  setDvhEntry: (structureId: string, entry: DvhEntry, of?: 'dvh' | 'comparedDvh') => void;
+  dropDvhEntry: (structureId: string, of?: 'dvh' | 'comparedDvh') => void;
   setVdQueryGy: (gy: number | null) => void;
   setDvhCursor: (gy: number | null, structureId: string | null) => void;
   setFourthViewMode: (mode: FourthViewMode) => void;
@@ -134,6 +136,7 @@ function applyShown(s: DoseState, view: DoseView, grid: DoseGrid): void {
     s.planAlone = false;
   }
   s.dvh = {};
+  s.comparedDvh = {};
 }
 
 export const useDoseStore = create<DoseState>()(
@@ -151,6 +154,7 @@ export const useDoseStore = create<DoseState>()(
     loadError: null,
     ...settingsDefaults,
     dvh: {},
+    comparedDvh: {},
     revisions: {},
     vdQueryGy: null,
     dvhCursor: { gy: null, structureId: null },
@@ -179,6 +183,7 @@ export const useDoseStore = create<DoseState>()(
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
         if (keep) { s.plan = plan as never; s.planAlone = true; }
         s.dvh = {};
+        s.comparedDvh = {};
       }),
     setLoadError: (message) => set((s) => { s.loadError = message; s.loading = false; }),
     setSecondLoading: (loading) => set((s) => { s.secondLoading = loading; if (loading) s.secondError = null; }),
@@ -186,6 +191,7 @@ export const useDoseStore = create<DoseState>()(
     setSecond: (grid, studyInstanceUID) =>
       set((s) => {
         s.second = grid as never;
+        s.comparedDvh = {};
         s.secondStudyUID = studyInstanceUID;
         s.secondLoading = false;
         s.secondError = null;
@@ -195,6 +201,7 @@ export const useDoseStore = create<DoseState>()(
     removeSecond: () =>
       set((s) => {
         s.second = null;
+        s.comparedDvh = {};
         s.secondStudyUID = null;
         s.secondError = null;
         if (s.view !== 'first' && s.first) applyShown(s, 'first', s.first);
@@ -220,6 +227,7 @@ export const useDoseStore = create<DoseState>()(
         s.loading = false;
         s.loadError = null;
         s.dvh = {};
+        s.comparedDvh = {};
         const keep = keepsPlanAlone(s, null);
         const plan = s.plan;
         Object.assign(s, settingsDefaults, { isodoseLevels: [...DEFAULT_ISODOSE_LEVELS] });
@@ -245,8 +253,8 @@ export const useDoseStore = create<DoseState>()(
       set((s) => { s.revisions[structureId] = next; });
       return next;
     },
-    setDvhEntry: (structureId, entry) => set((s) => { s.dvh[structureId] = entry as never; }),
-    dropDvhEntry: (structureId) => set((s) => { delete s.dvh[structureId]; }),
+    setDvhEntry: (structureId, entry, of = 'dvh') => set((s) => { s[of][structureId] = entry as never; }),
+    dropDvhEntry: (structureId, of = 'dvh') => set((s) => { delete s[of][structureId]; }),
     setVdQueryGy: (gy) => set((s) => { s.vdQueryGy = gy !== null && gy >= 0 ? gy : null; }),
     setDvhCursor: (gy, structureId) => set((s) => { s.dvhCursor = { gy, structureId }; }),
     setBeamView: (beamView) => set((s) => { s.beamView = beamView; }),

@@ -1,0 +1,167 @@
+id: CR-144
+title: Plot the DVHs of two doses together
+description: Two doses can be loaded, but the DVH and the statistics show one at a time, so two plans can only be compared by switching and remembering. The usual way to compare two plans is one plot with both sets of curves and their statistics side by side. The owner asked for it on 2026-12-27.
+status: develop
+affected_items:
+- SRS-079
+- CRS-017
+- SYS-029
+- SRS-062
+- SWDD-023
+- SWDD-027
+- SWDD-029
+- RISK-012
+- RCM-026
+reviewed_items:
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-034
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SRS-078
+- SWDD-022
+- SWDD-024
+- SWDD-025
+- SWDD-026
+- SYS-025
+- SYSARCH-001
+- UC-007
+affected_risk_items:
+- RCM-020
+- RCM-021
+- RCM-022
+- RCM-023
+- RCM-024
+- RCM-026
+- RCM-034
+- RISK-012
+implementation_notes: While a second dose is loaded the DVH shows both, the first solid and the second dotted, and the statistics a row for each; goals stay with the dose shown, which is named; doses that are not alike are refused.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: with a second dose loaded the plot and the table show both doses without being asked; nothing changes with one dose.
+  - |-
+    How a DVH is computed does not change: the same code runs once for each grid, in a worker of its own.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SRS-062
+    evidence: DvhPlot.tsx read only doseStore.dvh, the results of the dose shown
+  - id: SWDD-027
+    evidence: doseReview.ts gave the worker the grid shown only
+  unchanged:
+  - id: RCM-020
+    reason: The identity, unit and frame-of-reference checks of a dose do not change.
+  - id: RCM-021
+    reason: Dose sampling, isodoses and the DVH computation do not change.
+  - id: RCM-022
+    reason: The incomplete and recomputing marks are kept and now stand with the dose they concern.
+  - id: RCM-023
+    reason: Goal evaluation does not change; the result still stands in words beside the goal.
+  - id: RCM-024
+    reason: The plan is matched to the dose shown as before.
+  - id: RCM-034
+    reason: The BEV does not change.
+  - id: SRS-059
+    reason: Loading and naming the dose do not change.
+  - id: SRS-060
+    reason: The dose layer, legend and settings of the dose shown do not change.
+  - id: SRS-061
+    reason: The statistics and their computation do not change.
+  - id: SRS-063
+    reason: How a goal is evaluated does not change; it stays with the dose shown.
+  - id: SRS-064
+    reason: Protocols do not change.
+  - id: SRS-065
+    reason: The plan section does not change.
+  - id: SRS-066
+    reason: Beams do not change.
+  - id: SRS-067
+    reason: Holding a second dose does not change.
+  - id: SRS-068
+    reason: Combining does not change; its rule for doses that are alike is shared.
+  - id: SRS-069
+    reason: The dose shown is named and switched as before; a difference still has no DVH.
+  - id: SRS-071
+    reason: Loading a plan alone does not change.
+  - id: SRS-078
+    reason: The Plan stage and its tabs do not change; the table inside may have two rows for each structure.
+  - id: SWDD-022
+    reason: The dose layer does not change.
+  - id: SWDD-024
+    reason: Goal evaluation does not change; its heading names the dose shown while two are compared.
+  - id: SWDD-025
+    reason: Reading the plan does not change.
+  - id: SWDD-026
+    reason: The coordinate chain and the refusals do not change.
+  - id: SYS-025
+    reason: How histograms and statistics of a dose are computed and marked does not change.
+  - id: SYSARCH-001
+    reason: The client keeps its parts and interfaces.
+  - id: UC-007
+    reason: Comparing two plans is already part of reviewing a plan.
+  created:
+  - id: SRS-079
+    reason: No requirement showed the DVHs of two doses together.
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Two plans are compared on one DVH.
+    items:
+    - CRS-017
+  - dimension: requirements
+    verdict: required
+    reason: What is drawn and listed for two doses, and when it is refused.
+    items:
+    - SRS-079
+    - SYS-029
+    - SRS-062
+    - CRS-017
+  - dimension: architecture
+    verdict: required
+    reason: A second DVH worker and a second set of results.
+    items:
+    - SWDD-027
+    - SWDD-023
+    - SWDD-029
+  - dimension: risk
+    verdict: required
+    reason: The curve of one dose can be taken for the other; line style, names and the rule for doses that are alike control it.
+    items:
+    - RISK-012
+    - RCM-026
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points, from the store to the phantom end to end.
+    items:
+    - SRS-079
+    - SYS-029
+    - CRS-017
+  - dimension: regulatory
+    verdict: not_required
+    reason: Comparing doses is within the intended use.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Line styles follow published comparisons; no control is added.
+    items:
+    - SRS-079
