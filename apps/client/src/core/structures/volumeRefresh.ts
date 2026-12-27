@@ -6,13 +6,17 @@ import { computeVolume } from './VolumeCalculator';
 
 const SAME_VOLUME_CC = 1e-9;
 
-/** Volume of a structure in cm³ on the image set it was drawn on, with a per-slice thickness. */
-export function structureVolumeOn(structure: Structure, series: LoadedSeries, fallbackThickness_mm?: number): number {
-  const positions = series.series.instances.flatMap((instance) => {
+/** The z positions of the images of a series that tell one, in mm. */
+export function imagePositions(series: LoadedSeries): number[] {
+  return series.series.instances.flatMap((instance) => {
     const z = slicePositionZ(instance);
     return z === undefined ? [] : [z];
   });
-  return computeVolume(structure, fallbackThickness_mm ?? (series.volume.spacing[2] || 1), positions);
+}
+
+/** Volume of a structure in cm³ on the image set it was drawn on, with a per-slice thickness. */
+export function structureVolumeOn(structure: Structure, series: LoadedSeries, fallbackThickness_mm?: number): number {
+  return computeVolume(structure, fallbackThickness_mm ?? (series.volume.spacing[2] || 1), imagePositions(series));
 }
 
 /**

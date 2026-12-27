@@ -33,10 +33,35 @@ describe('parseRtplanMetadata', () => {
     // Only TARGET dose references are prescriptions.
     expect(plan.targets).toEqual([{ doseReferenceNumber: 1, description: 'PTV', prescriptionDoseGy: 60 }]);
     expect(plan.fractionGroups).toEqual([{ number: 1, fractionsPlanned: 20, beams: [{ beamNumber: 1, metersetMU: 100 }, { beamNumber: 2, metersetMU: 120.5 }, { beamNumber: 3, metersetMU: 250 }] }]);
-    expect(plan.beams[0]).toEqual({ number: 1, name: 'G0', radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'TrueBeam1', energy: 6, gantryStart: 0, gantryStop: null, rotation: null, collimator: 0, couch: 0, isocenter: null, patientPosition: '', tableTopRotated: false, couchMoves: false });
+    expect(plan.beams[0]).toMatchObject({ number: 1, name: 'G0', radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'TrueBeam1', energy: 6, gantryStart: 0, gantryStop: null, rotation: null, collimator: 0, couch: 0, isocenter: null, patientPosition: '', tableTopRotated: false, couchMoves: false });
     expect(plan.beams[1]).toMatchObject({ radiationType: 'ELECTRON', machine: 'Linac2', energy: 9, gantryStart: 90, collimator: 10.5, couch: 270 });
     expect(energyLabel(plan.beams[0])).toBe('6 MV');
     expect(energyLabel(plan.beams[1])).toBe('9 MeV');
+  });
+
+  it('@links:SRS-077 @testing:T6 reads the leaves of every control point and carries on what a later one leaves out', () => {
+    const device = (type: string, ...values: number[]) => ({ '300A00B8': s('CS', type), '300A011C': s('DS', ...values) }) as never;
+    const metadata = makeTestPlanMetadata({ beams: [{ number: 1, name: 'G0', gantry: [10, '', 20], collimator: 5, couch: 0, isocenter: [1, 2, 3] }] });
+    const [item] = metadata['300A00B0'].Value as Array<Record<string, { vr: string; Value: unknown[] }>>;
+    item['300A00B4'] = s('DS', 1000);
+    item['300A010E'] = s('DS', 1);
+    item['300A00F0'] = s('IS', 1);
+    item['300A00B6'] = seq({ '300A00B8': s('CS', 'ASYMX'), '300A00BC': s('IS', 1) } as never, { '300A00B8': s('CS', 'MLCX'), '300A00BC': s('IS', 2), '300A00BE': s('DS', -10, 0, 10) } as never);
+    const points = item['300A0111'].Value as Array<Record<string, unknown>>;
+    points[0]['300A011A'] = seq(device('ASYMX', -50, 50), device('MLCX', -5, -6, 5, 6));
+    points[2]['300A011A'] = seq(device('MLCX', -1, -2, 1, 2));
+    [0, 0.5, 1].forEach((weight, i) => { points[i]['300A0134'] = s('DS', weight); });
+    const result = parseRtplanMetadata(metadata, '1.2.3.for');
+    if (!result.ok) throw new Error(result.reason);
+    const [beam] = result.plan.beams;
+    expect(beam).toMatchObject({ sourceAxisDistance: 1000, finalMetersetWeight: 1, accessories: ['block'] });
+    expect(beam.limitingDevices).toEqual([{ type: 'ASYMX', pairs: 1, boundaries: [] }, { type: 'MLCX', pairs: 2, boundaries: [-10, 0, 10] }]);
+    const later = { collimator: 5, couch: 0, isocenter: [1, 2, 3] };
+    expect(beam.controlPoints).toEqual([
+      { ...later, metersetWeight: 0, gantry: 10, positions: { ASYMX: [-50, 50], MLCX: [-5, -6, 5, 6] } },
+      { ...later, metersetWeight: 0.5, gantry: 10, positions: { ASYMX: [-50, 50], MLCX: [-5, -6, 5, 6] } },
+      { ...later, metersetWeight: 1, gantry: 20, positions: { ASYMX: [-50, 50], MLCX: [-1, -2, 1, 2] } },
+    ]);
   });
 
   it('@links:SYS-027 @testing:T4 keeps a missing monitor unit, prescription, fraction count or angle as absent, never 0', () => {

@@ -92,11 +92,11 @@ describe('DVH plot', () => {
     expect(screen.getByRole('alert').textContent).toContain('relative units');
   });
 
-  it.each(['3d', 'dvh'] as const)('opens the view menu at the cursor on a right-click, showing %s @links:SRS-018 @testing:T6', (mode) => {
+  it.each(['3d', 'dvh', 'bev'] as const)('opens the view menu at the cursor on a right-click, showing %s @links:SRS-018 @testing:T6', (mode) => {
     loadWithCurves();
     act(() => useDoseStore.getState().setFourthViewMode(mode));
     render(<FourthViewport />);
-    const isBrowserMenuOpen = fireEvent.contextMenu(screen.getByTestId(mode === 'dvh' ? 'dvh-plot' : 'three-d'), { clientX: 40, clientY: 30 });
+    const isBrowserMenuOpen = fireEvent.contextMenu(screen.getByTestId({ '3d': 'three-d', dvh: 'dvh-plot', bev: 'bev-no-plan' }[mode]), { clientX: 40, clientY: 30 });
     expect(isBrowserMenuOpen).toBe(false);
     const menu = screen.getByRole('button', { name: 'Maximize View' }).parentElement;
     expect(menu?.style.left).toBe('40px');
@@ -193,9 +193,9 @@ describe('DVH plot', () => {
   it('has no control over the plot but the tabs of the view; the menu holds the units @links:SRS-062 @testing:T11', () => {
     loadWithCurves();
     render(<FourthViewport />);
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH', 'BEV']);
     fireEvent.contextMenu(screen.getByTestId('dvh-plot'));
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH', 'Maximize View', 'Gy', '% ref', '%', 'cm³']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['3D', 'DVH', 'BEV', 'Maximize View', 'Gy', '% ref', '%', 'cm³']);
   });
 
   it('shows doses in Gy or percent as chosen, percent only with a reference dose @links:SRS-062 @testing:T7', () => {

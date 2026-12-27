@@ -422,6 +422,51 @@ test.describe('Dose review on the phantom (CR-064)', () => {
     await expect.poll(orange).toBeLessThan(before + 50);
   });
 
+  test("@links:SYS-030 @testing:T1 @testing:T2 @testing:T3 the beam's eye view steps through the segments and control points of the phantom plan", async ({ page }) => {
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    await loadPhantomPlanDose(page);
+    await page.getByRole('button', { name: 'BEV', exact: true }).click();
+
+    // Values from scripts/dev/make_phantom_plan.py: G0 has two segments of 40 and 60 MU.
+    const view = page.getByTestId('bev');
+    const text = view.getByTestId('bev-text');
+    const steps = page.getByTestId('beam-steps').getByRole('button');
+    const shape = () => view.getByTestId('bev-aperture').getAttribute('d');
+    await expect(text).toContainText('Segment 1 / 2', { timeout: 30_000 });
+    await expect(text).toContainText('G0');
+    await expect(steps).toHaveText(['10.0°40.040.0', '20.0°60.0100.0']);
+    const first = await shape();
+    await view.hover();
+    await page.mouse.wheel(0, 100);
+    await expect(text).toContainText('Segment 2 / 2');
+    expect(await shape()).not.toBe(first);
+
+    // The images behind the field: a radiograph that is not black, the structures shown and the patient's sides.
+    const greyShare = () => view.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray(4);
+      let lit = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 30) lit += 1;
+      return lit / (data.length / 4);
+    });
+    await expect.poll(greyShare).toBeGreaterThan(0.05);
+    const edge = (side: string) => view.locator(`[data-edge="${side}"]`);
+    await expect(edge('right')).toHaveText('L');
+    await expect(edge('top')).toHaveText('S');
+    await expect(view.getByTestId('bev-structure')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Hide HOT', exact: true }).click();
+    await expect(view.getByTestId('bev-structure')).toHaveCount(1);
+
+    // The arc: five control points, 250 MU, collimator 30.
+    await page.getByTestId('plan-summary').getByRole('button', { name: /^Arc1/ }).click();
+    await expect(text).toContainText('Control point 1 / 5');
+    await expect(steps).toHaveText(['1181.0°62.562.5', '2270.0°62.5125.0', '30.0°62.5187.5', '490.0°62.5250.0', '5179.0°0.0250.0']);
+    await steps.nth(3).click();
+    await expect(text).toContainText('G 90.0° C 30.0°');
+    // From the patient's left the back is at the right.
+    await expect(edge('right')).toHaveText('P');
+  });
+
   test('@links:SYS-028 @testing:T6 @testing:T7 the beams of the phantom plan are drawn on the side the orientation markers name', async ({ page }) => {
     await loadPhantom(page, 'uncompressed');
     for (const id of VIEWPORTS) await expectImage(page, id);

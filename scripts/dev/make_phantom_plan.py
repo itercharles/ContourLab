@@ -12,6 +12,9 @@ plan. Values are fixed so the e2e test can check what the panel shows:
   G90      PHOTON 10 MV static, gantry 90,  collimator 10, couch 0, 120.5 MU
   Arc1     PHOTON 6 MV  arc CW 181 -> 179,  collimator 30, couch 0, 250 MU
   Setup AP SETUP beam, gantry 0, no meterset
+G0 is a step-and-shoot field of two segments (40 + 60 MU), G90 one segment, Arc1 moves its leaves with
+the gantry (CR-142). Leaves: 40 pairs of 5 mm along Y; the openings are off centre, so that a mirrored
+or unturned beam's eye view shows. The setup beam has jaws only.
 Every beam has its isocenter on the middle CT slice and refers to one HFS patient setup (CR-067).
 
 Needs (development only): pip install pydicom
@@ -46,11 +49,59 @@ BEAMS = [
 ]
 
 
-def control_point(index: int, angle: float, beam: dict, count: int) -> Dataset:
+PAIRS = 40
+EDGES = [-100.0 + 5.0 * i for i in range(PAIRS + 1)]
+JAWS = {"ASYMX": [-30.0, 40.0], "ASYMY": [-25.0, 35.0]}
+
+
+def leaves(left: float, right: float, notch: float = 0.0) -> list:
+    """Leaves open from left to right between the Y jaws, the left ones above Y 10 mm moved in by notch."""
+    one, two = [], []
+    for low, high in zip(EDGES, EDGES[1:]):
+        is_open = high > JAWS["ASYMY"][0] and low < JAWS["ASYMY"][1]
+        one.append(left + (notch if low >= 10 else 0.0) if is_open else 0.0)
+        two.append(right if is_open else 0.0)
+    return one + two
+
+
+# (cumulative meterset weight, leaves) of each control point; None for jaws only.
+SHAPES = {
+    "G0": [(0.0, leaves(-30, 0)), (0.4, leaves(-30, 0)), (0.4, leaves(0, 40, 15)), (1.0, leaves(0, 40, 15))],
+    "G90": [(0.0, leaves(-20, 30, 10)), (1.0, leaves(-20, 30, 10))],
+    "Arc1": [(i / 4, leaves(-30 + 5 * i, 10 + 5 * i, 10)) for i in range(5)],
+    "Setup AP": [(0.0, None), (1.0, None)],
+}
+
+
+def positions(shape: list | None) -> Sequence:
+    items = []
+    for kind, values in [*JAWS.items(), *([("MLCX", shape)] if shape else [])]:
+        item = Dataset()
+        item.RTBeamLimitingDeviceType = kind
+        item.LeafJawPositions = values
+        items.append(item)
+    return Sequence(items)
+
+
+def devices(has_leaves: bool) -> Sequence:
+    items = []
+    for kind in [*JAWS, *(["MLCX"] if has_leaves else [])]:
+        item = Dataset()
+        item.RTBeamLimitingDeviceType = kind
+        item.NumberOfLeafJawPairs = PAIRS if kind == "MLCX" else 1
+        if kind == "MLCX":
+            item.LeafPositionBoundaries = EDGES
+        items.append(item)
+    return Sequence(items)
+
+
+def control_point(index: int, angle: float | None, beam: dict, weight: float, shape: list | None) -> Dataset:
     cp = Dataset()
     cp.ControlPointIndex = index
-    cp.CumulativeMetersetWeight = index / (count - 1) if count > 1 else 0
-    cp.GantryAngle = angle
+    cp.CumulativeMetersetWeight = weight
+    if angle is not None:
+        cp.GantryAngle = angle
+    cp.BeamLimitingDevicePositionSequence = positions(shape)
     if index == 0:
         cp.NominalBeamEnergy = beam["energy"]
         cp.GantryRotationDirection = beam.get("rotation", "NONE")
@@ -140,9 +191,12 @@ def build() -> FileDataset:
         item.NumberOfBlocks = 0
         item.FinalCumulativeMetersetWeight = 1
         item.ReferencedPatientSetupNumber = 1
-        angles = beam["gantry"]
-        item.NumberOfControlPoints = len(angles)
-        item.ControlPointSequence = Sequence([control_point(i, a, beam, len(angles)) for i, a in enumerate(angles)])
+        shapes = SHAPES[beam["name"]]
+        item.BeamLimitingDeviceSequence = devices(shapes[0][1] is not None)
+        # A static beam gives its angle once; the later control points leave it out, as DICOM allows.
+        angles = beam["gantry"] + [None] * (len(shapes) - len(beam["gantry"]))
+        item.NumberOfControlPoints = len(shapes)
+        item.ControlPointSequence = Sequence([control_point(i, a, beam, w, s) for i, (a, (w, s)) in enumerate(zip(angles, shapes))])
         beams.append(item)
     ds.BeamSequence = Sequence(beams)
 

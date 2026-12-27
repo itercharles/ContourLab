@@ -116,7 +116,7 @@ describe('beamAxes', () => {
 });
 
 describe('projectAxis', () => {
-  const axis = (towardSource: Vec3): BeamAxis => ({ key: 'k', beamName: 'B', label: 'B', isocenter: [0, 0, 0], towardSource });
+  const axis = (towardSource: Vec3): BeamAxis => ({ key: 'k', beamName: 'B', beamIndex: 0, label: 'B', isocenter: [0, 0, 0], towardSource });
   const axial = (z: number) => ({ focalPoint: [5, 5, z] as Vec3, viewPlaneNormal: [0, 0, 1] as Vec3 });
 
   it('@links:SRS-066 @testing:T1 is solid in the plane, dashed off the isocenter slice and for a non-coplanar beam, and a point when perpendicular', () => {
