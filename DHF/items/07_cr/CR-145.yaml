@@ -9,7 +9,24 @@ reviewed_items:
 - SYS-011
 - SRS-048
 - SWDD-006
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-047
+- SRS-049
+- SRS-073
+- SRS-074
+- SRS-075
 - MODULE-002
+- SWDD-002
+- SRS-001
+- SRS-002
+- SRS-070
+- SWDD-015
+- SRS-033
+- SRS-043
+- SWDD-022
 implementation_notes: The patient browser is opened by a window event, and its Escape listener was registered in a passive effect that React runs after paint, so the browser could be visible while Escape did nothing. The listener is now registered in a layout effect, in the same commit that shows the browser. A unit test presses Escape immediately after that commit. The change is in MODULE-002 (DicomLoader); no requirement or design item changes, because SYS-011 already requires that Escape closes the open browser.
 impact_analysis:
   assumptions:
@@ -28,9 +45,32 @@ impact_analysis:
   - id: SRS-048
     reason: It requires the tabs, the columns and the close control, none of which changes.
   - id: SWDD-006
-    reason: It states that Escape dismisses the browser, which stays true; which React effect registers the listener is explained in the code.
+    reason: Only the moment at which the Escape listener of the patient browser is registered changes; drafts, push, import, lists, comparison and the loading of structure sets are untouched, and Escape still dismisses the browser.
+    covers:
+    - SRS-009
+    - SRS-010
+    - SRS-013
+    - SRS-015
+    - SRS-047
+    - SRS-049
+    - SRS-073
+    - SRS-074
+    - SRS-075
   - id: MODULE-002
     reason: The purpose, interfaces and files of the module stay the same.
+  - id: SWDD-002
+    reason: Querying the repository and loading a series do not involve the Escape listener and do not change.
+    covers:
+    - SRS-001
+    - SRS-002
+    - SRS-070
+  - id: SWDD-015
+    reason: How versions are grouped, shown, loaded and compared does not change.
+    covers:
+    - SRS-033
+    - SRS-043
+  - id: SWDD-022
+    reason: It names DicomRepoPanel.tsx for the list of doses, which does not change.
   created: []
   dimensions:
   - dimension: product
