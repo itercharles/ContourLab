@@ -13,7 +13,7 @@ export interface DvhCurve {
   name: string;
   /** The dose when two are compared; the second is drawn dotted (SRS-079). */
   dose: 'First' | 'Second' | null;
-  /** Whether it belongs to the dose shown, on which the goals are evaluated. */
+  /** Whether it belongs to the dose shown, whose verdicts the goal marks carry. */
   isShown: boolean;
   colour: string;
   result: DvhResult;
@@ -206,7 +206,7 @@ export default function DvhPlotChart({
           const verdict = marker.status === 'pass' ? 'pass' : marker.status === 'fail' ? 'fail' : 'not evaluated';
           return (
             <g key={marker.goalId} data-testid="dvh-goal" data-goal={marker.label} data-status={marker.status} data-comparison={marker.comparison}>
-              <title>{`${curve.name} ${marker.label}: ${verdict}`}</title>
+              <title>{`${curve.name} ${marker.label}${curve.dose ? ` (${curve.dose.toLowerCase()} dose)` : ''}: ${verdict}`}</title>
               <polygon points={`${x - 5},${y - up * 4} ${x + 5},${y - up * 4} ${x},${y + up * 5}`} fill={marker.status === 'pass' ? curve.colour : '#000000'} stroke={curve.colour} strokeWidth={1.5} />
               {marker.status === 'fail' ? <path d={`M${x - 8},${y - 8}L${x + 8},${y + 8}M${x + 8},${y - 8}L${x - 8},${y + 8}`} stroke="#ef4444" strokeWidth={1.5} /> : null}
             </g>

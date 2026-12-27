@@ -322,24 +322,58 @@ describe('the DVHs of two doses in the view @links:SRS-079', () => {
     expect(cells('Max')).toEqual([[null, '60.00']]);
   });
 
-  it('@testing:T7 evaluates goals on the dose shown and names it, and reads both doses against the one reference', () => {
-    loadTwo();
-    act(() => {
-      useDoseStore.getState().addGoal({ id: 'g', structureName: 'PTV', kind: 'max', comparison: 'at-most', limit: { value: 55, unit: 'Gy' } } as ClinicalGoal);
-      useDoseStore.getState().setReferenceDoseGy(50);
-    });
-    render(<><FourthViewport /><PlanStagePanel /></>);
-    const verdict = () => [screen.getByTestId('goals-heading').textContent, screen.getByTestId('goal-table').textContent?.match(/Pass|Fail/)?.[0], screen.getAllByTestId('dvh-goal').map((e) => e.getAttribute('data-status'))];
-    expect(verdict()).toEqual(['Clinical goals · First dose', 'Fail', ['fail']]);
-    expect(cells('Max')).toEqual([['First', '120.0'], ['Second', '100.0']]);
-    expect(screen.getByTestId('statistics-base').textContent).toBe('Doses in % of 50.00 Gy');
-    expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (% of 50.00 Gy)');
+  const goal = (id: string, structureName: string, value: number) => ({ id, structureName, kind: 'max', comparison: 'at-most', limit: { value, unit: 'Gy' } }) as ClinicalGoal;
+  /** Shows the second dose, with the results the two lanes would then hold. */
+  function showSecond() {
     act(() => {
       const store = useDoseStore.getState();
       store.showDose('second', store.second!);
       store.setDvhEntry('ptv', linearDvh('ptv', 50, 15));
       store.setDvhEntry('ptv', linearDvh('ptv', 60, 20), 'comparedDvh');
     });
-    expect(verdict()).toEqual(['Clinical goals · Second dose', 'Pass', ['pass']]);
+  }
+  const goalRows = () => screen.getAllByTestId('goal-row').map((e) => [e.getAttribute('data-dose'), e.querySelector('[data-testid="goal-achieved"]')?.textContent, e.querySelector('[data-testid="goal-verdict"]')?.textContent]);
+
+  it('@testing:T7 marks a goal with the verdict of the dose shown, named, and reads both doses against the one reference', () => {
+    loadTwo();
+    act(() => {
+      useDoseStore.getState().addGoal(goal('g', 'PTV', 55));
+      useDoseStore.getState().setReferenceDoseGy(50);
+    });
+    render(<><FourthViewport /><PlanStagePanel /></>);
+    const mark = () => screen.getAllByTestId('dvh-goal').map((e) => e.querySelector('title')?.textContent);
+    expect(mark()).toEqual(['PTV Dmax ≤ 55 Gy (first dose): fail']);
+    expect(cells('Max')).toEqual([['First', '120.0'], ['Second', '100.0']]);
+    expect(screen.getByTestId('statistics-base').textContent).toBe('Doses in % of 50.00 Gy');
+    expect(screen.getByTestId('dvh-dose-axis').textContent).toBe('Dose (% of 50.00 Gy)');
+    showSecond();
+    expect(mark()).toEqual(['PTV Dmax ≤ 55 Gy (second dose): pass']);
+  });
+
+  it('@testing:T8 gives each goal a row for each dose with its own value and verdict, whichever is shown, and one row without a comparison', () => {
+    loadTwo();
+    act(() => {
+      useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 50, 20), 'comparedDvh');
+      useDoseStore.getState().addGoal(goal('g', 'PTV', 55));
+    });
+    render(<PlanStagePanel />);
+    const both = [['First', '60.00 Gy', 'Fail'], ['Second', '50.00 Gy', 'Pass']];
+    expect(goalRows()).toEqual(both);
+    expect(screen.getAllByRole('button', { name: /^Remove goal/ })).toHaveLength(1);
+    showSecond();
+    expect(goalRows()).toEqual(both);
+    act(() => useDoseStore.getState().removeSecond());
+    act(() => useDoseStore.getState().setDvhEntry('ptv', linearDvh('ptv', 60, 20)));
+    expect(goalRows()).toEqual([[null, '60.00 Gy', 'Fail']]);
+  });
+
+  it('@testing:T9 a goal not evaluated for one dose says why and keeps the verdict of the other', () => {
+    loadTwo();
+    act(() => useDoseStore.getState().addGoal(goal('g', 'PTV', 55)));
+    render(<PlanStagePanel />);
+    const [first, second] = screen.getAllByTestId('goal-row');
+    expect(first.textContent).toContain('Fail');
+    expect(second.textContent).toContain('Not evaluated: Incomplete: 25.0%');
+    expect(second.textContent).not.toMatch(/Pass|Fail/);
   });
 });

@@ -251,23 +251,16 @@ export function dvhTargetIds(): string[] {
   return targets.sort((a, b) => isOutline(a) - isOutline(b)).map((structure) => structure.id);
 }
 
-/** The structures whose DVH of the compared dose is needed: those shown, as goals are evaluated on the dose shown (SRS-079). */
-function comparedTargetIds(): string[] {
-  const shown = new Set(activeStructures().filter(isPlotted).map((structure) => structure.id));
-  return dvhTargetIds().filter((id) => shown.has(id));
-}
-
 /** One dose grid whose DVHs are kept up to date in its own worker (SWDD-027). */
 interface DvhLane {
   gridChanged: () => void;
   schedule: (structureId: string, delay: number) => void;
   scheduleMissing: () => void;
   forget: (structureId: string) => void;
-  targets: () => string[];
   dispose: () => void;
 }
 
-function createDvhLane(workerFactory: () => WorkerLike, of: 'dvh' | 'comparedDvh', gridNow: () => DoseGrid | null, targets: () => string[]): DvhLane {
+function createDvhLane(workerFactory: () => WorkerLike, of: 'dvh' | 'comparedDvh', gridNow: () => DoseGrid | null): DvhLane {
   let client: DvhClient | null = null;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -306,20 +299,19 @@ function createDvhLane(workerFactory: () => WorkerLike, of: 'dvh' | 'comparedDvh
   };
 
   return {
-    targets,
     schedule,
     gridChanged: () => {
       const grid = gridNow();
       // No worker is started to be told that there is no dose.
       if (grid || client) ensureClient().setGrid(grid);
-      if (grid) targets().forEach((id) => schedule(id, 0));
+      if (grid) dvhTargetIds().forEach((id) => schedule(id, 0));
     },
     // A target with no DVH entry yet (newly shown, newly matched by a goal after a rename, an added
     // structure, another RTSTRUCT or structure set) is computed now, so no goal is left evaluating.
     scheduleMissing: () => {
       if (!gridNow()) return;
       const entries = useDoseStore.getState()[of];
-      targets().filter((id) => !entries[id]).forEach((id) => schedule(id, 0));
+      dvhTargetIds().filter((id) => !entries[id]).forEach((id) => schedule(id, 0));
     },
     // A structure edited or removed while its DVH is not needed: the old result must not come back with it.
     forget: (structureId) => {
@@ -348,8 +340,8 @@ function shownDvhGrid(state = useDoseStore.getState()): DoseGrid | null {
  */
 export function installDoseReview(workerFactory: () => WorkerLike = createDvhWorker, makeCombineWorker: () => CombineWorkerLike = createDoseCombineWorker): () => void {
   combineWorkerFactory = makeCombineWorker;
-  const shown = createDvhLane(workerFactory, 'dvh', shownDvhGrid, dvhTargetIds);
-  const compared = createDvhLane(workerFactory, 'comparedDvh', () => comparedGrid(useDoseStore.getState()), comparedTargetIds);
+  const shown = createDvhLane(workerFactory, 'dvh', shownDvhGrid);
+  const compared = createDvhLane(workerFactory, 'comparedDvh', () => comparedGrid(useDoseStore.getState()));
   const lanes = [shown, compared];
 
   const unsubscribeVolume = useVolumeStore.subscribe((state, previous) => {
@@ -361,10 +353,10 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
 
   const unsubscribeDose = useDoseStore.subscribe((state, previous) => {
     if (state.grid !== previous.grid) shown.gridChanged();
-    else if (state.goals !== previous.goals) shown.scheduleMissing();
     if (state.first !== previous.first || state.second !== previous.second || state.view !== previous.view) {
       if (comparedGrid(state) !== comparedGrid(previous)) compared.gridChanged();
     }
+    if (state.goals !== previous.goals) lanes.forEach((lane) => lane.scheduleMissing());
   });
 
   const unsubscribeStructures = useStructureStore.subscribe((state, previous) => {
@@ -373,8 +365,8 @@ export function installDoseReview(workerFactory: () => WorkerLike = createDvhWor
     // Ids come from ROI numbers, so another structure set can have the same id for another structure.
     const now = new Map(activeStructures(state).map((structure) => [structure.id, structure]));
     const changed = activeStructures(previous).filter((before) => now.get(before.id)?.contours !== before.contours);
+    const targets = new Set(dvhTargetIds());
     for (const lane of lanes) {
-      const targets = new Set(lane.targets());
       for (const { id } of changed) {
         if (targets.has(id)) lane.schedule(id, RECOMPUTE_DEBOUNCE_MS);
         else lane.forget(id);

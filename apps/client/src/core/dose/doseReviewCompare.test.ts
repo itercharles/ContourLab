@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
+import type { ClinicalGoal, ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
 import { useDoseStore, isDvhResult } from '../store/doseStore';
 import { useStructureStore } from '../store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../store/volumeStore';
+import { evaluateGoal } from './clinicalGoals';
 import { combineDoses } from './doseCombine';
 import type { CombineWorkerLike } from './doseCombineClient';
 import type { DoseCombineRequest } from './doseCombineWorker';
@@ -10,7 +11,7 @@ import { computeDvh } from './dvh';
 import { comparisonRefusal } from './dvhComparison';
 import type { WorkerLike } from './dvhClient';
 import type { DvhWorkerRequest, DvhWorkerResponse } from './dvhWorker';
-import { chooseView, installDoseReview, loadRtdose, loadSecondRtdose, removeSecondDose, unloadDose } from './doseReview';
+import { activeStructures, chooseView, installDoseReview, loadRtdose, loadSecondRtdose, removeSecondDose, unloadDose } from './doseReview';
 import { makeTestGrid } from './testDoseGrid';
 import { makeTestPlanMetadata } from './testRtplan';
 
@@ -420,5 +421,40 @@ describe('the DVHs of two doses together', () => {
     await settle();
     const complete = (['dvh', 'comparedDvh'] as const).map((of) => { const entry = useDoseStore.getState()[of].ptv; return isDvhResult(entry) && entry.complete; });
     expect(complete).toEqual([true, false]);
+  });
+
+  it('@links:SRS-079 @testing:T9 a goal on a hidden structure has a result for both doses, also one added while they are compared', async () => {
+    setPtv({ isVisible: false });
+    await loadBoth();
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([undefined, undefined]);
+    useDoseStore.getState().addGoal({ id: 'g', structureName: 'ptv', kind: 'mean', comparison: 'at-most', limit: { value: 2.5, unit: 'Gy' } });
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([2, 3]);
+    await chooseView('second');
+    await settle();
+    expect([mean('dvh'), mean('comparedDvh')]).toEqual([3, 2]);
+  });
+
+  it('@links:SYS-029 @testing:T9 each goal has the value and verdict worked out by hand from each dose', async () => {
+    // Slices 1 and 2 of equal thickness: half the volume gets one value, half the other.
+    const layered = (sop: string, low: number, high: number) => grid(sop, 0, { dose: ([, , z]: number[]) => (z < 1.5 ? low : high) });
+    importDose.mockResolvedValueOnce({ ok: true, grid: layered('first', 2, 6) });
+    await loadRtdose(ref('first'));
+    importDose.mockResolvedValueOnce({ ok: true, grid: layered('second', 1, 9) });
+    await loadSecondRtdose(ref('second'));
+    await settle();
+    const limit = (value: number, unit: 'Gy' | 'percent') => ({ value, unit });
+    const goals: [ClinicalGoal, [number, string], [number, string]][] = [
+      [{ id: 'mean', structureName: 'PTV', kind: 'mean', comparison: 'at-most', limit: limit(4.5, 'Gy') }, [4, 'pass'], [5, 'fail']],
+      [{ id: 'd95', structureName: 'PTV', kind: 'dose-at-volume', volume: { value: 95, unit: 'percent' }, comparison: 'at-least', limit: limit(2, 'Gy') }, [2, 'pass'], [1, 'fail']],
+      [{ id: 'max', structureName: 'PTV', kind: 'max', comparison: 'at-least', limit: limit(7, 'Gy') }, [6, 'fail'], [9, 'pass']],
+      [{ id: 'v2', structureName: 'PTV', kind: 'volume-at-dose', dose: limit(2, 'Gy'), comparison: 'at-least', limit: limit(75, 'percent') }, [100, 'pass'], [50, 'fail']],
+    ];
+    const { dvh, comparedDvh } = useDoseStore.getState();
+    for (const [goal, first, second] of goals) {
+      const got = [dvh, comparedDvh].map((entries) => { const { achieved, status } = evaluateGoal(goal, activeStructures(), entries, null); return [achieved?.value, status]; });
+      expect(got, goal.id).toEqual([first, second]);
+    }
   });
 });
