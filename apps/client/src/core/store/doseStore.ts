@@ -4,6 +4,8 @@ import type { ClinicalGoal, DoseGrid, DvhResult, RtPlanSummary } from '@contourl
 
 export type DvhEntry = DvhResult | { status: 'recomputing' } | { status: 'error'; message: string };
 
+export type FourthViewMode = '3d' | 'dvh' | 'bev';
+
 /** The plan of the loaded dose (SYS-027): being read, shown, or absent with the reason. */
 export type PlanState = { status: 'loading' } | { status: 'none'; reason: string } | { status: 'loaded'; plan: RtPlanSummary };
 
@@ -50,7 +52,9 @@ interface DoseState {
   dvh: Record<string, DvhEntry>;
   revisions: Record<string, number>;
   vdQueryGy: number | null;
-  fourthViewMode: '3d' | 'dvh';
+  fourthViewMode: FourthViewMode;
+  /** The beam and step shown in the beam's eye view; it holds only for the plan it names. */
+  beamView: { planUID: string; beam: number; step: number } | null;
   volumeUnit: 'percent' | 'cc';
   /** Dose axis and dose values of the DVH view; percent needs a reference dose and falls back to Gy without one. */
   dvhDoseUnit: 'percent' | 'Gy';
@@ -81,7 +85,8 @@ interface DoseState {
   setDvhEntry: (structureId: string, entry: DvhEntry) => void;
   dropDvhEntry: (structureId: string) => void;
   setVdQueryGy: (gy: number | null) => void;
-  setFourthViewMode: (mode: '3d' | 'dvh') => void;
+  setFourthViewMode: (mode: FourthViewMode) => void;
+  setBeamView: (view: { planUID: string; beam: number; step: number }) => void;
   setVolumeUnit: (unit: 'percent' | 'cc') => void;
   setDvhDoseUnit: (unit: 'percent' | 'Gy') => void;
   addGoal: (goal: ClinicalGoal) => void;
@@ -146,6 +151,7 @@ export const useDoseStore = create<DoseState>()(
     revisions: {},
     vdQueryGy: null,
     fourthViewMode: '3d',
+    beamView: null,
     volumeUnit: 'percent',
     dvhDoseUnit: 'percent',
     goals: [],
@@ -238,6 +244,7 @@ export const useDoseStore = create<DoseState>()(
     setDvhEntry: (structureId, entry) => set((s) => { s.dvh[structureId] = entry as never; }),
     dropDvhEntry: (structureId) => set((s) => { delete s.dvh[structureId]; }),
     setVdQueryGy: (gy) => set((s) => { s.vdQueryGy = gy !== null && gy >= 0 ? gy : null; }),
+    setBeamView: (beamView) => set((s) => { s.beamView = beamView; }),
     setFourthViewMode: (mode) => set((s) => { s.fourthViewMode = mode; }),
     setVolumeUnit: (unit) => set((s) => { s.volumeUnit = unit; }),
     setDvhDoseUnit: (unit) => set((s) => { s.dvhDoseUnit = unit; }),

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { RtPlanBeam, StructureSet } from '@contourlab/shared-types';
 import ThreeDViewport from './ThreeDViewport';
 import { makeTestGrid } from '../../core/dose/testDoseGrid';
+import { testBeam, testPoint } from '../../core/dose/testBeam';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
@@ -413,7 +414,8 @@ describe('ThreeDViewport', () => {
     useVolumeStore.setState({ loadedSeries: [{ ...series, series: { ...series.series, patientPosition: 'HFS' } }] });
     const beam = (name: string, more: Partial<RtPlanBeam>): RtPlanBeam => ({
       number: 1, name, radiationType: 'PHOTON', deliveryType: 'TREATMENT', machine: 'M', energy: 6, gantryStart: 0, gantryStop: null, rotation: null,
-      collimator: 0, couch: 0, isocenter: [2, 3, 4], patientPosition: 'HFS', tableTopRotated: false, couchMoves: false, ...more,
+      collimator: 0, couch: 0, isocenter: [2, 3, 4], patientPosition: 'HFS', tableTopRotated: false, couchMoves: false,
+      sourceAxisDistance: 1000, limitingDevices: [], controlPoints: [], finalMetersetWeight: 1, accessories: [], ...more,
     });
     render(<ThreeDViewport />);
     act(() => useDoseStore.getState().setPlan({ status: 'loaded', plan: {
@@ -435,5 +437,27 @@ describe('ThreeDViewport', () => {
 
     act(() => useDoseStore.getState().setShowBeams(false));
     expect(drawn()).toEqual([]);
+  });
+
+  it('draws the chosen beam as its field at the step chosen, from the entry side to the isocenter, and the others by their axes @links:SRS-077 @testing:T7', () => {
+    const [series] = useVolumeStore.getState().loadedSeries;
+    useVolumeStore.setState({ loadedSeries: [{ ...series, series: { ...series.series, patientPosition: 'HFS' } }] });
+    const jaws = { ASYMX: [-10, 20], ASYMY: [-5, 15] };
+    const arc = testBeam({ name: 'Arc', number: 2, rotation: 'CW', gantryStart: 270, gantryStop: 90, controlPoints: [270, 0, 90].map((gantry, i) => testPoint({ gantry, metersetWeight: i / 2, positions: jaws })) });
+    render(<ThreeDViewport />);
+    act(() => useDoseStore.getState().setPlan({ status: 'loaded', plan: {
+      sopInstanceUID: 'plan', label: 'P', name: '', intent: '', approvalStatus: '', frameOfReferenceUID: null, referencedStructureSetSopInstanceUID: null,
+      targets: [], fractionGroups: [], beams: [testBeam({ name: 'AP' }), arc],
+    } }));
+    const drawn = () => [...document.querySelectorAll('[data-beam]')].map((g) => [g.getAttribute('data-beam'), g.getAttribute('data-chosen')]);
+    expect(drawn()).toEqual([['Arc start', 'false'], ['Arc stop', 'false'], ['AP', 'true']]);
+
+    mocks.projectSegment.mockClear();
+    act(() => useDoseStore.getState().setBeamView({ planUID: 'plan', beam: 1, step: 1 }));
+    expect(drawn()).toEqual([['AP', 'false'], ['Arc', 'true']]);
+    expect(screen.getByTestId('beam-field').getAttribute('d')?.match(/M/g)).toHaveLength(12);
+    // At gantry 0 the frame at the isocenter has the patient's left (+x) at the right of the field and the head (+z) at its top.
+    const corners = mocks.projectSegment.mock.calls.slice(-8, -4).map(([from]) => from.map((v: number) => Math.round(v)));
+    expect(corners).toEqual([[-10, 0, -5], [20, 0, -5], [20, 0, 15], [-10, 0, 15]]);
   });
 });

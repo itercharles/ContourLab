@@ -1,0 +1,14 @@
+id: SYS-030
+title: System shall show the beam's eye view of a beam at each of its segments or control points
+category: Functional
+satisfies:
+- CRS-016
+verification_method:
+- Test
+content: |-
+  When a plan is shown, the system shall show a beam of the plan as seen from the source: its jaws, multileaf collimator leaves and open area at a segment or control point, over a radiograph computed from the image set and the outlines of the structures shown, in the same scale at the isocenter plane and with the patient directions named. The user shall be able to choose the beam and to step through its segments or control points, each listed with its gantry angle and monitor units. When the anatomy cannot be placed as the source sees it, the system shall show the field without it and give the reason; a value the plan does not hold shall be shown as absent, never filled in. The system shall not change the plan.
+testing: |-
+  T1: On the phantom plan, a step-and-shoot beam is shown with two segments and an arc with its five control points; stepping changes the open area and, for the arc, the gantry angle and the view of the anatomy.
+  T2: The gantry angle and monitor units of each segment or control point listed equal those of the plan.
+  T3: The radiograph and the outlines of the structures shown appear with the patient directions named; hiding a structure removes its outline.
+verification_criteria: Each test point passes on the phantom with its synthetic plan, end to end from the repository.

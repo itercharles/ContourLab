@@ -1,4 +1,4 @@
-import type { RtPlanBeam, RtPlanFractionGroup, RtPlanSummary, RtPlanTarget } from '@contourlab/shared-types';
+import type { RtPlanBeam, RtPlanControlPoint, RtPlanFractionGroup, RtPlanLimitingDevice, RtPlanSummary, RtPlanTarget } from '@contourlab/shared-types';
 import { getSequenceItems, getStringValue, type DicomWebDataset } from '../dicom/dicomWebClient';
 
 export type RtplanParseResult = { ok: true; plan: RtPlanSummary } | { ok: false; reason: string };
@@ -47,7 +47,25 @@ const TAG = {
   patientSetupNumber: '300A0182',
   patientPosition: '00185100',
   referencedPatientSetupNumber: '300C006A',
+  sourceAxisDistance: '300A00B4',
+  beamLimitingDeviceSequence: '300A00B6',
+  beamLimitingDeviceType: '300A00B8',
+  numberOfLeafJawPairs: '300A00BC',
+  leafPositionBoundaries: '300A00BE',
+  beamLimitingDevicePositionSequence: '300A011A',
+  leafJawPositions: '300A011C',
+  cumulativeMetersetWeight: '300A0134',
+  finalCumulativeMetersetWeight: '300A010E',
 } as const;
+
+/** What shapes a beam besides jaws and leaves, by the attribute that says it is there. */
+const ACCESSORIES: Array<{ count?: string; sequence?: string; name: string }> = [
+  { count: '300A00D0', name: 'wedge' },
+  { count: '300A00E0', name: 'compensator' },
+  { count: '300A00ED', name: 'bolus' },
+  { count: '300A00F0', name: 'block' },
+  { sequence: '300A0107', name: 'applicator' },
+];
 
 const ANGLE_EPSILON = 1e-6;
 
@@ -60,6 +78,42 @@ function numberOrNull(dataset: DicomWebDataset, tag: string): number | null {
     return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
+}
+
+/** All values of a numeric attribute; empty when one of them is not a finite number. */
+function numbersOf(dataset: DicomWebDataset, tag: string): number[] {
+  const values = dataset[tag]?.Value;
+  if (!Array.isArray(values)) return [];
+  const numbers = values.map((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN));
+  return numbers.every((v) => Number.isFinite(v)) ? numbers : [];
+}
+
+function limitingDevicesOf(item: DicomWebDataset): RtPlanLimitingDevice[] {
+  return getSequenceItems(item, TAG.beamLimitingDeviceSequence).map((device) => ({
+    type: getStringValue(device, TAG.beamLimitingDeviceType).toUpperCase(),
+    pairs: numberOrNull(device, TAG.numberOfLeafJawPairs) ?? 0,
+    boundaries: numbersOf(device, TAG.leafPositionBoundaries),
+  }));
+}
+
+/** An attribute a later control point leaves out has not changed (PS3.3 C.8.8.14.5), so it is carried on; never a default. */
+function controlPointsOf(items: DicomWebDataset[]): RtPlanControlPoint[] {
+  let previous: RtPlanControlPoint | null = null;
+  return items.map((point) => {
+    const positions = { ...(previous?.positions ?? {}) };
+    for (const device of getSequenceItems(point, TAG.beamLimitingDevicePositionSequence)) {
+      positions[getStringValue(device, TAG.beamLimitingDeviceType).toUpperCase()] = numbersOf(device, TAG.leafJawPositions);
+    }
+    previous = {
+      metersetWeight: numberOrNull(point, TAG.cumulativeMetersetWeight),
+      gantry: numberOrNull(point, TAG.gantryAngle) ?? previous?.gantry ?? null,
+      collimator: numberOrNull(point, TAG.beamLimitingDeviceAngle) ?? previous?.collimator ?? null,
+      couch: numberOrNull(point, TAG.patientSupportAngle) ?? previous?.couch ?? null,
+      isocenter: isocenterOf(point) ?? previous?.isocenter ?? null,
+      positions,
+    };
+    return previous;
+  });
 }
 
 function isocenterOf(point: DicomWebDataset): [number, number, number] | null {
@@ -118,6 +172,13 @@ function parseBeam(item: DicomWebDataset, setups: DicomWebDataset[]): RtPlanBeam
       const start = numberOrNull(first, TAG.patientSupportAngle);
       return couch !== null && start !== null && Math.abs(couch - start) > ANGLE_EPSILON;
     }),
+    sourceAxisDistance: numberOrNull(item, TAG.sourceAxisDistance),
+    limitingDevices: limitingDevicesOf(item),
+    controlPoints: controlPointsOf(controlPoints),
+    finalMetersetWeight: numberOrNull(item, TAG.finalCumulativeMetersetWeight),
+    accessories: ACCESSORIES.filter(({ count, sequence }) =>
+      count ? (numberOrNull(item, count) ?? 0) > 0 : sequence !== undefined && getSequenceItems(item, sequence).length > 0
+    ).map(({ name }) => name),
   };
 }
 

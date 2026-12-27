@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RtPlanBeam, RtPlanSummary } from '@contourlab/shared-types';
+import { useBeamView } from './useBeamView';
 import { beamAxes } from '../../core/dose/beamGeometry';
 import {
   ABSENT,
@@ -35,10 +36,17 @@ function useOtherStructureSet(plan: RtPlanSummary): boolean {
   return !(source?.type === 'rtstruct' && source.sopInstanceUID === plan.referencedStructureSetSopInstanceUID);
 }
 
-function BeamRow({ beam, mu, notDrawn }: { beam: RtPlanBeam; mu: number | null; notDrawn: string | undefined }) {
+function BeamRow({ beam, mu, notDrawn, isChosen, onChoose }: { beam: RtPlanBeam; mu: number | null; notDrawn: string | undefined; isChosen: boolean; onChoose: () => void }) {
   const badge = deliveryBadge(beam);
   return (
-    <li className="border-t border-[var(--color-border)] py-0.5" data-testid="plan-beam" data-beam={beam.name}>
+    <li className="border-t border-[var(--color-border)]" data-testid="plan-beam" data-beam={beam.name}>
+      <button
+        type="button"
+        aria-pressed={isChosen}
+        title="Show this beam in the BEV and 3D views"
+        onClick={onChoose}
+        className={`block w-full border-l-2 py-0.5 pl-1.5 text-left hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${isChosen ? 'border-blue-500 bg-blue-900/40' : 'border-transparent'}`}
+      >
       <div className="flex items-center gap-1">
         <span className="truncate text-[var(--color-text)]">{text(beam.name)}</span>
         {badge ? <span className="shrink-0 border border-yellow-600 px-1 text-[10px] text-yellow-400" data-testid="plan-beam-badge">{badge}</span> : null}
@@ -51,11 +59,13 @@ function BeamRow({ beam, mu, notDrawn }: { beam: RtPlanBeam; mu: number | null; 
         G {gantryLabel(beam)} · C {formatAngle(beam.collimator)} · T {formatAngle(beam.couch)}
       </div>
       {notDrawn ? <div className="text-yellow-400" data-testid="plan-beam-not-drawn">Not drawn: {notDrawn}</div> : null}
+      </button>
     </li>
   );
 }
 
 function BeamTable({ beams, muOf, notDrawn }: { beams: RtPlanBeam[]; muOf: (beam: RtPlanBeam) => number | null; notDrawn: Map<string, string> }) {
+  const view = useBeamView();
   if (beams.length === 0) return <p className="text-[var(--color-text-muted)]">No beams.</p>;
   return (
     <div className="text-[11px]">
@@ -64,8 +74,46 @@ function BeamTable({ beams, muOf, notDrawn }: { beams: RtPlanBeam[]; muOf: (beam
         <span className="ml-auto">MU/fx</span>
       </div>
       <ul>
-        {beams.map((beam, index) => <BeamRow key={`${beam.number ?? 'x'}-${index}`} beam={beam} mu={muOf(beam)} notDrawn={notDrawn.get(beam.name)} />)}
+        {beams.map((beam, index) => <BeamRow key={`${beam.number ?? 'x'}-${index}`} beam={beam} mu={muOf(beam)} notDrawn={notDrawn.get(beam.name)} isChosen={view?.beam === beam} onChoose={() => view?.chooseBeam(view.plan.beams.indexOf(beam))} />)}
       </ul>
+    </div>
+  );
+}
+
+/** The segments or control points of the beam chosen; choosing one shows it in the BEV and 3D views (SRS-077). */
+function BeamStepsTable() {
+  const view = useBeamView();
+  const listRef = useRef<HTMLDivElement>(null);
+  const step = view?.step;
+  useEffect(() => {
+    // Only the table scrolls, not the panel around it.
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!list || !row) return;
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+  }, [step, view?.beam]);
+  if (!view || view.steps.length === 0) return null;
+  const columns = 'grid grid-cols-[2.5rem_1fr_1fr_1fr] gap-1 px-1.5 text-right font-mono';
+  return (
+    <div className="text-[11px]" data-testid="beam-steps">
+      <div className={`${HEADING} truncate`}>{view.kind === 'segment' ? 'Segments' : 'Control points'} · {text(view.beam.name)}</div>
+      <div className={`${columns} text-[var(--color-text-muted)]`}>
+        <span>No.</span><span>Gantry</span><span>MU</span><span>Total MU</span>
+      </div>
+      <div ref={listRef} className="relative max-h-40 overflow-y-auto border-y border-[var(--color-border)]">
+        {view.steps.map(({ point, mu, totalMU }, index) => (
+          <button
+            key={point}
+            type="button"
+            aria-pressed={index === step}
+            onClick={() => view.chooseStep(index)}
+            className={`${columns} w-full hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${index === step ? 'bg-blue-900/40 text-[var(--color-text)]' : 'text-[var(--color-text-sec)]'}`}
+          >
+            <span>{index + 1}</span><span>{formatAngle(view.beam.controlPoints[point].gantry)}</span><span>{formatMU(mu)}</span><span>{formatMU(totalMU)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -154,6 +202,7 @@ function LoadedPlan({ plan }: { plan: RtPlanSummary }) {
           <BeamTable beams={ungrouped} muOf={() => null} notDrawn={notDrawn} />
         </div>
       ) : null}
+      <BeamStepsTable />
     </div>
   );
 }

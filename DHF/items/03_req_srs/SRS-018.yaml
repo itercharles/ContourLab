@@ -2,7 +2,7 @@ id: SRS-018
 derives_from:
 - SYS-002
 title: Software shall render a context menu on viewport right-click with Maximize View option
-content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view or the DVH), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside, when an option is selected, or on Escape, which then does nothing else. The menu shall be positioned near the cursor location and lie inside the window. On the 3D view the menu shall also hold the settings of that view (SRS-028), and on the DVH view the units of its axes and the removal of a kept dose line (SRS-062).
+content: When a user right-clicks on any of the four views (axial, sagittal, coronal, and the fourth view with the 3D view, the DVH or the beam's eye view), a context menu shall appear with text "Maximize View" (or "Restore View" if the viewport is already maximized). The menu shall disappear when clicked outside, when an option is selected, or on Escape, which then does nothing else. The menu shall be positioned near the cursor location and lie inside the window. On the 3D view the menu shall also hold the settings of that view (SRS-028), and on the DVH view the units of its axes and the removal of a kept dose line (SRS-062).
 verification_method:
 - Test
 testing: |
@@ -11,7 +11,7 @@ testing: |
   T3: Given a click on "Maximize View", onMaximize is called with the viewport orientation and the menu closes.
   T4: Given a click on "Restore View", onMaximize is called with null and the menu closes.
   T5: Given a mousedown outside the menu, the menu closes.
-  T6: Given a right-click on the 3D view or on the DVH view, the same menu opens at the cursor.
+  T6: Given a right-click on the 3D view, the DVH view or the beam's eye view, the same menu opens at the cursor.
   T7: Escape closes an open menu and does not restore a maximized view; pressed again it does.
   T8: Opened near the right and bottom edges, the menu lies inside the window.
 type: SRS

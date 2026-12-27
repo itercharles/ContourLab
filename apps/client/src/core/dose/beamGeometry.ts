@@ -20,17 +20,10 @@ function isSupported(position: string): position is SupportedPosition {
   return (SUPPORTED as readonly string[]).includes(position);
 }
 
-/**
- * Unit vector from the isocenter toward the source, in DICOM patient coordinates (LPS), through the
- * IEC 61217 chain (SWDD-026): gantry in the fixed system, couch rotation into the patient support
- * system, patient position into the patient. Null for a position the chain does not cover.
- */
-export function sourceDirection(gantryDeg: number, couchDeg: number, position: string): Vec3 | null {
+/** A direction of the IEC 61217 fixed system in DICOM patient coordinates; null for a position the chain does not cover. */
+export function fixedToPatient(fixed: Vec3, couchDeg: number, position: string): Vec3 | null {
   if (!isSupported(position)) return null;
-  const g = gantryDeg * DEG;
   const c = couchDeg * DEG;
-  // Fixed system: X right of an observer facing the gantry from the couch foot, Y toward the gantry, Z up.
-  const fixed: Vec3 = [Math.sin(g), 0, Math.cos(g)];
   // Patient support system: s = Rz(-c) f.
   const xs = Math.cos(c) * fixed[0] + Math.sin(c) * fixed[1];
   const ys = -Math.sin(c) * fixed[0] + Math.cos(c) * fixed[1];
@@ -43,9 +36,22 @@ export function sourceDirection(gantryDeg: number, couchDeg: number, position: s
   }
 }
 
+/**
+ * Unit vector from the isocenter toward the source, in DICOM patient coordinates (LPS), through the
+ * IEC 61217 chain (SWDD-026): gantry in the fixed system, couch rotation into the patient support
+ * system, patient position into the patient. Null for a position the chain does not cover.
+ */
+export function sourceDirection(gantryDeg: number, couchDeg: number, position: string): Vec3 | null {
+  const g = gantryDeg * DEG;
+  // Fixed system: X right of an observer facing the gantry from the couch foot, Y toward the gantry, Z up.
+  return fixedToPatient([Math.sin(g), 0, Math.cos(g)], couchDeg, position);
+}
+
 export interface BeamAxis {
   key: string;
   beamName: string;
+  /** Index of the beam in the plan. */
+  beamIndex: number;
   label: string;
   isocenter: Vec3;
   towardSource: Vec3;
@@ -56,7 +62,8 @@ export interface BeamNotDrawn {
   reason: string;
 }
 
-function refusal(beam: RtPlanBeam, imagePatientPosition: string): string | null {
+/** Why a beam cannot be placed in the patient, or null when it can. */
+export function beamRefusal(beam: RtPlanBeam, imagePatientPosition: string): string | null {
   if (!beam.isocenter) return 'No isocenter in the plan.';
   if (beam.gantryStart === null) return 'No gantry angle in the plan.';
   if (beam.couch === null) return 'No couch angle in the plan.';
@@ -80,17 +87,17 @@ export function beamAxes(plan: RtPlanSummary, imagePatientPosition: string): { a
   const notDrawn: BeamNotDrawn[] = [];
   plan.beams.forEach((beam, index) => {
     if (beam.deliveryType !== '' && beam.deliveryType !== 'TREATMENT') return;
-    const reason = refusal(beam, image);
+    const reason = beamRefusal(beam, image);
     if (reason) {
       notDrawn.push({ beamName: beam.name, reason });
       return;
     }
-    // Checked by refusal(); the guards satisfy the type checker.
+    // Checked by beamRefusal(); the guards satisfy the type checker.
     if (!beam.isocenter || beam.gantryStart === null || beam.couch === null) return;
     const name = beam.name || `Beam ${beam.number ?? index + 1}`;
     const axis = (gantry: number, suffix: string, label: string) => {
       const towardSource = sourceDirection(gantry, beam.couch as number, beam.patientPosition);
-      if (towardSource) axes.push({ key: `${index}-${suffix}`, beamName: beam.name, label, isocenter: beam.isocenter as Vec3, towardSource });
+      if (towardSource) axes.push({ key: `${index}-${suffix}`, beamName: beam.name, beamIndex: index, label, isocenter: beam.isocenter as Vec3, towardSource });
     };
     if (beam.rotation) {
       axis(beam.gantryStart, 'start', `${name} start`);

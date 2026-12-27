@@ -198,6 +198,23 @@ export interface RtPlanFractionGroup {
   beams: { beamNumber: number | null; metersetMU: number | null }[]; // MU per fraction
 }
 
+/** A pair of jaws or a multileaf collimator, with the leaf edges in mm at the isocenter. */
+export interface RtPlanLimitingDevice {
+  type: string;                               // X, Y, ASYMX, ASYMY, MLCX, MLCY as stored
+  pairs: number;
+  boundaries: number[];                       // pairs + 1 for a multileaf collimator, empty for jaws
+}
+
+/** A control point with what the plan leaves unsaid taken from the control point before it, as DICOM defines. */
+export interface RtPlanControlPoint {
+  metersetWeight: number | null;              // cumulative
+  gantry: number | null;
+  collimator: number | null;
+  couch: number | null;
+  isocenter: [number, number, number] | null;
+  positions: Record<string, number[]>;        // by device type: all of side 1, then all of side 2, mm
+}
+
 export interface RtPlanBeam {
   number: number | null;
   name: string;
@@ -214,6 +231,11 @@ export interface RtPlanBeam {
   patientPosition: string;                    // of the patient setup the beam refers to; '' when unknown
   tableTopRotated: boolean;                   // a table-top eccentric, pitch or roll angle is non-zero
   couchMoves: boolean;                        // an arc whose couch angle changes between control points
+  sourceAxisDistance: number | null;          // mm
+  limitingDevices: RtPlanLimitingDevice[];
+  controlPoints: RtPlanControlPoint[];
+  finalMetersetWeight: number | null;
+  accessories: string[];                      // what else shapes the beam, such as blocks or a wedge
 }
 
 export interface RtPlanSummary {
