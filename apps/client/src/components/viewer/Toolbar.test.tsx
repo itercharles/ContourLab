@@ -6,6 +6,7 @@ import ToolRail from './ToolRail';
 import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
 import { addUserActivity, useActivityStore } from '../../core/store/activityStore';
 import { useStructureStore } from '../../core/store/structureStore';
+import { useDoseStore } from '../../core/store/doseStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
 import type { StructureSet } from '@contourlab/shared-types';
@@ -201,7 +202,7 @@ describe('Toolbar contour operations', () => {
     expect(screen.getByText('Contour Studio')).toBeTruthy();
     expect(screen.getByRole('tab', { name: '01 Edit' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: '02 QA' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: '03 Review' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '03 Plan' })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /Auto-segment/ })).toBeNull();
     expect(screen.queryByRole('tab', { name: /Approve/ })).toBeNull();
     expect(screen.queryByTitle('Window/Level Preset')).toBeNull();
@@ -596,8 +597,8 @@ describe('Toolbar workflow stepper', () => {
     fireEvent.click(screen.getByRole('tab', { name: '02 QA' }));
     expect(useUIStore.getState().workflowStage).toBe('qa');
 
-    fireEvent.click(screen.getByRole('tab', { name: '03 Review' }));
-    expect(useUIStore.getState().workflowStage).toBe('review');
+    fireEvent.click(screen.getByRole('tab', { name: '03 Plan' }));
+    expect(useUIStore.getState().workflowStage).toBe('plan');
 
     fireEvent.click(screen.getByRole('tab', { name: '01 Edit' }));
     expect(useUIStore.getState().workflowStage).toBe('edit');
@@ -612,8 +613,31 @@ describe('Toolbar workflow stepper', () => {
     fireEvent.click(screen.getByRole('tab', { name: '01 Edit' }));
     expect(useUIStore.getState().sidePanelTab).toBe('structures');
 
-    fireEvent.click(screen.getByRole('tab', { name: '03 Review' }));
-    expect(useUIStore.getState().sidePanelTab).toBe('review');
+    fireEvent.click(screen.getByRole('tab', { name: '03 Plan' }));
+    expect(useUIStore.getState().sidePanelTab).toBe('structures');
+  });
+
+  it('has the stages Edit, QA and Plan, and turns the fourth view from 3D to the DVH on entering Plan only @links:SRS-078 @testing:T1 @testing:T5', () => {
+    const mode = () => useDoseStore.getState().fourthViewMode;
+    renderToolbar();
+    expect(within(screen.getByRole('tablist', { name: 'Case workflow' })).getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(['01 Edit', '02 QA', '03 Plan']);
+    const go = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+    useDoseStore.getState().setFourthViewMode('3d');
+    go('02 QA');
+    expect(mode()).toBe('3d');
+    go('03 Plan');
+    expect(mode()).toBe('dvh');
+    // Choosing 3D within the stage holds, also when the stage is pressed again.
+    useDoseStore.getState().setFourthViewMode('3d');
+    go('03 Plan');
+    expect(mode()).toBe('3d');
+    // A stage passed is not shown as done: nobody said that it is.
+    expect(screen.getByRole('tab', { name: '02 QA' }).textContent).toBe('02QA');
+    go('01 Edit');
+    useDoseStore.getState().setFourthViewMode('bev');
+    go('03 Plan');
+    expect(mode()).toBe('bev');
+    useDoseStore.getState().setFourthViewMode('3d');
   });
 
   it('marks the current stage as selected', () => {
@@ -672,8 +696,8 @@ describe('QA stage contour gating', () => {
     );
   }
 
-  it('@links:SRS-037 @links:SYS-004 @testing:T1 @testing:T6 hides contour editing controls and Undo/Redo in QA', () => {
-    useUIStore.setState({ workflowStage: 'qa' });
+  it.each(['qa', 'plan'] as const)('@links:SRS-037 @links:SYS-004 @testing:T1 @testing:T6 hides contour editing controls and Undo/Redo in %s', (stage) => {
+    useUIStore.setState({ workflowStage: stage });
     renderBoth();
 
     for (const name of editControls) {
@@ -681,8 +705,8 @@ describe('QA stage contour gating', () => {
     }
   });
 
-  it('@links:SRS-037 @links:SYS-004 @testing:T5 @testing:T6 shows contour editing controls in Edit and Review', () => {
-    for (const stage of ['edit', 'review'] as const) {
+  it('@links:SRS-037 @links:SYS-004 @testing:T5 @testing:T6 shows contour editing controls in Edit', () => {
+    for (const stage of ['edit'] as const) {
       useUIStore.setState({ workflowStage: stage });
       const { unmount } = render(
         <MemoryRouter>

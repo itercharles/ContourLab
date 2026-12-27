@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../store/uiStore', () => ({
-  canEditContours: (stage: string) => stage !== 'qa',
+  canEditContours: (stage: string) => stage === 'edit',
   QUICK_CREATE_TOOLS: new Set(['freehand', 'polygon', 'brush']),
   useUIStore: {
     getState: vi.fn(() => mocks.uiStore),

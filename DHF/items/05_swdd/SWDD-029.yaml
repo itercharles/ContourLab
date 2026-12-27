@@ -1,0 +1,17 @@
+id: SWDD-029
+title: |-
+  Plan stage: evaluation panel below the views
+implements:
+- SRS-078
+module:
+- MODULE-011
+paths:
+- apps/client/src/components/dose/PlanStagePanel*
+- apps/client/src/components/dose/PlanBeams*
+- apps/client/src/components/viewer/DvhPlotTable*
+content: |-
+  uiStore.WorkflowStage is 'edit' | 'qa' | 'plan'; the side panel shows the structures inspector for 'plan'. WorkspaceLayout renders components/dose/PlanStagePanel.tsx under ImageViewer in that stage only; the views shrink and are fitted again by the ResizeObserver of ImageViewer. The panel takes 30% of the column and at least 200 px, and each of its columns scrolls by itself.
+
+  PlanStagePanel holds the tab the user chose as local state; while there is none, the tab follows from what is loaded. Evaluation shows DvhPlotTable (the one statistics table) with the V at (Gy) field, and ClinicalGoalsSection. Beams shows PlanBeams.tsx: the beam table by fraction group, with the reason for a beam that is not drawn, and the table of steps, both moved out of PlanSummary. PlanSummary keeps identity, status, prescription, fractions and the switch of the beams.
+
+  The Toolbar, where the stage is chosen, sets doseStore.fourthViewMode to 'dvh' when it is '3d' and the stage was another one. doseStore.dvhCursor { gy, structureId } links the chart and the table.

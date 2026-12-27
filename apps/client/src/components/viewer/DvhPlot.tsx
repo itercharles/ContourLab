@@ -1,11 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { isPlotted } from '../../core/dose/dvh';
 import { goalMarkers } from '../../core/dose/dvhGoalMarkers';
 import { isDvhResult, useDoseStore, type DvhEntry } from '../../core/store/doseStore';
-import { useUIStore } from '../../core/store/uiStore';
 import { rgb, useDoseStructures } from '../dose/useDoseStructures';
 import DvhPlotChart, { type DvhCurve } from './DvhPlotChart';
-import DvhPlotTable from './DvhPlotTable';
 
 /** What the curves cannot tell of a structure: that it has none, or that part of it is left out. */
 function noteOf(entry: DvhEntry | undefined): string | null {
@@ -15,7 +13,7 @@ function noteOf(entry: DvhEntry | undefined): string | null {
   return entry.complete ? null : `incomplete, ${(entry.outsideFraction * 100).toFixed(1)}% outside the dose`;
 }
 
-/** The DVH view of the fourth viewport: curves, goals and dose cursor, above the statistics when it is large (SRS-062). */
+/** The DVH view of the fourth viewport: curves, goals and dose cursor; the statistics are in the Plan stage (SRS-062). */
 export default function DvhPlot() {
   const grid = useDoseStore((s) => s.grid);
   const referenceDoseGy = useDoseStore((s) => s.referenceDoseGy);
@@ -24,11 +22,11 @@ export default function DvhPlot() {
   const volumeUnit = useDoseStore((s) => s.volumeUnit);
   const dvhDoseUnit = useDoseStore((s) => s.dvhDoseUnit);
   const vdQueryGy = useDoseStore((s) => s.vdQueryGy);
-  const isLarge = useUIStore((s) => s.maximizedViewport === 'FOURTH');
+  const { gy: cursorGy, structureId: highlightedId } = useDoseStore((s) => s.dvhCursor);
   const structures = useDoseStructures();
   const plotted = useMemo(() => structures.filter(isPlotted), [structures]);
-  const [cursorGy, setCursorGy] = useState<number | null>(null);
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  // The pointer cannot leave a plot that is gone.
+  useEffect(() => () => useDoseStore.getState().setDvhCursor(null, null), []);
 
   const curves: DvhCurve[] = useMemo(
     () =>
@@ -75,7 +73,7 @@ export default function DvhPlot() {
             highlightedId={highlightedId}
             cursorGy={cursorGy}
             fixedGy={vdQueryGy}
-            onCursor={(gy, nearestId) => { setCursorGy(gy); setHighlightedId(nearestId); }}
+            onCursor={store.setDvhCursor}
             onFix={(gy) => store.setVdQueryGy(Math.round(gy * 100) / 100)}
           />
           {curves.length === 0 ? (
@@ -84,18 +82,7 @@ export default function DvhPlot() {
             </p>
           ) : null}
         </div>
-        {isLarge && plotted.length > 0 ? (
-          <DvhPlotTable
-            structures={plotted}
-            dvh={dvh}
-            percentOfGy={percentOfGy}
-            volumeUnit={volumeUnit}
-            readGy={cursorGy ?? vdQueryGy}
-            highlightedId={highlightedId}
-            onHighlight={setHighlightedId}
-          />
-        ) : null}
-        {!isLarge && notes.length > 0 ? (
+        {notes.length > 0 ? (
           <p className="shrink-0 truncate border-t border-[var(--color-border)] px-2 py-0.5 text-[11px] text-yellow-400" title={notes.join('\n')} data-testid="dvh-notes">
             {notes.join(' · ')}
           </p>

@@ -67,7 +67,7 @@ content: |
   information and review. The right StructurePanel is a compact inspector that
   prioritizes the active structure card at the top for high-frequency review
   and editing, keeps the Structure List in the middle for selection and
-  moves Structure Set source/provenance to the lower information area. The panel shows the view of the current workflow stage (the structures inspector in Edit, the QA checklist in QA, the review view in Review) and has no tabs that switch the stage, which only the toolbar stepper does; an Audit toggle in its header shows the audit view over any stage. The Structure List omits a redundant "Structure Set" header in the structures view and does not render a separate active StructureSet header or
+  moves Structure Set source/provenance to the lower information area. The panel shows the view of the current workflow stage (the structures inspector in Edit, the QA checklist in QA, the structures inspector in Plan) and has no tabs that switch the stage, which only the toolbar stepper does; an Audit toggle in its header shows the audit view over any stage. The Structure List omits a redundant "Structure Set" header in the structures view and does not render a separate active StructureSet header or
   ACTIVE badge because the loaded RTSS context is displayed in the persistent
   top context row and DICOM information area. Routine browser-draft auto-save
   success is logged for debugging but is not surfaced as a right-panel status

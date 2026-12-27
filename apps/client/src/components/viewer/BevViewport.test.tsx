@@ -5,7 +5,7 @@ import { testBeam, testPoint, withLeaves } from '../../core/dose/testBeam';
 import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore, type LoadedSeries } from '../../core/store/volumeStore';
-import PlanSummary from '../dose/PlanSummary';
+import PlanStagePanel from '../dose/PlanStagePanel';
 import BevViewport from './BevViewport';
 
 const A = [-30, -30, -30, -30, 0, 0, 0, 0];
@@ -97,8 +97,8 @@ describe('the beam and step chosen @links:SRS-077', () => {
     expect(text()).toContain('Control point 1 / 5');
   });
 
-  it('@testing:T5 shares the beam and step with the plan section, and starts anew with another plan', () => {
-    render(<><BevViewport /><PlanSummary /></>);
+  it('@testing:T5 shares the beam and step with the tables of the Plan stage, and starts anew with another plan', () => {
+    render(<><BevViewport /><PlanStagePanel /></>);
     show([testBeam({ name: 'Setup', deliveryType: 'SETUP', number: 9 }), steps, arc]);
     // The first beam that treats.
     expect(text()).toContain('Steps');

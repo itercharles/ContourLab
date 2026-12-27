@@ -64,7 +64,7 @@ describe('uiStore - workflow stage and side panel tab', () => {
   it.each<[WorkflowStage, string]>([
     ['edit',    'structures'],
     ['qa',      'qa'],
-    ['review',  'review'],
+    ['plan',  'structures'],
   ])('setWorkflowStage(%s) co-updates sidePanelTab to %s', (stage, expectedTab) => {
     useUIStore.getState().setWorkflowStage(stage);
     expect(useUIStore.getState().sidePanelTab).toBe(expectedTab);
@@ -77,7 +77,7 @@ describe('uiStore - workflow stage and side panel tab', () => {
   });
 
   it('setSidePanelTab can be set to each valid tab', () => {
-    for (const tab of ['structures', 'qa', 'review', 'audit'] as const) {
+    for (const tab of ['structures', 'qa', 'audit'] as const) {
       useUIStore.getState().setSidePanelTab(tab);
       expect(useUIStore.getState().sidePanelTab).toBe(tab);
     }
@@ -89,10 +89,10 @@ describe('uiStore - QA stage contour gating', () => {
     useUIStore.setState({ workflowStage: 'edit', activeTool: 'none', activeStructureOperationPanel: null });
   });
 
-  it('@links:SRS-037 canEditContours is false only in the QA stage', () => {
-    expect(canEditContours('qa')).toBe(false);
-    for (const stage of ['edit', 'review'] as const) {
-      expect(canEditContours(stage)).toBe(true);
+  it('@links:SRS-037 canEditContours is true only in the Edit stage', () => {
+    expect(canEditContours('edit')).toBe(true);
+    for (const stage of ['qa', 'plan'] as const) {
+      expect(canEditContours(stage)).toBe(false);
     }
   });
 

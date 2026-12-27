@@ -8,6 +8,7 @@ import { useDoseStore } from '../../core/store/doseStore';
 import { useStructureStore } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import DosePanel from './DosePanel';
+import PlanStagePanel from './PlanStagePanel';
 import { seedStructures } from './doseTestState';
 
 function loadDoseWithPlan(planOptions: TestPlanOptions = {}, summationType = 'PLAN') {
@@ -16,7 +17,8 @@ function loadDoseWithPlan(planOptions: TestPlanOptions = {}, summationType = 'PL
     useDoseStore.getState().setGrid(makeTestGrid({ summationType, referencedPlanSopInstanceUID: '1.2.3.plan' }));
     useDoseStore.getState().setPlan(result.ok ? { status: 'loaded', plan: result.plan } : { status: 'none', reason: result.reason });
   });
-  render(<DosePanel />);
+  render(<><DosePanel /><PlanStagePanel /></>);
+  fireEvent.click(screen.getByRole('button', { name: 'Beams' }));
 }
 
 function setStructureSource(source: StructureSet['source']) {
@@ -30,16 +32,18 @@ beforeEach(() => {
 
 afterEach(() => act(() => useDoseStore.getState().clear()));
 
-describe('PlanSummary in the dose panel', () => {
+describe('the plan in the dose panel and its beams in the Plan stage', () => {
   it('shows the plan identity, prescription, fractions and beams with MU per fraction', () => {
     loadDoseWithPlan();
     const summary = screen.getByTestId('plan-summary');
     expect(within(summary).getByTestId('plan-identity').textContent).toBe('PLAN1 · Prostate 60/20');
     expect(summary.textContent).toContain('Intent CURATIVE');
     expect(within(summary).getByTestId('plan-target').textContent).toContain('60.00 Gy');
-    expect(within(summary).getByTestId('plan-fraction-group').textContent).toContain('Fraction group 1: 20 fractions');
-    expect(summary.textContent).toContain('MU/fx');
-    const beams = within(summary).getAllByTestId('plan-beam');
+    expect(within(summary).getByTestId('plan-fractions').textContent).toBe('Fraction group 1: 20 fractions');
+    expect(within(summary).queryByTestId('plan-beam')).toBeNull();
+    const table = screen.getByTestId('plan-beams');
+    expect(table.textContent).toContain('MU/fx');
+    const beams = within(table).getAllByTestId('plan-beam');
     expect(beams.map((row) => row.getAttribute('data-beam'))).toEqual(['G0', 'G90']);
     expect(beams[1].textContent).toContain('PHOTON 10 MV');
     expect(beams[1].textContent).toContain('120.5');
