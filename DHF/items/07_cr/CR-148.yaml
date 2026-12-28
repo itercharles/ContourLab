@@ -1,0 +1,153 @@
+id: CR-148
+title: Compute the DVH of a large body outline with less memory and time
+description: |-
+  Measured in Chrome with the DVH worker: the body outline decides time and memory. On a CT of 512 x 512 x 300 voxels (24.7 million voxels in the body) one dose takes 7.6 s, and two compared doses 9 s with a peak of 3.4 GB, of which 850 MB stay in the page as results. On 512 x 512 x 600 voxels one dose takes 16 s and 3.5 GB, and comparing two doses ends the browser page. The other organs are ready within about 1 to 2 s.
+status: develop
+affected_items:
+- SRS-061
+- SWDD-023
+- SWDD-024
+reviewed_items:
+- RCM-021
+- RCM-022
+- SRS-007
+- SRS-008
+- SRS-059
+- SRS-060
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SRS-076
+- SRS-077
+- SRS-078
+- SRS-079
+- SWDD-001
+- SWDD-022
+- SWDD-025
+- SWDD-026
+- SWDD-027
+- SWDD-028
+- SWDD-029
+- SYS-025
+affected_risk_items:
+- RCM-021
+- RCM-022
+- RISK-012
+implementation_notes: DvhResult holds one sorted array of voxel doses per slab thickness in place of the sorted doses with a cumulative volume; Dx and Vd come from binary searches in them.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the body outline of a large CT is ready in about half the time with about a quarter of the peak memory, and comparing two doses on 512 x 512 x 600 voxels no longer ends the page.
+  - |-
+    Unchanged: which voxels count, their dose and volume, and the definitions of Dx, Vd, the mean and the curve; volumes may differ in the last digits of a float64.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-023
+    evidence: dvh.ts computeDvh built lists of doses, weights and indices and sorted the indices with a comparison function
+  - id: SWDD-024
+    evidence: dvh.ts doseAtVolume searched the cumulative volume from the first sample on
+  unchanged:
+  - id: RCM-021
+    reason: The control does not change; its tests pass with the new computation, and one with an independent computation is added.
+  - id: RCM-022
+    reason: The control does not change; its tests pass with the new computation, and one with an independent computation is added.
+  - id: SYS-025
+    reason: What is shown, its accuracy and the marks of an incomplete result do not change.
+  - id: SRS-062
+    reason: The curve keeps its steps of 0.01 Gy and its values; the plot reads the same fields as before.
+  - id: SRS-063
+    reason: Goals and compared doses read Dx and Vd through the same two functions, whose definitions do not change.
+  - id: SRS-079
+    reason: Goals and compared doses read Dx and Vd through the same two functions, whose definitions do not change.
+  - id: SRS-078
+    reason: The Plan stage shows the same statistics and goals.
+  - id: SRS-059
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-060
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-064
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-065
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-066
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-067
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-068
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-069
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-071
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-076
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SRS-077
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SWDD-022
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SWDD-025
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SWDD-026
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SWDD-028
+    reason: It does not read the samples of a DVH result, the only thing whose form changes.
+  - id: SWDD-027
+    reason: The two lanes and their workers do not change; each result only takes less memory.
+  - id: SWDD-029
+    reason: The panel shows the statistics of the result, which do not change.
+  - id: SRS-007
+    reason: Only the type of a DVH result changes in the shared types; contours, structures and the stores do not.
+  - id: SRS-008
+    reason: Only the type of a DVH result changes in the shared types; contours, structures and the stores do not.
+  - id: SWDD-001
+    reason: Only the type of a DVH result changes in the shared types; contours, structures and the stores do not.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Two doses can be compared on a large CT.
+    items:
+    - SRS-061
+  - dimension: requirements
+    verdict: required
+    reason: One value per voxel.
+    items:
+    - SRS-061
+  - dimension: architecture
+    verdict: required
+    reason: The result of the DVH worker has another shape.
+    items:
+    - SWDD-023
+    - SWDD-024
+  - dimension: risk
+    verdict: not_required
+    reason: The definitions and the values do not change; an independent computation in the tests and a comparison with the old code confirm it.
+    items: []
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: A new test point with an independent computation.
+    items:
+    - SRS-061
+  - dimension: regulatory
+    verdict: not_required
+    reason: The intended use does not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The body outline is ready sooner.
+    items:
+    - SRS-061

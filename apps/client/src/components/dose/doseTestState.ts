@@ -33,8 +33,7 @@ export function linearDvh(structureId: string, maxGy: number, volumeCc: number, 
     stats: { min: 0, max: maxGy, mean: maxGy / 2, d98: 0.02 * maxGy, d95: 0.05 * maxGy, d50: 0.5 * maxGy, d2: 0.98 * maxGy },
     curveDoseGy,
     curveVolumeFraction,
-    sortedDoseGy: Float64Array.of(maxGy, maxGy / 2, 0),
-    cumulativeVolumeCc: Float64Array.of(volumeCc / 3, (2 * volumeCc) / 3, volumeCc),
+    samples: [{ voxelCc: volumeCc / 3, sortedDoseGy: Float64Array.of(0, maxGy / 2, maxGy) }],
   };
 }
 

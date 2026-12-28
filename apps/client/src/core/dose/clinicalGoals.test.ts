@@ -27,8 +27,7 @@ function steps(id = 'ptv', complete = true): DvhResult {
     stats: { min: 1, max: 5, mean: 3, d98: 1, d95: 1, d50: 3, d2: 5 },
     curveDoseGy: [],
     curveVolumeFraction: [],
-    sortedDoseGy: Float64Array.of(5, 4, 3, 2, 1),
-    cumulativeVolumeCc: Float64Array.of(1, 2, 3, 4, 5),
+    samples: [{ voxelCc: 1, sortedDoseGy: Float64Array.of(1, 2, 3, 4, 5) }],
   };
 }
 

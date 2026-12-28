@@ -261,6 +261,13 @@ export interface DoseStatisticsGy {
   d2: number;
 }
 
+/** The doses of a structure's voxels that have the same volume, that is the same slab thickness (SWDD-023). */
+export interface DvhSamples {
+  voxelCc: number;
+  /** Ascending. */
+  sortedDoseGy: Float64Array;
+}
+
 /** A structure's cumulative DVH and statistics for the loaded dose (SWDD-023). */
 export interface DvhResult {
   structureId: string;
@@ -271,9 +278,8 @@ export interface DvhResult {
   stats: DoseStatisticsGy | null;             // null when no voxel lies inside the grid
   curveDoseGy: number[];
   curveVolumeFraction: number[];              // of the inside volume, 1 at dose 0
-  /** Voxel doses sorted descending with cumulative weights, for Vd queries. */
-  sortedDoseGy: Float64Array;
-  cumulativeVolumeCc: Float64Array;
+  /** Every voxel dose inside the grid, for Dx and Vd queries. */
+  samples: DvhSamples[];
 }
 
 export type ClinicalGoalKind = 'dose-at-volume' | 'mean' | 'max' | 'min' | 'volume-at-dose';
