@@ -23,7 +23,7 @@ self.onmessage = (event: MessageEvent<DvhWorkerRequest>) => {
   try {
     const result = computeDvh(grid, input);
     // Handed over, not copied: the samples of a body outline are millions, and copying them holds up the page.
-    self.postMessage({ type: 'result', result } satisfies DvhWorkerResponse, [result.sortedDoseGy.buffer, result.cumulativeVolumeCc.buffer]);
+    self.postMessage({ type: 'result', result } satisfies DvhWorkerResponse, result.samples.map((group) => group.sortedDoseGy.buffer));
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
     self.postMessage({ type: 'error', structureId: input.structureId, revision: input.revision, message: text } satisfies DvhWorkerResponse);

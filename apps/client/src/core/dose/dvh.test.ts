@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContourSlice, Volume } from '@contourlab/shared-types';
 import { rasterizeContoursToMask } from '../contouring/sliceMask';
-import { computeDvh, volumeAtLeast, type DvhVolume } from './dvh';
+import { computeDvh, doseAtVolume, volumeAtLeast, type DvhVolume } from './dvh';
 import { makeTestGrid } from './testDoseGrid';
 
 type Vec3 = [number, number, number];
@@ -51,6 +51,41 @@ describe('computeDvh', () => {
     expect(result.outsideFraction).toBeCloseTo(0.5, 6);
     expect(result.stats?.min).toBeCloseTo(2, 6);
     expect(result.stats?.mean).toBeCloseTo(2, 6);
+  });
+
+  it('keeps one value per voxel and equals a sort of every voxel with its volume, with many slab thicknesses @links:SRS-061 @testing:T6', () => {
+    const slicePositions = [0, 1, 2, 3.5, 5, 7, 9, 12];
+    const grid = makeTestGrid({ dimensions: [20, 20, 14], dose: ([x, y, z]) => 20 + 3 * Math.sin(x * 1.3) + 2 * Math.cos(y * 0.7) + 0.4 * z });
+    const contours = slicePositions.map((z) => square(z, 2.6, 3.6, 15.4, 14.4));
+    const result = computeDvh(grid, { structureId: 's', revision: 1, contours, volume: volume([20, 20, 8], [1, 1, 1]), slicePositions });
+
+    const slabs = [1, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+    const voxels = slicePositions.flatMap((z, slice) =>
+      Array.from({ length: 13 * 11 }, (_, n) => {
+        const i = 3 + (n % 13);
+        const j = 4 + Math.floor(n / 13);
+        // Slices between two dose frames get the mean of both.
+        const at = (k: number) => grid.doseGy[k * 400 + j * 20 + i];
+        return { dose: (at(Math.floor(z)) + at(Math.ceil(z))) / 2, cc: slabs[slice] / 1000 };
+      })
+    ).sort((a, b) => b.dose - a.dose);
+    const total = voxels.reduce((sum, voxel) => sum + voxel.cc, 0);
+    const volumeFrom = (gy: number) => voxels.reduce((sum, voxel) => sum + (voxel.dose >= gy ? voxel.cc : 0), 0);
+    const hottest = (cc: number) => {
+      let sum = 0;
+      return voxels.find((voxel) => (sum += voxel.cc) >= cc)?.dose ?? NaN;
+    };
+
+    expect(result.samples.reduce((sum, group) => sum + group.sortedDoseGy.length, 0)).toBe(voxels.length);
+    expect(result.insideVolumeCc).toBeCloseTo(total, 9);
+    expect(result.stats?.mean).toBeCloseTo(voxels.reduce((sum, voxel) => sum + voxel.dose * voxel.cc, 0) / total, 9);
+    expect(result.stats?.min).toBeCloseTo(voxels[voxels.length - 1].dose, 9);
+    for (const cc of [0.0005, 0.0333, 0.4441, 1.0007, total * 0.9503]) expect(doseAtVolume(result, cc)).toBeCloseTo(hottest(cc), 9);
+    expect(doseAtVolume(result, total * 2)).toBe(result.stats?.min);
+    for (const gy of [0, 18.003, 21.507, 24.111, 40]) expect(volumeAtLeast(result, gy)).toBeCloseTo(volumeFrom(gy), 9);
+    result.curveDoseGy.forEach((gy, step) => {
+      if (step % 50 === 7) expect(result.curveVolumeFraction[step]).toBeCloseTo(volumeFrom(gy) / total, 9);
+    });
   });
 
   describe('agrees with an independent computation from the analytic dose', () => {
