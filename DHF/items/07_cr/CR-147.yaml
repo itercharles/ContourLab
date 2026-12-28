@@ -1,0 +1,242 @@
+id: CR-147
+title: Treat showing and hiding a structure as a view setting, not as an edit
+description: Clicking the eye of a structure is handled as an edit of the structure set. It clears what can be redone, so an edit that was undone is lost when a structure is hidden; Cmd/Ctrl+Z then brings back the structure and not the last contour; the workspace reads Unsynced, a local draft is stored and the user is asked about unpushed changes when changing the patient, although nothing was edited and visibility is not part of an RTSTRUCT. Since the eye also controls the DVH, 3D and BEV views it is used often.
+status: develop
+affected_items:
+- SRS-007
+- SRS-009
+- SWDD-004
+- SWDD-006
+- RISK-007
+- RCM-027
+reviewed_items:
+- RCM-001
+- RCM-006
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-028
+- RCM-029
+- RCM-030
+- SRS-008
+- SRS-011
+- SRS-012
+- SRS-014
+- SRS-037
+- SRS-050
+- SRS-051
+- SRS-052
+- SRS-053
+- SRS-054
+- SRS-055
+- SRS-056
+- SRS-057
+- SRS-058
+- SRS-059
+- SRS-060
+- SRS-061
+- SRS-062
+- SRS-063
+- SRS-064
+- SRS-065
+- SRS-066
+- SRS-067
+- SRS-068
+- SRS-069
+- SRS-071
+- SRS-076
+- SRS-077
+- SRS-078
+- SRS-079
+- SWDD-001
+- SWDD-016
+- SWDD-021
+- SWDD-022
+- SWDD-023
+- SWDD-024
+- SWDD-025
+- SWDD-026
+- SWDD-027
+- SWDD-028
+- SWDD-029
+- SYS-004
+- SYS-005
+affected_risk_items:
+- RCM-001
+- RCM-006
+- RCM-009
+- RCM-015
+- RCM-019
+- RCM-027
+- RCM-028
+- RCM-029
+- RCM-030
+- RISK-001
+- RISK-003
+- RISK-006
+- RISK-007
+implementation_notes: The eye of a structure calls structureStore.setStructureVisible, which adds nothing to the undo history and does not mark the series changed; updateStructure no longer takes visibility.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: hiding or showing a structure no longer clears redo, is no longer undone by Cmd/Ctrl+Z, stores no draft and raises no warning about unpushed changes; it also works while a structure set is being loaded.
+  - |-
+    Unchanged: what is drawn for a hidden structure, and every other change of a structure.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-004
+    evidence: StructurePanel.tsx handleVisibilityToggle pushed an undo command, and UndoRedoManager.push clears redoStack
+  - id: SWDD-006
+    evidence: structureStore.updateStructure marks the series dirty for every patch
+  unchanged:
+  - id: SRS-012
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SRS-062
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SRS-076
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SRS-077
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SWDD-023
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SWDD-028
+    reason: What is shown for a hidden structure does not change; it still reads the visibility from the store.
+  - id: SRS-008
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-014
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-050
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-051
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-052
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-053
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-055
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-056
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-058
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SWDD-016
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SYS-004
+    reason: Its edits still go through the undo history; only showing and hiding a structure no longer does.
+  - id: SRS-054
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-057
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-059
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-060
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-064
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-065
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-066
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-067
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-068
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-069
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-071
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SRS-078
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-021
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-022
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-025
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-026
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-027
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: SWDD-029
+    reason: It neither reads nor sets the visibility of a structure.
+  - id: RCM-001
+    reason: The rules of the undo and redo stacks do not change; one action no longer uses them.
+  - id: RCM-006
+    reason: When the history is cleared does not change.
+  - id: RCM-009
+    reason: The checks of a push and of an older draft do not change; a structure set that was only looked at leaves no draft to check.
+  - id: RCM-015
+    reason: The control does not change; it does not depend on the visibility of a structure.
+  - id: RCM-019
+    reason: The control does not change; it does not depend on the visibility of a structure.
+  - id: RCM-028
+    reason: The control does not change; it does not depend on the visibility of a structure.
+  - id: RCM-029
+    reason: The control does not change; it does not depend on the visibility of a structure.
+  - id: RCM-030
+    reason: The control does not change; it does not depend on the visibility of a structure.
+  - id: SRS-011
+    reason: The structure list still shows that a structure is hidden.
+  - id: SRS-037
+    reason: Visibility can be changed in every stage as before; in the Plan stage it no longer adds to a history that cannot be used there.
+  - id: SRS-061
+    reason: Which structures are computed still follows the visibility in the store.
+  - id: SRS-063
+    reason: A goal on a hidden structure is evaluated as before.
+  - id: SRS-079
+    reason: Hiding a structure takes both curves off as before.
+  - id: SWDD-001
+    reason: The stores keep their pattern; one action is added to the structure store.
+  - id: SWDD-024
+    reason: A goal on a hidden structure is evaluated as before.
+  - id: SYS-005
+    reason: A draft is stored after each edit that marks the series dirty, as before; its test now fails when the indicator is missing.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: Hiding a structure costs no undone edit and raises no false warning.
+    items:
+    - SRS-007
+    - SRS-009
+  - dimension: requirements
+    verdict: required
+    reason: What counts as an edit.
+    items:
+    - SRS-007
+    - SRS-009
+  - dimension: architecture
+    verdict: required
+    reason: One store action for visibility.
+    items:
+    - SWDD-004
+    - SWDD-006
+  - dimension: risk
+    verdict: required
+    reason: Two causes of lost edits are named and controlled.
+    items:
+    - RISK-007
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points; the test of SYS-005 T1 can fail now.
+    items:
+    - SRS-007
+    - SRS-009
+  - dimension: regulatory
+    verdict: not_required
+    reason: The intended use does not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: The eye behaves as a view control.
+    items:
+    - SRS-007

@@ -10,6 +10,8 @@ content: |
   stacks when the active image set changes and when a structure set of the active image set
   is no longer in the store under its id, which is how a load or a restored draft replaces it.
   Recording a push keeps the id, and so the history.
+  The eye of a structure row calls structureStore.setStructureVisible (SWDD-006) and not push(),
+  because a push clears redoStack (CR-147).
 
   ContourEngine: Stateless facade. addContour() adds a new contour to a slice and wraps the add in an undo command whose undo filters that contour out; it no longer replaces a slice's contour (CR-062). The axial Edit contour tool saves through ContourEngine.replaceContour(), which swaps exactly the contour object being edited (the one findContourOnFrame picks for the slice, as before) and keeps the slice's other contours, in one undo command. Drawing on an occupied slice goes through the slice edit (SWDD-016) and ContourEngine.replaceContours(), which swaps the structure's contour list in one undo command.
   addContour(), replaceContour() and deleteContourOnSlice() return false without creating an undo

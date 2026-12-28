@@ -8,6 +8,7 @@ content: |
   user confirmation before selecting another patient, activating another image
   series, or loading another RT Structure Set that would replace the current
   structure workspace. After a successful push to the repository the local draft of that series shall be deleted, so an older draft cannot be restored over the pushed version. Before a local draft is restored, the software shall check the repository for a structure set of the same image series that is newer than the draft; if there is one, it shall tell the user and ask whether to restore the older draft anyway, and shall not restore it unless the user agrees. If the repository cannot be checked, the draft shall be restored as before. These rules shall also apply when a patient is opened: a restored draft shall not be replaced by the structure set in the repository. A restored draft shall be shown as having changes that are not pushed. A structure set loaded from the repository and not edited shall not be stored as a draft. The draft shall hold every edit made before it is stored, also when another image set has been shown since; an edit made while a draft is being stored shall be stored after it. A restored draft shall be shown.
+  Showing or hiding a structure shall not mark the series as changed, store a draft or ask for confirmation; the draft shall hold the visibility the structures have when an edit is stored.
 derives_from:
 - SYS-005
 verification_method:
@@ -25,5 +26,6 @@ testing: |
   T10: Given a structure set loaded from the repository and not edited, no local draft is written.
   T11: Given an edit made while an earlier one is being stored, or just before another image set is shown, the local draft holds it, and restoring that draft shows its structure set.
   T12: Given a structure set saved in the repository at a local time, a draft stored five minutes earlier is older and one stored five minutes later is newer, in time zones west and east of UTC.
+  T13: Given a structure set without changes, hiding a structure stores no draft and the workspace still reads Synced; an edit made after it is stored with the structure hidden.
 verification_criteria: |-
   Structure drafts survive a JSON round trip including their Float32Array points, an unsupported version number is rejected with a descriptive error, export returns only the requested series, and replace swaps only that series. T5: the draft of a series can be deleted and is then not restored. T6 and T7: a draft older than the repository's structure set is not restored unless the user agrees, and an unreachable repository does not stop a draft being restored. T8 to T10: opening a patient never replaces an unpushed draft without asking, a restored draft can be pushed, and an unedited repository structure set leaves no draft. T11: no edit is missing from the draft because of when it was made.

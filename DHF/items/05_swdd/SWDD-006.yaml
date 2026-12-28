@@ -19,6 +19,9 @@ content: |
   The Push Changes action is exposed at the far left of the central top
   operation bar for publishing editable structure changes back to the repository
   and remains disabled until the active image series is marked repository-dirty.
+  setStructureVisible (CR-147) sets the visibility of a structure and nothing else: no
+  dirty state, no edit revision and no undo command. updateStructure does not take
+  visibility, so there is one way to change it.
   Structure edits mark both draft-dirty and repository-dirty state; local draft
   auto-save clears only draft-dirty state so Push Changes remains available
   after edits such as renaming or locking a structure. It uses

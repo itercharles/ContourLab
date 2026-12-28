@@ -40,5 +40,5 @@ export function linearDvh(structureId: string, maxGy: number, volumeCc: number, 
 
 /** Shows or hides a structure as the eye in the structure list does. */
 export function setVisible(structureId: string, isVisible: boolean): void {
-  useStructureStore.getState().updateStructure('ss', structureId, { isVisible });
+  useStructureStore.getState().setStructureVisible('ss', structureId, isVisible);
 }

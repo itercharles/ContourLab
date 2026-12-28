@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { useStructureStore } from '../../core/store/structureStore';
+import { useStructureStore, type StructurePatch } from '../../core/store/structureStore';
 import { useVolumeStore } from '../../core/store/volumeStore';
 import { canEditContours, useUIStore, type WorkflowStage } from '../../core/store/uiStore';
 import { StructureSetManager, nextUniqueName } from '../../core/structures/StructureSetManager';
@@ -88,7 +88,7 @@ function clonePatchValue<T>(value: T): T {
 function pushStructurePatchCommand(
   setId: string,
   structure: Structure,
-  patch: Partial<Structure>,
+  patch: StructurePatch,
   description: string
 ): boolean {
   const previousPatch = Object.fromEntries(
@@ -96,11 +96,11 @@ function pushStructurePatchCommand(
       key,
       clonePatchValue(structure[key as keyof Structure]),
     ])
-  ) as Partial<Structure>;
+  ) as StructurePatch;
   const store = useStructureStore.getState();
 
   // A type or contour change must not run on a structure that has since been locked; toggling the
-  // lock itself, the colour, the name and visibility are always allowed.
+  // lock itself, the colour and the name are always allowed.
   const lockSensitive = 'type' in patch || 'contours' in patch;
   return UndoRedoManager.push({
     description,
@@ -342,12 +342,7 @@ function StructureRow({
 
   const handleVisibilityToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    pushStructurePatchCommand(
-      setId,
-      structure,
-      { isVisible: !(structure.isVisible ?? true) },
-      `${structure.isVisible ?? true ? 'Hide' : 'Show'} structure ${structure.name}`
-    );
+    useStructureStore.getState().setStructureVisible(setId, structure.id, !(structure.isVisible ?? true));
   };
 
   const handleLockToggle = (e: React.MouseEvent) => {

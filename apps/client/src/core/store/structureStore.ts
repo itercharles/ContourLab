@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { Structure, StructureSet, ContourSlice } from '@contourlab/shared-types';
 
+/** What an edit of a structure can change; showing and hiding it is no edit (setStructureVisible). */
+export type StructurePatch = Partial<Omit<Structure, 'isVisible'>>;
+
 interface StructureState {
   structureSets: StructureSet[];
   activeStructureSetId: string | null;
@@ -24,7 +27,9 @@ interface StructureState {
   markSeriesClean: (seriesUID: string) => void;
   markSeriesRepositoryClean: (seriesUID: string) => void;
   addStructure: (setId: string, s: Structure) => void;
-  updateStructure: (setId: string, structureId: string, patch: Partial<Structure>) => void;
+  updateStructure: (setId: string, structureId: string, patch: StructurePatch) => void;
+  /** Shows or hides a structure. It is a view setting, not an edit, so it does not mark the series unsaved. */
+  setStructureVisible: (setId: string, structureId: string, isVisible: boolean) => void;
   deleteStructure: (setId: string, structureId: string) => void;
   /** Records a volume derived from the contours. It is not an edit, so it does not mark the series unsaved. */
   setStructureVolume: (setId: string, structureId: string, volume_cc: number, seriesUID?: string) => void;
@@ -150,7 +155,7 @@ export const useStructureStore = create<StructureState>()(
         const idx = ss.structures.findIndex((s) => s.id === structureId);
         if (idx !== -1) {
           // A locked structure keeps its type and contours; the lock can still be released, and
-          // colour, name and visibility stay editable.
+          // colour and name stay editable.
           const releasesLock = patch.isLocked === false;
           const locked = (ss.structures[idx].isLocked ?? false) && !releasesLock;
           const applied = { ...patch };
@@ -162,6 +167,12 @@ export const useStructureStore = create<StructureState>()(
           Object.assign(ss.structures[idx], applied);
           markSeriesDirty(state, ss.referencedSeriesUID);
         }
+      }),
+
+    setStructureVisible: (setId, structureId, isVisible) =>
+      set((state) => {
+        const structure = findStructure(state, setId, structureId);
+        if (structure) structure.isVisible = isVisible;
       }),
 
     // The caller names the image set when it knows it, so a volume computed for one never lands on another.
@@ -212,6 +223,3 @@ export const useStructureStore = create<StructureState>()(
       }),
   }))
 );
-
-// Suppress unused warning for findStructure — it may be used by ContourEngine directly
-void findStructure;
