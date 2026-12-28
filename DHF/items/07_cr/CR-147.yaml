@@ -1,7 +1,7 @@
 id: CR-147
 title: Treat showing and hiding a structure as a view setting, not as an edit
 description: Clicking the eye of a structure is handled as an edit of the structure set. It clears what can be redone, so an edit that was undone is lost when a structure is hidden; Cmd/Ctrl+Z then brings back the structure and not the last contour; the workspace reads Unsynced, a local draft is stored and the user is asked about unpushed changes when changing the patient, although nothing was edited and visibility is not part of an RTSTRUCT. Since the eye also controls the DVH, 3D and BEV views it is used often.
-status: develop
+status: completed
 affected_items:
 - SRS-007
 - SRS-009
