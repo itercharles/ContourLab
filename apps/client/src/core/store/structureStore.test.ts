@@ -67,7 +67,7 @@ describe('structureStore dirty tracking @links:SRS-010', () => {
     expect(useStructureStore.getState().structureLoads).toEqual([]);
   });
 
-  it('counts edits per series, and does not count a volume refresh @links:SRS-073 @testing:T2', () => {
+  it('counts edits per series, and does not count a volume refresh or showing and hiding @links:SRS-073 @testing:T2', () => {
     const revision = () => useStructureStore.getState().editRevisions['series-revision'] ?? 0;
     const store = useStructureStore.getState();
     store.addStructureSet({ ...makeStructureSet('series-revision'), id: 'ss-revision' });
@@ -78,6 +78,8 @@ describe('structureStore dirty tracking @links:SRS-010', () => {
     });
     expect(revision()).toBe(2);
     store.setStructureVolume('ss-revision', 's', 3);
+    store.setStructureVisible('ss-revision', 's', false);
+    expect(useStructureStore.getState().structureSets.find((set) => set.id === 'ss-revision')?.structures[0].isVisible).toBe(false);
     expect(revision()).toBe(2);
   });
 });

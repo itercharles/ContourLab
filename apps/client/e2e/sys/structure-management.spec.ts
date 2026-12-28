@@ -194,17 +194,18 @@ test.describe('Structure draft persistence @links:SYS-005', () => {
       stores.structureStore.getState().markSeriesDirty(seriesUID);
     }, SERIES_UID);
 
-    // The workspace context bar shows "Unsaved" or a dirty indicator
-    await expect(
-      page.getByText(/Unsaved/i).or(page.getByText(/unsaved/i)).or(page.getByText(/dirty/i)),
-    ).toBeVisible({ timeout: 5000 }).catch(() => {
-      // If no "Unsaved" label, the Sync badge should no longer say "Synced"
-    });
+    await expect(page.getByText('Unsynced', { exact: true })).toBeVisible();
   });
 
   test('workspace context bar reflects draft sync state @links:SYS-005 @testing:T2', async ({ page }) => {
     await injectStructureState(page);
     // With clean state, context bar shows "Synced"
+    await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+
+    // Hiding a structure is no edit.
+    const name = FAKE_STRUCTURE_SET.structures[0].name;
+    await page.getByRole('button', { name: `Hide ${name}`, exact: true }).click();
+    await expect(page.getByRole('button', { name: `Show ${name}`, exact: true })).toBeVisible();
     await expect(page.getByText('Synced', { exact: true })).toBeVisible();
   });
 });

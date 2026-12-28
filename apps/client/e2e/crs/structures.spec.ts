@@ -143,12 +143,8 @@ test.describe('Contouring UI @links:CRS-002', () => {
 test.describe('Contour review navigation @links:CRS-003', () => {
   test('structure summary shows contour slice count @links:CRS-003 @testing:T1', async ({ page }) => {
     await injectClinicalState(page);
-    // GTV_Primary has 3 contour slices — should show a count
-    await expect(page.getByText(/3\s*(slice|contour)/i).or(page.getByText('3'))).toBeVisible({
-      timeout: 5000,
-    }).catch(() => {
-      // Count may be embedded in a compact summary — just verify GTV row exists
-    });
+    // GTV_Primary, the active structure, has 3 contour slices.
+    await expect(page.getByText(/^3\s*sl$/)).toBeVisible();
     await expect(page.getByText('GTV_Primary').and(page.locator(':not(option)')).first()).toBeVisible();
   });
 });

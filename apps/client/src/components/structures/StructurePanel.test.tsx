@@ -8,7 +8,8 @@ import { useRtstructHistoryStore } from '../../core/store/rtstructHistoryStore';
 import { resetQaRuleConfig } from '../../core/qa/qaRuleConfig';
 import { StructureSetManager } from '../../core/structures/StructureSetManager';
 import { installVolumeRefresh } from '../../core/structures/volumeRefresh';
-import { UndoRedoManager } from '../../core/contouring/UndoRedoManager';
+import { UndoRedoManager, installUndoRedoKeyHandler } from '../../core/contouring/UndoRedoManager';
+import WorkspaceContextBar from '../layout/WorkspaceContextBar';
 import type { ContourSlice, Structure, StructureSet } from '@contourlab/shared-types';
 
 const mocks = vi.hoisted(() => ({
@@ -335,6 +336,43 @@ describe('StructurePanel local draft and structure editing interactions', () => 
       'structure-1'
     );
     expect(screen.queryByText('Local draft auto-saved in this browser.')).toBeNull();
+  });
+
+  it('hiding a structure keeps what can be undone and redone as it is @links:SRS-007 @testing:T13', () => {
+    const structure = () => useStructureStore.getState().structureSets[0].structures[0];
+    const pressUndo = () => fireEvent.keyDown(window, { key: 'z', ctrlKey: true, metaKey: true });
+    const removeKeys = installUndoRedoKeyHandler();
+    render(<StructurePanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Lock PTV' }));
+    pressUndo();
+    expect([structure().isLocked, UndoRedoManager.canRedo()]).toEqual([false, true]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide PTV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show PTV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide PTV' }));
+    expect(UndoRedoManager.canUndo()).toBe(false);
+    act(() => { expect(UndoRedoManager.redo()).toEqual({ applied: true }); });
+    expect([structure().isLocked, structure().isVisible]).toEqual([true, false]);
+
+    pressUndo();
+    expect([structure().isLocked, structure().isVisible]).toEqual([false, false]);
+    removeKeys();
+  });
+
+  it('hiding a structure stores no draft and leaves the set unchanged, and the next edit is stored with it hidden @links:SRS-009 @testing:T13', async () => {
+    const wait = () => act(async () => { await new Promise((resolve) => window.setTimeout(resolve, 700)); });
+    render(<><WorkspaceContextBar /><StructurePanel /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide PTV' }));
+    await wait();
+    expect(screen.getByRole('button', { name: 'Show PTV' })).toBeTruthy();
+    expect(mocks.saveStructureDraftForSeries).not.toHaveBeenCalled();
+    expect(screen.getByText('Synced')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lock PTV' }));
+    await wait();
+    expect(screen.getByText('Unsynced')).toBeTruthy();
+    const stored = mocks.saveStructureDraftForSeries.mock.lastCall?.[1] as StructureSet[];
+    expect(stored[0].structures[0]).toMatchObject({ isLocked: true, isVisible: false });
   });
 
   it('renames a structure with inline editing on double-click @links:SRS-040', async () => {

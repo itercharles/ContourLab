@@ -221,7 +221,7 @@ describe('DVH recomputation', () => {
     expect(dvhTargetIds()).toEqual(['cord', 'ptv']);
     vi.advanceTimersByTime(0);
     expect(Object.keys(useDoseStore.getState().dvh).sort()).toEqual(['cord', 'ptv']);
-    useStructureStore.getState().updateStructure('ss', 'lung', { isVisible: true });
+    useStructureStore.getState().setStructureVisible('ss', 'lung', true);
     vi.advanceTimersByTime(0);
     expect(isDvhResult(useDoseStore.getState().dvh.lung)).toBe(true);
   });
@@ -229,10 +229,10 @@ describe('DVH recomputation', () => {
   it('does not show the old curve of a structure that was edited while hidden @links:SRS-062 @testing:T10', () => {
     useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
     vi.advanceTimersByTime(0);
-    const update = (patch: Partial<Structure>) => useStructureStore.getState().updateStructure('ss', 'ptv', patch);
-    update({ isVisible: false });
-    update({ contours: [1, 2].map((z) => square(z, 4)) });
-    update({ isVisible: true });
+    const store = useStructureStore.getState();
+    store.setStructureVisible('ss', 'ptv', false);
+    store.updateStructure('ss', 'ptv', { contours: [1, 2].map((z) => square(z, 4)) });
+    store.setStructureVisible('ss', 'ptv', true);
     expect(useDoseStore.getState().dvh.ptv).toEqual({ status: 'recomputing' });
     vi.advanceTimersByTime(300);
     const after = useDoseStore.getState().dvh.ptv;
@@ -249,7 +249,7 @@ describe('clinical goals', () => {
   };
 
   it('computes the DVH of a goal structure that is hidden @links:SRS-063 @testing:T5', () => {
-    useStructureStore.getState().updateStructure('ss', 'ptv', { isVisible: false });
+    useStructureStore.getState().setStructureVisible('ss', 'ptv', false);
     useDoseStore.getState().addGoal(maxGoal);
     useDoseStore.getState().setGrid(makeTestGrid({ dimensions: [8, 8, 4], dose: ([x]) => x }));
     vi.advanceTimersByTime(0);
