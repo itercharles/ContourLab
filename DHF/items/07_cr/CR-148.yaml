@@ -2,7 +2,7 @@ id: CR-148
 title: Compute the DVH of a large body outline with less memory and time
 description: |-
   Measured in Chrome with the DVH worker: the body outline decides time and memory. On a CT of 512 x 512 x 300 voxels (24.7 million voxels in the body) one dose takes 7.6 s, and two compared doses 9 s with a peak of 3.4 GB, of which 850 MB stay in the page as results. On 512 x 512 x 600 voxels one dose takes 16 s and 3.5 GB, and comparing two doses ends the browser page. The other organs are ready within about 1 to 2 s.
-status: develop
+status: completed
 affected_items:
 - SRS-061
 - SWDD-023
