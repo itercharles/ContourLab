@@ -20,6 +20,8 @@ interface VolumeState {
   loadError: string | null;
   setImagesPending: (uid: string | null) => void;
   addSeries: (s: LoadedSeries) => void;
+  /** Takes image sets that are not shown out of the workspace. */
+  removeSeries: (uids: string[]) => void;
   setActiveSeries: (uid: string) => void;
   setLoading: (v: boolean) => void;
   setError: (msg: string | null) => void;
@@ -51,6 +53,12 @@ export const useVolumeStore = create<VolumeState>()(
 
         if (state.activeSeriesUID !== s.seriesUID) state.imagesPendingSeriesUID = s.seriesUID;
         state.activeSeriesUID = s.seriesUID;
+      }),
+    removeSeries: (uids) =>
+      set((state) => {
+        state.loadedSeries = state.loadedSeries.filter(
+          ({ seriesUID }) => seriesUID === state.activeSeriesUID || !uids.includes(seriesUID)
+        );
       }),
     setActiveSeries: (uid) =>
       set((state) => {

@@ -231,6 +231,15 @@ function RepoSectionHeader({ label, meta }: { label: string; meta?: string }) {
   );
 }
 
+/** Shows the image set's own structure set and selects its first structure, unless it is shown already (SRS-073 T8). */
+function selectOwnStructureSet(seriesUID: string): void {
+  const structures = useStructureStore.getState();
+  const own = structures.structureSets.filter((set) => set.referencedSeriesUID === seriesUID);
+  if (own.length === 0 || own.some((set) => set.id === structures.activeStructureSetId)) return;
+  structures.setActiveStructureSet(own[0].id);
+  structures.setActiveStructure(own[0].structures[0]?.id ?? null);
+}
+
 function reportUnreadableDraft(error: unknown): void {
   const reason = error instanceof Error ? error.message : 'unknown error';
   addUserActivity({
@@ -598,16 +607,12 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         setSelectedPatientKey(target.patientId || target.patientName || 'unknown-patient');
       }
 
-      const existing = loadedSeries.find((entry) => entry.seriesUID === seriesUID);
+      // Read now: the image set may have been released since this was rendered.
+      const existing = useVolumeStore.getState().loadedSeries.find((entry) => entry.seriesUID === seriesUID);
 
       if (existing) {
         setActiveSeries(seriesUID);
-        const structures = useStructureStore.getState();
-        const own = structures.structureSets.filter((set) => set.referencedSeriesUID === seriesUID);
-        if (own.length > 0 && !own.some((set) => set.id === structures.activeStructureSetId)) {
-          structures.setActiveStructureSet(own[0].id);
-          structures.setActiveStructure(own[0].structures[0]?.id ?? null);
-        }
+        selectOwnStructureSet(seriesUID);
         setExpandedImageSetUIDs((current) =>
           current.includes(seriesUID) ? current : [...current, seriesUID]
         );
@@ -635,6 +640,7 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
         const loaded = await loadSeriesFromDicomWeb(target);
         if (request !== openRequestRef.current) return false;
         addSeries(loaded);
+        selectOwnStructureSet(seriesUID);
         setExpandedImageSetUIDs((current) =>
           current.includes(seriesUID) ? current : [...current, seriesUID]
         );
@@ -661,7 +667,6 @@ export default function DicomRepoPanel({ refreshRequestToken = 0, onRefreshState
       activeSeriesUID,
       addSeries,
       confirmUnsyncedWorkspaceChange,
-      loadedSeries,
       series,
       setActiveSeries,
       setError,
