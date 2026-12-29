@@ -2,7 +2,7 @@ id: CR-149
 title: Release the images of a patient when another patient is shown
 description: |-
   Measured in Chrome with synthetic CTs of 512 x 512 x 300 voxels: every patient opened adds about 300 MB to the browser page and none of it is given back until the page is reloaded (1.35 GB with one patient, 3.2 GB after seven). The images are held twice, by Cornerstone's cache and as the voxels read for the 3D view and the beam's eye view. Cornerstone's limit of 3 GB does not help: it drops images from its cache, but the volumes still hold them. A workstation left open for a day of patients runs out of memory and the page ends.
-status: develop
+status: completed
 affected_items:
 - SRS-073
 - SWDD-002
