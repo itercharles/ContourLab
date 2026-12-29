@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ViewportManager } from '../../core/rendering/ViewportManager';
 import { MPRController, VIEWPORT_IDS } from '../../core/rendering/MPRController';
 import { imagesPending, useVolumeStore } from '../../core/store/volumeStore';
+import { releaseOtherPatients } from '../../core/dicom/volumeRelease';
 import { useUIStore } from '../../core/store/uiStore';
 import { brushSizingActive, stepBrushSize } from '../../core/input/viewerShortcuts';
 import { logClientDebug } from '../../core/debug/clientDebugLog';
@@ -153,7 +154,8 @@ function ViewportPanel({ id, label, orientation, onReady }: ViewportPanelProps) 
 export default function ImageViewer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeSeriesUID = useVolumeStore((s) => s.activeSeriesUID);
-  const loadedSeries = useVolumeStore((s) => s.loadedSeries);
+  // The image set itself, not the list: adding or releasing another one must not set the views up again.
+  const activeSeries = useVolumeStore((s) => s.loadedSeries.find((series) => series.seriesUID === s.activeSeriesUID));
   const waitingForImages = useVolumeStore(imagesPending);
   const windowLevelPreset = useUIStore((s) => s.windowLevelPreset);
   const maximizedViewport = useUIStore((s) => s.maximizedViewport);
@@ -222,12 +224,9 @@ export default function ImageViewer() {
   // When active series changes, load volume into viewports
   useEffect(() => {
     if (!viewportsReady) return;
-    if (!activeSeriesUID) return;
+    if (!activeSeries) return;
 
-    const series = loadedSeries.find((s) => s.seriesUID === activeSeriesUID);
-    if (!series) return;
-
-    const volumeId = series.cornerstoneVolumeId;
+    const volumeId = activeSeries.cornerstoneVolumeId;
 
     // AbortSignal scopes the per-viewport first-paint listeners to this
     // effect. If the user switches series before CORNERSTONE_IMAGE_RENDERED
@@ -260,6 +259,9 @@ export default function ImageViewer() {
         ]);
         if (superseded) return;
         useVolumeStore.getState().setImagesPending(null);
+        void releaseOtherPatients(activeSeries.seriesUID).catch((err: unknown) => {
+          pushDebugEvent(`volume:release:error ${err instanceof Error ? err.message : String(err)}`);
+        });
         const tSetVolume = performance.now();
         ViewportManager.setWindowLevel(VIEWPORT_IDS.AXIAL, windowLevelPreset);
         ViewportManager.setWindowLevel(VIEWPORT_IDS.SAGITTAL, windowLevelPreset);
@@ -304,7 +306,7 @@ export default function ImageViewer() {
       superseded = true;
       abort.abort();
     };
-  }, [activeSeriesUID, crosshairsEnabled, loadedSeries, viewportsReady, windowLevelPreset]);
+  }, [activeSeries, crosshairsEnabled, pushDebugEvent, viewportsReady, windowLevelPreset]);
 
   // ResizeObserver on the container
   useEffect(() => {

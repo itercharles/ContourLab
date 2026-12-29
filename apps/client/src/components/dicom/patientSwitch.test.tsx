@@ -225,6 +225,29 @@ describe('going back to a patient with unpushed changes @links:SRS-073', () => {
   });
 });
 
+describe('going back to a patient whose images were released @links:SRS-073', () => {
+  it('loads its images again and shows its structure set @testing:T10', async () => {
+    await renderWorkspace();
+    await openPatient('a');
+    await openPatient('b');
+    act(() => useVolumeStore.getState().removeSeries(['series-a']));
+    await openPatient('a');
+    expect(mocks.loadSeries).toHaveBeenCalledTimes(3);
+    expect(activeSeries()).toBe('series-a');
+    expect(structures()).toMatchObject({ activeStructureSetId: 'set-a', activeStructureId: 'roi-1' });
+  });
+
+  it('shows the structure set still in the workspace when the repository has none @testing:T10', async () => {
+    bothLoaded('b');
+    act(() => useVolumeStore.getState().removeSeries(['series-a']));
+    mocks.rtstructs.mockResolvedValue([]);
+    await renderWorkspace();
+    await openPatient('a');
+    expect(activeSeries()).toBe('series-a');
+    expect(structures().activeStructureSetId).toBe('set-a');
+  });
+});
+
 describe('a comparison with the workspace @links:SRS-015', () => {
   const compare = async (key: Key) => {
     fireEvent.click(screen.getAllByText(`Set ${key}`)[0]);

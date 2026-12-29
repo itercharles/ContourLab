@@ -1,0 +1,172 @@
+id: CR-149
+title: Release the images of a patient when another patient is shown
+description: |-
+  Measured in Chrome with synthetic CTs of 512 x 512 x 300 voxels: every patient opened adds about 300 MB to the browser page and none of it is given back until the page is reloaded (1.35 GB with one patient, 3.2 GB after seven). The images are held twice, by Cornerstone's cache and as the voxels read for the 3D view and the beam's eye view. Cornerstone's limit of 3 GB does not help: it drops images from its cache, but the volumes still hold them. A workstation left open for a day of patients runs out of memory and the page ends.
+status: develop
+affected_items:
+- SRS-073
+- SWDD-002
+- SWDD-003
+- RCM-027
+reviewed_items:
+- RCM-006
+- SRS-001
+- SRS-002
+- SRS-007
+- SRS-008
+- SRS-009
+- SRS-010
+- SRS-013
+- SRS-015
+- SRS-018
+- SRS-019
+- SRS-030
+- SRS-032
+- SRS-033
+- SRS-034
+- SRS-038
+- SRS-043
+- SRS-047
+- SRS-048
+- SRS-049
+- SRS-070
+- SRS-074
+- SRS-075
+- SWDD-001
+- SWDD-006
+- SWDD-010
+- SWDD-012
+- SWDD-014
+- SWDD-015
+- SWDD-017
+- SWDD-019
+- SYS-007
+affected_risk_items:
+- RCM-006
+- RCM-027
+- RISK-001
+- RISK-007
+implementation_notes: When the views show another patient, releaseOtherPatients() takes the earlier patients' image sets out of the store and of Cornerstone's cache, unless they have changes that are not pushed or stored.
+impact_analysis:
+  assumptions:
+  - |-
+    Behaviour delta: the images of an earlier patient are given back when the next one is shown; opening that patient again loads the images again.
+  - |-
+    Unchanged: patients with changes that are not pushed or stored stay loaded, as do the other image sets of the patient shown; what is asked before a patient is changed.
+  - The design was decided by the agent under the owner's delegation of 2026-12-23, not approved by the owner.
+  anchors:
+  - id: SWDD-002
+    evidence: nothing in the client removed a volume or an image from the Cornerstone cache or an image set from volumeStore
+  - id: SWDD-003
+    evidence: the ImageViewer effect depended on the list of loaded image sets
+  unchanged:
+  - id: SYS-007
+    reason: How structure sets are retrieved and loaded does not change; only the images of patients no longer shown are given back.
+  - id: RCM-006
+    reason: |-
+      The control does not change: the history still ends when the image set changes, and nothing is drawn until the views show the images.
+  - id: SWDD-006
+    reason: Structure sets, drafts and the marks for unpushed changes are read to decide what stays; they are not changed.
+  - id: SRS-001
+    reason: A released image set is read again with the same checks, order and image identifiers as at the first opening.
+  - id: SRS-002
+    reason: A released image set is read again with the same checks, order and image identifiers as at the first opening.
+  - id: SRS-007
+    reason: The history and the drawing of contours do not depend on image sets that are not shown.
+  - id: SRS-008
+    reason: The history and the drawing of contours do not depend on image sets that are not shown.
+  - id: SRS-009
+    reason: The draft is stored from the structure sets, which stay; an image set whose draft is not stored yet is not released.
+  - id: SRS-010
+    reason: Loading and pushing a structure set use the image set shown or one with unpushed changes, and both stay loaded.
+  - id: SRS-074
+    reason: Loading and pushing a structure set use the image set shown or one with unpushed changes, and both stay loaded.
+  - id: SRS-075
+    reason: Loading and pushing a structure set use the image set shown or one with unpushed changes, and both stay loaded.
+  - id: SRS-013
+    reason: It works on the image set shown, which stays loaded.
+  - id: SRS-015
+    reason: It works on the image set shown, which stays loaded.
+  - id: SRS-043
+    reason: It works on the image set shown, which stays loaded.
+  - id: SRS-033
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SRS-047
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SRS-048
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SRS-049
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SRS-070
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SWDD-015
+    reason: The lists of the repository panel and the choice of a patient do not depend on which image sets are loaded.
+  - id: SRS-018
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SRS-019
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SRS-032
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SRS-034
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SRS-038
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SWDD-010
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SWDD-014
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SWDD-017
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SWDD-019
+    reason: What the views offer and draw for the image set shown does not change; only when the views are set up again does, and no longer for another image set.
+  - id: SRS-030
+    reason: The name shown is that of the active image set, which is never released.
+  - id: SWDD-012
+    reason: The name shown is that of the active image set, which is never released.
+  - id: SWDD-001
+    reason: The stores keep their pattern; one action is added to volumeStore.
+  created: []
+  dimensions:
+  - dimension: product
+    verdict: required
+    reason: The memory used does not grow with the number of patients opened.
+    items:
+    - SRS-073
+  - dimension: requirements
+    verdict: required
+    reason: When images are released and when not.
+    items:
+    - SRS-073
+  - dimension: architecture
+    verdict: required
+    reason: A function of the loader releases what the viewer no longer shows.
+    items:
+    - SWDD-002
+    - SWDD-003
+  - dimension: risk
+    verdict: required
+    reason: Unpushed work keeps its image set.
+    items:
+    - RCM-027
+  - dimension: soup
+    verdict: not_required
+    reason: No library changes; the cache functions used belong to the version in use.
+    items: []
+  - dimension: test
+    verdict: required
+    reason: New test points, one end to end.
+    items:
+    - SRS-073
+  - dimension: regulatory
+    verdict: not_required
+    reason: The intended use does not change.
+    items: []
+  - dimension: security
+    verdict: not_required
+    reason: No data access changes; less patient data stays in memory.
+    items: []
+  - dimension: usability
+    verdict: required
+    reason: Going back to an earlier patient takes a load instead of being immediate.
+    items:
+    - SRS-073

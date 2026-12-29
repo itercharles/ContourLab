@@ -67,6 +67,34 @@ async function expectImage(page: Page, viewportId: string, timeout = 45_000) {
     .toBeGreaterThan(0.03);
 }
 
+test.describe('Opening one patient after another', () => {
+  test('a patient opened again after its images were released shows the same image @links:SRS-073 @testing:T10', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const metadataReads: string[] = [];
+    page.on('request', (request) => {
+      if (/\/series\/[^/]+\/metadata/.test(request.url())) metadataReads.push(request.url().split('/series/')[1].split('/')[0]);
+    });
+    const change = async (to: string) => {
+      await page.getByTitle('Switch patient').click();
+      await page.getByPlaceholder(/Search patient/i).fill(`PHANTOM-${to}`);
+      await page.getByText(`PHANTOM-${to}`).last().dblclick();
+      for (const id of VIEWPORTS) await expectImage(page, id);
+    };
+    await loadPhantom(page, 'uncompressed');
+    for (const id of VIEWPORTS) await expectImage(page, id);
+    const before = await viewportStats(page, 'viewport-axial');
+    const ofFirst = metadataReads[0];
+    await change('JPEGLS');
+    await change('UNCOMPRESSED');
+
+    // Read twice: the images were given back in between.
+    await expect.poll(() => metadataReads.filter((uid) => uid === ofFirst).length).toBeGreaterThanOrEqual(2);
+    await expect.poll(async () => Math.abs((await viewportStats(page, 'viewport-axial')).meanLevel - before.meanLevel)).toBeLessThan(2);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('Real DICOM series render in the planar views', () => {
   for (const { variant, syntax } of SERIES) {
     test(`${syntax} series loads and every planar view shows an image @links:SYS-001,SYS-002 @testing:T4`, async ({
